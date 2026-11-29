@@ -44,6 +44,35 @@ message GetCatalogResponse {
   repeated CatalogEntry entries = 10;
 }
 
+message GetCompatibleSupportsRequest {
+  string session_id = 1;
+  uint64 expected_revision = 2;
+  uint32 group_id = 3;
+  // Позиция умения среди всех камней группы из отчёта. Нумерация с 1.
+  uint32 target_index = 4;
+  // ID из полного каталога PoB. Если указан, вернуть результат для кандидата.
+  string support_id = 5;
+}
+
+message GetCompatibleSupportsResponse {
+  uint64 revision = 1;
+  uint32 group_id = 2;
+  uint32 target_index = 3;
+  string effect_id = 4;
+  // group — общая группа, slot — гнездо экипировки, skill — отдельное умение, none — поддержки недоступны.
+  string scope = 5;
+  repeated string support_ids = 6;
+  repeated string existing_support_ids = 7;
+  SupportEligibility candidate = 8;
+}
+
+message SupportEligibility {
+  string support_id = 1;
+  bool compatible = 2;
+  string reason_code = 3;
+  string reason = 4;
+}
+
 // Добавляет поддержку в копию выбранной группы; уровень 0 означает 1. Сессию не меняет.
 message PreviewSupportRequest {
   string session_id = 1;

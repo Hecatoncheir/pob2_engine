@@ -94,6 +94,85 @@ final $typed_data.Uint8List getCatalogResponseDescriptor = $convert.base64Decode
     'ASgFUgVsaW1pdBIUCgV0b3RhbBgJIAEoBVIFdG90YWwSLwoHZW50cmllcxgKIAMoCzIVLnBvYj'
     'IudjEuQ2F0YWxvZ0VudHJ5UgdlbnRyaWVz');
 
+@$core.Deprecated('Use getCompatibleSupportsRequestDescriptor instead')
+const GetCompatibleSupportsRequest$json = {
+  '1': 'GetCompatibleSupportsRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {
+      '1': 'expected_revision',
+      '3': 2,
+      '4': 1,
+      '5': 4,
+      '10': 'expectedRevision'
+    },
+    {'1': 'group_id', '3': 3, '4': 1, '5': 13, '10': 'groupId'},
+    {'1': 'target_index', '3': 4, '4': 1, '5': 13, '10': 'targetIndex'},
+    {'1': 'support_id', '3': 5, '4': 1, '5': 9, '10': 'supportId'},
+  ],
+};
+
+/// Descriptor for `GetCompatibleSupportsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getCompatibleSupportsRequestDescriptor = $convert.base64Decode(
+    'ChxHZXRDb21wYXRpYmxlU3VwcG9ydHNSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3'
+    'Npb25JZBIrChFleHBlY3RlZF9yZXZpc2lvbhgCIAEoBFIQZXhwZWN0ZWRSZXZpc2lvbhIZCghn'
+    'cm91cF9pZBgDIAEoDVIHZ3JvdXBJZBIhCgx0YXJnZXRfaW5kZXgYBCABKA1SC3RhcmdldEluZG'
+    'V4Eh0KCnN1cHBvcnRfaWQYBSABKAlSCXN1cHBvcnRJZA==');
+
+@$core.Deprecated('Use getCompatibleSupportsResponseDescriptor instead')
+const GetCompatibleSupportsResponse$json = {
+  '1': 'GetCompatibleSupportsResponse',
+  '2': [
+    {'1': 'revision', '3': 1, '4': 1, '5': 4, '10': 'revision'},
+    {'1': 'group_id', '3': 2, '4': 1, '5': 13, '10': 'groupId'},
+    {'1': 'target_index', '3': 3, '4': 1, '5': 13, '10': 'targetIndex'},
+    {'1': 'effect_id', '3': 4, '4': 1, '5': 9, '10': 'effectId'},
+    {'1': 'scope', '3': 5, '4': 1, '5': 9, '10': 'scope'},
+    {'1': 'support_ids', '3': 6, '4': 3, '5': 9, '10': 'supportIds'},
+    {
+      '1': 'existing_support_ids',
+      '3': 7,
+      '4': 3,
+      '5': 9,
+      '10': 'existingSupportIds'
+    },
+    {
+      '1': 'candidate',
+      '3': 8,
+      '4': 1,
+      '5': 11,
+      '6': '.pob2.v1.SupportEligibility',
+      '10': 'candidate'
+    },
+  ],
+};
+
+/// Descriptor for `GetCompatibleSupportsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getCompatibleSupportsResponseDescriptor = $convert.base64Decode(
+    'Ch1HZXRDb21wYXRpYmxlU3VwcG9ydHNSZXNwb25zZRIaCghyZXZpc2lvbhgBIAEoBFIIcmV2aX'
+    'Npb24SGQoIZ3JvdXBfaWQYAiABKA1SB2dyb3VwSWQSIQoMdGFyZ2V0X2luZGV4GAMgASgNUgt0'
+    'YXJnZXRJbmRleBIbCgllZmZlY3RfaWQYBCABKAlSCGVmZmVjdElkEhQKBXNjb3BlGAUgASgJUg'
+    'VzY29wZRIfCgtzdXBwb3J0X2lkcxgGIAMoCVIKc3VwcG9ydElkcxIwChRleGlzdGluZ19zdXBw'
+    'b3J0X2lkcxgHIAMoCVISZXhpc3RpbmdTdXBwb3J0SWRzEjkKCWNhbmRpZGF0ZRgIIAEoCzIbLn'
+    'BvYjIudjEuU3VwcG9ydEVsaWdpYmlsaXR5UgljYW5kaWRhdGU=');
+
+@$core.Deprecated('Use supportEligibilityDescriptor instead')
+const SupportEligibility$json = {
+  '1': 'SupportEligibility',
+  '2': [
+    {'1': 'support_id', '3': 1, '4': 1, '5': 9, '10': 'supportId'},
+    {'1': 'compatible', '3': 2, '4': 1, '5': 8, '10': 'compatible'},
+    {'1': 'reason_code', '3': 3, '4': 1, '5': 9, '10': 'reasonCode'},
+    {'1': 'reason', '3': 4, '4': 1, '5': 9, '10': 'reason'},
+  ],
+};
+
+/// Descriptor for `SupportEligibility`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List supportEligibilityDescriptor = $convert.base64Decode(
+    'ChJTdXBwb3J0RWxpZ2liaWxpdHkSHQoKc3VwcG9ydF9pZBgBIAEoCVIJc3VwcG9ydElkEh4KCm'
+    'NvbXBhdGlibGUYAiABKAhSCmNvbXBhdGlibGUSHwoLcmVhc29uX2NvZGUYAyABKAlSCnJlYXNv'
+    'bkNvZGUSFgoGcmVhc29uGAQgASgJUgZyZWFzb24=');
+
 @$core.Deprecated('Use previewSupportRequestDescriptor instead')
 const PreviewSupportRequest$json = {
   '1': 'PreviewSupportRequest',

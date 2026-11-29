@@ -433,6 +433,358 @@ class GetCatalogResponse extends $pb.GeneratedMessage {
   $pb.PbList<CatalogEntry> get entries => $_getList(9);
 }
 
+class GetCompatibleSupportsRequest extends $pb.GeneratedMessage {
+  factory GetCompatibleSupportsRequest({
+    $core.String? sessionId,
+    $fixnum.Int64? expectedRevision,
+    $core.int? groupId,
+    $core.int? targetIndex,
+    $core.String? supportId,
+  }) {
+    final result = GetCompatibleSupportsRequest._();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (expectedRevision != null) result.expectedRevision = expectedRevision;
+    if (groupId != null) result.groupId = groupId;
+    if (targetIndex != null) result.targetIndex = targetIndex;
+    if (supportId != null) result.supportId = supportId;
+    return result;
+  }
+
+  GetCompatibleSupportsRequest._();
+
+  factory GetCompatibleSupportsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetCompatibleSupportsRequest()..mergeFromBuffer(data, registry);
+  factory GetCompatibleSupportsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetCompatibleSupportsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetCompatibleSupportsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: GetCompatibleSupportsRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..a<$fixnum.Int64>(
+        2, _omitFieldNames ? '' : 'expectedRevision', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aI(3, _omitFieldNames ? '' : 'groupId', fieldType: $pb.PbFieldType.OU3)
+    ..aI(4, _omitFieldNames ? '' : 'targetIndex',
+        fieldType: $pb.PbFieldType.OU3)
+    ..aOS(5, _omitFieldNames ? '' : 'supportId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCompatibleSupportsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCompatibleSupportsRequest copyWith(
+          void Function(GetCompatibleSupportsRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetCompatibleSupportsRequest))
+          as GetCompatibleSupportsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetCompatibleSupportsRequest() / GetCompatibleSupportsRequest.new instead')
+  static GetCompatibleSupportsRequest create() =>
+      GetCompatibleSupportsRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetCompatibleSupportsRequest._();
+  @$core.override
+  GetCompatibleSupportsRequest createEmptyInstance() =>
+      GetCompatibleSupportsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetCompatibleSupportsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetCompatibleSupportsRequest>(
+          GetCompatibleSupportsRequest.$_createMessage);
+  static GetCompatibleSupportsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get expectedRevision => $_getI64(1);
+  @$pb.TagNumber(2)
+  set expectedRevision($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasExpectedRevision() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearExpectedRevision() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get groupId => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set groupId($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasGroupId() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearGroupId() => $_clearField(3);
+
+  /// Позиция умения среди всех камней группы из отчёта. Нумерация с 1.
+  @$pb.TagNumber(4)
+  $core.int get targetIndex => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set targetIndex($core.int value) => $_setUnsignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTargetIndex() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTargetIndex() => $_clearField(4);
+
+  /// ID из полного каталога PoB. Если указан, вернуть результат для кандидата.
+  @$pb.TagNumber(5)
+  $core.String get supportId => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set supportId($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasSupportId() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearSupportId() => $_clearField(5);
+}
+
+class GetCompatibleSupportsResponse extends $pb.GeneratedMessage {
+  factory GetCompatibleSupportsResponse({
+    $fixnum.Int64? revision,
+    $core.int? groupId,
+    $core.int? targetIndex,
+    $core.String? effectId,
+    $core.String? scope,
+    $core.Iterable<$core.String>? supportIds,
+    $core.Iterable<$core.String>? existingSupportIds,
+    SupportEligibility? candidate,
+  }) {
+    final result = GetCompatibleSupportsResponse._();
+    if (revision != null) result.revision = revision;
+    if (groupId != null) result.groupId = groupId;
+    if (targetIndex != null) result.targetIndex = targetIndex;
+    if (effectId != null) result.effectId = effectId;
+    if (scope != null) result.scope = scope;
+    if (supportIds != null) result.supportIds.addAll(supportIds);
+    if (existingSupportIds != null)
+      result.existingSupportIds.addAll(existingSupportIds);
+    if (candidate != null) result.candidate = candidate;
+    return result;
+  }
+
+  GetCompatibleSupportsResponse._();
+
+  factory GetCompatibleSupportsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetCompatibleSupportsResponse()..mergeFromBuffer(data, registry);
+  factory GetCompatibleSupportsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetCompatibleSupportsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetCompatibleSupportsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: GetCompatibleSupportsResponse.$_createMessage)
+    ..a<$fixnum.Int64>(
+        1, _omitFieldNames ? '' : 'revision', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aI(2, _omitFieldNames ? '' : 'groupId', fieldType: $pb.PbFieldType.OU3)
+    ..aI(3, _omitFieldNames ? '' : 'targetIndex',
+        fieldType: $pb.PbFieldType.OU3)
+    ..aOS(4, _omitFieldNames ? '' : 'effectId')
+    ..aOS(5, _omitFieldNames ? '' : 'scope')
+    ..pPS(6, _omitFieldNames ? '' : 'supportIds')
+    ..pPS(7, _omitFieldNames ? '' : 'existingSupportIds')
+    ..aOM<SupportEligibility>(8, _omitFieldNames ? '' : 'candidate',
+        subBuilder: SupportEligibility.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCompatibleSupportsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCompatibleSupportsResponse copyWith(
+          void Function(GetCompatibleSupportsResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetCompatibleSupportsResponse))
+          as GetCompatibleSupportsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetCompatibleSupportsResponse() / GetCompatibleSupportsResponse.new instead')
+  static GetCompatibleSupportsResponse create() =>
+      GetCompatibleSupportsResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetCompatibleSupportsResponse._();
+  @$core.override
+  GetCompatibleSupportsResponse createEmptyInstance() =>
+      GetCompatibleSupportsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetCompatibleSupportsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetCompatibleSupportsResponse>(
+          GetCompatibleSupportsResponse.$_createMessage);
+  static GetCompatibleSupportsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get revision => $_getI64(0);
+  @$pb.TagNumber(1)
+  set revision($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasRevision() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearRevision() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get groupId => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set groupId($core.int value) => $_setUnsignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasGroupId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearGroupId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get targetIndex => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set targetIndex($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTargetIndex() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTargetIndex() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get effectId => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set effectId($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasEffectId() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearEffectId() => $_clearField(4);
+
+  /// group — общая группа, slot — гнездо экипировки, skill — отдельное умение, none — поддержки недоступны.
+  @$pb.TagNumber(5)
+  $core.String get scope => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set scope($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasScope() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearScope() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $pb.PbList<$core.String> get supportIds => $_getList(5);
+
+  @$pb.TagNumber(7)
+  $pb.PbList<$core.String> get existingSupportIds => $_getList(6);
+
+  @$pb.TagNumber(8)
+  SupportEligibility get candidate => $_getN(7);
+  @$pb.TagNumber(8)
+  set candidate(SupportEligibility value) => $_setField(8, value);
+  @$pb.TagNumber(8)
+  $core.bool hasCandidate() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearCandidate() => $_clearField(8);
+  @$pb.TagNumber(8)
+  SupportEligibility ensureCandidate() => $_ensure(7);
+}
+
+class SupportEligibility extends $pb.GeneratedMessage {
+  factory SupportEligibility({
+    $core.String? supportId,
+    $core.bool? compatible,
+    $core.String? reasonCode,
+    $core.String? reason,
+  }) {
+    final result = SupportEligibility._();
+    if (supportId != null) result.supportId = supportId;
+    if (compatible != null) result.compatible = compatible;
+    if (reasonCode != null) result.reasonCode = reasonCode;
+    if (reason != null) result.reason = reason;
+    return result;
+  }
+
+  SupportEligibility._();
+
+  factory SupportEligibility.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportEligibility()..mergeFromBuffer(data, registry);
+  factory SupportEligibility.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportEligibility()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SupportEligibility',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: SupportEligibility.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'supportId')
+    ..aOB(2, _omitFieldNames ? '' : 'compatible')
+    ..aOS(3, _omitFieldNames ? '' : 'reasonCode')
+    ..aOS(4, _omitFieldNames ? '' : 'reason')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportEligibility clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportEligibility copyWith(void Function(SupportEligibility) updates) =>
+      super.copyWith((message) => updates(message as SupportEligibility))
+          as SupportEligibility;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SupportEligibility() / SupportEligibility.new instead')
+  static SupportEligibility create() => SupportEligibility._();
+  static $pb.GeneratedMessage $_createMessage() => SupportEligibility._();
+  @$core.override
+  SupportEligibility createEmptyInstance() => SupportEligibility._();
+  @$core.pragma('dart2js:noInline')
+  static SupportEligibility getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SupportEligibility>(
+          SupportEligibility.$_createMessage);
+  static SupportEligibility? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get supportId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set supportId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSupportId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSupportId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get compatible => $_getBF(1);
+  @$pb.TagNumber(2)
+  set compatible($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCompatible() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCompatible() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get reasonCode => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set reasonCode($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasReasonCode() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearReasonCode() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get reason => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set reason($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasReason() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearReason() => $_clearField(4);
+}
+
 /// Добавляет поддержку в копию выбранной группы; уровень 0 означает 1. Сессию не меняет.
 class PreviewSupportRequest extends $pb.GeneratedMessage {
   factory PreviewSupportRequest({

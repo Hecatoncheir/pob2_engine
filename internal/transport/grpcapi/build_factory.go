@@ -18,12 +18,15 @@ type originalCatalog interface {
 	SupportsOriginalCatalog() bool
 }
 
-func (s *Server) appendBuildFactoryCapabilities(values []string) []string {
+func (s *Server) appendOriginalPoBCapabilities(values []string) []string {
 	if s.buildFactory() != nil {
 		values = append(values, "build.create", "build.import_character")
 	}
 	if reader, ok := s.commands.(originalCatalog); ok && reader.SupportsOriginalCatalog() {
 		values = append(values, "catalog.original")
+	}
+	if reader, ok := s.commands.(application.CompatibleSupportsCommands); ok && reader.SupportsCompatibility() {
+		values = append(values, "catalog.compatible_supports")
 	}
 	return values
 }

@@ -32,6 +32,7 @@ service SessionService {
   rpc GetTreeTextures(GetTreeTexturesRequest) returns (stream GetTreeTexturesResponse);
   rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
   rpc GetOriginalCatalog(GetOriginalCatalogRequest) returns (GetOriginalCatalogResponse);
+  rpc GetCompatibleSupports(GetCompatibleSupportsRequest) returns (GetCompatibleSupportsResponse);
   rpc PreviewSupport(PreviewSupportRequest) returns (PreviewSupportResponse);
   rpc ExportBuild(ExportBuildRequest) returns (ExportBuildResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream WatchSessionResponse);

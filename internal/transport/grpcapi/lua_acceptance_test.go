@@ -22,14 +22,18 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && os.Args[1] == "_pob-lua" {
-		if err := pob.RunWorker(os.Args[2:]); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		os.Exit(0)
+	runners := map[string]func([]string) error{
+		"_pob-lua":       pob.RunWorker,
+		"_workbench-lua": pob.RunWorkbenchWorker,
 	}
-	os.Exit(m.Run())
+	if len(os.Args) < 2 || runners[os.Args[1]] == nil {
+		os.Exit(m.Run())
+	}
+	if err := runners[os.Args[1]](os.Args[2:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	os.Exit(0)
 }
 
 func TestLocalLuaJITCalculationAcrossGRPCAndMCP(t *testing.T) {

@@ -42,8 +42,47 @@ func TestLuaWorkbenchAcrossGRPCAndMCP(t *testing.T) {
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_import_xml", map[string]any{"xml": string(xml)})
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_check_build", nil)
 	checkWorkbenchSupportCache(t, ctx, workbench, mcpClient, string(xml))
+	checkWorkbenchSelectedSupport(t, ctx, workbench, mcpClient)
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_render_image", map[string]any{"view": "overview", "width": 880, "height": 640})
 	closeWorker()
+}
+
+func checkWorkbenchSelectedSupport(t *testing.T, ctx context.Context, workbench pb.WorkbenchServiceClient, mcpClient *mcp.ClientSession) {
+	t.Helper()
+	before := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_export_xml", nil)
+	args := map[string]any{
+		"groupId": 1, "targetIndex": 1, "supportId": "Metadata/Items/Gems/SkillGemPierceSupport",
+		"gems": []map[string]any{
+			{"id": "Metadata/Items/Gems/SkillGemFlameWall"},
+			{"id": "Metadata/Items/Gems/SkillGemFireball", "sourceIndex": 1},
+		},
+	}
+	wall := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_gem_supports", args)
+	args["targetIndex"] = 2
+	fireball := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_gem_supports", args)
+	wallResult := decodeSupportEligibility(t, wall, "FlameWallPlayer")
+	fireballResult := decodeSupportEligibility(t, fireball, "FireballPlayer")
+	if wallResult.Compatible || wallResult.ReasonCode != "INCOMPATIBLE_SKILL" || !fireballResult.Compatible {
+		t.Fatalf("выбор умения в черновике: Flame Wall %+v, Fireball %+v", wallResult, fireballResult)
+	}
+	after := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_export_xml", nil)
+	if !reflect.DeepEqual(before.GetResultJson(), after.GetResultJson()) ||
+		before.GetRevision() != wall.GetRevision() || before.GetRevision() != fireball.GetRevision() ||
+		before.GetRevision() != after.GetRevision() {
+		t.Fatal("проверка черновика изменила рабочую копию или её ревизию")
+	}
+}
+
+func decodeSupportEligibility(t *testing.T, reply *pb.CallWorkbenchToolResponse, effectID string) build.SupportEligibility {
+	t.Helper()
+	var result struct {
+		EffectID  string
+		Candidate build.SupportEligibility
+	}
+	if err := json.Unmarshal(reply.GetResultJson(), &result); err != nil || result.EffectID != effectID {
+		t.Fatalf("неверное умение в черновике: %s, %v", result.EffectID, err)
+	}
+	return result.Candidate
 }
 
 func checkWorkbenchSupportCache(t *testing.T, ctx context.Context, workbench pb.WorkbenchServiceClient, mcpClient *mcp.ClientSession, xml string) {

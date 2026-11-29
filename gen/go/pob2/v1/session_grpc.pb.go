@@ -19,39 +19,40 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SessionService_GetServerInfo_FullMethodName        = "/pob2.v1.SessionService/GetServerInfo"
-	SessionService_Update_FullMethodName               = "/pob2.v1.SessionService/Update"
-	SessionService_Doctor_FullMethodName               = "/pob2.v1.SessionService/Doctor"
-	SessionService_CreateSession_FullMethodName        = "/pob2.v1.SessionService/CreateSession"
-	SessionService_CreateSessionFromXml_FullMethodName = "/pob2.v1.SessionService/CreateSessionFromXml"
-	SessionService_CreateBuild_FullMethodName          = "/pob2.v1.SessionService/CreateBuild"
-	SessionService_ImportCharacter_FullMethodName      = "/pob2.v1.SessionService/ImportCharacter"
-	SessionService_GetSnapshot_FullMethodName          = "/pob2.v1.SessionService/GetSnapshot"
-	SessionService_RenameBuild_FullMethodName          = "/pob2.v1.SessionService/RenameBuild"
-	SessionService_ApplyBuild_FullMethodName           = "/pob2.v1.SessionService/ApplyBuild"
-	SessionService_CalculateBuild_FullMethodName       = "/pob2.v1.SessionService/CalculateBuild"
-	SessionService_CompareBuild_FullMethodName         = "/pob2.v1.SessionService/CompareBuild"
-	SessionService_GetTreeGeometry_FullMethodName      = "/pob2.v1.SessionService/GetTreeGeometry"
-	SessionService_GetTreeNodeTooltip_FullMethodName   = "/pob2.v1.SessionService/GetTreeNodeTooltip"
-	SessionService_GetBuildReport_FullMethodName       = "/pob2.v1.SessionService/GetBuildReport"
-	SessionService_GetTreePower_FullMethodName         = "/pob2.v1.SessionService/GetTreePower"
-	SessionService_WatchTreePower_FullMethodName       = "/pob2.v1.SessionService/WatchTreePower"
-	SessionService_GetEquipmentDetails_FullMethodName  = "/pob2.v1.SessionService/GetEquipmentDetails"
-	SessionService_GetTreeTexture_FullMethodName       = "/pob2.v1.SessionService/GetTreeTexture"
-	SessionService_GetTreeTextures_FullMethodName      = "/pob2.v1.SessionService/GetTreeTextures"
-	SessionService_GetCatalog_FullMethodName           = "/pob2.v1.SessionService/GetCatalog"
-	SessionService_GetOriginalCatalog_FullMethodName   = "/pob2.v1.SessionService/GetOriginalCatalog"
-	SessionService_PreviewSupport_FullMethodName       = "/pob2.v1.SessionService/PreviewSupport"
-	SessionService_ExportBuild_FullMethodName          = "/pob2.v1.SessionService/ExportBuild"
-	SessionService_WatchSession_FullMethodName         = "/pob2.v1.SessionService/WatchSession"
-	SessionService_WatchServer_FullMethodName          = "/pob2.v1.SessionService/WatchServer"
-	SessionService_WatchEditor_FullMethodName          = "/pob2.v1.SessionService/WatchEditor"
-	SessionService_CallEditor_FullMethodName           = "/pob2.v1.SessionService/CallEditor"
-	SessionService_ReplyEditor_FullMethodName          = "/pob2.v1.SessionService/ReplyEditor"
-	SessionService_Shutdown_FullMethodName             = "/pob2.v1.SessionService/Shutdown"
-	SessionService_RegisterClient_FullMethodName       = "/pob2.v1.SessionService/RegisterClient"
-	SessionService_Heartbeat_FullMethodName            = "/pob2.v1.SessionService/Heartbeat"
-	SessionService_ReleaseClient_FullMethodName        = "/pob2.v1.SessionService/ReleaseClient"
+	SessionService_GetServerInfo_FullMethodName         = "/pob2.v1.SessionService/GetServerInfo"
+	SessionService_Update_FullMethodName                = "/pob2.v1.SessionService/Update"
+	SessionService_Doctor_FullMethodName                = "/pob2.v1.SessionService/Doctor"
+	SessionService_CreateSession_FullMethodName         = "/pob2.v1.SessionService/CreateSession"
+	SessionService_CreateSessionFromXml_FullMethodName  = "/pob2.v1.SessionService/CreateSessionFromXml"
+	SessionService_CreateBuild_FullMethodName           = "/pob2.v1.SessionService/CreateBuild"
+	SessionService_ImportCharacter_FullMethodName       = "/pob2.v1.SessionService/ImportCharacter"
+	SessionService_GetSnapshot_FullMethodName           = "/pob2.v1.SessionService/GetSnapshot"
+	SessionService_RenameBuild_FullMethodName           = "/pob2.v1.SessionService/RenameBuild"
+	SessionService_ApplyBuild_FullMethodName            = "/pob2.v1.SessionService/ApplyBuild"
+	SessionService_CalculateBuild_FullMethodName        = "/pob2.v1.SessionService/CalculateBuild"
+	SessionService_CompareBuild_FullMethodName          = "/pob2.v1.SessionService/CompareBuild"
+	SessionService_GetTreeGeometry_FullMethodName       = "/pob2.v1.SessionService/GetTreeGeometry"
+	SessionService_GetTreeNodeTooltip_FullMethodName    = "/pob2.v1.SessionService/GetTreeNodeTooltip"
+	SessionService_GetBuildReport_FullMethodName        = "/pob2.v1.SessionService/GetBuildReport"
+	SessionService_GetTreePower_FullMethodName          = "/pob2.v1.SessionService/GetTreePower"
+	SessionService_WatchTreePower_FullMethodName        = "/pob2.v1.SessionService/WatchTreePower"
+	SessionService_GetEquipmentDetails_FullMethodName   = "/pob2.v1.SessionService/GetEquipmentDetails"
+	SessionService_GetTreeTexture_FullMethodName        = "/pob2.v1.SessionService/GetTreeTexture"
+	SessionService_GetTreeTextures_FullMethodName       = "/pob2.v1.SessionService/GetTreeTextures"
+	SessionService_GetCatalog_FullMethodName            = "/pob2.v1.SessionService/GetCatalog"
+	SessionService_GetOriginalCatalog_FullMethodName    = "/pob2.v1.SessionService/GetOriginalCatalog"
+	SessionService_GetCompatibleSupports_FullMethodName = "/pob2.v1.SessionService/GetCompatibleSupports"
+	SessionService_PreviewSupport_FullMethodName        = "/pob2.v1.SessionService/PreviewSupport"
+	SessionService_ExportBuild_FullMethodName           = "/pob2.v1.SessionService/ExportBuild"
+	SessionService_WatchSession_FullMethodName          = "/pob2.v1.SessionService/WatchSession"
+	SessionService_WatchServer_FullMethodName           = "/pob2.v1.SessionService/WatchServer"
+	SessionService_WatchEditor_FullMethodName           = "/pob2.v1.SessionService/WatchEditor"
+	SessionService_CallEditor_FullMethodName            = "/pob2.v1.SessionService/CallEditor"
+	SessionService_ReplyEditor_FullMethodName           = "/pob2.v1.SessionService/ReplyEditor"
+	SessionService_Shutdown_FullMethodName              = "/pob2.v1.SessionService/Shutdown"
+	SessionService_RegisterClient_FullMethodName        = "/pob2.v1.SessionService/RegisterClient"
+	SessionService_Heartbeat_FullMethodName             = "/pob2.v1.SessionService/Heartbeat"
+	SessionService_ReleaseClient_FullMethodName         = "/pob2.v1.SessionService/ReleaseClient"
 )
 
 // SessionServiceClient is the client API for SessionService service.
@@ -82,6 +83,7 @@ type SessionServiceClient interface {
 	GetTreeTextures(ctx context.Context, in *GetTreeTexturesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetTreeTexturesResponse], error)
 	GetCatalog(ctx context.Context, in *GetCatalogRequest, opts ...grpc.CallOption) (*GetCatalogResponse, error)
 	GetOriginalCatalog(ctx context.Context, in *GetOriginalCatalogRequest, opts ...grpc.CallOption) (*GetOriginalCatalogResponse, error)
+	GetCompatibleSupports(ctx context.Context, in *GetCompatibleSupportsRequest, opts ...grpc.CallOption) (*GetCompatibleSupportsResponse, error)
 	PreviewSupport(ctx context.Context, in *PreviewSupportRequest, opts ...grpc.CallOption) (*PreviewSupportResponse, error)
 	ExportBuild(ctx context.Context, in *ExportBuildRequest, opts ...grpc.CallOption) (*ExportBuildResponse, error)
 	WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchSessionResponse], error)
@@ -350,6 +352,16 @@ func (c *sessionServiceClient) GetOriginalCatalog(ctx context.Context, in *GetOr
 	return out, nil
 }
 
+func (c *sessionServiceClient) GetCompatibleSupports(ctx context.Context, in *GetCompatibleSupportsRequest, opts ...grpc.CallOption) (*GetCompatibleSupportsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCompatibleSupportsResponse)
+	err := c.cc.Invoke(ctx, SessionService_GetCompatibleSupports_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) PreviewSupport(ctx context.Context, in *PreviewSupportRequest, opts ...grpc.CallOption) (*PreviewSupportResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PreviewSupportResponse)
@@ -515,6 +527,7 @@ type SessionServiceServer interface {
 	GetTreeTextures(*GetTreeTexturesRequest, grpc.ServerStreamingServer[GetTreeTexturesResponse]) error
 	GetCatalog(context.Context, *GetCatalogRequest) (*GetCatalogResponse, error)
 	GetOriginalCatalog(context.Context, *GetOriginalCatalogRequest) (*GetOriginalCatalogResponse, error)
+	GetCompatibleSupports(context.Context, *GetCompatibleSupportsRequest) (*GetCompatibleSupportsResponse, error)
 	PreviewSupport(context.Context, *PreviewSupportRequest) (*PreviewSupportResponse, error)
 	ExportBuild(context.Context, *ExportBuildRequest) (*ExportBuildResponse, error)
 	WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[WatchSessionResponse]) error
@@ -601,6 +614,9 @@ func (UnimplementedSessionServiceServer) GetCatalog(context.Context, *GetCatalog
 }
 func (UnimplementedSessionServiceServer) GetOriginalCatalog(context.Context, *GetOriginalCatalogRequest) (*GetOriginalCatalogResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOriginalCatalog not implemented")
+}
+func (UnimplementedSessionServiceServer) GetCompatibleSupports(context.Context, *GetCompatibleSupportsRequest) (*GetCompatibleSupportsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCompatibleSupports not implemented")
 }
 func (UnimplementedSessionServiceServer) PreviewSupport(context.Context, *PreviewSupportRequest) (*PreviewSupportResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PreviewSupport not implemented")
@@ -1031,6 +1047,24 @@ func _SessionService_GetOriginalCatalog_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_GetCompatibleSupports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCompatibleSupportsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).GetCompatibleSupports(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_GetCompatibleSupports_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).GetCompatibleSupports(ctx, req.(*GetCompatibleSupportsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_PreviewSupport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PreviewSupportRequest)
 	if err := dec(in); err != nil {
@@ -1290,6 +1324,10 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOriginalCatalog",
 			Handler:    _SessionService_GetOriginalCatalog_Handler,
+		},
+		{
+			MethodName: "GetCompatibleSupports",
+			Handler:    _SessionService_GetCompatibleSupports_Handler,
 		},
 		{
 			MethodName: "PreviewSupport",

@@ -196,6 +196,13 @@ class SessionServiceClient extends $grpc.Client {
     return $createUnaryCall(_$getOriginalCatalog, request, options: options);
   }
 
+  $grpc.ResponseFuture<$3.GetCompatibleSupportsResponse> getCompatibleSupports(
+    $3.GetCompatibleSupportsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getCompatibleSupports, request, options: options);
+  }
+
   $grpc.ResponseFuture<$3.PreviewSupportResponse> previewSupport(
     $3.PreviewSupportRequest request, {
     $grpc.CallOptions? options,
@@ -391,6 +398,11 @@ class SessionServiceClient extends $grpc.Client {
       '/pob2.v1.SessionService/GetOriginalCatalog',
       ($0.GetOriginalCatalogRequest value) => value.writeToBuffer(),
       $0.GetOriginalCatalogResponse.fromBuffer);
+  static final _$getCompatibleSupports = $grpc.ClientMethod<
+          $3.GetCompatibleSupportsRequest, $3.GetCompatibleSupportsResponse>(
+      '/pob2.v1.SessionService/GetCompatibleSupports',
+      ($3.GetCompatibleSupportsRequest value) => value.writeToBuffer(),
+      $3.GetCompatibleSupportsResponse.fromBuffer);
   static final _$previewSupport =
       $grpc.ClientMethod<$3.PreviewSupportRequest, $3.PreviewSupportResponse>(
           '/pob2.v1.SessionService/PreviewSupport',
@@ -643,6 +655,15 @@ abstract class SessionServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.GetOriginalCatalogRequest.fromBuffer(value),
         ($0.GetOriginalCatalogResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$3.GetCompatibleSupportsRequest,
+            $3.GetCompatibleSupportsResponse>(
+        'GetCompatibleSupports',
+        getCompatibleSupports_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $3.GetCompatibleSupportsRequest.fromBuffer(value),
+        ($3.GetCompatibleSupportsResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$3.PreviewSupportRequest,
             $3.PreviewSupportResponse>(
         'PreviewSupport',
@@ -928,6 +949,15 @@ abstract class SessionServiceBase extends $grpc.Service {
 
   $async.Future<$0.GetOriginalCatalogResponse> getOriginalCatalog(
       $grpc.ServiceCall call, $0.GetOriginalCatalogRequest request);
+
+  $async.Future<$3.GetCompatibleSupportsResponse> getCompatibleSupports_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$3.GetCompatibleSupportsRequest> $request) async {
+    return getCompatibleSupports($call, await $request);
+  }
+
+  $async.Future<$3.GetCompatibleSupportsResponse> getCompatibleSupports(
+      $grpc.ServiceCall call, $3.GetCompatibleSupportsRequest request);
 
   $async.Future<$3.PreviewSupportResponse> previewSupport_Pre(
       $grpc.ServiceCall $call,

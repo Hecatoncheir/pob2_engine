@@ -17,12 +17,17 @@ type preparedPreview struct {
 }
 
 func (s *Service) compatibleSupports(ctx context.Context, arguments map[string]any) (_ pob.WorkbenchResult, err error) {
+	if arguments["supportId"] != nil && arguments["targetIndex"] == nil {
+		return pob.WorkbenchResult{}, failure("INVALID_REQUEST", errors.New("для проверки поддержки укажите targetIndex"))
+	}
 	defer s.finishPreview(&err)
 	preview, err := s.preparePreview(ctx, arguments)
 	if err != nil {
 		return pob.WorkbenchResult{}, err
 	}
-	supports, err := preview.worker.Call(ctx, "getCompatibleSupports", map[string]any{"groupId": preview.group})
+	supports, err := preview.worker.Call(ctx, "getCompatibleSupports", map[string]any{
+		"groupId": preview.group, "targetIndex": arguments["targetIndex"], "supportId": arguments["supportId"],
+	})
 	supports.Revision = preview.revision
 	return supports, err
 }

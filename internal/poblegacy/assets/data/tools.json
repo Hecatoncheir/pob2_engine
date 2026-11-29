@@ -728,7 +728,7 @@
   },
   {
     "name": "pob_gem_supports",
-    "description": "Подходящие поддержки для черновика группы: исходная проверка PoB в отдельном Lua. Текущая сборка и ревизия не изменяются.",
+    "description": "Подходящие поддержки для черновика группы по правилам PoB. targetIndex выбирает активное умение по позиции в gems начиная с 1. Если указан supportId, проверка возвращает причину отказа.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -766,6 +766,17 @@
           },
           "minItems": 1,
           "maxItems": 12
+        },
+        "targetIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "supportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "ID поддержки для проверки выбранного умения. Требует targetIndex."
         },
         "groupId": {
           "type": "integer",

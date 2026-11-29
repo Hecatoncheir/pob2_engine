@@ -58,9 +58,7 @@ function methods.getGemIconAssets(params)
 	end
 	return { icons = result }
 end
-function methods.getCompatibleSupports(params)
-	local group = build.skillsTab.socketGroupList[params.groupId]
-	if not group then fail("INVALID_REQUEST", "Группа не найдена") end
+local function legacyCompatibleSupports(group)
 	for index, gem in ipairs(granted.gems(build, group)) do
 		local support = gem.gemData and gem.gemData.grantedEffect.support
 		if (index == 1 and support) or (index > 1 and not support) then
@@ -77,8 +75,6 @@ function methods.getCompatibleSupports(params)
 	return { source = "original-lua", supportIds = result }
 end
 
-if not canPreview then return end
-
 local function matchingSkill(group, target, effectId)
 	local first
 	for index, skill in ipairs(group.displaySkillList or {}) do
@@ -91,6 +87,81 @@ local function matchingSkill(group, target, effectId)
 	return first
 end
 
+local function requireSkillIndex(group, target, effectId)
+	if target and target.gemData and target.gemData.grantedEffect.support then
+		fail("INVALID_REQUEST", "В выбранной позиции находится камень поддержки")
+	end
+	local index = group.enabled and target and target.enabled and matchingSkill(group, target, effectId)
+	if not index then fail("INVALID_REQUEST", "Выбранное умение выключено или недоступно") end
+	return index
+end
+
+local function existingSupports(gems)
+	local existing, ids = {}, {}
+	for _, gem in ipairs(gems) do
+		local data = gem.gemData
+		if data and data.grantedEffect.support and gem.gemId and not existing[data] then
+			existing[data] = true
+			ids[#ids + 1] = gem.gemId
+		end
+	end
+	return existing, ids
+end
+
+local reasons = {
+	UNKNOWN_SUPPORT_ID = "Камень с таким ID не найден в каталоге PoB",
+	NOT_A_SUPPORT = "Указанный камень не является поддержкой",
+	SUPPORTS_DISABLED = "Для этого умения нельзя добавлять поддержки",
+	ALREADY_IN_GROUP = "Эта поддержка уже есть в группе или гнезде экипировки",
+	INCOMPATIBLE_SKILL = "Поддержка не подходит выбранному умению по правилам PoB",
+}
+
+local function checkSupport(id, scope, skill, existing)
+	local data = build.data.gems[id]
+	local reason
+	if not data then
+		reason = "UNKNOWN_SUPPORT_ID"
+	elseif not (data.grantedEffect and data.grantedEffect.support) then
+		reason = "NOT_A_SUPPORT"
+	elseif scope == "none" then
+		reason = "SUPPORTS_DISABLED"
+	elseif existing[data] then
+		reason = "ALREADY_IN_GROUP"
+	elseif not calcLib.canGrantedEffectSupportActiveSkill(data.grantedEffect, skill) then
+		reason = "INCOMPATIBLE_SKILL"
+	end
+	return { supportId = id, compatible = reason == nil, reasonCode = reason, reason = reasons[reason] }
+end
+
+local function availableSupports(scope, skill, existing)
+	local ids = {}
+	if scope == "none" then return ids end
+	for id, data in pairs(build.data.gems) do
+		local effect = data.grantedEffect
+		if effect and effect.support and not existing[data] and calcLib.canGrantedEffectSupportActiveSkill(effect, skill) then
+			ids[#ids + 1] = id
+		end
+	end
+	table.sort(ids)
+	return ids
+end
+
+function methods.getCompatibleSupports(params)
+	local group = build.skillsTab.socketGroupList[params.groupId]
+	if not group then fail("INVALID_REQUEST", "Группа не найдена") end
+	if params.targetIndex == nil then return legacyCompatibleSupports(group) end
+	local gems = granted.gems(build, group)
+	local index = requireSkillIndex(group, gems[params.targetIndex])
+	local skill = group.displaySkillList[index]
+	local scope = group.noSupports and "none" or granted.scope(build, group) or "group"
+	local existing, ids = existingSupports(gems)
+	return { source = "original-lua", effectId = skill.activeEffect.grantedEffect.id, scope = scope,
+		existingSupportIds = ids, supportIds = availableSupports(scope, skill, existing),
+		candidate = params.supportId and checkSupport(params.supportId, scope, skill, existing) or nil }
+end
+
+if not canPreview then return end
+
 function methods.measureSupportPreview(params)
 	local group = build.skillsTab.socketGroupList[params.groupId]
 	if not group or not group.enabled then fail("INVALID_REQUEST", "Группа умений выключена или недоступна") end
@@ -98,11 +169,7 @@ function methods.measureSupportPreview(params)
 		methods.selectMainSkill({ control = "groups", id = params.groupId })
 	end
 	local target = granted.gems(build, group)[params.targetIndex]
-	if target and target.gemData and target.gemData.grantedEffect.support then
-		fail("INVALID_REQUEST", "Для расчёта нужен активный камень")
-	end
-	local index = target and target.enabled and matchingSkill(group, target, params.effectId)
-	if not index then fail("INVALID_REQUEST", "Выбранное умение недоступно для расчёта") end
+	local index = requireSkillIndex(group, target, params.effectId)
 	local expectedEffect = group.displaySkillList[index].activeEffect.grantedEffect.id
 	if group.mainActiveSkill ~= index then
 		methods.selectMainSkill({ control = "skills", id = index })

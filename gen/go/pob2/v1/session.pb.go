@@ -2653,7 +2653,7 @@ const file_pob2_v1_session_proto_rawDesc = "" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x04R\brevision\x12\x10\n" +
 	"\x03xml\x18\x03 \x01(\tR\x03xml\x12!\n" +
-	"\finput_sha256\x18\x04 \x01(\tR\vinputSha2562\xc2\x14\n" +
+	"\finput_sha256\x18\x04 \x01(\tR\vinputSha2562\xaa\x15\n" +
 	"\x0eSessionService\x12N\n" +
 	"\rGetServerInfo\x12\x1d.pob2.v1.GetServerInfoRequest\x1a\x1e.pob2.v1.GetServerInfoResponse\x129\n" +
 	"\x06Update\x12\x16.pob2.v1.UpdateRequest\x1a\x17.pob2.v1.UpdateResponse\x129\n" +
@@ -2678,7 +2678,8 @@ const file_pob2_v1_session_proto_rawDesc = "" +
 	"\x0fGetTreeTextures\x12\x1f.pob2.v1.GetTreeTexturesRequest\x1a .pob2.v1.GetTreeTexturesResponse0\x01\x12E\n" +
 	"\n" +
 	"GetCatalog\x12\x1a.pob2.v1.GetCatalogRequest\x1a\x1b.pob2.v1.GetCatalogResponse\x12]\n" +
-	"\x12GetOriginalCatalog\x12\".pob2.v1.GetOriginalCatalogRequest\x1a#.pob2.v1.GetOriginalCatalogResponse\x12Q\n" +
+	"\x12GetOriginalCatalog\x12\".pob2.v1.GetOriginalCatalogRequest\x1a#.pob2.v1.GetOriginalCatalogResponse\x12f\n" +
+	"\x15GetCompatibleSupports\x12%.pob2.v1.GetCompatibleSupportsRequest\x1a&.pob2.v1.GetCompatibleSupportsResponse\x12Q\n" +
 	"\x0ePreviewSupport\x12\x1e.pob2.v1.PreviewSupportRequest\x1a\x1f.pob2.v1.PreviewSupportResponse\x12H\n" +
 	"\vExportBuild\x12\x1b.pob2.v1.ExportBuildRequest\x1a\x1c.pob2.v1.ExportBuildResponse\x12M\n" +
 	"\fWatchSession\x12\x1c.pob2.v1.WatchSessionRequest\x1a\x1d.pob2.v1.WatchSessionResponse0\x01\x12J\n" +
@@ -2706,77 +2707,79 @@ func file_pob2_v1_session_proto_rawDescGZIP() []byte {
 
 var file_pob2_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_pob2_v1_session_proto_goTypes = []any{
-	(*GetOriginalCatalogRequest)(nil),    // 0: pob2.v1.GetOriginalCatalogRequest
-	(*GetOriginalCatalogResponse)(nil),   // 1: pob2.v1.GetOriginalCatalogResponse
-	(*WatchEditorRequest)(nil),           // 2: pob2.v1.WatchEditorRequest
-	(*CallEditorRequest)(nil),            // 3: pob2.v1.CallEditorRequest
-	(*WatchEditorResponse)(nil),          // 4: pob2.v1.WatchEditorResponse
-	(*CallEditorResponse)(nil),           // 5: pob2.v1.CallEditorResponse
-	(*ReplyEditorRequest)(nil),           // 6: pob2.v1.ReplyEditorRequest
-	(*ReplyEditorResponse)(nil),          // 7: pob2.v1.ReplyEditorResponse
-	(*SessionSnapshot)(nil),              // 8: pob2.v1.SessionSnapshot
-	(*GetServerInfoRequest)(nil),         // 9: pob2.v1.GetServerInfoRequest
-	(*GetServerInfoResponse)(nil),        // 10: pob2.v1.GetServerInfoResponse
-	(*CreateSessionRequest)(nil),         // 11: pob2.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil),        // 12: pob2.v1.CreateSessionResponse
-	(*CreateSessionFromXmlRequest)(nil),  // 13: pob2.v1.CreateSessionFromXmlRequest
-	(*CreateSessionFromXmlResponse)(nil), // 14: pob2.v1.CreateSessionFromXmlResponse
-	(*CreateBuildRequest)(nil),           // 15: pob2.v1.CreateBuildRequest
-	(*CreateBuildResponse)(nil),          // 16: pob2.v1.CreateBuildResponse
-	(*ImportCharacterRequest)(nil),       // 17: pob2.v1.ImportCharacterRequest
-	(*ImportCharacterResponse)(nil),      // 18: pob2.v1.ImportCharacterResponse
-	(*GetSnapshotRequest)(nil),           // 19: pob2.v1.GetSnapshotRequest
-	(*GetSnapshotResponse)(nil),          // 20: pob2.v1.GetSnapshotResponse
-	(*RenameBuildRequest)(nil),           // 21: pob2.v1.RenameBuildRequest
-	(*RenameBuildResponse)(nil),          // 22: pob2.v1.RenameBuildResponse
-	(*WatchSessionRequest)(nil),          // 23: pob2.v1.WatchSessionRequest
-	(*WatchSessionResponse)(nil),         // 24: pob2.v1.WatchSessionResponse
-	(*ShutdownRequest)(nil),              // 25: pob2.v1.ShutdownRequest
-	(*WatchServerRequest)(nil),           // 26: pob2.v1.WatchServerRequest
-	(*WatchServerResponse)(nil),          // 27: pob2.v1.WatchServerResponse
-	(*ShutdownResponse)(nil),             // 28: pob2.v1.ShutdownResponse
-	(*RegisterClientRequest)(nil),        // 29: pob2.v1.RegisterClientRequest
-	(*RegisterClientResponse)(nil),       // 30: pob2.v1.RegisterClientResponse
-	(*HeartbeatRequest)(nil),             // 31: pob2.v1.HeartbeatRequest
-	(*HeartbeatResponse)(nil),            // 32: pob2.v1.HeartbeatResponse
-	(*ReleaseClientRequest)(nil),         // 33: pob2.v1.ReleaseClientRequest
-	(*ReleaseClientResponse)(nil),        // 34: pob2.v1.ReleaseClientResponse
-	(*ApplyBuildRequest)(nil),            // 35: pob2.v1.ApplyBuildRequest
-	(*ApplyBuildResponse)(nil),           // 36: pob2.v1.ApplyBuildResponse
-	(*CalculateBuildRequest)(nil),        // 37: pob2.v1.CalculateBuildRequest
-	(*CalculateBuildResponse)(nil),       // 38: pob2.v1.CalculateBuildResponse
-	(*CompareBuildRequest)(nil),          // 39: pob2.v1.CompareBuildRequest
-	(*CompareBuildResponse)(nil),         // 40: pob2.v1.CompareBuildResponse
-	(*ExportBuildRequest)(nil),           // 41: pob2.v1.ExportBuildRequest
-	(*ExportBuildResponse)(nil),          // 42: pob2.v1.ExportBuildResponse
-	(*BuildDocument)(nil),                // 43: pob2.v1.BuildDocument
-	(*BuildEdit)(nil),                    // 44: pob2.v1.BuildEdit
-	(*BuildComparison)(nil),              // 45: pob2.v1.BuildComparison
-	(*PassiveChange)(nil),                // 46: pob2.v1.PassiveChange
-	(*UpdateRequest)(nil),                // 47: pob2.v1.UpdateRequest
-	(*DoctorRequest)(nil),                // 48: pob2.v1.DoctorRequest
-	(*GetTreeGeometryRequest)(nil),       // 49: pob2.v1.GetTreeGeometryRequest
-	(*GetTreeNodeTooltipRequest)(nil),    // 50: pob2.v1.GetTreeNodeTooltipRequest
-	(*GetBuildReportRequest)(nil),        // 51: pob2.v1.GetBuildReportRequest
-	(*GetTreePowerRequest)(nil),          // 52: pob2.v1.GetTreePowerRequest
-	(*WatchTreePowerRequest)(nil),        // 53: pob2.v1.WatchTreePowerRequest
-	(*GetEquipmentDetailsRequest)(nil),   // 54: pob2.v1.GetEquipmentDetailsRequest
-	(*GetTreeTextureRequest)(nil),        // 55: pob2.v1.GetTreeTextureRequest
-	(*GetTreeTexturesRequest)(nil),       // 56: pob2.v1.GetTreeTexturesRequest
-	(*GetCatalogRequest)(nil),            // 57: pob2.v1.GetCatalogRequest
-	(*PreviewSupportRequest)(nil),        // 58: pob2.v1.PreviewSupportRequest
-	(*UpdateResponse)(nil),               // 59: pob2.v1.UpdateResponse
-	(*DoctorResponse)(nil),               // 60: pob2.v1.DoctorResponse
-	(*GetTreeGeometryResponse)(nil),      // 61: pob2.v1.GetTreeGeometryResponse
-	(*GetTreeNodeTooltipResponse)(nil),   // 62: pob2.v1.GetTreeNodeTooltipResponse
-	(*GetBuildReportResponse)(nil),       // 63: pob2.v1.GetBuildReportResponse
-	(*GetTreePowerResponse)(nil),         // 64: pob2.v1.GetTreePowerResponse
-	(*WatchTreePowerResponse)(nil),       // 65: pob2.v1.WatchTreePowerResponse
-	(*GetEquipmentDetailsResponse)(nil),  // 66: pob2.v1.GetEquipmentDetailsResponse
-	(*GetTreeTextureResponse)(nil),       // 67: pob2.v1.GetTreeTextureResponse
-	(*GetTreeTexturesResponse)(nil),      // 68: pob2.v1.GetTreeTexturesResponse
-	(*GetCatalogResponse)(nil),           // 69: pob2.v1.GetCatalogResponse
-	(*PreviewSupportResponse)(nil),       // 70: pob2.v1.PreviewSupportResponse
+	(*GetOriginalCatalogRequest)(nil),     // 0: pob2.v1.GetOriginalCatalogRequest
+	(*GetOriginalCatalogResponse)(nil),    // 1: pob2.v1.GetOriginalCatalogResponse
+	(*WatchEditorRequest)(nil),            // 2: pob2.v1.WatchEditorRequest
+	(*CallEditorRequest)(nil),             // 3: pob2.v1.CallEditorRequest
+	(*WatchEditorResponse)(nil),           // 4: pob2.v1.WatchEditorResponse
+	(*CallEditorResponse)(nil),            // 5: pob2.v1.CallEditorResponse
+	(*ReplyEditorRequest)(nil),            // 6: pob2.v1.ReplyEditorRequest
+	(*ReplyEditorResponse)(nil),           // 7: pob2.v1.ReplyEditorResponse
+	(*SessionSnapshot)(nil),               // 8: pob2.v1.SessionSnapshot
+	(*GetServerInfoRequest)(nil),          // 9: pob2.v1.GetServerInfoRequest
+	(*GetServerInfoResponse)(nil),         // 10: pob2.v1.GetServerInfoResponse
+	(*CreateSessionRequest)(nil),          // 11: pob2.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),         // 12: pob2.v1.CreateSessionResponse
+	(*CreateSessionFromXmlRequest)(nil),   // 13: pob2.v1.CreateSessionFromXmlRequest
+	(*CreateSessionFromXmlResponse)(nil),  // 14: pob2.v1.CreateSessionFromXmlResponse
+	(*CreateBuildRequest)(nil),            // 15: pob2.v1.CreateBuildRequest
+	(*CreateBuildResponse)(nil),           // 16: pob2.v1.CreateBuildResponse
+	(*ImportCharacterRequest)(nil),        // 17: pob2.v1.ImportCharacterRequest
+	(*ImportCharacterResponse)(nil),       // 18: pob2.v1.ImportCharacterResponse
+	(*GetSnapshotRequest)(nil),            // 19: pob2.v1.GetSnapshotRequest
+	(*GetSnapshotResponse)(nil),           // 20: pob2.v1.GetSnapshotResponse
+	(*RenameBuildRequest)(nil),            // 21: pob2.v1.RenameBuildRequest
+	(*RenameBuildResponse)(nil),           // 22: pob2.v1.RenameBuildResponse
+	(*WatchSessionRequest)(nil),           // 23: pob2.v1.WatchSessionRequest
+	(*WatchSessionResponse)(nil),          // 24: pob2.v1.WatchSessionResponse
+	(*ShutdownRequest)(nil),               // 25: pob2.v1.ShutdownRequest
+	(*WatchServerRequest)(nil),            // 26: pob2.v1.WatchServerRequest
+	(*WatchServerResponse)(nil),           // 27: pob2.v1.WatchServerResponse
+	(*ShutdownResponse)(nil),              // 28: pob2.v1.ShutdownResponse
+	(*RegisterClientRequest)(nil),         // 29: pob2.v1.RegisterClientRequest
+	(*RegisterClientResponse)(nil),        // 30: pob2.v1.RegisterClientResponse
+	(*HeartbeatRequest)(nil),              // 31: pob2.v1.HeartbeatRequest
+	(*HeartbeatResponse)(nil),             // 32: pob2.v1.HeartbeatResponse
+	(*ReleaseClientRequest)(nil),          // 33: pob2.v1.ReleaseClientRequest
+	(*ReleaseClientResponse)(nil),         // 34: pob2.v1.ReleaseClientResponse
+	(*ApplyBuildRequest)(nil),             // 35: pob2.v1.ApplyBuildRequest
+	(*ApplyBuildResponse)(nil),            // 36: pob2.v1.ApplyBuildResponse
+	(*CalculateBuildRequest)(nil),         // 37: pob2.v1.CalculateBuildRequest
+	(*CalculateBuildResponse)(nil),        // 38: pob2.v1.CalculateBuildResponse
+	(*CompareBuildRequest)(nil),           // 39: pob2.v1.CompareBuildRequest
+	(*CompareBuildResponse)(nil),          // 40: pob2.v1.CompareBuildResponse
+	(*ExportBuildRequest)(nil),            // 41: pob2.v1.ExportBuildRequest
+	(*ExportBuildResponse)(nil),           // 42: pob2.v1.ExportBuildResponse
+	(*BuildDocument)(nil),                 // 43: pob2.v1.BuildDocument
+	(*BuildEdit)(nil),                     // 44: pob2.v1.BuildEdit
+	(*BuildComparison)(nil),               // 45: pob2.v1.BuildComparison
+	(*PassiveChange)(nil),                 // 46: pob2.v1.PassiveChange
+	(*UpdateRequest)(nil),                 // 47: pob2.v1.UpdateRequest
+	(*DoctorRequest)(nil),                 // 48: pob2.v1.DoctorRequest
+	(*GetTreeGeometryRequest)(nil),        // 49: pob2.v1.GetTreeGeometryRequest
+	(*GetTreeNodeTooltipRequest)(nil),     // 50: pob2.v1.GetTreeNodeTooltipRequest
+	(*GetBuildReportRequest)(nil),         // 51: pob2.v1.GetBuildReportRequest
+	(*GetTreePowerRequest)(nil),           // 52: pob2.v1.GetTreePowerRequest
+	(*WatchTreePowerRequest)(nil),         // 53: pob2.v1.WatchTreePowerRequest
+	(*GetEquipmentDetailsRequest)(nil),    // 54: pob2.v1.GetEquipmentDetailsRequest
+	(*GetTreeTextureRequest)(nil),         // 55: pob2.v1.GetTreeTextureRequest
+	(*GetTreeTexturesRequest)(nil),        // 56: pob2.v1.GetTreeTexturesRequest
+	(*GetCatalogRequest)(nil),             // 57: pob2.v1.GetCatalogRequest
+	(*GetCompatibleSupportsRequest)(nil),  // 58: pob2.v1.GetCompatibleSupportsRequest
+	(*PreviewSupportRequest)(nil),         // 59: pob2.v1.PreviewSupportRequest
+	(*UpdateResponse)(nil),                // 60: pob2.v1.UpdateResponse
+	(*DoctorResponse)(nil),                // 61: pob2.v1.DoctorResponse
+	(*GetTreeGeometryResponse)(nil),       // 62: pob2.v1.GetTreeGeometryResponse
+	(*GetTreeNodeTooltipResponse)(nil),    // 63: pob2.v1.GetTreeNodeTooltipResponse
+	(*GetBuildReportResponse)(nil),        // 64: pob2.v1.GetBuildReportResponse
+	(*GetTreePowerResponse)(nil),          // 65: pob2.v1.GetTreePowerResponse
+	(*WatchTreePowerResponse)(nil),        // 66: pob2.v1.WatchTreePowerResponse
+	(*GetEquipmentDetailsResponse)(nil),   // 67: pob2.v1.GetEquipmentDetailsResponse
+	(*GetTreeTextureResponse)(nil),        // 68: pob2.v1.GetTreeTextureResponse
+	(*GetTreeTexturesResponse)(nil),       // 69: pob2.v1.GetTreeTexturesResponse
+	(*GetCatalogResponse)(nil),            // 70: pob2.v1.GetCatalogResponse
+	(*GetCompatibleSupportsResponse)(nil), // 71: pob2.v1.GetCompatibleSupportsResponse
+	(*PreviewSupportResponse)(nil),        // 72: pob2.v1.PreviewSupportResponse
 }
 var file_pob2_v1_session_proto_depIdxs = []int32{
 	43, // 0: pob2.v1.SessionSnapshot.build:type_name -> pob2.v1.BuildDocument
@@ -2815,52 +2818,54 @@ var file_pob2_v1_session_proto_depIdxs = []int32{
 	56, // 33: pob2.v1.SessionService.GetTreeTextures:input_type -> pob2.v1.GetTreeTexturesRequest
 	57, // 34: pob2.v1.SessionService.GetCatalog:input_type -> pob2.v1.GetCatalogRequest
 	0,  // 35: pob2.v1.SessionService.GetOriginalCatalog:input_type -> pob2.v1.GetOriginalCatalogRequest
-	58, // 36: pob2.v1.SessionService.PreviewSupport:input_type -> pob2.v1.PreviewSupportRequest
-	41, // 37: pob2.v1.SessionService.ExportBuild:input_type -> pob2.v1.ExportBuildRequest
-	23, // 38: pob2.v1.SessionService.WatchSession:input_type -> pob2.v1.WatchSessionRequest
-	26, // 39: pob2.v1.SessionService.WatchServer:input_type -> pob2.v1.WatchServerRequest
-	2,  // 40: pob2.v1.SessionService.WatchEditor:input_type -> pob2.v1.WatchEditorRequest
-	3,  // 41: pob2.v1.SessionService.CallEditor:input_type -> pob2.v1.CallEditorRequest
-	6,  // 42: pob2.v1.SessionService.ReplyEditor:input_type -> pob2.v1.ReplyEditorRequest
-	25, // 43: pob2.v1.SessionService.Shutdown:input_type -> pob2.v1.ShutdownRequest
-	29, // 44: pob2.v1.SessionService.RegisterClient:input_type -> pob2.v1.RegisterClientRequest
-	31, // 45: pob2.v1.SessionService.Heartbeat:input_type -> pob2.v1.HeartbeatRequest
-	33, // 46: pob2.v1.SessionService.ReleaseClient:input_type -> pob2.v1.ReleaseClientRequest
-	10, // 47: pob2.v1.SessionService.GetServerInfo:output_type -> pob2.v1.GetServerInfoResponse
-	59, // 48: pob2.v1.SessionService.Update:output_type -> pob2.v1.UpdateResponse
-	60, // 49: pob2.v1.SessionService.Doctor:output_type -> pob2.v1.DoctorResponse
-	12, // 50: pob2.v1.SessionService.CreateSession:output_type -> pob2.v1.CreateSessionResponse
-	14, // 51: pob2.v1.SessionService.CreateSessionFromXml:output_type -> pob2.v1.CreateSessionFromXmlResponse
-	16, // 52: pob2.v1.SessionService.CreateBuild:output_type -> pob2.v1.CreateBuildResponse
-	18, // 53: pob2.v1.SessionService.ImportCharacter:output_type -> pob2.v1.ImportCharacterResponse
-	20, // 54: pob2.v1.SessionService.GetSnapshot:output_type -> pob2.v1.GetSnapshotResponse
-	22, // 55: pob2.v1.SessionService.RenameBuild:output_type -> pob2.v1.RenameBuildResponse
-	36, // 56: pob2.v1.SessionService.ApplyBuild:output_type -> pob2.v1.ApplyBuildResponse
-	38, // 57: pob2.v1.SessionService.CalculateBuild:output_type -> pob2.v1.CalculateBuildResponse
-	40, // 58: pob2.v1.SessionService.CompareBuild:output_type -> pob2.v1.CompareBuildResponse
-	61, // 59: pob2.v1.SessionService.GetTreeGeometry:output_type -> pob2.v1.GetTreeGeometryResponse
-	62, // 60: pob2.v1.SessionService.GetTreeNodeTooltip:output_type -> pob2.v1.GetTreeNodeTooltipResponse
-	63, // 61: pob2.v1.SessionService.GetBuildReport:output_type -> pob2.v1.GetBuildReportResponse
-	64, // 62: pob2.v1.SessionService.GetTreePower:output_type -> pob2.v1.GetTreePowerResponse
-	65, // 63: pob2.v1.SessionService.WatchTreePower:output_type -> pob2.v1.WatchTreePowerResponse
-	66, // 64: pob2.v1.SessionService.GetEquipmentDetails:output_type -> pob2.v1.GetEquipmentDetailsResponse
-	67, // 65: pob2.v1.SessionService.GetTreeTexture:output_type -> pob2.v1.GetTreeTextureResponse
-	68, // 66: pob2.v1.SessionService.GetTreeTextures:output_type -> pob2.v1.GetTreeTexturesResponse
-	69, // 67: pob2.v1.SessionService.GetCatalog:output_type -> pob2.v1.GetCatalogResponse
-	1,  // 68: pob2.v1.SessionService.GetOriginalCatalog:output_type -> pob2.v1.GetOriginalCatalogResponse
-	70, // 69: pob2.v1.SessionService.PreviewSupport:output_type -> pob2.v1.PreviewSupportResponse
-	42, // 70: pob2.v1.SessionService.ExportBuild:output_type -> pob2.v1.ExportBuildResponse
-	24, // 71: pob2.v1.SessionService.WatchSession:output_type -> pob2.v1.WatchSessionResponse
-	27, // 72: pob2.v1.SessionService.WatchServer:output_type -> pob2.v1.WatchServerResponse
-	4,  // 73: pob2.v1.SessionService.WatchEditor:output_type -> pob2.v1.WatchEditorResponse
-	5,  // 74: pob2.v1.SessionService.CallEditor:output_type -> pob2.v1.CallEditorResponse
-	7,  // 75: pob2.v1.SessionService.ReplyEditor:output_type -> pob2.v1.ReplyEditorResponse
-	28, // 76: pob2.v1.SessionService.Shutdown:output_type -> pob2.v1.ShutdownResponse
-	30, // 77: pob2.v1.SessionService.RegisterClient:output_type -> pob2.v1.RegisterClientResponse
-	32, // 78: pob2.v1.SessionService.Heartbeat:output_type -> pob2.v1.HeartbeatResponse
-	34, // 79: pob2.v1.SessionService.ReleaseClient:output_type -> pob2.v1.ReleaseClientResponse
-	47, // [47:80] is the sub-list for method output_type
-	14, // [14:47] is the sub-list for method input_type
+	58, // 36: pob2.v1.SessionService.GetCompatibleSupports:input_type -> pob2.v1.GetCompatibleSupportsRequest
+	59, // 37: pob2.v1.SessionService.PreviewSupport:input_type -> pob2.v1.PreviewSupportRequest
+	41, // 38: pob2.v1.SessionService.ExportBuild:input_type -> pob2.v1.ExportBuildRequest
+	23, // 39: pob2.v1.SessionService.WatchSession:input_type -> pob2.v1.WatchSessionRequest
+	26, // 40: pob2.v1.SessionService.WatchServer:input_type -> pob2.v1.WatchServerRequest
+	2,  // 41: pob2.v1.SessionService.WatchEditor:input_type -> pob2.v1.WatchEditorRequest
+	3,  // 42: pob2.v1.SessionService.CallEditor:input_type -> pob2.v1.CallEditorRequest
+	6,  // 43: pob2.v1.SessionService.ReplyEditor:input_type -> pob2.v1.ReplyEditorRequest
+	25, // 44: pob2.v1.SessionService.Shutdown:input_type -> pob2.v1.ShutdownRequest
+	29, // 45: pob2.v1.SessionService.RegisterClient:input_type -> pob2.v1.RegisterClientRequest
+	31, // 46: pob2.v1.SessionService.Heartbeat:input_type -> pob2.v1.HeartbeatRequest
+	33, // 47: pob2.v1.SessionService.ReleaseClient:input_type -> pob2.v1.ReleaseClientRequest
+	10, // 48: pob2.v1.SessionService.GetServerInfo:output_type -> pob2.v1.GetServerInfoResponse
+	60, // 49: pob2.v1.SessionService.Update:output_type -> pob2.v1.UpdateResponse
+	61, // 50: pob2.v1.SessionService.Doctor:output_type -> pob2.v1.DoctorResponse
+	12, // 51: pob2.v1.SessionService.CreateSession:output_type -> pob2.v1.CreateSessionResponse
+	14, // 52: pob2.v1.SessionService.CreateSessionFromXml:output_type -> pob2.v1.CreateSessionFromXmlResponse
+	16, // 53: pob2.v1.SessionService.CreateBuild:output_type -> pob2.v1.CreateBuildResponse
+	18, // 54: pob2.v1.SessionService.ImportCharacter:output_type -> pob2.v1.ImportCharacterResponse
+	20, // 55: pob2.v1.SessionService.GetSnapshot:output_type -> pob2.v1.GetSnapshotResponse
+	22, // 56: pob2.v1.SessionService.RenameBuild:output_type -> pob2.v1.RenameBuildResponse
+	36, // 57: pob2.v1.SessionService.ApplyBuild:output_type -> pob2.v1.ApplyBuildResponse
+	38, // 58: pob2.v1.SessionService.CalculateBuild:output_type -> pob2.v1.CalculateBuildResponse
+	40, // 59: pob2.v1.SessionService.CompareBuild:output_type -> pob2.v1.CompareBuildResponse
+	62, // 60: pob2.v1.SessionService.GetTreeGeometry:output_type -> pob2.v1.GetTreeGeometryResponse
+	63, // 61: pob2.v1.SessionService.GetTreeNodeTooltip:output_type -> pob2.v1.GetTreeNodeTooltipResponse
+	64, // 62: pob2.v1.SessionService.GetBuildReport:output_type -> pob2.v1.GetBuildReportResponse
+	65, // 63: pob2.v1.SessionService.GetTreePower:output_type -> pob2.v1.GetTreePowerResponse
+	66, // 64: pob2.v1.SessionService.WatchTreePower:output_type -> pob2.v1.WatchTreePowerResponse
+	67, // 65: pob2.v1.SessionService.GetEquipmentDetails:output_type -> pob2.v1.GetEquipmentDetailsResponse
+	68, // 66: pob2.v1.SessionService.GetTreeTexture:output_type -> pob2.v1.GetTreeTextureResponse
+	69, // 67: pob2.v1.SessionService.GetTreeTextures:output_type -> pob2.v1.GetTreeTexturesResponse
+	70, // 68: pob2.v1.SessionService.GetCatalog:output_type -> pob2.v1.GetCatalogResponse
+	1,  // 69: pob2.v1.SessionService.GetOriginalCatalog:output_type -> pob2.v1.GetOriginalCatalogResponse
+	71, // 70: pob2.v1.SessionService.GetCompatibleSupports:output_type -> pob2.v1.GetCompatibleSupportsResponse
+	72, // 71: pob2.v1.SessionService.PreviewSupport:output_type -> pob2.v1.PreviewSupportResponse
+	42, // 72: pob2.v1.SessionService.ExportBuild:output_type -> pob2.v1.ExportBuildResponse
+	24, // 73: pob2.v1.SessionService.WatchSession:output_type -> pob2.v1.WatchSessionResponse
+	27, // 74: pob2.v1.SessionService.WatchServer:output_type -> pob2.v1.WatchServerResponse
+	4,  // 75: pob2.v1.SessionService.WatchEditor:output_type -> pob2.v1.WatchEditorResponse
+	5,  // 76: pob2.v1.SessionService.CallEditor:output_type -> pob2.v1.CallEditorResponse
+	7,  // 77: pob2.v1.SessionService.ReplyEditor:output_type -> pob2.v1.ReplyEditorResponse
+	28, // 78: pob2.v1.SessionService.Shutdown:output_type -> pob2.v1.ShutdownResponse
+	30, // 79: pob2.v1.SessionService.RegisterClient:output_type -> pob2.v1.RegisterClientResponse
+	32, // 80: pob2.v1.SessionService.Heartbeat:output_type -> pob2.v1.HeartbeatResponse
+	34, // 81: pob2.v1.SessionService.ReleaseClient:output_type -> pob2.v1.ReleaseClientResponse
+	48, // [48:82] is the sub-list for method output_type
+	14, // [14:48] is the sub-list for method input_type
 	14, // [14:14] is the sub-list for extension type_name
 	14, // [14:14] is the sub-list for extension extendee
 	0,  // [0:14] is the sub-list for field type_name
