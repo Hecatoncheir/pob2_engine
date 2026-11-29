@@ -112,11 +112,13 @@ func checkWorkbenchSelectedSupport(t *testing.T, ctx context.Context, workbench 
 		"gems": []map[string]any{
 			{"id": "Metadata/Items/Gems/SkillGemFlameWall"},
 			{"id": "Metadata/Items/Gems/SkillGemFireball", "sourceIndex": 1},
+			{"id": "Metadata/Items/Gems/SkillGemControlledDestructionSupport", "enabled": false},
 		},
 	}
 	wall := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_gem_supports", args)
 	args["targetIndex"] = 2
 	fireball := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_gem_supports", args)
+	checkSupportSockets(t, fireball)
 	wallResult := decodeSupportEligibility(t, wall, "FlameWallPlayer")
 	fireballResult := decodeSupportEligibility(t, fireball, "FireballPlayer")
 	if wallResult.Compatible || wallResult.ReasonCode != "INCOMPATIBLE_SKILL" || !fireballResult.Compatible {
@@ -127,6 +129,19 @@ func checkWorkbenchSelectedSupport(t *testing.T, ctx context.Context, workbench 
 		before.GetRevision() != wall.GetRevision() || before.GetRevision() != fireball.GetRevision() ||
 		before.GetRevision() != after.GetRevision() {
 		t.Fatal("проверка черновика изменила рабочую копию или её ревизию")
+	}
+}
+
+func checkSupportSockets(t *testing.T, reply *pb.CallWorkbenchToolResponse) {
+	t.Helper()
+	result := decodeCatalogJSON[struct {
+		Sockets  map[string]any
+		Warnings []string
+	}](t, reply.GetResultJson())
+	want := map[string]any{"supportCount": float64(1), "enabledSupportCount": float64(0),
+		"scope": "group", "supportsAllowed": true, "capacity": nil, "capacityStatus": "unavailable"}
+	if !reflect.DeepEqual(result.Sockets, want) || result.Warnings == nil {
+		t.Fatalf("состав и предупреждения группы: %s", reply.GetResultJson())
 	}
 }
 

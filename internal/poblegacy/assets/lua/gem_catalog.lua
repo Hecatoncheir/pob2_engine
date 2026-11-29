@@ -150,6 +150,18 @@ local function supportScope(group)
 	return group.noSupports and "none" or granted.scope(build, group) or "group"
 end
 
+local function supportSockets(gems, scope)
+	local count, enabled = 0, 0
+	for _, gem in ipairs(gems) do
+		if gem.gemData and gem.gemData.grantedEffect.support then
+			count = count + 1
+			if gem.enabled then enabled = enabled + 1 end
+		end
+	end
+	return { supportCount = count, enabledSupportCount = enabled, scope = scope,
+		supportsAllowed = scope ~= "none", capacity = require("dkjson").null, capacityStatus = "unavailable" }
+end
+
 function methods.getCompatibleSupports(params)
 	local group = build.skillsTab.socketGroupList[params.groupId]
 	if not group then fail("INVALID_REQUEST", "Группа не найдена") end
@@ -161,6 +173,7 @@ function methods.getCompatibleSupports(params)
 	local existing, ids = existingSupports(gems)
 	return { source = "original-lua", effectId = skill.activeEffect.grantedEffect.id, scope = scope,
 		existingSupportIds = ids, supportIds = availableSupports(scope, skill, existing),
+		sockets = supportSockets(gems, scope), warnings = methods.getBuildReport().warnings,
 		candidate = params.supportId and checkSupport(params.supportId, scope, skill, existing) or nil }
 end
 
