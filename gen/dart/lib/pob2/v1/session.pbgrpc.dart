@@ -71,6 +71,20 @@ class SessionServiceClient extends $grpc.Client {
     return $createUnaryCall(_$createSessionFromXml, request, options: options);
   }
 
+  $grpc.ResponseFuture<$0.CreateSessionResponse> createBuild(
+    $0.CreateBuildRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$createBuild, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.CreateSessionResponse> importCharacter(
+    $0.ImportCharacterRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$importCharacter, request, options: options);
+  }
+
   $grpc.ResponseFuture<$0.GetSnapshotResponse> getSnapshot(
     $0.GetSnapshotRequest request, {
     $grpc.CallOptions? options,
@@ -173,6 +187,13 @@ class SessionServiceClient extends $grpc.Client {
     $grpc.CallOptions? options,
   }) {
     return $createUnaryCall(_$getCatalog, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.GetOriginalCatalogResponse> getOriginalCatalog(
+    $3.GetCatalogRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getOriginalCatalog, request, options: options);
   }
 
   $grpc.ResponseFuture<$3.PreviewSupportResponse> previewSupport(
@@ -285,6 +306,16 @@ class SessionServiceClient extends $grpc.Client {
       '/pob2.v1.SessionService/CreateSessionFromXml',
       ($0.CreateSessionFromXmlRequest value) => value.writeToBuffer(),
       $0.CreateSessionFromXmlResponse.fromBuffer);
+  static final _$createBuild =
+      $grpc.ClientMethod<$0.CreateBuildRequest, $0.CreateSessionResponse>(
+          '/pob2.v1.SessionService/CreateBuild',
+          ($0.CreateBuildRequest value) => value.writeToBuffer(),
+          $0.CreateSessionResponse.fromBuffer);
+  static final _$importCharacter =
+      $grpc.ClientMethod<$0.ImportCharacterRequest, $0.CreateSessionResponse>(
+          '/pob2.v1.SessionService/ImportCharacter',
+          ($0.ImportCharacterRequest value) => value.writeToBuffer(),
+          $0.CreateSessionResponse.fromBuffer);
   static final _$getSnapshot =
       $grpc.ClientMethod<$0.GetSnapshotRequest, $0.GetSnapshotResponse>(
           '/pob2.v1.SessionService/GetSnapshot',
@@ -355,6 +386,11 @@ class SessionServiceClient extends $grpc.Client {
           '/pob2.v1.SessionService/GetCatalog',
           ($3.GetCatalogRequest value) => value.writeToBuffer(),
           $3.GetCatalogResponse.fromBuffer);
+  static final _$getOriginalCatalog =
+      $grpc.ClientMethod<$3.GetCatalogRequest, $0.GetOriginalCatalogResponse>(
+          '/pob2.v1.SessionService/GetOriginalCatalog',
+          ($3.GetCatalogRequest value) => value.writeToBuffer(),
+          $0.GetOriginalCatalogResponse.fromBuffer);
   static final _$previewSupport =
       $grpc.ClientMethod<$3.PreviewSupportRequest, $3.PreviewSupportResponse>(
           '/pob2.v1.SessionService/PreviewSupport',
@@ -458,6 +494,24 @@ abstract class SessionServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.CreateSessionFromXmlRequest.fromBuffer(value),
         ($0.CreateSessionFromXmlResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.CreateBuildRequest, $0.CreateSessionResponse>(
+            'CreateBuild',
+            createBuild_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.CreateBuildRequest.fromBuffer(value),
+            ($0.CreateSessionResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.ImportCharacterRequest,
+            $0.CreateSessionResponse>(
+        'ImportCharacter',
+        importCharacter_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.ImportCharacterRequest.fromBuffer(value),
+        ($0.CreateSessionResponse value) => value.writeToBuffer()));
     $addMethod(
         $grpc.ServiceMethod<$0.GetSnapshotRequest, $0.GetSnapshotResponse>(
             'GetSnapshot',
@@ -580,6 +634,14 @@ abstract class SessionServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $3.GetCatalogRequest.fromBuffer(value),
         ($3.GetCatalogResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$3.GetCatalogRequest,
+            $0.GetOriginalCatalogResponse>(
+        'GetOriginalCatalog',
+        getOriginalCatalog_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $3.GetCatalogRequest.fromBuffer(value),
+        ($0.GetOriginalCatalogResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$3.PreviewSupportRequest,
             $3.PreviewSupportResponse>(
         'PreviewSupport',
@@ -718,6 +780,24 @@ abstract class SessionServiceBase extends $grpc.Service {
   $async.Future<$0.CreateSessionFromXmlResponse> createSessionFromXml(
       $grpc.ServiceCall call, $0.CreateSessionFromXmlRequest request);
 
+  $async.Future<$0.CreateSessionResponse> createBuild_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.CreateBuildRequest> $request) async {
+    return createBuild($call, await $request);
+  }
+
+  $async.Future<$0.CreateSessionResponse> createBuild(
+      $grpc.ServiceCall call, $0.CreateBuildRequest request);
+
+  $async.Future<$0.CreateSessionResponse> importCharacter_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.ImportCharacterRequest> $request) async {
+    return importCharacter($call, await $request);
+  }
+
+  $async.Future<$0.CreateSessionResponse> importCharacter(
+      $grpc.ServiceCall call, $0.ImportCharacterRequest request);
+
   $async.Future<$0.GetSnapshotResponse> getSnapshot_Pre($grpc.ServiceCall $call,
       $async.Future<$0.GetSnapshotRequest> $request) async {
     return getSnapshot($call, await $request);
@@ -838,6 +918,15 @@ abstract class SessionServiceBase extends $grpc.Service {
   }
 
   $async.Future<$3.GetCatalogResponse> getCatalog(
+      $grpc.ServiceCall call, $3.GetCatalogRequest request);
+
+  $async.Future<$0.GetOriginalCatalogResponse> getOriginalCatalog_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$3.GetCatalogRequest> $request) async {
+    return getOriginalCatalog($call, await $request);
+  }
+
+  $async.Future<$0.GetOriginalCatalogResponse> getOriginalCatalog(
       $grpc.ServiceCall call, $3.GetCatalogRequest request);
 
   $async.Future<$3.PreviewSupportResponse> previewSupport_Pre(

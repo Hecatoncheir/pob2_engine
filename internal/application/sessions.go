@@ -100,10 +100,13 @@ func validate(sessionID, name, requestID string) error {
 }
 
 func (s *Service) Create(ctx context.Context, cmd CreateSession) (domain.Snapshot, error) {
-	return s.create(ctx, cmd, cmd.XML)
+	if sourceFingerprint(cmd.XML) != "" {
+		return domain.Snapshot{}, failure(InvalidArgument, "XML содержит служебный комментарий движка")
+	}
+	return s.create(ctx, cmd, cmd.XML, "")
 }
 
-func (s *Service) create(ctx context.Context, cmd CreateSession, xml string) (domain.Snapshot, error) {
+func (s *Service) create(ctx context.Context, cmd CreateSession, xml, inputHash string) (domain.Snapshot, error) {
 	if err := validate(cmd.SessionID, cmd.BuildName, cmd.RequestID); err != nil {
 		return domain.Snapshot{}, err
 	}
@@ -112,19 +115,39 @@ func (s *Service) create(ctx context.Context, cmd CreateSession, xml string) (do
 	if err := ctx.Err(); err != nil {
 		return domain.Snapshot{}, err
 	}
-	if previous, ok := s.requests[cmd.RequestID]; ok {
-		if previous.command != cmd {
-			return domain.Snapshot{}, failure(RequestConflict, "request_id уже использован другой командой создания")
-		}
-		return previous.result, nil
+	previous, err := s.creationResult(cmd, inputHash)
+	if err != nil {
+		return domain.Snapshot{}, err
 	}
-	if _, ok := s.sessions[cmd.SessionID]; ok {
-		return domain.Snapshot{}, failure(AlreadyExists, "сессия уже существует")
-	}
-	if len(s.sessions) >= maxSessions || len(s.requests) >= maxRequests {
-		return domain.Snapshot{}, failure(ResourceExhausted, "достигнут лимит сессий или команд")
+	if previous != nil {
+		return *previous, nil
 	}
 	return s.commitCreation(ctx, cmd, xml)
+}
+
+// Требует блокировку s.mu. Для подготовленного XML сравнивает исходную команду.
+func (s *Service) creationResult(cmd CreateSession, inputHash string) (*domain.Snapshot, error) {
+	if previous, ok := s.requests[cmd.RequestID]; ok {
+		if !sameCreation(previous.command, cmd, inputHash) {
+			return nil, failure(RequestConflict, "request_id уже использован другой командой создания")
+		}
+		return &previous.result, nil
+	}
+	if _, ok := s.sessions[cmd.SessionID]; ok {
+		return nil, failure(AlreadyExists, "сессия уже существует")
+	}
+	if len(s.sessions) >= maxSessions || len(s.requests) >= maxRequests {
+		return nil, failure(ResourceExhausted, "достигнут лимит сессий или команд")
+	}
+	return nil, nil
+}
+
+func sameCreation(original, cmd CreateSession, inputHash string) bool {
+	if inputHash == "" {
+		return original == cmd
+	}
+	return original.SessionID == cmd.SessionID && original.BuildName == cmd.BuildName &&
+		sourceFingerprint(original.XML) == inputHash
 }
 
 func (s *Service) commitCreation(ctx context.Context, cmd CreateSession, xml string) (domain.Snapshot, error) {

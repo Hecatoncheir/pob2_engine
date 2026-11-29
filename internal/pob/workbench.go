@@ -30,6 +30,10 @@ type WorkbenchError struct {
 
 func (e *WorkbenchError) Error() string { return e.Code + ": " + e.Message }
 
+func (e *WorkbenchError) InvalidBuildInput() bool {
+	return e.Code == "INVALID_REQUEST" || e.Code == "INVALID_BUILD"
+}
+
 type WorkbenchResult struct {
 	Revision int             `json:"revision"`
 	Result   json.RawMessage `json:"result"`
@@ -65,14 +69,18 @@ func unpackWorkbench(directory string) (string, error) {
 	if err := unpackWorkbenchLua(directory); err != nil {
 		return "", err
 	}
+	return directory, UnpackWorkbenchResources(directory)
+}
+
+func UnpackWorkbenchResources(directory string) error {
 	if err := poblegacy.Unpack(directory, "data"); err != nil {
-		return "", err
+		return err
 	}
 	geometry, err := bridge.ReadFile(bridgeRoot + "/tree_geometry.lua")
 	if err != nil {
-		return "", err
+		return err
 	}
-	return directory, os.WriteFile(filepath.Join(directory, "tree_geometry.lua"), geometry, 0600)
+	return os.WriteFile(filepath.Join(directory, "tree_geometry.lua"), geometry, 0600)
 }
 
 type workbenchRequest struct {

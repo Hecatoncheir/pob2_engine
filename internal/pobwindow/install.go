@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/Hecatoncheir/pob2_engine/internal/pob"
 	"github.com/Hecatoncheir/pob2_engine/internal/poblegacy"
 	"github.com/Hecatoncheir/pob2_engine/internal/privatefs"
 )
@@ -68,7 +69,7 @@ func openBridgeSource(directory string) (bridgeSource, error) {
 }
 
 func launchFile(root string) (string, error) {
-	if !hasExecutable(root) {
+	if _, ok := findExecutable(root); !ok {
 		return "", &BridgeError{"ENGINE_NOT_CONFIGURED", "Выберите каталог оригинального приложения Path of Building для PoE 2"}
 	}
 	for _, folder := range []string{root, filepath.Join(root, "src")} {
@@ -81,13 +82,14 @@ func launchFile(root string) (string, error) {
 	return "", &BridgeError{"ENGINE_NOT_CONFIGURED", "Не найден штатный Launch.lua Path of Building для PoE 2"}
 }
 
-func hasExecutable(root string) bool {
+func findExecutable(root string) (string, bool) {
 	for _, name := range []string{"Path of Building-PoE2.exe", "runtime/Path of Building-PoE2.exe", "runtime/Path{space}of{space}Building-PoE2.exe"} {
-		if isFile(filepath.Join(root, filepath.FromSlash(name))) {
-			return true
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if isFile(path) {
+			return path, true
 		}
 	}
-	return false
+	return "", false
 }
 
 func isFile(path string) bool {
@@ -163,7 +165,7 @@ func configured(source bridgeSource, state string, config bridgeConfig) bool {
 	path, err := bridgeScriptPath(state, source.root)
 	return err == nil && bytes.HasSuffix(source.original, bytes.TrimLeft(bridgeHook(path), "\n")) && len(config.Token) >= 32 &&
 		sameDirectory(source.root, config.InstallDir) && config.CleanSourceHash == cleanSourceHash(source.clean) &&
-		isFile(filepath.Join(state, "lua", "gui_bridge.lua"))
+		isFile(filepath.Join(state, "lua", "gui_bridge.lua")) && isFile(filepath.Join(state, "tree_geometry.lua"))
 }
 
 func CheckBridge(state, directory string) error {
@@ -191,6 +193,9 @@ func writeBridge(state string, source bridgeSource, old bridgeConfig, originalCo
 		return bridgeInstallation{}, err
 	}
 	if err := poblegacy.Unpack(state, "lua"); err != nil {
+		return bridgeInstallation{}, err
+	}
+	if err := pob.UnpackWorkbenchResources(state); err != nil {
 		return bridgeInstallation{}, err
 	}
 	token, err := newToken()

@@ -12,9 +12,6 @@ local server = assert(socket.bind("127.0.0.1", 0))
 server:settimeout(0)
 local _, port = server:getsockname()
 local endpointPath = directory .. "/endpoint.json"
-local endpoint = assert(io.open(endpointPath, "wb"))
-endpoint:write(json.encode({ port = port, token = config.token, installDir = config.installDir }))
-endpoint:close()
 local originalFrame = launch.OnFrame
 local function getBuild()
 	local main = launch.main
@@ -47,6 +44,9 @@ local host = {
 }
 local session = dofile(directory .. "/lua/session.lua")(host, directory)
 local characters = dofile(directory .. "/lua/bridge_characters.lua")()
+local endpoint = assert(io.open(endpointPath, "wb"))
+endpoint:write(json.encode({ port = port, token = config.token, installDir = config.installDir }))
+endpoint:close()
 local client, partial, output, outputIndex, waiting
 local function disconnect()
 	if client then client:close() end

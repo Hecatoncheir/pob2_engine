@@ -82,9 +82,22 @@ func StartWithConfig(address, token string, commands application.Commands, confi
 		life.Close()
 		return nil, err
 	}
-	go func() { s.serveErr = s.rpc.Serve(listener); close(s.done) }()
+	go s.serve()
 	go func() { <-life.Draining(); s.beginStop() }()
 	return s, nil
+}
+
+func (s *Server) serve() {
+	defer close(s.done)
+	err := s.rpc.Serve(s.listener)
+	if err == grpc.ErrServerStopped {
+		select {
+		case <-s.life.Draining():
+			return
+		default:
+		}
+	}
+	s.serveErr = err
 }
 
 func ValidateAddress(address string) error {
@@ -210,8 +223,9 @@ func (s *Server) GetServerInfo(context.Context, *pb.GetServerInfoRequest) (*pb.G
 	if reader, ok := s.commands.(interface{ SupportsTreeTextureBatch() bool }); ok && reader.SupportsTreeTextureBatch() {
 		capabilities = append(capabilities, "build.tree_textures_batch")
 	}
+	capabilities = s.appendBuildFactoryCapabilities(capabilities)
 	return &pb.GetServerInfoResponse{Version: buildinfo.Version, ProtocolVersion: buildinfo.ProtocolVersion, Capabilities: capabilities, State: stats.State,
-		InstanceId: s.instanceID, Mode: s.life.Config().Mode, ClientCount: stats.Clients, ActiveTasks: stats.Tasks, LeaseTimeoutMs: uint64(s.life.Config().LeaseTimeout.Milliseconds()), StorageMode: storageMode, StoragePath: storagePath}, nil
+		InstanceId: s.instanceID, Mode: s.life.Config().Mode, ClientCount: stats.Clients, ActiveTasks: stats.Tasks, LeaseTimeoutMs: uint64(s.life.Config().LeaseTimeout.Milliseconds()), StorageMode: storageMode, StoragePath: storagePath, WorkbenchTools: previewToolNames()}, nil
 }
 
 func (s *Server) RegisterClient(_ context.Context, req *pb.RegisterClientRequest) (*pb.RegisterClientResponse, error) {

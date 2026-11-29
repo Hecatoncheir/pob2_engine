@@ -97,7 +97,7 @@ func (s *Service) restoreCommand(ctx context.Context, change Change) (domain.Sna
 		if err != nil {
 			return domain.Snapshot{}, err
 		}
-		return s.create(ctx, *change.Create, xml)
+		return s.create(ctx, *change.Create, xml, "")
 	case change.Rename != nil:
 		value, exists := s.sessions[change.Rename.SessionID]
 		if !exists {

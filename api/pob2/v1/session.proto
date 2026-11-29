@@ -15,6 +15,8 @@ service SessionService {
   rpc Doctor(DoctorRequest) returns (DoctorResponse);
   rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
   rpc CreateSessionFromXml(CreateSessionFromXmlRequest) returns (CreateSessionFromXmlResponse);
+  rpc CreateBuild(CreateBuildRequest) returns (CreateSessionResponse);
+  rpc ImportCharacter(ImportCharacterRequest) returns (CreateSessionResponse);
   rpc GetSnapshot(GetSnapshotRequest) returns (GetSnapshotResponse);
   rpc RenameBuild(RenameBuildRequest) returns (RenameBuildResponse);
   rpc ApplyBuild(ApplyBuildRequest) returns (ApplyBuildResponse);
@@ -29,6 +31,7 @@ service SessionService {
   rpc GetTreeTexture(GetTreeTextureRequest) returns (GetTreeTextureResponse);
   rpc GetTreeTextures(GetTreeTexturesRequest) returns (stream GetTreeTexturesResponse);
   rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
+  rpc GetOriginalCatalog(GetCatalogRequest) returns (GetOriginalCatalogResponse);
   rpc PreviewSupport(PreviewSupportRequest) returns (PreviewSupportResponse);
   rpc ExportBuild(ExportBuildRequest) returns (ExportBuildResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream WatchSessionResponse);
@@ -40,6 +43,10 @@ service SessionService {
   rpc RegisterClient(RegisterClientRequest) returns (RegisterClientResponse);
   rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
   rpc ReleaseClient(ReleaseClientRequest) returns (ReleaseClientResponse);
+}
+
+message GetOriginalCatalogResponse {
+  bytes catalog_json = 1;
 }
 
 // Приложение открывает поток только после разрешения на правки через MCP.
@@ -94,6 +101,7 @@ message GetServerInfoResponse {
   uint64 lease_timeout_ms = 9;
   string storage_mode = 10;
   string storage_path = 11;
+  repeated string workbench_tools = 12;
 }
 
 // request_id повторяется только для точного повтора той же команды.
@@ -117,6 +125,24 @@ message CreateSessionFromXmlRequest {
 
 message CreateSessionFromXmlResponse {
   SessionSnapshot snapshot = 1;
+}
+
+// Lua PoB подготавливает XML по классу и уровню до записи первой ревизии.
+message CreateBuildRequest {
+  string session_id = 1;
+  string build_name = 2;
+  string request_id = 3;
+  // Без класса PoB использует класс по умолчанию. Ноль — явный ID класса.
+  optional uint32 class_id = 4;
+  uint32 level = 5;
+}
+
+// Принимает объект персонажа из команды побочного моста pob-window character.
+message ImportCharacterRequest {
+  string session_id = 1;
+  string build_name = 2;
+  string request_id = 3;
+  bytes character_json = 4;
 }
 
 message GetSnapshotRequest {

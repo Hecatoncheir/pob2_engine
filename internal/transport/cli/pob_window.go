@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"time"
@@ -17,6 +18,7 @@ var pobWindowMethods = map[string]string{
 
 type pobWindowOptions struct {
 	command, state, directory, name string
+	window                          string
 	ensure                          bool
 	wait                            time.Duration
 }
@@ -27,6 +29,7 @@ func (r runner) pobWindow(ctx context.Context, args []string) error {
 	flags.StringVar(&options.state, "state-dir", "", "каталог конфигурации моста PoB")
 	flags.StringVar(&options.directory, "pob-dir", "", "папка выбранной установки PoB")
 	flags.StringVar(&options.name, "name", "", "имя персонажа для character")
+	flags.StringVar(&options.window, "window", "", "идентификатор окна, возвращённый start")
 	flags.BoolVar(&options.ensure, "ensure", false, "сохранить уже установленный мост")
 	flags.DurationVar(&options.wait, "wait", 0, "время ожидания подключения в status")
 	if err := parseFlags(flags, args); err != nil {
@@ -46,7 +49,7 @@ func (r runner) pobWindow(ctx context.Context, args []string) error {
 	return r.runPobWindow(ctx, options)
 }
 
-const pobWindowUsage = "укажите pob-window [ПАРАМЕТРЫ] discover|check|install|uninstall|status|export|build-directory|characters|character|wine-prefix"
+const pobWindowUsage = "укажите pob-window [ПАРАМЕТРЫ] discover|check|install|uninstall|status|start|restart|close|export|build-directory|build-locations|characters|character|wine-prefix"
 
 func pobWindowCommand(args []string, options pobWindowOptions) (string, error) {
 	if len(args) != 1 {
@@ -66,10 +69,15 @@ func validPobWindowOptions(command string, options pobWindowOptions) bool {
 	if options.wait < 0 || options.wait > 2*time.Minute || options.wait > 0 && command != "status" {
 		return false
 	}
+	if options.window != "" && command != "restart" && command != "close" {
+		return false
+	}
 	switch command {
-	case "check", "install", "uninstall", "wine-prefix":
+	case "check", "install", "uninstall", "wine-prefix", "start", "restart":
 		return options.directory != ""
-	case "discover", "status", "build-directory":
+	case "close":
+		return options.window != "" && options.directory == ""
+	case "discover", "status", "build-directory", "build-locations":
 		return true
 	default:
 		return pobWindowMethods[command] != ""
@@ -80,6 +88,8 @@ func (r runner) runPobWindow(ctx context.Context, options pobWindowOptions) erro
 	switch options.command {
 	case "discover":
 		return r.write(pobwindow.Discover(options.state))
+	case "build-locations":
+		return r.write(pobwindow.DiscoverBuildLocations())
 	case "check":
 		return pobwindow.CheckBridge(options.state, options.directory)
 	case "install":
@@ -100,9 +110,29 @@ func (r runner) runPobWindow(ctx context.Context, options pobWindowOptions) erro
 			return err
 		}
 		return r.write(map[string]string{"prefix": prefix})
+	case "start", "restart", "close":
+		return r.managePobWindow(ctx, options)
 	default:
 		return r.readPobWindow(ctx, options)
 	}
+}
+
+func (r runner) managePobWindow(ctx context.Context, options pobWindowOptions) error {
+	var window *pobwindow.WindowHandle
+	if options.window != "" {
+		window = new(pobwindow.WindowHandle)
+		if len(options.window) > 8192 || json.Unmarshal([]byte(options.window), window) != nil {
+			return &UsageError{Err: fmt.Errorf("неверный идентификатор окна PoB")}
+		}
+	}
+	if options.command == "close" {
+		return pobwindow.CloseWindow(ctx, *window)
+	}
+	result, err := pobwindow.LaunchWindow(ctx, options.state, options.directory, options.command == "restart", window)
+	if err != nil {
+		return err
+	}
+	return r.write(result)
 }
 
 func (r runner) readPobWindow(ctx context.Context, options pobWindowOptions) error {

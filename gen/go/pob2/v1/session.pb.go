@@ -21,6 +21,50 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type GetOriginalCatalogResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CatalogJson   []byte                 `protobuf:"bytes,1,opt,name=catalog_json,json=catalogJson,proto3" json:"catalog_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOriginalCatalogResponse) Reset() {
+	*x = GetOriginalCatalogResponse{}
+	mi := &file_pob2_v1_session_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOriginalCatalogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOriginalCatalogResponse) ProtoMessage() {}
+
+func (x *GetOriginalCatalogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_session_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOriginalCatalogResponse.ProtoReflect.Descriptor instead.
+func (*GetOriginalCatalogResponse) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GetOriginalCatalogResponse) GetCatalogJson() []byte {
+	if x != nil {
+		return x.CatalogJson
+	}
+	return nil
+}
+
 // Приложение открывает поток только после разрешения на правки через MCP.
 type WatchEditorRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -31,7 +75,7 @@ type WatchEditorRequest struct {
 
 func (x *WatchEditorRequest) Reset() {
 	*x = WatchEditorRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[0]
+	mi := &file_pob2_v1_session_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43,7 +87,7 @@ func (x *WatchEditorRequest) String() string {
 func (*WatchEditorRequest) ProtoMessage() {}
 
 func (x *WatchEditorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[0]
+	mi := &file_pob2_v1_session_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -56,7 +100,7 @@ func (x *WatchEditorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchEditorRequest.ProtoReflect.Descriptor instead.
 func (*WatchEditorRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{0}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *WatchEditorRequest) GetSessionId() string {
@@ -77,7 +121,7 @@ type CallEditorRequest struct {
 
 func (x *CallEditorRequest) Reset() {
 	*x = CallEditorRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[1]
+	mi := &file_pob2_v1_session_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -89,7 +133,7 @@ func (x *CallEditorRequest) String() string {
 func (*CallEditorRequest) ProtoMessage() {}
 
 func (x *CallEditorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[1]
+	mi := &file_pob2_v1_session_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -102,7 +146,7 @@ func (x *CallEditorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallEditorRequest.ProtoReflect.Descriptor instead.
 func (*CallEditorRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{1}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CallEditorRequest) GetSessionId() string {
@@ -139,7 +183,7 @@ type WatchEditorResponse struct {
 
 func (x *WatchEditorResponse) Reset() {
 	*x = WatchEditorResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[2]
+	mi := &file_pob2_v1_session_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -151,7 +195,7 @@ func (x *WatchEditorResponse) String() string {
 func (*WatchEditorResponse) ProtoMessage() {}
 
 func (x *WatchEditorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[2]
+	mi := &file_pob2_v1_session_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -164,7 +208,7 @@ func (x *WatchEditorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchEditorResponse.ProtoReflect.Descriptor instead.
 func (*WatchEditorResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{2}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *WatchEditorResponse) GetRequestId() string {
@@ -204,7 +248,7 @@ type CallEditorResponse struct {
 
 func (x *CallEditorResponse) Reset() {
 	*x = CallEditorResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[3]
+	mi := &file_pob2_v1_session_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -216,7 +260,7 @@ func (x *CallEditorResponse) String() string {
 func (*CallEditorResponse) ProtoMessage() {}
 
 func (x *CallEditorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[3]
+	mi := &file_pob2_v1_session_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -229,7 +273,7 @@ func (x *CallEditorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallEditorResponse.ProtoReflect.Descriptor instead.
 func (*CallEditorResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{3}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CallEditorResponse) GetResultJson() string {
@@ -250,7 +294,7 @@ type ReplyEditorRequest struct {
 
 func (x *ReplyEditorRequest) Reset() {
 	*x = ReplyEditorRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[4]
+	mi := &file_pob2_v1_session_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -262,7 +306,7 @@ func (x *ReplyEditorRequest) String() string {
 func (*ReplyEditorRequest) ProtoMessage() {}
 
 func (x *ReplyEditorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[4]
+	mi := &file_pob2_v1_session_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -275,7 +319,7 @@ func (x *ReplyEditorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplyEditorRequest.ProtoReflect.Descriptor instead.
 func (*ReplyEditorRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{4}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ReplyEditorRequest) GetSessionId() string {
@@ -307,7 +351,7 @@ type ReplyEditorResponse struct {
 
 func (x *ReplyEditorResponse) Reset() {
 	*x = ReplyEditorResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[5]
+	mi := &file_pob2_v1_session_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -319,7 +363,7 @@ func (x *ReplyEditorResponse) String() string {
 func (*ReplyEditorResponse) ProtoMessage() {}
 
 func (x *ReplyEditorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[5]
+	mi := &file_pob2_v1_session_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -332,7 +376,7 @@ func (x *ReplyEditorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplyEditorResponse.ProtoReflect.Descriptor instead.
 func (*ReplyEditorResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{5}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{6}
 }
 
 type SessionSnapshot struct {
@@ -347,7 +391,7 @@ type SessionSnapshot struct {
 
 func (x *SessionSnapshot) Reset() {
 	*x = SessionSnapshot{}
-	mi := &file_pob2_v1_session_proto_msgTypes[6]
+	mi := &file_pob2_v1_session_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +403,7 @@ func (x *SessionSnapshot) String() string {
 func (*SessionSnapshot) ProtoMessage() {}
 
 func (x *SessionSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[6]
+	mi := &file_pob2_v1_session_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +416,7 @@ func (x *SessionSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionSnapshot.ProtoReflect.Descriptor instead.
 func (*SessionSnapshot) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{6}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SessionSnapshot) GetSessionId() string {
@@ -411,7 +455,7 @@ type GetServerInfoRequest struct {
 
 func (x *GetServerInfoRequest) Reset() {
 	*x = GetServerInfoRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[7]
+	mi := &file_pob2_v1_session_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -423,7 +467,7 @@ func (x *GetServerInfoRequest) String() string {
 func (*GetServerInfoRequest) ProtoMessage() {}
 
 func (x *GetServerInfoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[7]
+	mi := &file_pob2_v1_session_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -436,7 +480,7 @@ func (x *GetServerInfoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServerInfoRequest.ProtoReflect.Descriptor instead.
 func (*GetServerInfoRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{7}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{8}
 }
 
 type GetServerInfoResponse struct {
@@ -452,13 +496,14 @@ type GetServerInfoResponse struct {
 	LeaseTimeoutMs  uint64                 `protobuf:"varint,9,opt,name=lease_timeout_ms,json=leaseTimeoutMs,proto3" json:"lease_timeout_ms,omitempty"`
 	StorageMode     string                 `protobuf:"bytes,10,opt,name=storage_mode,json=storageMode,proto3" json:"storage_mode,omitempty"`
 	StoragePath     string                 `protobuf:"bytes,11,opt,name=storage_path,json=storagePath,proto3" json:"storage_path,omitempty"`
+	WorkbenchTools  []string               `protobuf:"bytes,12,rep,name=workbench_tools,json=workbenchTools,proto3" json:"workbench_tools,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetServerInfoResponse) Reset() {
 	*x = GetServerInfoResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[8]
+	mi := &file_pob2_v1_session_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -470,7 +515,7 @@ func (x *GetServerInfoResponse) String() string {
 func (*GetServerInfoResponse) ProtoMessage() {}
 
 func (x *GetServerInfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[8]
+	mi := &file_pob2_v1_session_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -483,7 +528,7 @@ func (x *GetServerInfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServerInfoResponse.ProtoReflect.Descriptor instead.
 func (*GetServerInfoResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{8}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetServerInfoResponse) GetVersion() string {
@@ -563,6 +608,13 @@ func (x *GetServerInfoResponse) GetStoragePath() string {
 	return ""
 }
 
+func (x *GetServerInfoResponse) GetWorkbenchTools() []string {
+	if x != nil {
+		return x.WorkbenchTools
+	}
+	return nil
+}
+
 // request_id повторяется только для точного повтора той же команды.
 type CreateSessionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -575,7 +627,7 @@ type CreateSessionRequest struct {
 
 func (x *CreateSessionRequest) Reset() {
 	*x = CreateSessionRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[9]
+	mi := &file_pob2_v1_session_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -587,7 +639,7 @@ func (x *CreateSessionRequest) String() string {
 func (*CreateSessionRequest) ProtoMessage() {}
 
 func (x *CreateSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[9]
+	mi := &file_pob2_v1_session_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -600,7 +652,7 @@ func (x *CreateSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSessionRequest.ProtoReflect.Descriptor instead.
 func (*CreateSessionRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{9}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateSessionRequest) GetSessionId() string {
@@ -633,7 +685,7 @@ type CreateSessionResponse struct {
 
 func (x *CreateSessionResponse) Reset() {
 	*x = CreateSessionResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[10]
+	mi := &file_pob2_v1_session_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +697,7 @@ func (x *CreateSessionResponse) String() string {
 func (*CreateSessionResponse) ProtoMessage() {}
 
 func (x *CreateSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[10]
+	mi := &file_pob2_v1_session_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +710,7 @@ func (x *CreateSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSessionResponse.ProtoReflect.Descriptor instead.
 func (*CreateSessionResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{10}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CreateSessionResponse) GetSnapshot() *SessionSnapshot {
@@ -681,7 +733,7 @@ type CreateSessionFromXmlRequest struct {
 
 func (x *CreateSessionFromXmlRequest) Reset() {
 	*x = CreateSessionFromXmlRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[11]
+	mi := &file_pob2_v1_session_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -693,7 +745,7 @@ func (x *CreateSessionFromXmlRequest) String() string {
 func (*CreateSessionFromXmlRequest) ProtoMessage() {}
 
 func (x *CreateSessionFromXmlRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[11]
+	mi := &file_pob2_v1_session_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -706,7 +758,7 @@ func (x *CreateSessionFromXmlRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSessionFromXmlRequest.ProtoReflect.Descriptor instead.
 func (*CreateSessionFromXmlRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{11}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateSessionFromXmlRequest) GetSessionId() string {
@@ -746,7 +798,7 @@ type CreateSessionFromXmlResponse struct {
 
 func (x *CreateSessionFromXmlResponse) Reset() {
 	*x = CreateSessionFromXmlResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[12]
+	mi := &file_pob2_v1_session_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +810,7 @@ func (x *CreateSessionFromXmlResponse) String() string {
 func (*CreateSessionFromXmlResponse) ProtoMessage() {}
 
 func (x *CreateSessionFromXmlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[12]
+	mi := &file_pob2_v1_session_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,12 +823,159 @@ func (x *CreateSessionFromXmlResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSessionFromXmlResponse.ProtoReflect.Descriptor instead.
 func (*CreateSessionFromXmlResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{12}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateSessionFromXmlResponse) GetSnapshot() *SessionSnapshot {
 	if x != nil {
 		return x.Snapshot
+	}
+	return nil
+}
+
+// Lua PoB подготавливает XML по классу и уровню до записи первой ревизии.
+type CreateBuildRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	BuildName string                 `protobuf:"bytes,2,opt,name=build_name,json=buildName,proto3" json:"build_name,omitempty"`
+	RequestId string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// Без класса PoB использует класс по умолчанию. Ноль — явный ID класса.
+	ClassId       *uint32 `protobuf:"varint,4,opt,name=class_id,json=classId,proto3,oneof" json:"class_id,omitempty"`
+	Level         uint32  `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateBuildRequest) Reset() {
+	*x = CreateBuildRequest{}
+	mi := &file_pob2_v1_session_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateBuildRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateBuildRequest) ProtoMessage() {}
+
+func (x *CreateBuildRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_session_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateBuildRequest.ProtoReflect.Descriptor instead.
+func (*CreateBuildRequest) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CreateBuildRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *CreateBuildRequest) GetBuildName() string {
+	if x != nil {
+		return x.BuildName
+	}
+	return ""
+}
+
+func (x *CreateBuildRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *CreateBuildRequest) GetClassId() uint32 {
+	if x != nil && x.ClassId != nil {
+		return *x.ClassId
+	}
+	return 0
+}
+
+func (x *CreateBuildRequest) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+// Принимает объект персонажа из команды побочного моста pob-window character.
+type ImportCharacterRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	BuildName     string                 `protobuf:"bytes,2,opt,name=build_name,json=buildName,proto3" json:"build_name,omitempty"`
+	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	CharacterJson []byte                 `protobuf:"bytes,4,opt,name=character_json,json=characterJson,proto3" json:"character_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportCharacterRequest) Reset() {
+	*x = ImportCharacterRequest{}
+	mi := &file_pob2_v1_session_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportCharacterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportCharacterRequest) ProtoMessage() {}
+
+func (x *ImportCharacterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_session_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportCharacterRequest.ProtoReflect.Descriptor instead.
+func (*ImportCharacterRequest) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ImportCharacterRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ImportCharacterRequest) GetBuildName() string {
+	if x != nil {
+		return x.BuildName
+	}
+	return ""
+}
+
+func (x *ImportCharacterRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *ImportCharacterRequest) GetCharacterJson() []byte {
+	if x != nil {
+		return x.CharacterJson
 	}
 	return nil
 }
@@ -790,7 +989,7 @@ type GetSnapshotRequest struct {
 
 func (x *GetSnapshotRequest) Reset() {
 	*x = GetSnapshotRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[13]
+	mi := &file_pob2_v1_session_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -802,7 +1001,7 @@ func (x *GetSnapshotRequest) String() string {
 func (*GetSnapshotRequest) ProtoMessage() {}
 
 func (x *GetSnapshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[13]
+	mi := &file_pob2_v1_session_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -815,7 +1014,7 @@ func (x *GetSnapshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSnapshotRequest.ProtoReflect.Descriptor instead.
 func (*GetSnapshotRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{13}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetSnapshotRequest) GetSessionId() string {
@@ -834,7 +1033,7 @@ type GetSnapshotResponse struct {
 
 func (x *GetSnapshotResponse) Reset() {
 	*x = GetSnapshotResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[14]
+	mi := &file_pob2_v1_session_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -846,7 +1045,7 @@ func (x *GetSnapshotResponse) String() string {
 func (*GetSnapshotResponse) ProtoMessage() {}
 
 func (x *GetSnapshotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[14]
+	mi := &file_pob2_v1_session_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -859,7 +1058,7 @@ func (x *GetSnapshotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSnapshotResponse.ProtoReflect.Descriptor instead.
 func (*GetSnapshotResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{14}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetSnapshotResponse) GetSnapshot() *SessionSnapshot {
@@ -882,7 +1081,7 @@ type RenameBuildRequest struct {
 
 func (x *RenameBuildRequest) Reset() {
 	*x = RenameBuildRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[15]
+	mi := &file_pob2_v1_session_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -894,7 +1093,7 @@ func (x *RenameBuildRequest) String() string {
 func (*RenameBuildRequest) ProtoMessage() {}
 
 func (x *RenameBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[15]
+	mi := &file_pob2_v1_session_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -907,7 +1106,7 @@ func (x *RenameBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameBuildRequest.ProtoReflect.Descriptor instead.
 func (*RenameBuildRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{15}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RenameBuildRequest) GetSessionId() string {
@@ -947,7 +1146,7 @@ type RenameBuildResponse struct {
 
 func (x *RenameBuildResponse) Reset() {
 	*x = RenameBuildResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[16]
+	mi := &file_pob2_v1_session_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -959,7 +1158,7 @@ func (x *RenameBuildResponse) String() string {
 func (*RenameBuildResponse) ProtoMessage() {}
 
 func (x *RenameBuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[16]
+	mi := &file_pob2_v1_session_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -972,7 +1171,7 @@ func (x *RenameBuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameBuildResponse.ProtoReflect.Descriptor instead.
 func (*RenameBuildResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{16}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RenameBuildResponse) GetSnapshot() *SessionSnapshot {
@@ -993,7 +1192,7 @@ type WatchSessionRequest struct {
 
 func (x *WatchSessionRequest) Reset() {
 	*x = WatchSessionRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[17]
+	mi := &file_pob2_v1_session_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1005,7 +1204,7 @@ func (x *WatchSessionRequest) String() string {
 func (*WatchSessionRequest) ProtoMessage() {}
 
 func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[17]
+	mi := &file_pob2_v1_session_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1018,7 +1217,7 @@ func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSessionRequest.ProtoReflect.Descriptor instead.
 func (*WatchSessionRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{17}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *WatchSessionRequest) GetSessionId() string {
@@ -1048,7 +1247,7 @@ type WatchSessionResponse struct {
 
 func (x *WatchSessionResponse) Reset() {
 	*x = WatchSessionResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[18]
+	mi := &file_pob2_v1_session_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1060,7 +1259,7 @@ func (x *WatchSessionResponse) String() string {
 func (*WatchSessionResponse) ProtoMessage() {}
 
 func (x *WatchSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[18]
+	mi := &file_pob2_v1_session_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1073,7 +1272,7 @@ func (x *WatchSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSessionResponse.ProtoReflect.Descriptor instead.
 func (*WatchSessionResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{18}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *WatchSessionResponse) GetSnapshot() *SessionSnapshot {
@@ -1119,7 +1318,7 @@ type ShutdownRequest struct {
 
 func (x *ShutdownRequest) Reset() {
 	*x = ShutdownRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[19]
+	mi := &file_pob2_v1_session_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1131,7 +1330,7 @@ func (x *ShutdownRequest) String() string {
 func (*ShutdownRequest) ProtoMessage() {}
 
 func (x *ShutdownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[19]
+	mi := &file_pob2_v1_session_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1144,7 +1343,7 @@ func (x *ShutdownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShutdownRequest.ProtoReflect.Descriptor instead.
 func (*ShutdownRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{19}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{22}
 }
 
 // Поток не продлевает аренду и не считается вычислительной задачей.
@@ -1156,7 +1355,7 @@ type WatchServerRequest struct {
 
 func (x *WatchServerRequest) Reset() {
 	*x = WatchServerRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[20]
+	mi := &file_pob2_v1_session_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1168,7 +1367,7 @@ func (x *WatchServerRequest) String() string {
 func (*WatchServerRequest) ProtoMessage() {}
 
 func (x *WatchServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[20]
+	mi := &file_pob2_v1_session_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1181,7 +1380,7 @@ func (x *WatchServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchServerRequest.ProtoReflect.Descriptor instead.
 func (*WatchServerRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{20}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{23}
 }
 
 // Сначала текущая фаза, затем переход в draining и штатный конец потока.
@@ -1199,7 +1398,7 @@ type WatchServerResponse struct {
 
 func (x *WatchServerResponse) Reset() {
 	*x = WatchServerResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[21]
+	mi := &file_pob2_v1_session_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1211,7 +1410,7 @@ func (x *WatchServerResponse) String() string {
 func (*WatchServerResponse) ProtoMessage() {}
 
 func (x *WatchServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[21]
+	mi := &file_pob2_v1_session_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1224,7 +1423,7 @@ func (x *WatchServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchServerResponse.ProtoReflect.Descriptor instead.
 func (*WatchServerResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{21}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *WatchServerResponse) GetInstanceId() string {
@@ -1270,7 +1469,7 @@ type ShutdownResponse struct {
 
 func (x *ShutdownResponse) Reset() {
 	*x = ShutdownResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[22]
+	mi := &file_pob2_v1_session_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1282,7 +1481,7 @@ func (x *ShutdownResponse) String() string {
 func (*ShutdownResponse) ProtoMessage() {}
 
 func (x *ShutdownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[22]
+	mi := &file_pob2_v1_session_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1295,7 +1494,7 @@ func (x *ShutdownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShutdownResponse.ProtoReflect.Descriptor instead.
 func (*ShutdownResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{22}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{25}
 }
 
 // client_id обозначает приложение, а не TCP-соединение или отдельный RPC.
@@ -1309,7 +1508,7 @@ type RegisterClientRequest struct {
 
 func (x *RegisterClientRequest) Reset() {
 	*x = RegisterClientRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[23]
+	mi := &file_pob2_v1_session_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1321,7 +1520,7 @@ func (x *RegisterClientRequest) String() string {
 func (*RegisterClientRequest) ProtoMessage() {}
 
 func (x *RegisterClientRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[23]
+	mi := &file_pob2_v1_session_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1334,7 +1533,7 @@ func (x *RegisterClientRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterClientRequest.ProtoReflect.Descriptor instead.
 func (*RegisterClientRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{23}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RegisterClientRequest) GetClientId() string {
@@ -1361,7 +1560,7 @@ type RegisterClientResponse struct {
 
 func (x *RegisterClientResponse) Reset() {
 	*x = RegisterClientResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[24]
+	mi := &file_pob2_v1_session_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1373,7 +1572,7 @@ func (x *RegisterClientResponse) String() string {
 func (*RegisterClientResponse) ProtoMessage() {}
 
 func (x *RegisterClientResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[24]
+	mi := &file_pob2_v1_session_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1386,7 +1585,7 @@ func (x *RegisterClientResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterClientResponse.ProtoReflect.Descriptor instead.
 func (*RegisterClientResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{24}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *RegisterClientResponse) GetLeaseId() string {
@@ -1412,7 +1611,7 @@ type HeartbeatRequest struct {
 
 func (x *HeartbeatRequest) Reset() {
 	*x = HeartbeatRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[25]
+	mi := &file_pob2_v1_session_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1424,7 +1623,7 @@ func (x *HeartbeatRequest) String() string {
 func (*HeartbeatRequest) ProtoMessage() {}
 
 func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[25]
+	mi := &file_pob2_v1_session_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1437,7 +1636,7 @@ func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
 func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{25}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *HeartbeatRequest) GetLeaseId() string {
@@ -1455,7 +1654,7 @@ type HeartbeatResponse struct {
 
 func (x *HeartbeatResponse) Reset() {
 	*x = HeartbeatResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[26]
+	mi := &file_pob2_v1_session_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1467,7 +1666,7 @@ func (x *HeartbeatResponse) String() string {
 func (*HeartbeatResponse) ProtoMessage() {}
 
 func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[26]
+	mi := &file_pob2_v1_session_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1480,7 +1679,7 @@ func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatResponse.ProtoReflect.Descriptor instead.
 func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{26}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{29}
 }
 
 // Освобождение уже отсутствующей аренды безопасно.
@@ -1493,7 +1692,7 @@ type ReleaseClientRequest struct {
 
 func (x *ReleaseClientRequest) Reset() {
 	*x = ReleaseClientRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[27]
+	mi := &file_pob2_v1_session_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1505,7 +1704,7 @@ func (x *ReleaseClientRequest) String() string {
 func (*ReleaseClientRequest) ProtoMessage() {}
 
 func (x *ReleaseClientRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[27]
+	mi := &file_pob2_v1_session_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1518,7 +1717,7 @@ func (x *ReleaseClientRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseClientRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseClientRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{27}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ReleaseClientRequest) GetLeaseId() string {
@@ -1536,7 +1735,7 @@ type ReleaseClientResponse struct {
 
 func (x *ReleaseClientResponse) Reset() {
 	*x = ReleaseClientResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[28]
+	mi := &file_pob2_v1_session_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1548,7 +1747,7 @@ func (x *ReleaseClientResponse) String() string {
 func (*ReleaseClientResponse) ProtoMessage() {}
 
 func (x *ReleaseClientResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[28]
+	mi := &file_pob2_v1_session_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1561,7 +1760,7 @@ func (x *ReleaseClientResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseClientResponse.ProtoReflect.Descriptor instead.
 func (*ReleaseClientResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{28}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{31}
 }
 
 type ApplyBuildRequest struct {
@@ -1580,7 +1779,7 @@ type ApplyBuildRequest struct {
 
 func (x *ApplyBuildRequest) Reset() {
 	*x = ApplyBuildRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[29]
+	mi := &file_pob2_v1_session_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1592,7 +1791,7 @@ func (x *ApplyBuildRequest) String() string {
 func (*ApplyBuildRequest) ProtoMessage() {}
 
 func (x *ApplyBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[29]
+	mi := &file_pob2_v1_session_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1605,7 +1804,7 @@ func (x *ApplyBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyBuildRequest.ProtoReflect.Descriptor instead.
 func (*ApplyBuildRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{29}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ApplyBuildRequest) GetSessionId() string {
@@ -1679,7 +1878,7 @@ type ApplyBuildResponse struct {
 
 func (x *ApplyBuildResponse) Reset() {
 	*x = ApplyBuildResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[30]
+	mi := &file_pob2_v1_session_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1691,7 +1890,7 @@ func (x *ApplyBuildResponse) String() string {
 func (*ApplyBuildResponse) ProtoMessage() {}
 
 func (x *ApplyBuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[30]
+	mi := &file_pob2_v1_session_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1704,7 +1903,7 @@ func (x *ApplyBuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyBuildResponse.ProtoReflect.Descriptor instead.
 func (*ApplyBuildResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{30}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ApplyBuildResponse) GetSnapshot() *SessionSnapshot {
@@ -1725,7 +1924,7 @@ type CalculateBuildRequest struct {
 
 func (x *CalculateBuildRequest) Reset() {
 	*x = CalculateBuildRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[31]
+	mi := &file_pob2_v1_session_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1737,7 +1936,7 @@ func (x *CalculateBuildRequest) String() string {
 func (*CalculateBuildRequest) ProtoMessage() {}
 
 func (x *CalculateBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[31]
+	mi := &file_pob2_v1_session_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1750,7 +1949,7 @@ func (x *CalculateBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CalculateBuildRequest.ProtoReflect.Descriptor instead.
 func (*CalculateBuildRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{31}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CalculateBuildRequest) GetSessionId() string {
@@ -1785,7 +1984,7 @@ type CalculateBuildResponse struct {
 
 func (x *CalculateBuildResponse) Reset() {
 	*x = CalculateBuildResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[32]
+	mi := &file_pob2_v1_session_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1797,7 +1996,7 @@ func (x *CalculateBuildResponse) String() string {
 func (*CalculateBuildResponse) ProtoMessage() {}
 
 func (x *CalculateBuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[32]
+	mi := &file_pob2_v1_session_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1810,7 +2009,7 @@ func (x *CalculateBuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CalculateBuildResponse.ProtoReflect.Descriptor instead.
 func (*CalculateBuildResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{32}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CalculateBuildResponse) GetStage() string {
@@ -1842,7 +2041,7 @@ type CompareBuildRequest struct {
 
 func (x *CompareBuildRequest) Reset() {
 	*x = CompareBuildRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[33]
+	mi := &file_pob2_v1_session_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1854,7 +2053,7 @@ func (x *CompareBuildRequest) String() string {
 func (*CompareBuildRequest) ProtoMessage() {}
 
 func (x *CompareBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[33]
+	mi := &file_pob2_v1_session_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1867,7 +2066,7 @@ func (x *CompareBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompareBuildRequest.ProtoReflect.Descriptor instead.
 func (*CompareBuildRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{33}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *CompareBuildRequest) GetSessionId() string {
@@ -1938,7 +2137,7 @@ type CompareBuildResponse struct {
 
 func (x *CompareBuildResponse) Reset() {
 	*x = CompareBuildResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[34]
+	mi := &file_pob2_v1_session_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1950,7 +2149,7 @@ func (x *CompareBuildResponse) String() string {
 func (*CompareBuildResponse) ProtoMessage() {}
 
 func (x *CompareBuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[34]
+	mi := &file_pob2_v1_session_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1963,7 +2162,7 @@ func (x *CompareBuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompareBuildResponse.ProtoReflect.Descriptor instead.
 func (*CompareBuildResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{34}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CompareBuildResponse) GetSessionId() string {
@@ -2003,7 +2202,7 @@ type ExportBuildRequest struct {
 
 func (x *ExportBuildRequest) Reset() {
 	*x = ExportBuildRequest{}
-	mi := &file_pob2_v1_session_proto_msgTypes[35]
+	mi := &file_pob2_v1_session_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2015,7 +2214,7 @@ func (x *ExportBuildRequest) String() string {
 func (*ExportBuildRequest) ProtoMessage() {}
 
 func (x *ExportBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[35]
+	mi := &file_pob2_v1_session_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2028,7 +2227,7 @@ func (x *ExportBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportBuildRequest.ProtoReflect.Descriptor instead.
 func (*ExportBuildRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{35}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ExportBuildRequest) GetSessionId() string {
@@ -2050,7 +2249,7 @@ type ExportBuildResponse struct {
 
 func (x *ExportBuildResponse) Reset() {
 	*x = ExportBuildResponse{}
-	mi := &file_pob2_v1_session_proto_msgTypes[36]
+	mi := &file_pob2_v1_session_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2062,7 +2261,7 @@ func (x *ExportBuildResponse) String() string {
 func (*ExportBuildResponse) ProtoMessage() {}
 
 func (x *ExportBuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_session_proto_msgTypes[36]
+	mi := &file_pob2_v1_session_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2075,7 +2274,7 @@ func (x *ExportBuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportBuildResponse.ProtoReflect.Descriptor instead.
 func (*ExportBuildResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_session_proto_rawDescGZIP(), []int{36}
+	return file_pob2_v1_session_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ExportBuildResponse) GetSessionId() string {
@@ -2110,7 +2309,9 @@ var File_pob2_v1_session_proto protoreflect.FileDescriptor
 
 const file_pob2_v1_session_proto_rawDesc = "" +
 	"\n" +
-	"\x15pob2/v1/session.proto\x12\apob2.v1\x1a\x13pob2/v1/build.proto\x1a\x15pob2/v1/catalog.proto\x1a\x19pob2/v1/maintenance.proto\"3\n" +
+	"\x15pob2/v1/session.proto\x12\apob2.v1\x1a\x13pob2/v1/build.proto\x1a\x15pob2/v1/catalog.proto\x1a\x19pob2/v1/maintenance.proto\"?\n" +
+	"\x1aGetOriginalCatalogResponse\x12!\n" +
+	"\fcatalog_json\x18\x01 \x01(\fR\vcatalogJson\"3\n" +
 	"\x12WatchEditorRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"m\n" +
@@ -2143,7 +2344,7 @@ const file_pob2_v1_session_proto_rawDesc = "" +
 	"build_name\x18\x02 \x01(\tR\tbuildName\x12\x1a\n" +
 	"\brevision\x18\x03 \x01(\x04R\brevision\x12,\n" +
 	"\x05build\x18\x04 \x01(\v2\x16.pob2.v1.BuildDocumentR\x05build\"\x16\n" +
-	"\x14GetServerInfoRequest\"\x81\x03\n" +
+	"\x14GetServerInfoRequest\"\xaa\x03\n" +
 	"\x15GetServerInfoResponse\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12)\n" +
 	"\x10protocol_version\x18\x02 \x01(\tR\x0fprotocolVersion\x12\"\n" +
@@ -2157,7 +2358,8 @@ const file_pob2_v1_session_proto_rawDesc = "" +
 	"\x10lease_timeout_ms\x18\t \x01(\x04R\x0eleaseTimeoutMs\x12!\n" +
 	"\fstorage_mode\x18\n" +
 	" \x01(\tR\vstorageMode\x12!\n" +
-	"\fstorage_path\x18\v \x01(\tR\vstoragePath\"s\n" +
+	"\fstorage_path\x18\v \x01(\tR\vstoragePath\x12'\n" +
+	"\x0fworkbench_tools\x18\f \x03(\tR\x0eworkbenchTools\"s\n" +
 	"\x14CreateSessionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -2176,7 +2378,25 @@ const file_pob2_v1_session_proto_rawDesc = "" +
 	"request_id\x18\x03 \x01(\tR\trequestId\x12\x10\n" +
 	"\x03xml\x18\x04 \x01(\tR\x03xml\"T\n" +
 	"\x1cCreateSessionFromXmlResponse\x124\n" +
-	"\bsnapshot\x18\x01 \x01(\v2\x18.pob2.v1.SessionSnapshotR\bsnapshot\"3\n" +
+	"\bsnapshot\x18\x01 \x01(\v2\x18.pob2.v1.SessionSnapshotR\bsnapshot\"\xb4\x01\n" +
+	"\x12CreateBuildRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
+	"\n" +
+	"build_name\x18\x02 \x01(\tR\tbuildName\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\x12\x1e\n" +
+	"\bclass_id\x18\x04 \x01(\rH\x00R\aclassId\x88\x01\x01\x12\x14\n" +
+	"\x05level\x18\x05 \x01(\rR\x05levelB\v\n" +
+	"\t_class_id\"\x9c\x01\n" +
+	"\x16ImportCharacterRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
+	"\n" +
+	"build_name\x18\x02 \x01(\tR\tbuildName\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\x12%\n" +
+	"\x0echaracter_json\x18\x04 \x01(\fR\rcharacterJson\"3\n" +
 	"\x12GetSnapshotRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"K\n" +
@@ -2268,13 +2488,15 @@ const file_pob2_v1_session_proto_rawDesc = "" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x04R\brevision\x12\x10\n" +
 	"\x03xml\x18\x03 \x01(\tR\x03xml\x12!\n" +
-	"\finput_sha256\x18\x04 \x01(\tR\vinputSha2562\xc3\x12\n" +
+	"\finput_sha256\x18\x04 \x01(\tR\vinputSha2562\xba\x14\n" +
 	"\x0eSessionService\x12N\n" +
 	"\rGetServerInfo\x12\x1d.pob2.v1.GetServerInfoRequest\x1a\x1e.pob2.v1.GetServerInfoResponse\x129\n" +
 	"\x06Update\x12\x16.pob2.v1.UpdateRequest\x1a\x17.pob2.v1.UpdateResponse\x129\n" +
 	"\x06Doctor\x12\x16.pob2.v1.DoctorRequest\x1a\x17.pob2.v1.DoctorResponse\x12N\n" +
 	"\rCreateSession\x12\x1d.pob2.v1.CreateSessionRequest\x1a\x1e.pob2.v1.CreateSessionResponse\x12c\n" +
-	"\x14CreateSessionFromXml\x12$.pob2.v1.CreateSessionFromXmlRequest\x1a%.pob2.v1.CreateSessionFromXmlResponse\x12H\n" +
+	"\x14CreateSessionFromXml\x12$.pob2.v1.CreateSessionFromXmlRequest\x1a%.pob2.v1.CreateSessionFromXmlResponse\x12J\n" +
+	"\vCreateBuild\x12\x1b.pob2.v1.CreateBuildRequest\x1a\x1e.pob2.v1.CreateSessionResponse\x12R\n" +
+	"\x0fImportCharacter\x12\x1f.pob2.v1.ImportCharacterRequest\x1a\x1e.pob2.v1.CreateSessionResponse\x12H\n" +
 	"\vGetSnapshot\x12\x1b.pob2.v1.GetSnapshotRequest\x1a\x1c.pob2.v1.GetSnapshotResponse\x12H\n" +
 	"\vRenameBuild\x12\x1b.pob2.v1.RenameBuildRequest\x1a\x1c.pob2.v1.RenameBuildResponse\x12E\n" +
 	"\n" +
@@ -2290,7 +2512,8 @@ const file_pob2_v1_session_proto_rawDesc = "" +
 	"\x0eGetTreeTexture\x12\x1e.pob2.v1.GetTreeTextureRequest\x1a\x1f.pob2.v1.GetTreeTextureResponse\x12V\n" +
 	"\x0fGetTreeTextures\x12\x1f.pob2.v1.GetTreeTexturesRequest\x1a .pob2.v1.GetTreeTexturesResponse0\x01\x12E\n" +
 	"\n" +
-	"GetCatalog\x12\x1a.pob2.v1.GetCatalogRequest\x1a\x1b.pob2.v1.GetCatalogResponse\x12Q\n" +
+	"GetCatalog\x12\x1a.pob2.v1.GetCatalogRequest\x1a\x1b.pob2.v1.GetCatalogResponse\x12U\n" +
+	"\x12GetOriginalCatalog\x12\x1a.pob2.v1.GetCatalogRequest\x1a#.pob2.v1.GetOriginalCatalogResponse\x12Q\n" +
 	"\x0ePreviewSupport\x12\x1e.pob2.v1.PreviewSupportRequest\x1a\x1f.pob2.v1.PreviewSupportResponse\x12H\n" +
 	"\vExportBuild\x12\x1b.pob2.v1.ExportBuildRequest\x1a\x1c.pob2.v1.ExportBuildResponse\x12M\n" +
 	"\fWatchSession\x12\x1c.pob2.v1.WatchSessionRequest\x1a\x1d.pob2.v1.WatchSessionResponse0\x01\x12J\n" +
@@ -2316,149 +2539,158 @@ func file_pob2_v1_session_proto_rawDescGZIP() []byte {
 	return file_pob2_v1_session_proto_rawDescData
 }
 
-var file_pob2_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_pob2_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_pob2_v1_session_proto_goTypes = []any{
-	(*WatchEditorRequest)(nil),           // 0: pob2.v1.WatchEditorRequest
-	(*CallEditorRequest)(nil),            // 1: pob2.v1.CallEditorRequest
-	(*WatchEditorResponse)(nil),          // 2: pob2.v1.WatchEditorResponse
-	(*CallEditorResponse)(nil),           // 3: pob2.v1.CallEditorResponse
-	(*ReplyEditorRequest)(nil),           // 4: pob2.v1.ReplyEditorRequest
-	(*ReplyEditorResponse)(nil),          // 5: pob2.v1.ReplyEditorResponse
-	(*SessionSnapshot)(nil),              // 6: pob2.v1.SessionSnapshot
-	(*GetServerInfoRequest)(nil),         // 7: pob2.v1.GetServerInfoRequest
-	(*GetServerInfoResponse)(nil),        // 8: pob2.v1.GetServerInfoResponse
-	(*CreateSessionRequest)(nil),         // 9: pob2.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil),        // 10: pob2.v1.CreateSessionResponse
-	(*CreateSessionFromXmlRequest)(nil),  // 11: pob2.v1.CreateSessionFromXmlRequest
-	(*CreateSessionFromXmlResponse)(nil), // 12: pob2.v1.CreateSessionFromXmlResponse
-	(*GetSnapshotRequest)(nil),           // 13: pob2.v1.GetSnapshotRequest
-	(*GetSnapshotResponse)(nil),          // 14: pob2.v1.GetSnapshotResponse
-	(*RenameBuildRequest)(nil),           // 15: pob2.v1.RenameBuildRequest
-	(*RenameBuildResponse)(nil),          // 16: pob2.v1.RenameBuildResponse
-	(*WatchSessionRequest)(nil),          // 17: pob2.v1.WatchSessionRequest
-	(*WatchSessionResponse)(nil),         // 18: pob2.v1.WatchSessionResponse
-	(*ShutdownRequest)(nil),              // 19: pob2.v1.ShutdownRequest
-	(*WatchServerRequest)(nil),           // 20: pob2.v1.WatchServerRequest
-	(*WatchServerResponse)(nil),          // 21: pob2.v1.WatchServerResponse
-	(*ShutdownResponse)(nil),             // 22: pob2.v1.ShutdownResponse
-	(*RegisterClientRequest)(nil),        // 23: pob2.v1.RegisterClientRequest
-	(*RegisterClientResponse)(nil),       // 24: pob2.v1.RegisterClientResponse
-	(*HeartbeatRequest)(nil),             // 25: pob2.v1.HeartbeatRequest
-	(*HeartbeatResponse)(nil),            // 26: pob2.v1.HeartbeatResponse
-	(*ReleaseClientRequest)(nil),         // 27: pob2.v1.ReleaseClientRequest
-	(*ReleaseClientResponse)(nil),        // 28: pob2.v1.ReleaseClientResponse
-	(*ApplyBuildRequest)(nil),            // 29: pob2.v1.ApplyBuildRequest
-	(*ApplyBuildResponse)(nil),           // 30: pob2.v1.ApplyBuildResponse
-	(*CalculateBuildRequest)(nil),        // 31: pob2.v1.CalculateBuildRequest
-	(*CalculateBuildResponse)(nil),       // 32: pob2.v1.CalculateBuildResponse
-	(*CompareBuildRequest)(nil),          // 33: pob2.v1.CompareBuildRequest
-	(*CompareBuildResponse)(nil),         // 34: pob2.v1.CompareBuildResponse
-	(*ExportBuildRequest)(nil),           // 35: pob2.v1.ExportBuildRequest
-	(*ExportBuildResponse)(nil),          // 36: pob2.v1.ExportBuildResponse
-	(*BuildDocument)(nil),                // 37: pob2.v1.BuildDocument
-	(*BuildEdit)(nil),                    // 38: pob2.v1.BuildEdit
-	(*BuildComparison)(nil),              // 39: pob2.v1.BuildComparison
-	(*PassiveChange)(nil),                // 40: pob2.v1.PassiveChange
-	(*UpdateRequest)(nil),                // 41: pob2.v1.UpdateRequest
-	(*DoctorRequest)(nil),                // 42: pob2.v1.DoctorRequest
-	(*GetTreeGeometryRequest)(nil),       // 43: pob2.v1.GetTreeGeometryRequest
-	(*GetTreeNodeTooltipRequest)(nil),    // 44: pob2.v1.GetTreeNodeTooltipRequest
-	(*GetBuildReportRequest)(nil),        // 45: pob2.v1.GetBuildReportRequest
-	(*GetTreePowerRequest)(nil),          // 46: pob2.v1.GetTreePowerRequest
-	(*WatchTreePowerRequest)(nil),        // 47: pob2.v1.WatchTreePowerRequest
-	(*GetEquipmentDetailsRequest)(nil),   // 48: pob2.v1.GetEquipmentDetailsRequest
-	(*GetTreeTextureRequest)(nil),        // 49: pob2.v1.GetTreeTextureRequest
-	(*GetTreeTexturesRequest)(nil),       // 50: pob2.v1.GetTreeTexturesRequest
-	(*GetCatalogRequest)(nil),            // 51: pob2.v1.GetCatalogRequest
-	(*PreviewSupportRequest)(nil),        // 52: pob2.v1.PreviewSupportRequest
-	(*UpdateResponse)(nil),               // 53: pob2.v1.UpdateResponse
-	(*DoctorResponse)(nil),               // 54: pob2.v1.DoctorResponse
-	(*GetTreeGeometryResponse)(nil),      // 55: pob2.v1.GetTreeGeometryResponse
-	(*GetTreeNodeTooltipResponse)(nil),   // 56: pob2.v1.GetTreeNodeTooltipResponse
-	(*GetBuildReportResponse)(nil),       // 57: pob2.v1.GetBuildReportResponse
-	(*GetTreePowerResponse)(nil),         // 58: pob2.v1.GetTreePowerResponse
-	(*WatchTreePowerResponse)(nil),       // 59: pob2.v1.WatchTreePowerResponse
-	(*GetEquipmentDetailsResponse)(nil),  // 60: pob2.v1.GetEquipmentDetailsResponse
-	(*GetTreeTextureResponse)(nil),       // 61: pob2.v1.GetTreeTextureResponse
-	(*GetTreeTexturesResponse)(nil),      // 62: pob2.v1.GetTreeTexturesResponse
-	(*GetCatalogResponse)(nil),           // 63: pob2.v1.GetCatalogResponse
-	(*PreviewSupportResponse)(nil),       // 64: pob2.v1.PreviewSupportResponse
+	(*GetOriginalCatalogResponse)(nil),   // 0: pob2.v1.GetOriginalCatalogResponse
+	(*WatchEditorRequest)(nil),           // 1: pob2.v1.WatchEditorRequest
+	(*CallEditorRequest)(nil),            // 2: pob2.v1.CallEditorRequest
+	(*WatchEditorResponse)(nil),          // 3: pob2.v1.WatchEditorResponse
+	(*CallEditorResponse)(nil),           // 4: pob2.v1.CallEditorResponse
+	(*ReplyEditorRequest)(nil),           // 5: pob2.v1.ReplyEditorRequest
+	(*ReplyEditorResponse)(nil),          // 6: pob2.v1.ReplyEditorResponse
+	(*SessionSnapshot)(nil),              // 7: pob2.v1.SessionSnapshot
+	(*GetServerInfoRequest)(nil),         // 8: pob2.v1.GetServerInfoRequest
+	(*GetServerInfoResponse)(nil),        // 9: pob2.v1.GetServerInfoResponse
+	(*CreateSessionRequest)(nil),         // 10: pob2.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),        // 11: pob2.v1.CreateSessionResponse
+	(*CreateSessionFromXmlRequest)(nil),  // 12: pob2.v1.CreateSessionFromXmlRequest
+	(*CreateSessionFromXmlResponse)(nil), // 13: pob2.v1.CreateSessionFromXmlResponse
+	(*CreateBuildRequest)(nil),           // 14: pob2.v1.CreateBuildRequest
+	(*ImportCharacterRequest)(nil),       // 15: pob2.v1.ImportCharacterRequest
+	(*GetSnapshotRequest)(nil),           // 16: pob2.v1.GetSnapshotRequest
+	(*GetSnapshotResponse)(nil),          // 17: pob2.v1.GetSnapshotResponse
+	(*RenameBuildRequest)(nil),           // 18: pob2.v1.RenameBuildRequest
+	(*RenameBuildResponse)(nil),          // 19: pob2.v1.RenameBuildResponse
+	(*WatchSessionRequest)(nil),          // 20: pob2.v1.WatchSessionRequest
+	(*WatchSessionResponse)(nil),         // 21: pob2.v1.WatchSessionResponse
+	(*ShutdownRequest)(nil),              // 22: pob2.v1.ShutdownRequest
+	(*WatchServerRequest)(nil),           // 23: pob2.v1.WatchServerRequest
+	(*WatchServerResponse)(nil),          // 24: pob2.v1.WatchServerResponse
+	(*ShutdownResponse)(nil),             // 25: pob2.v1.ShutdownResponse
+	(*RegisterClientRequest)(nil),        // 26: pob2.v1.RegisterClientRequest
+	(*RegisterClientResponse)(nil),       // 27: pob2.v1.RegisterClientResponse
+	(*HeartbeatRequest)(nil),             // 28: pob2.v1.HeartbeatRequest
+	(*HeartbeatResponse)(nil),            // 29: pob2.v1.HeartbeatResponse
+	(*ReleaseClientRequest)(nil),         // 30: pob2.v1.ReleaseClientRequest
+	(*ReleaseClientResponse)(nil),        // 31: pob2.v1.ReleaseClientResponse
+	(*ApplyBuildRequest)(nil),            // 32: pob2.v1.ApplyBuildRequest
+	(*ApplyBuildResponse)(nil),           // 33: pob2.v1.ApplyBuildResponse
+	(*CalculateBuildRequest)(nil),        // 34: pob2.v1.CalculateBuildRequest
+	(*CalculateBuildResponse)(nil),       // 35: pob2.v1.CalculateBuildResponse
+	(*CompareBuildRequest)(nil),          // 36: pob2.v1.CompareBuildRequest
+	(*CompareBuildResponse)(nil),         // 37: pob2.v1.CompareBuildResponse
+	(*ExportBuildRequest)(nil),           // 38: pob2.v1.ExportBuildRequest
+	(*ExportBuildResponse)(nil),          // 39: pob2.v1.ExportBuildResponse
+	(*BuildDocument)(nil),                // 40: pob2.v1.BuildDocument
+	(*BuildEdit)(nil),                    // 41: pob2.v1.BuildEdit
+	(*BuildComparison)(nil),              // 42: pob2.v1.BuildComparison
+	(*PassiveChange)(nil),                // 43: pob2.v1.PassiveChange
+	(*UpdateRequest)(nil),                // 44: pob2.v1.UpdateRequest
+	(*DoctorRequest)(nil),                // 45: pob2.v1.DoctorRequest
+	(*GetTreeGeometryRequest)(nil),       // 46: pob2.v1.GetTreeGeometryRequest
+	(*GetTreeNodeTooltipRequest)(nil),    // 47: pob2.v1.GetTreeNodeTooltipRequest
+	(*GetBuildReportRequest)(nil),        // 48: pob2.v1.GetBuildReportRequest
+	(*GetTreePowerRequest)(nil),          // 49: pob2.v1.GetTreePowerRequest
+	(*WatchTreePowerRequest)(nil),        // 50: pob2.v1.WatchTreePowerRequest
+	(*GetEquipmentDetailsRequest)(nil),   // 51: pob2.v1.GetEquipmentDetailsRequest
+	(*GetTreeTextureRequest)(nil),        // 52: pob2.v1.GetTreeTextureRequest
+	(*GetTreeTexturesRequest)(nil),       // 53: pob2.v1.GetTreeTexturesRequest
+	(*GetCatalogRequest)(nil),            // 54: pob2.v1.GetCatalogRequest
+	(*PreviewSupportRequest)(nil),        // 55: pob2.v1.PreviewSupportRequest
+	(*UpdateResponse)(nil),               // 56: pob2.v1.UpdateResponse
+	(*DoctorResponse)(nil),               // 57: pob2.v1.DoctorResponse
+	(*GetTreeGeometryResponse)(nil),      // 58: pob2.v1.GetTreeGeometryResponse
+	(*GetTreeNodeTooltipResponse)(nil),   // 59: pob2.v1.GetTreeNodeTooltipResponse
+	(*GetBuildReportResponse)(nil),       // 60: pob2.v1.GetBuildReportResponse
+	(*GetTreePowerResponse)(nil),         // 61: pob2.v1.GetTreePowerResponse
+	(*WatchTreePowerResponse)(nil),       // 62: pob2.v1.WatchTreePowerResponse
+	(*GetEquipmentDetailsResponse)(nil),  // 63: pob2.v1.GetEquipmentDetailsResponse
+	(*GetTreeTextureResponse)(nil),       // 64: pob2.v1.GetTreeTextureResponse
+	(*GetTreeTexturesResponse)(nil),      // 65: pob2.v1.GetTreeTexturesResponse
+	(*GetCatalogResponse)(nil),           // 66: pob2.v1.GetCatalogResponse
+	(*PreviewSupportResponse)(nil),       // 67: pob2.v1.PreviewSupportResponse
 }
 var file_pob2_v1_session_proto_depIdxs = []int32{
-	37, // 0: pob2.v1.SessionSnapshot.build:type_name -> pob2.v1.BuildDocument
-	6,  // 1: pob2.v1.CreateSessionResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
-	6,  // 2: pob2.v1.CreateSessionFromXmlResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
-	6,  // 3: pob2.v1.GetSnapshotResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
-	6,  // 4: pob2.v1.RenameBuildResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
-	6,  // 5: pob2.v1.WatchSessionResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
-	38, // 6: pob2.v1.ApplyBuildRequest.edit:type_name -> pob2.v1.BuildEdit
-	6,  // 7: pob2.v1.ApplyBuildResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
-	6,  // 8: pob2.v1.CalculateBuildResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
-	38, // 9: pob2.v1.CompareBuildRequest.edit:type_name -> pob2.v1.BuildEdit
-	39, // 10: pob2.v1.CompareBuildResponse.comparison:type_name -> pob2.v1.BuildComparison
-	40, // 11: pob2.v1.CompareBuildResponse.passive_change:type_name -> pob2.v1.PassiveChange
-	7,  // 12: pob2.v1.SessionService.GetServerInfo:input_type -> pob2.v1.GetServerInfoRequest
-	41, // 13: pob2.v1.SessionService.Update:input_type -> pob2.v1.UpdateRequest
-	42, // 14: pob2.v1.SessionService.Doctor:input_type -> pob2.v1.DoctorRequest
-	9,  // 15: pob2.v1.SessionService.CreateSession:input_type -> pob2.v1.CreateSessionRequest
-	11, // 16: pob2.v1.SessionService.CreateSessionFromXml:input_type -> pob2.v1.CreateSessionFromXmlRequest
-	13, // 17: pob2.v1.SessionService.GetSnapshot:input_type -> pob2.v1.GetSnapshotRequest
-	15, // 18: pob2.v1.SessionService.RenameBuild:input_type -> pob2.v1.RenameBuildRequest
-	29, // 19: pob2.v1.SessionService.ApplyBuild:input_type -> pob2.v1.ApplyBuildRequest
-	31, // 20: pob2.v1.SessionService.CalculateBuild:input_type -> pob2.v1.CalculateBuildRequest
-	33, // 21: pob2.v1.SessionService.CompareBuild:input_type -> pob2.v1.CompareBuildRequest
-	43, // 22: pob2.v1.SessionService.GetTreeGeometry:input_type -> pob2.v1.GetTreeGeometryRequest
-	44, // 23: pob2.v1.SessionService.GetTreeNodeTooltip:input_type -> pob2.v1.GetTreeNodeTooltipRequest
-	45, // 24: pob2.v1.SessionService.GetBuildReport:input_type -> pob2.v1.GetBuildReportRequest
-	46, // 25: pob2.v1.SessionService.GetTreePower:input_type -> pob2.v1.GetTreePowerRequest
-	47, // 26: pob2.v1.SessionService.WatchTreePower:input_type -> pob2.v1.WatchTreePowerRequest
-	48, // 27: pob2.v1.SessionService.GetEquipmentDetails:input_type -> pob2.v1.GetEquipmentDetailsRequest
-	49, // 28: pob2.v1.SessionService.GetTreeTexture:input_type -> pob2.v1.GetTreeTextureRequest
-	50, // 29: pob2.v1.SessionService.GetTreeTextures:input_type -> pob2.v1.GetTreeTexturesRequest
-	51, // 30: pob2.v1.SessionService.GetCatalog:input_type -> pob2.v1.GetCatalogRequest
-	52, // 31: pob2.v1.SessionService.PreviewSupport:input_type -> pob2.v1.PreviewSupportRequest
-	35, // 32: pob2.v1.SessionService.ExportBuild:input_type -> pob2.v1.ExportBuildRequest
-	17, // 33: pob2.v1.SessionService.WatchSession:input_type -> pob2.v1.WatchSessionRequest
-	20, // 34: pob2.v1.SessionService.WatchServer:input_type -> pob2.v1.WatchServerRequest
-	0,  // 35: pob2.v1.SessionService.WatchEditor:input_type -> pob2.v1.WatchEditorRequest
-	1,  // 36: pob2.v1.SessionService.CallEditor:input_type -> pob2.v1.CallEditorRequest
-	4,  // 37: pob2.v1.SessionService.ReplyEditor:input_type -> pob2.v1.ReplyEditorRequest
-	19, // 38: pob2.v1.SessionService.Shutdown:input_type -> pob2.v1.ShutdownRequest
-	23, // 39: pob2.v1.SessionService.RegisterClient:input_type -> pob2.v1.RegisterClientRequest
-	25, // 40: pob2.v1.SessionService.Heartbeat:input_type -> pob2.v1.HeartbeatRequest
-	27, // 41: pob2.v1.SessionService.ReleaseClient:input_type -> pob2.v1.ReleaseClientRequest
-	8,  // 42: pob2.v1.SessionService.GetServerInfo:output_type -> pob2.v1.GetServerInfoResponse
-	53, // 43: pob2.v1.SessionService.Update:output_type -> pob2.v1.UpdateResponse
-	54, // 44: pob2.v1.SessionService.Doctor:output_type -> pob2.v1.DoctorResponse
-	10, // 45: pob2.v1.SessionService.CreateSession:output_type -> pob2.v1.CreateSessionResponse
-	12, // 46: pob2.v1.SessionService.CreateSessionFromXml:output_type -> pob2.v1.CreateSessionFromXmlResponse
-	14, // 47: pob2.v1.SessionService.GetSnapshot:output_type -> pob2.v1.GetSnapshotResponse
-	16, // 48: pob2.v1.SessionService.RenameBuild:output_type -> pob2.v1.RenameBuildResponse
-	30, // 49: pob2.v1.SessionService.ApplyBuild:output_type -> pob2.v1.ApplyBuildResponse
-	32, // 50: pob2.v1.SessionService.CalculateBuild:output_type -> pob2.v1.CalculateBuildResponse
-	34, // 51: pob2.v1.SessionService.CompareBuild:output_type -> pob2.v1.CompareBuildResponse
-	55, // 52: pob2.v1.SessionService.GetTreeGeometry:output_type -> pob2.v1.GetTreeGeometryResponse
-	56, // 53: pob2.v1.SessionService.GetTreeNodeTooltip:output_type -> pob2.v1.GetTreeNodeTooltipResponse
-	57, // 54: pob2.v1.SessionService.GetBuildReport:output_type -> pob2.v1.GetBuildReportResponse
-	58, // 55: pob2.v1.SessionService.GetTreePower:output_type -> pob2.v1.GetTreePowerResponse
-	59, // 56: pob2.v1.SessionService.WatchTreePower:output_type -> pob2.v1.WatchTreePowerResponse
-	60, // 57: pob2.v1.SessionService.GetEquipmentDetails:output_type -> pob2.v1.GetEquipmentDetailsResponse
-	61, // 58: pob2.v1.SessionService.GetTreeTexture:output_type -> pob2.v1.GetTreeTextureResponse
-	62, // 59: pob2.v1.SessionService.GetTreeTextures:output_type -> pob2.v1.GetTreeTexturesResponse
-	63, // 60: pob2.v1.SessionService.GetCatalog:output_type -> pob2.v1.GetCatalogResponse
-	64, // 61: pob2.v1.SessionService.PreviewSupport:output_type -> pob2.v1.PreviewSupportResponse
-	36, // 62: pob2.v1.SessionService.ExportBuild:output_type -> pob2.v1.ExportBuildResponse
-	18, // 63: pob2.v1.SessionService.WatchSession:output_type -> pob2.v1.WatchSessionResponse
-	21, // 64: pob2.v1.SessionService.WatchServer:output_type -> pob2.v1.WatchServerResponse
-	2,  // 65: pob2.v1.SessionService.WatchEditor:output_type -> pob2.v1.WatchEditorResponse
-	3,  // 66: pob2.v1.SessionService.CallEditor:output_type -> pob2.v1.CallEditorResponse
-	5,  // 67: pob2.v1.SessionService.ReplyEditor:output_type -> pob2.v1.ReplyEditorResponse
-	22, // 68: pob2.v1.SessionService.Shutdown:output_type -> pob2.v1.ShutdownResponse
-	24, // 69: pob2.v1.SessionService.RegisterClient:output_type -> pob2.v1.RegisterClientResponse
-	26, // 70: pob2.v1.SessionService.Heartbeat:output_type -> pob2.v1.HeartbeatResponse
-	28, // 71: pob2.v1.SessionService.ReleaseClient:output_type -> pob2.v1.ReleaseClientResponse
-	42, // [42:72] is the sub-list for method output_type
-	12, // [12:42] is the sub-list for method input_type
+	40, // 0: pob2.v1.SessionSnapshot.build:type_name -> pob2.v1.BuildDocument
+	7,  // 1: pob2.v1.CreateSessionResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
+	7,  // 2: pob2.v1.CreateSessionFromXmlResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
+	7,  // 3: pob2.v1.GetSnapshotResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
+	7,  // 4: pob2.v1.RenameBuildResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
+	7,  // 5: pob2.v1.WatchSessionResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
+	41, // 6: pob2.v1.ApplyBuildRequest.edit:type_name -> pob2.v1.BuildEdit
+	7,  // 7: pob2.v1.ApplyBuildResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
+	7,  // 8: pob2.v1.CalculateBuildResponse.snapshot:type_name -> pob2.v1.SessionSnapshot
+	41, // 9: pob2.v1.CompareBuildRequest.edit:type_name -> pob2.v1.BuildEdit
+	42, // 10: pob2.v1.CompareBuildResponse.comparison:type_name -> pob2.v1.BuildComparison
+	43, // 11: pob2.v1.CompareBuildResponse.passive_change:type_name -> pob2.v1.PassiveChange
+	8,  // 12: pob2.v1.SessionService.GetServerInfo:input_type -> pob2.v1.GetServerInfoRequest
+	44, // 13: pob2.v1.SessionService.Update:input_type -> pob2.v1.UpdateRequest
+	45, // 14: pob2.v1.SessionService.Doctor:input_type -> pob2.v1.DoctorRequest
+	10, // 15: pob2.v1.SessionService.CreateSession:input_type -> pob2.v1.CreateSessionRequest
+	12, // 16: pob2.v1.SessionService.CreateSessionFromXml:input_type -> pob2.v1.CreateSessionFromXmlRequest
+	14, // 17: pob2.v1.SessionService.CreateBuild:input_type -> pob2.v1.CreateBuildRequest
+	15, // 18: pob2.v1.SessionService.ImportCharacter:input_type -> pob2.v1.ImportCharacterRequest
+	16, // 19: pob2.v1.SessionService.GetSnapshot:input_type -> pob2.v1.GetSnapshotRequest
+	18, // 20: pob2.v1.SessionService.RenameBuild:input_type -> pob2.v1.RenameBuildRequest
+	32, // 21: pob2.v1.SessionService.ApplyBuild:input_type -> pob2.v1.ApplyBuildRequest
+	34, // 22: pob2.v1.SessionService.CalculateBuild:input_type -> pob2.v1.CalculateBuildRequest
+	36, // 23: pob2.v1.SessionService.CompareBuild:input_type -> pob2.v1.CompareBuildRequest
+	46, // 24: pob2.v1.SessionService.GetTreeGeometry:input_type -> pob2.v1.GetTreeGeometryRequest
+	47, // 25: pob2.v1.SessionService.GetTreeNodeTooltip:input_type -> pob2.v1.GetTreeNodeTooltipRequest
+	48, // 26: pob2.v1.SessionService.GetBuildReport:input_type -> pob2.v1.GetBuildReportRequest
+	49, // 27: pob2.v1.SessionService.GetTreePower:input_type -> pob2.v1.GetTreePowerRequest
+	50, // 28: pob2.v1.SessionService.WatchTreePower:input_type -> pob2.v1.WatchTreePowerRequest
+	51, // 29: pob2.v1.SessionService.GetEquipmentDetails:input_type -> pob2.v1.GetEquipmentDetailsRequest
+	52, // 30: pob2.v1.SessionService.GetTreeTexture:input_type -> pob2.v1.GetTreeTextureRequest
+	53, // 31: pob2.v1.SessionService.GetTreeTextures:input_type -> pob2.v1.GetTreeTexturesRequest
+	54, // 32: pob2.v1.SessionService.GetCatalog:input_type -> pob2.v1.GetCatalogRequest
+	54, // 33: pob2.v1.SessionService.GetOriginalCatalog:input_type -> pob2.v1.GetCatalogRequest
+	55, // 34: pob2.v1.SessionService.PreviewSupport:input_type -> pob2.v1.PreviewSupportRequest
+	38, // 35: pob2.v1.SessionService.ExportBuild:input_type -> pob2.v1.ExportBuildRequest
+	20, // 36: pob2.v1.SessionService.WatchSession:input_type -> pob2.v1.WatchSessionRequest
+	23, // 37: pob2.v1.SessionService.WatchServer:input_type -> pob2.v1.WatchServerRequest
+	1,  // 38: pob2.v1.SessionService.WatchEditor:input_type -> pob2.v1.WatchEditorRequest
+	2,  // 39: pob2.v1.SessionService.CallEditor:input_type -> pob2.v1.CallEditorRequest
+	5,  // 40: pob2.v1.SessionService.ReplyEditor:input_type -> pob2.v1.ReplyEditorRequest
+	22, // 41: pob2.v1.SessionService.Shutdown:input_type -> pob2.v1.ShutdownRequest
+	26, // 42: pob2.v1.SessionService.RegisterClient:input_type -> pob2.v1.RegisterClientRequest
+	28, // 43: pob2.v1.SessionService.Heartbeat:input_type -> pob2.v1.HeartbeatRequest
+	30, // 44: pob2.v1.SessionService.ReleaseClient:input_type -> pob2.v1.ReleaseClientRequest
+	9,  // 45: pob2.v1.SessionService.GetServerInfo:output_type -> pob2.v1.GetServerInfoResponse
+	56, // 46: pob2.v1.SessionService.Update:output_type -> pob2.v1.UpdateResponse
+	57, // 47: pob2.v1.SessionService.Doctor:output_type -> pob2.v1.DoctorResponse
+	11, // 48: pob2.v1.SessionService.CreateSession:output_type -> pob2.v1.CreateSessionResponse
+	13, // 49: pob2.v1.SessionService.CreateSessionFromXml:output_type -> pob2.v1.CreateSessionFromXmlResponse
+	11, // 50: pob2.v1.SessionService.CreateBuild:output_type -> pob2.v1.CreateSessionResponse
+	11, // 51: pob2.v1.SessionService.ImportCharacter:output_type -> pob2.v1.CreateSessionResponse
+	17, // 52: pob2.v1.SessionService.GetSnapshot:output_type -> pob2.v1.GetSnapshotResponse
+	19, // 53: pob2.v1.SessionService.RenameBuild:output_type -> pob2.v1.RenameBuildResponse
+	33, // 54: pob2.v1.SessionService.ApplyBuild:output_type -> pob2.v1.ApplyBuildResponse
+	35, // 55: pob2.v1.SessionService.CalculateBuild:output_type -> pob2.v1.CalculateBuildResponse
+	37, // 56: pob2.v1.SessionService.CompareBuild:output_type -> pob2.v1.CompareBuildResponse
+	58, // 57: pob2.v1.SessionService.GetTreeGeometry:output_type -> pob2.v1.GetTreeGeometryResponse
+	59, // 58: pob2.v1.SessionService.GetTreeNodeTooltip:output_type -> pob2.v1.GetTreeNodeTooltipResponse
+	60, // 59: pob2.v1.SessionService.GetBuildReport:output_type -> pob2.v1.GetBuildReportResponse
+	61, // 60: pob2.v1.SessionService.GetTreePower:output_type -> pob2.v1.GetTreePowerResponse
+	62, // 61: pob2.v1.SessionService.WatchTreePower:output_type -> pob2.v1.WatchTreePowerResponse
+	63, // 62: pob2.v1.SessionService.GetEquipmentDetails:output_type -> pob2.v1.GetEquipmentDetailsResponse
+	64, // 63: pob2.v1.SessionService.GetTreeTexture:output_type -> pob2.v1.GetTreeTextureResponse
+	65, // 64: pob2.v1.SessionService.GetTreeTextures:output_type -> pob2.v1.GetTreeTexturesResponse
+	66, // 65: pob2.v1.SessionService.GetCatalog:output_type -> pob2.v1.GetCatalogResponse
+	0,  // 66: pob2.v1.SessionService.GetOriginalCatalog:output_type -> pob2.v1.GetOriginalCatalogResponse
+	67, // 67: pob2.v1.SessionService.PreviewSupport:output_type -> pob2.v1.PreviewSupportResponse
+	39, // 68: pob2.v1.SessionService.ExportBuild:output_type -> pob2.v1.ExportBuildResponse
+	21, // 69: pob2.v1.SessionService.WatchSession:output_type -> pob2.v1.WatchSessionResponse
+	24, // 70: pob2.v1.SessionService.WatchServer:output_type -> pob2.v1.WatchServerResponse
+	3,  // 71: pob2.v1.SessionService.WatchEditor:output_type -> pob2.v1.WatchEditorResponse
+	4,  // 72: pob2.v1.SessionService.CallEditor:output_type -> pob2.v1.CallEditorResponse
+	6,  // 73: pob2.v1.SessionService.ReplyEditor:output_type -> pob2.v1.ReplyEditorResponse
+	25, // 74: pob2.v1.SessionService.Shutdown:output_type -> pob2.v1.ShutdownResponse
+	27, // 75: pob2.v1.SessionService.RegisterClient:output_type -> pob2.v1.RegisterClientResponse
+	29, // 76: pob2.v1.SessionService.Heartbeat:output_type -> pob2.v1.HeartbeatResponse
+	31, // 77: pob2.v1.SessionService.ReleaseClient:output_type -> pob2.v1.ReleaseClientResponse
+	45, // [45:78] is the sub-list for method output_type
+	12, // [12:45] is the sub-list for method input_type
 	12, // [12:12] is the sub-list for extension type_name
 	12, // [12:12] is the sub-list for extension extendee
 	0,  // [0:12] is the sub-list for field type_name
@@ -2472,11 +2704,12 @@ func file_pob2_v1_session_proto_init() {
 	file_pob2_v1_build_proto_init()
 	file_pob2_v1_catalog_proto_init()
 	file_pob2_v1_maintenance_proto_init()
-	file_pob2_v1_session_proto_msgTypes[29].OneofWrappers = []any{
+	file_pob2_v1_session_proto_msgTypes[14].OneofWrappers = []any{}
+	file_pob2_v1_session_proto_msgTypes[32].OneofWrappers = []any{
 		(*ApplyBuildRequest_Xml)(nil),
 		(*ApplyBuildRequest_Edit)(nil),
 	}
-	file_pob2_v1_session_proto_msgTypes[33].OneofWrappers = []any{
+	file_pob2_v1_session_proto_msgTypes[36].OneofWrappers = []any{
 		(*CompareBuildRequest_Xml)(nil),
 		(*CompareBuildRequest_Edit)(nil),
 	}
@@ -2486,7 +2719,7 @@ func file_pob2_v1_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_pob2_v1_session_proto_rawDesc), len(file_pob2_v1_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   37,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

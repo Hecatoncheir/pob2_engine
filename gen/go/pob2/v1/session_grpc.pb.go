@@ -24,6 +24,8 @@ const (
 	SessionService_Doctor_FullMethodName               = "/pob2.v1.SessionService/Doctor"
 	SessionService_CreateSession_FullMethodName        = "/pob2.v1.SessionService/CreateSession"
 	SessionService_CreateSessionFromXml_FullMethodName = "/pob2.v1.SessionService/CreateSessionFromXml"
+	SessionService_CreateBuild_FullMethodName          = "/pob2.v1.SessionService/CreateBuild"
+	SessionService_ImportCharacter_FullMethodName      = "/pob2.v1.SessionService/ImportCharacter"
 	SessionService_GetSnapshot_FullMethodName          = "/pob2.v1.SessionService/GetSnapshot"
 	SessionService_RenameBuild_FullMethodName          = "/pob2.v1.SessionService/RenameBuild"
 	SessionService_ApplyBuild_FullMethodName           = "/pob2.v1.SessionService/ApplyBuild"
@@ -38,6 +40,7 @@ const (
 	SessionService_GetTreeTexture_FullMethodName       = "/pob2.v1.SessionService/GetTreeTexture"
 	SessionService_GetTreeTextures_FullMethodName      = "/pob2.v1.SessionService/GetTreeTextures"
 	SessionService_GetCatalog_FullMethodName           = "/pob2.v1.SessionService/GetCatalog"
+	SessionService_GetOriginalCatalog_FullMethodName   = "/pob2.v1.SessionService/GetOriginalCatalog"
 	SessionService_PreviewSupport_FullMethodName       = "/pob2.v1.SessionService/PreviewSupport"
 	SessionService_ExportBuild_FullMethodName          = "/pob2.v1.SessionService/ExportBuild"
 	SessionService_WatchSession_FullMethodName         = "/pob2.v1.SessionService/WatchSession"
@@ -62,6 +65,8 @@ type SessionServiceClient interface {
 	Doctor(ctx context.Context, in *DoctorRequest, opts ...grpc.CallOption) (*DoctorResponse, error)
 	CreateSession(ctx context.Context, in *CreateSessionRequest, opts ...grpc.CallOption) (*CreateSessionResponse, error)
 	CreateSessionFromXml(ctx context.Context, in *CreateSessionFromXmlRequest, opts ...grpc.CallOption) (*CreateSessionFromXmlResponse, error)
+	CreateBuild(ctx context.Context, in *CreateBuildRequest, opts ...grpc.CallOption) (*CreateSessionResponse, error)
+	ImportCharacter(ctx context.Context, in *ImportCharacterRequest, opts ...grpc.CallOption) (*CreateSessionResponse, error)
 	GetSnapshot(ctx context.Context, in *GetSnapshotRequest, opts ...grpc.CallOption) (*GetSnapshotResponse, error)
 	RenameBuild(ctx context.Context, in *RenameBuildRequest, opts ...grpc.CallOption) (*RenameBuildResponse, error)
 	ApplyBuild(ctx context.Context, in *ApplyBuildRequest, opts ...grpc.CallOption) (*ApplyBuildResponse, error)
@@ -76,6 +81,7 @@ type SessionServiceClient interface {
 	GetTreeTexture(ctx context.Context, in *GetTreeTextureRequest, opts ...grpc.CallOption) (*GetTreeTextureResponse, error)
 	GetTreeTextures(ctx context.Context, in *GetTreeTexturesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetTreeTexturesResponse], error)
 	GetCatalog(ctx context.Context, in *GetCatalogRequest, opts ...grpc.CallOption) (*GetCatalogResponse, error)
+	GetOriginalCatalog(ctx context.Context, in *GetCatalogRequest, opts ...grpc.CallOption) (*GetOriginalCatalogResponse, error)
 	PreviewSupport(ctx context.Context, in *PreviewSupportRequest, opts ...grpc.CallOption) (*PreviewSupportResponse, error)
 	ExportBuild(ctx context.Context, in *ExportBuildRequest, opts ...grpc.CallOption) (*ExportBuildResponse, error)
 	WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchSessionResponse], error)
@@ -141,6 +147,26 @@ func (c *sessionServiceClient) CreateSessionFromXml(ctx context.Context, in *Cre
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateSessionFromXmlResponse)
 	err := c.cc.Invoke(ctx, SessionService_CreateSessionFromXml_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) CreateBuild(ctx context.Context, in *CreateBuildRequest, opts ...grpc.CallOption) (*CreateSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateSessionResponse)
+	err := c.cc.Invoke(ctx, SessionService_CreateBuild_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) ImportCharacter(ctx context.Context, in *ImportCharacterRequest, opts ...grpc.CallOption) (*CreateSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateSessionResponse)
+	err := c.cc.Invoke(ctx, SessionService_ImportCharacter_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -314,6 +340,16 @@ func (c *sessionServiceClient) GetCatalog(ctx context.Context, in *GetCatalogReq
 	return out, nil
 }
 
+func (c *sessionServiceClient) GetOriginalCatalog(ctx context.Context, in *GetCatalogRequest, opts ...grpc.CallOption) (*GetOriginalCatalogResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOriginalCatalogResponse)
+	err := c.cc.Invoke(ctx, SessionService_GetOriginalCatalog_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) PreviewSupport(ctx context.Context, in *PreviewSupportRequest, opts ...grpc.CallOption) (*PreviewSupportResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PreviewSupportResponse)
@@ -462,6 +498,8 @@ type SessionServiceServer interface {
 	Doctor(context.Context, *DoctorRequest) (*DoctorResponse, error)
 	CreateSession(context.Context, *CreateSessionRequest) (*CreateSessionResponse, error)
 	CreateSessionFromXml(context.Context, *CreateSessionFromXmlRequest) (*CreateSessionFromXmlResponse, error)
+	CreateBuild(context.Context, *CreateBuildRequest) (*CreateSessionResponse, error)
+	ImportCharacter(context.Context, *ImportCharacterRequest) (*CreateSessionResponse, error)
 	GetSnapshot(context.Context, *GetSnapshotRequest) (*GetSnapshotResponse, error)
 	RenameBuild(context.Context, *RenameBuildRequest) (*RenameBuildResponse, error)
 	ApplyBuild(context.Context, *ApplyBuildRequest) (*ApplyBuildResponse, error)
@@ -476,6 +514,7 @@ type SessionServiceServer interface {
 	GetTreeTexture(context.Context, *GetTreeTextureRequest) (*GetTreeTextureResponse, error)
 	GetTreeTextures(*GetTreeTexturesRequest, grpc.ServerStreamingServer[GetTreeTexturesResponse]) error
 	GetCatalog(context.Context, *GetCatalogRequest) (*GetCatalogResponse, error)
+	GetOriginalCatalog(context.Context, *GetCatalogRequest) (*GetOriginalCatalogResponse, error)
 	PreviewSupport(context.Context, *PreviewSupportRequest) (*PreviewSupportResponse, error)
 	ExportBuild(context.Context, *ExportBuildRequest) (*ExportBuildResponse, error)
 	WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[WatchSessionResponse]) error
@@ -511,6 +550,12 @@ func (UnimplementedSessionServiceServer) CreateSession(context.Context, *CreateS
 }
 func (UnimplementedSessionServiceServer) CreateSessionFromXml(context.Context, *CreateSessionFromXmlRequest) (*CreateSessionFromXmlResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateSessionFromXml not implemented")
+}
+func (UnimplementedSessionServiceServer) CreateBuild(context.Context, *CreateBuildRequest) (*CreateSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateBuild not implemented")
+}
+func (UnimplementedSessionServiceServer) ImportCharacter(context.Context, *ImportCharacterRequest) (*CreateSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ImportCharacter not implemented")
 }
 func (UnimplementedSessionServiceServer) GetSnapshot(context.Context, *GetSnapshotRequest) (*GetSnapshotResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSnapshot not implemented")
@@ -553,6 +598,9 @@ func (UnimplementedSessionServiceServer) GetTreeTextures(*GetTreeTexturesRequest
 }
 func (UnimplementedSessionServiceServer) GetCatalog(context.Context, *GetCatalogRequest) (*GetCatalogResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCatalog not implemented")
+}
+func (UnimplementedSessionServiceServer) GetOriginalCatalog(context.Context, *GetCatalogRequest) (*GetOriginalCatalogResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOriginalCatalog not implemented")
 }
 func (UnimplementedSessionServiceServer) PreviewSupport(context.Context, *PreviewSupportRequest) (*PreviewSupportResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PreviewSupport not implemented")
@@ -694,6 +742,42 @@ func _SessionService_CreateSessionFromXml_Handler(srv interface{}, ctx context.C
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SessionServiceServer).CreateSessionFromXml(ctx, req.(*CreateSessionFromXmlRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_CreateBuild_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBuildRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).CreateBuild(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_CreateBuild_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).CreateBuild(ctx, req.(*CreateBuildRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_ImportCharacter_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ImportCharacterRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ImportCharacter(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ImportCharacter_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ImportCharacter(ctx, req.(*ImportCharacterRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -929,6 +1013,24 @@ func _SessionService_GetCatalog_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_GetOriginalCatalog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCatalogRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).GetOriginalCatalog(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_GetOriginalCatalog_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).GetOriginalCatalog(ctx, req.(*GetCatalogRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_PreviewSupport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PreviewSupportRequest)
 	if err := dec(in); err != nil {
@@ -1134,6 +1236,14 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _SessionService_CreateSessionFromXml_Handler,
 		},
 		{
+			MethodName: "CreateBuild",
+			Handler:    _SessionService_CreateBuild_Handler,
+		},
+		{
+			MethodName: "ImportCharacter",
+			Handler:    _SessionService_ImportCharacter_Handler,
+		},
+		{
 			MethodName: "GetSnapshot",
 			Handler:    _SessionService_GetSnapshot_Handler,
 		},
@@ -1176,6 +1286,10 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCatalog",
 			Handler:    _SessionService_GetCatalog_Handler,
+		},
+		{
+			MethodName: "GetOriginalCatalog",
+			Handler:    _SessionService_GetOriginalCatalog_Handler,
 		},
 		{
 			MethodName: "PreviewSupport",

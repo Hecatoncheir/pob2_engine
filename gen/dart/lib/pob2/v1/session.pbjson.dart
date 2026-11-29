@@ -15,6 +15,20 @@ import 'dart:convert' as $convert;
 import 'dart:core' as $core;
 import 'dart:typed_data' as $typed_data;
 
+@$core.Deprecated('Use getOriginalCatalogResponseDescriptor instead')
+const GetOriginalCatalogResponse$json = {
+  '1': 'GetOriginalCatalogResponse',
+  '2': [
+    {'1': 'catalog_json', '3': 1, '4': 1, '5': 12, '10': 'catalogJson'},
+  ],
+};
+
+/// Descriptor for `GetOriginalCatalogResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getOriginalCatalogResponseDescriptor =
+    $convert.base64Decode(
+        'ChpHZXRPcmlnaW5hbENhdGFsb2dSZXNwb25zZRIhCgxjYXRhbG9nX2pzb24YASABKAxSC2NhdG'
+        'Fsb2dKc29u');
+
 @$core.Deprecated('Use watchEditorRequestDescriptor instead')
 const WatchEditorRequest$json = {
   '1': 'WatchEditorRequest',
@@ -145,6 +159,7 @@ const GetServerInfoResponse$json = {
     {'1': 'lease_timeout_ms', '3': 9, '4': 1, '5': 4, '10': 'leaseTimeoutMs'},
     {'1': 'storage_mode', '3': 10, '4': 1, '5': 9, '10': 'storageMode'},
     {'1': 'storage_path', '3': 11, '4': 1, '5': 9, '10': 'storagePath'},
+    {'1': 'workbench_tools', '3': 12, '4': 3, '5': 9, '10': 'workbenchTools'},
   ],
 };
 
@@ -156,7 +171,8 @@ final $typed_data.Uint8List getServerInfoResponseDescriptor = $convert.base64Dec
     'UgASgJUgppbnN0YW5jZUlkEhIKBG1vZGUYBiABKAlSBG1vZGUSIQoMY2xpZW50X2NvdW50GAcg'
     'ASgNUgtjbGllbnRDb3VudBIhCgxhY3RpdmVfdGFza3MYCCABKA1SC2FjdGl2ZVRhc2tzEigKEG'
     'xlYXNlX3RpbWVvdXRfbXMYCSABKARSDmxlYXNlVGltZW91dE1zEiEKDHN0b3JhZ2VfbW9kZRgK'
-    'IAEoCVILc3RvcmFnZU1vZGUSIQoMc3RvcmFnZV9wYXRoGAsgASgJUgtzdG9yYWdlUGF0aA==');
+    'IAEoCVILc3RvcmFnZU1vZGUSIQoMc3RvcmFnZV9wYXRoGAsgASgJUgtzdG9yYWdlUGF0aBInCg'
+    '93b3JrYmVuY2hfdG9vbHMYDCADKAlSDndvcmtiZW5jaFRvb2xz');
 
 @$core.Deprecated('Use createSessionRequestDescriptor instead')
 const CreateSessionRequest$json = {
@@ -232,6 +248,53 @@ final $typed_data.Uint8List createSessionFromXmlResponseDescriptor =
     $convert.base64Decode(
         'ChxDcmVhdGVTZXNzaW9uRnJvbVhtbFJlc3BvbnNlEjQKCHNuYXBzaG90GAEgASgLMhgucG9iMi'
         '52MS5TZXNzaW9uU25hcHNob3RSCHNuYXBzaG90');
+
+@$core.Deprecated('Use createBuildRequestDescriptor instead')
+const CreateBuildRequest$json = {
+  '1': 'CreateBuildRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {'1': 'build_name', '3': 2, '4': 1, '5': 9, '10': 'buildName'},
+    {'1': 'request_id', '3': 3, '4': 1, '5': 9, '10': 'requestId'},
+    {
+      '1': 'class_id',
+      '3': 4,
+      '4': 1,
+      '5': 13,
+      '9': 0,
+      '10': 'classId',
+      '17': true
+    },
+    {'1': 'level', '3': 5, '4': 1, '5': 13, '10': 'level'},
+  ],
+  '8': [
+    {'1': '_class_id'},
+  ],
+};
+
+/// Descriptor for `CreateBuildRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List createBuildRequestDescriptor = $convert.base64Decode(
+    'ChJDcmVhdGVCdWlsZFJlcXVlc3QSHQoKc2Vzc2lvbl9pZBgBIAEoCVIJc2Vzc2lvbklkEh0KCm'
+    'J1aWxkX25hbWUYAiABKAlSCWJ1aWxkTmFtZRIdCgpyZXF1ZXN0X2lkGAMgASgJUglyZXF1ZXN0'
+    'SWQSHgoIY2xhc3NfaWQYBCABKA1IAFIHY2xhc3NJZIgBARIUCgVsZXZlbBgFIAEoDVIFbGV2ZW'
+    'xCCwoJX2NsYXNzX2lk');
+
+@$core.Deprecated('Use importCharacterRequestDescriptor instead')
+const ImportCharacterRequest$json = {
+  '1': 'ImportCharacterRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {'1': 'build_name', '3': 2, '4': 1, '5': 9, '10': 'buildName'},
+    {'1': 'request_id', '3': 3, '4': 1, '5': 9, '10': 'requestId'},
+    {'1': 'character_json', '3': 4, '4': 1, '5': 12, '10': 'characterJson'},
+  ],
+};
+
+/// Descriptor for `ImportCharacterRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List importCharacterRequestDescriptor = $convert.base64Decode(
+    'ChZJbXBvcnRDaGFyYWN0ZXJSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3Npb25JZB'
+    'IdCgpidWlsZF9uYW1lGAIgASgJUglidWlsZE5hbWUSHQoKcmVxdWVzdF9pZBgDIAEoCVIJcmVx'
+    'dWVzdElkEiUKDmNoYXJhY3Rlcl9qc29uGAQgASgMUg1jaGFyYWN0ZXJKc29u');
 
 @$core.Deprecated('Use getSnapshotRequestDescriptor instead')
 const GetSnapshotRequest$json = {

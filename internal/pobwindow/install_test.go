@@ -25,6 +25,13 @@ func TestBridgeInstallAndRestoreOriginalFile(t *testing.T) {
 	if err != nil || existing.RestartRequired || existing.Backup != installed.Backup {
 		t.Fatalf("повторная установка: %+v, %v", existing, err)
 	}
+	if err := os.Remove(filepath.Join(state, "tree_geometry.lua")); err != nil {
+		t.Fatal(err)
+	}
+	repaired, err := InstallBridge(state, installation, true)
+	if err != nil || !repaired.RestartRequired || !isFile(filepath.Join(state, "tree_geometry.lua")) {
+		t.Fatalf("восстановление ресурсов: %+v, %v", repaired, err)
+	}
 	removed, err := UninstallBridge(state, installation)
 	if err != nil || !removed.RestartRequired {
 		t.Fatalf("снятие моста: %+v, %v", removed, err)
