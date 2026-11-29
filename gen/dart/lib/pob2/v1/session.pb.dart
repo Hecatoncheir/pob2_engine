@@ -19,6 +19,103 @@ import 'build.pb.dart' as $2;
 
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
 
+class GetOriginalCatalogRequest extends $pb.GeneratedMessage {
+  factory GetOriginalCatalogRequest({
+    $core.String? kind,
+    $core.String? query,
+    $core.int? offset,
+    $core.int? limit,
+  }) {
+    final result = GetOriginalCatalogRequest._();
+    if (kind != null) result.kind = kind;
+    if (query != null) result.query = query;
+    if (offset != null) result.offset = offset;
+    if (limit != null) result.limit = limit;
+    return result;
+  }
+
+  GetOriginalCatalogRequest._();
+
+  factory GetOriginalCatalogRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetOriginalCatalogRequest()..mergeFromBuffer(data, registry);
+  factory GetOriginalCatalogRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetOriginalCatalogRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetOriginalCatalogRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: GetOriginalCatalogRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'kind')
+    ..aOS(2, _omitFieldNames ? '' : 'query')
+    ..aI(3, _omitFieldNames ? '' : 'offset')
+    ..aI(4, _omitFieldNames ? '' : 'limit')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetOriginalCatalogRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetOriginalCatalogRequest copyWith(
+          void Function(GetOriginalCatalogRequest) updates) =>
+      super.copyWith((message) => updates(message as GetOriginalCatalogRequest))
+          as GetOriginalCatalogRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetOriginalCatalogRequest() / GetOriginalCatalogRequest.new instead')
+  static GetOriginalCatalogRequest create() => GetOriginalCatalogRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetOriginalCatalogRequest._();
+  @$core.override
+  GetOriginalCatalogRequest createEmptyInstance() =>
+      GetOriginalCatalogRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetOriginalCatalogRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetOriginalCatalogRequest>(
+          GetOriginalCatalogRequest.$_createMessage);
+  static GetOriginalCatalogRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get kind => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set kind($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKind() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKind() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get query => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set query($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasQuery() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearQuery() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get offset => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set offset($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasOffset() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearOffset() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get limit => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set limit($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasLimit() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearLimit() => $_clearField(4);
+}
+
 class GetOriginalCatalogResponse extends $pb.GeneratedMessage {
   factory GetOriginalCatalogResponse({
     $core.List<$core.int>? catalogJson,
@@ -1237,6 +1334,67 @@ class CreateBuildRequest extends $pb.GeneratedMessage {
   void clearLevel() => $_clearField(5);
 }
 
+class CreateBuildResponse extends $pb.GeneratedMessage {
+  factory CreateBuildResponse({
+    SessionSnapshot? snapshot,
+  }) {
+    final result = CreateBuildResponse._();
+    if (snapshot != null) result.snapshot = snapshot;
+    return result;
+  }
+
+  CreateBuildResponse._();
+
+  factory CreateBuildResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CreateBuildResponse()..mergeFromBuffer(data, registry);
+  factory CreateBuildResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CreateBuildResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CreateBuildResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: CreateBuildResponse.$_createMessage)
+    ..aOM<SessionSnapshot>(1, _omitFieldNames ? '' : 'snapshot',
+        subBuilder: SessionSnapshot.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CreateBuildResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CreateBuildResponse copyWith(void Function(CreateBuildResponse) updates) =>
+      super.copyWith((message) => updates(message as CreateBuildResponse))
+          as CreateBuildResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use CreateBuildResponse() / CreateBuildResponse.new instead')
+  static CreateBuildResponse create() => CreateBuildResponse._();
+  static $pb.GeneratedMessage $_createMessage() => CreateBuildResponse._();
+  @$core.override
+  CreateBuildResponse createEmptyInstance() => CreateBuildResponse._();
+  @$core.pragma('dart2js:noInline')
+  static CreateBuildResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CreateBuildResponse>(
+          CreateBuildResponse.$_createMessage);
+  static CreateBuildResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  SessionSnapshot get snapshot => $_getN(0);
+  @$pb.TagNumber(1)
+  set snapshot(SessionSnapshot value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSnapshot() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSnapshot() => $_clearField(1);
+  @$pb.TagNumber(1)
+  SessionSnapshot ensureSnapshot() => $_ensure(0);
+}
+
 /// Принимает объект персонажа из команды побочного моста pob-window character.
 class ImportCharacterRequest extends $pb.GeneratedMessage {
   factory ImportCharacterRequest({
@@ -1332,6 +1490,68 @@ class ImportCharacterRequest extends $pb.GeneratedMessage {
   $core.bool hasCharacterJson() => $_has(3);
   @$pb.TagNumber(4)
   void clearCharacterJson() => $_clearField(4);
+}
+
+class ImportCharacterResponse extends $pb.GeneratedMessage {
+  factory ImportCharacterResponse({
+    SessionSnapshot? snapshot,
+  }) {
+    final result = ImportCharacterResponse._();
+    if (snapshot != null) result.snapshot = snapshot;
+    return result;
+  }
+
+  ImportCharacterResponse._();
+
+  factory ImportCharacterResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ImportCharacterResponse()..mergeFromBuffer(data, registry);
+  factory ImportCharacterResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ImportCharacterResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ImportCharacterResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: ImportCharacterResponse.$_createMessage)
+    ..aOM<SessionSnapshot>(1, _omitFieldNames ? '' : 'snapshot',
+        subBuilder: SessionSnapshot.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ImportCharacterResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ImportCharacterResponse copyWith(
+          void Function(ImportCharacterResponse) updates) =>
+      super.copyWith((message) => updates(message as ImportCharacterResponse))
+          as ImportCharacterResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ImportCharacterResponse() / ImportCharacterResponse.new instead')
+  static ImportCharacterResponse create() => ImportCharacterResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ImportCharacterResponse._();
+  @$core.override
+  ImportCharacterResponse createEmptyInstance() => ImportCharacterResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ImportCharacterResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ImportCharacterResponse>(
+          ImportCharacterResponse.$_createMessage);
+  static ImportCharacterResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  SessionSnapshot get snapshot => $_getN(0);
+  @$pb.TagNumber(1)
+  set snapshot(SessionSnapshot value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSnapshot() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSnapshot() => $_clearField(1);
+  @$pb.TagNumber(1)
+  SessionSnapshot ensureSnapshot() => $_ensure(0);
 }
 
 class GetSnapshotRequest extends $pb.GeneratedMessage {

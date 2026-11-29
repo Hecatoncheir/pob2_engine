@@ -15,6 +15,23 @@ import 'dart:convert' as $convert;
 import 'dart:core' as $core;
 import 'dart:typed_data' as $typed_data;
 
+@$core.Deprecated('Use getOriginalCatalogRequestDescriptor instead')
+const GetOriginalCatalogRequest$json = {
+  '1': 'GetOriginalCatalogRequest',
+  '2': [
+    {'1': 'kind', '3': 1, '4': 1, '5': 9, '10': 'kind'},
+    {'1': 'query', '3': 2, '4': 1, '5': 9, '10': 'query'},
+    {'1': 'offset', '3': 3, '4': 1, '5': 5, '10': 'offset'},
+    {'1': 'limit', '3': 4, '4': 1, '5': 5, '10': 'limit'},
+  ],
+};
+
+/// Descriptor for `GetOriginalCatalogRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getOriginalCatalogRequestDescriptor = $convert.base64Decode(
+    'ChlHZXRPcmlnaW5hbENhdGFsb2dSZXF1ZXN0EhIKBGtpbmQYASABKAlSBGtpbmQSFAoFcXVlcn'
+    'kYAiABKAlSBXF1ZXJ5EhYKBm9mZnNldBgDIAEoBVIGb2Zmc2V0EhQKBWxpbWl0GAQgASgFUgVs'
+    'aW1pdA==');
+
 @$core.Deprecated('Use getOriginalCatalogResponseDescriptor instead')
 const GetOriginalCatalogResponse$json = {
   '1': 'GetOriginalCatalogResponse',
@@ -279,6 +296,26 @@ final $typed_data.Uint8List createBuildRequestDescriptor = $convert.base64Decode
     'SWQSHgoIY2xhc3NfaWQYBCABKA1IAFIHY2xhc3NJZIgBARIUCgVsZXZlbBgFIAEoDVIFbGV2ZW'
     'xCCwoJX2NsYXNzX2lk');
 
+@$core.Deprecated('Use createBuildResponseDescriptor instead')
+const CreateBuildResponse$json = {
+  '1': 'CreateBuildResponse',
+  '2': [
+    {
+      '1': 'snapshot',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.pob2.v1.SessionSnapshot',
+      '10': 'snapshot'
+    },
+  ],
+};
+
+/// Descriptor for `CreateBuildResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List createBuildResponseDescriptor = $convert.base64Decode(
+    'ChNDcmVhdGVCdWlsZFJlc3BvbnNlEjQKCHNuYXBzaG90GAEgASgLMhgucG9iMi52MS5TZXNzaW'
+    '9uU25hcHNob3RSCHNuYXBzaG90');
+
 @$core.Deprecated('Use importCharacterRequestDescriptor instead')
 const ImportCharacterRequest$json = {
   '1': 'ImportCharacterRequest',
@@ -295,6 +332,27 @@ final $typed_data.Uint8List importCharacterRequestDescriptor = $convert.base64De
     'ChZJbXBvcnRDaGFyYWN0ZXJSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3Npb25JZB'
     'IdCgpidWlsZF9uYW1lGAIgASgJUglidWlsZE5hbWUSHQoKcmVxdWVzdF9pZBgDIAEoCVIJcmVx'
     'dWVzdElkEiUKDmNoYXJhY3Rlcl9qc29uGAQgASgMUg1jaGFyYWN0ZXJKc29u');
+
+@$core.Deprecated('Use importCharacterResponseDescriptor instead')
+const ImportCharacterResponse$json = {
+  '1': 'ImportCharacterResponse',
+  '2': [
+    {
+      '1': 'snapshot',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.pob2.v1.SessionSnapshot',
+      '10': 'snapshot'
+    },
+  ],
+};
+
+/// Descriptor for `ImportCharacterResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List importCharacterResponseDescriptor =
+    $convert.base64Decode(
+        'ChdJbXBvcnRDaGFyYWN0ZXJSZXNwb25zZRI0CghzbmFwc2hvdBgBIAEoCzIYLnBvYjIudjEuU2'
+        'Vzc2lvblNuYXBzaG90UghzbmFwc2hvdA==');
 
 @$core.Deprecated('Use getSnapshotRequestDescriptor instead')
 const GetSnapshotRequest$json = {

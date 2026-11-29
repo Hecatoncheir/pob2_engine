@@ -15,8 +15,8 @@ service SessionService {
   rpc Doctor(DoctorRequest) returns (DoctorResponse);
   rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
   rpc CreateSessionFromXml(CreateSessionFromXmlRequest) returns (CreateSessionFromXmlResponse);
-  rpc CreateBuild(CreateBuildRequest) returns (CreateSessionResponse);
-  rpc ImportCharacter(ImportCharacterRequest) returns (CreateSessionResponse);
+  rpc CreateBuild(CreateBuildRequest) returns (CreateBuildResponse);
+  rpc ImportCharacter(ImportCharacterRequest) returns (ImportCharacterResponse);
   rpc GetSnapshot(GetSnapshotRequest) returns (GetSnapshotResponse);
   rpc RenameBuild(RenameBuildRequest) returns (RenameBuildResponse);
   rpc ApplyBuild(ApplyBuildRequest) returns (ApplyBuildResponse);
@@ -31,7 +31,7 @@ service SessionService {
   rpc GetTreeTexture(GetTreeTextureRequest) returns (GetTreeTextureResponse);
   rpc GetTreeTextures(GetTreeTexturesRequest) returns (stream GetTreeTexturesResponse);
   rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
-  rpc GetOriginalCatalog(GetCatalogRequest) returns (GetOriginalCatalogResponse);
+  rpc GetOriginalCatalog(GetOriginalCatalogRequest) returns (GetOriginalCatalogResponse);
   rpc PreviewSupport(PreviewSupportRequest) returns (PreviewSupportResponse);
   rpc ExportBuild(ExportBuildRequest) returns (ExportBuildResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream WatchSessionResponse);
@@ -43,6 +43,13 @@ service SessionService {
   rpc RegisterClient(RegisterClientRequest) returns (RegisterClientResponse);
   rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
   rpc ReleaseClient(ReleaseClientRequest) returns (ReleaseClientResponse);
+}
+
+message GetOriginalCatalogRequest {
+  string kind = 1;
+  string query = 2;
+  int32 offset = 3;
+  int32 limit = 4;
 }
 
 message GetOriginalCatalogResponse {
@@ -137,12 +144,20 @@ message CreateBuildRequest {
   uint32 level = 5;
 }
 
+message CreateBuildResponse {
+  SessionSnapshot snapshot = 1;
+}
+
 // Принимает объект персонажа из команды побочного моста pob-window character.
 message ImportCharacterRequest {
   string session_id = 1;
   string build_name = 2;
   string request_id = 3;
   bytes character_json = 4;
+}
+
+message ImportCharacterResponse {
+  SessionSnapshot snapshot = 1;
 }
 
 message GetSnapshotRequest {

@@ -28,13 +28,14 @@ func startWindow(ctx context.Context, target windowTarget, restart bool, owned *
 	if _, err := InstallBridge(target.state, target.directory, true); err != nil {
 		return nil, err
 	}
-	if found && !restart {
+	if !found {
+		return launchWine(ctx, target)
+	}
+	if !restart {
 		return nil, nil
 	}
-	if found {
-		if err := CloseWindow(ctx, *owned); err != nil {
-			return nil, err
-		}
+	if err := CloseWindow(ctx, *owned); err != nil {
+		return nil, err
 	}
 	return launchWine(ctx, target)
 }

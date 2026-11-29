@@ -28,7 +28,7 @@ func (s *Server) appendBuildFactoryCapabilities(values []string) []string {
 	return values
 }
 
-func (s *Server) GetOriginalCatalog(ctx context.Context, req *pb.GetCatalogRequest) (*pb.GetOriginalCatalogResponse, error) {
+func (s *Server) GetOriginalCatalog(ctx context.Context, req *pb.GetOriginalCatalogRequest) (*pb.GetOriginalCatalogResponse, error) {
 	reader, ok := s.commands.(originalCatalog)
 	if !ok || !reader.SupportsOriginalCatalog() {
 		return nil, status.Error(codes.Unimplemented, "каталог требует исходного Lua PoB")
@@ -61,22 +61,30 @@ var previewToolNames = sync.OnceValue(func() []string {
 	return names
 })
 
-func (s *Server) CreateBuild(ctx context.Context, req *pb.CreateBuildRequest) (*pb.CreateSessionResponse, error) {
+func (s *Server) CreateBuild(ctx context.Context, req *pb.CreateBuildRequest) (*pb.CreateBuildResponse, error) {
 	factory := s.buildFactory()
 	if factory == nil {
 		return nil, status.Error(codes.Unimplemented, "создание сборки требует исходного Lua PoB")
 	}
 	cmd := application.CreateSession{SessionID: req.GetSessionId(), BuildName: req.GetBuildName(), RequestID: req.GetRequestId()}
-	return createdBuild(factory.CreateBuild(ctx, cmd, application.BuildSeed{ClassID: req.ClassId, Level: req.GetLevel()}))
+	message, err := createdBuild(factory.CreateBuild(ctx, cmd, application.BuildSeed{ClassID: req.ClassId, Level: req.GetLevel()}))
+	if err != nil {
+		return nil, err
+	}
+	return &pb.CreateBuildResponse{Snapshot: message}, nil
 }
 
-func (s *Server) ImportCharacter(ctx context.Context, req *pb.ImportCharacterRequest) (*pb.CreateSessionResponse, error) {
+func (s *Server) ImportCharacter(ctx context.Context, req *pb.ImportCharacterRequest) (*pb.ImportCharacterResponse, error) {
 	factory := s.buildFactory()
 	if factory == nil {
 		return nil, status.Error(codes.Unimplemented, "импорт персонажа требует исходного Lua PoB")
 	}
 	cmd := application.CreateSession{SessionID: req.GetSessionId(), BuildName: req.GetBuildName(), RequestID: req.GetRequestId()}
-	return createdBuild(factory.ImportCharacter(ctx, cmd, req.GetCharacterJson()))
+	message, err := createdBuild(factory.ImportCharacter(ctx, cmd, req.GetCharacterJson()))
+	if err != nil {
+		return nil, err
+	}
+	return &pb.ImportCharacterResponse{Snapshot: message}, nil
 }
 
 func (s *Server) buildFactory() application.BuildFactory {
@@ -87,10 +95,10 @@ func (s *Server) buildFactory() application.BuildFactory {
 	return factory
 }
 
-func createdBuild(value domain.Snapshot, err error) (*pb.CreateSessionResponse, error) {
+func createdBuild(value domain.Snapshot, err error) (*pb.SessionSnapshot, error) {
 	if err != nil {
 		return nil, rpcError(err)
 	}
 	message, err := snapshot(value)
-	return &pb.CreateSessionResponse{Snapshot: message}, rpcError(err)
+	return message, rpcError(err)
 }
