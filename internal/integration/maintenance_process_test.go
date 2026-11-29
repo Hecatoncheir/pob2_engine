@@ -1,11 +1,13 @@
 package integration_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
 	"github.com/Hecatoncheir/pob2_engine/internal/maintenance"
+	"github.com/Hecatoncheir/pob2_engine/internal/pob"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/grpcapi"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -90,6 +92,19 @@ func checkServerDoctor(t *testing.T, report maintenance.Report) {
 
 func offlineMaintenance(t *testing.T) {
 	t.Helper()
+	// Подготавливаем PoB до изоляции профиля и отключения сети.
+	manager, err := pob.Local()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), pob.InstallTimeout)
+	defer cancel()
+	installation, err := manager.Ensure(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("POB2_ENGINE_POB_DIR", installation.Directory)
+	t.Setenv("POB2_ENGINE_POB_NATIVE_DIR", installation.NativeDirectory)
 	base := t.TempDir()
 	t.Setenv("HOME", base)
 	t.Setenv("XDG_CACHE_HOME", base)
