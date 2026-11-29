@@ -36,16 +36,9 @@ func generate(check bool) error {
 }
 
 func prepareTools() (string, error) {
-	// Flutter-обёртка может писать в stdout; плагину нужен чистый двоичный поток.
-	dart, err := exec.LookPath("dart")
+	dart, err := dartExecutable()
 	if err != nil {
 		return "", err
-	}
-	if strings.EqualFold(filepath.Ext(dart), ".bat") || strings.EqualFold(filepath.Ext(dart), ".cmd") {
-		dart = filepath.Join(filepath.Dir(dart), "cache", "dart-sdk", "bin", "dart.exe")
-		if _, err := os.Stat(dart); err != nil {
-			return "", fmt.Errorf("не найден Dart SDK Flutter: %w", err)
-		}
 	}
 	if err := os.Setenv("PATH", filepath.Dir(dart)+string(os.PathListSeparator)+os.Getenv("PATH")); err != nil {
 		return "", err
@@ -56,6 +49,27 @@ func prepareTools() (string, error) {
 	}
 	if strings.TrimSpace(string(version)) != "1.73.0" {
 		return "", fmt.Errorf("для генерации нужен Buf 1.73.0")
+	}
+	return dart, nil
+}
+
+// Плагин Buf должен писать в stdout только двоичный ответ Protobuf.
+func dartExecutable() (string, error) {
+	dart, err := exec.LookPath("dart")
+	if err != nil {
+		return "", err
+	}
+	path, err := filepath.EvalSymlinks(dart)
+	if err != nil {
+		return "", err
+	}
+	sdk := filepath.Join(filepath.Dir(path), "cache", "dart-sdk", "bin", "dart")
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".bat", ".cmd":
+		return exec.LookPath(sdk + ".exe")
+	}
+	if native, err := exec.LookPath(sdk); err == nil {
+		return native, nil
 	}
 	return dart, nil
 }
