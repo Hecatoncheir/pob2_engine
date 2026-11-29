@@ -203,6 +203,13 @@ class SessionServiceClient extends $grpc.Client {
     return $createUnaryCall(_$getCompatibleSupports, request, options: options);
   }
 
+  $grpc.ResponseFuture<$3.CompareSupportsResponse> compareSupports(
+    $3.CompareSupportsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$compareSupports, request, options: options);
+  }
+
   $grpc.ResponseFuture<$3.PreviewSupportResponse> previewSupport(
     $3.PreviewSupportRequest request, {
     $grpc.CallOptions? options,
@@ -403,6 +410,11 @@ class SessionServiceClient extends $grpc.Client {
       '/pob2.v1.SessionService/GetCompatibleSupports',
       ($3.GetCompatibleSupportsRequest value) => value.writeToBuffer(),
       $3.GetCompatibleSupportsResponse.fromBuffer);
+  static final _$compareSupports =
+      $grpc.ClientMethod<$3.CompareSupportsRequest, $3.CompareSupportsResponse>(
+          '/pob2.v1.SessionService/CompareSupports',
+          ($3.CompareSupportsRequest value) => value.writeToBuffer(),
+          $3.CompareSupportsResponse.fromBuffer);
   static final _$previewSupport =
       $grpc.ClientMethod<$3.PreviewSupportRequest, $3.PreviewSupportResponse>(
           '/pob2.v1.SessionService/PreviewSupport',
@@ -664,6 +676,15 @@ abstract class SessionServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $3.GetCompatibleSupportsRequest.fromBuffer(value),
         ($3.GetCompatibleSupportsResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$3.CompareSupportsRequest,
+            $3.CompareSupportsResponse>(
+        'CompareSupports',
+        compareSupports_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $3.CompareSupportsRequest.fromBuffer(value),
+        ($3.CompareSupportsResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$3.PreviewSupportRequest,
             $3.PreviewSupportResponse>(
         'PreviewSupport',
@@ -958,6 +979,15 @@ abstract class SessionServiceBase extends $grpc.Service {
 
   $async.Future<$3.GetCompatibleSupportsResponse> getCompatibleSupports(
       $grpc.ServiceCall call, $3.GetCompatibleSupportsRequest request);
+
+  $async.Future<$3.CompareSupportsResponse> compareSupports_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$3.CompareSupportsRequest> $request) async {
+    return compareSupports($call, await $request);
+  }
+
+  $async.Future<$3.CompareSupportsResponse> compareSupports(
+      $grpc.ServiceCall call, $3.CompareSupportsRequest request);
 
   $async.Future<$3.PreviewSupportResponse> previewSupport_Pre(
       $grpc.ServiceCall $call,

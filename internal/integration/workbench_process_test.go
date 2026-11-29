@@ -3,7 +3,9 @@ package integration_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -43,8 +45,63 @@ func TestLuaWorkbenchAcrossGRPCAndMCP(t *testing.T) {
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_check_build", nil)
 	checkWorkbenchSupportCache(t, ctx, workbench, mcpClient, string(xml))
 	checkWorkbenchSelectedSupport(t, ctx, workbench, mcpClient)
+	checkWorkbenchSupportBatch(t, ctx, workbench, mcpClient)
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_render_image", map[string]any{"view": "overview", "width": 880, "height": 640})
 	closeWorker()
+}
+
+func checkWorkbenchSupportBatch(t *testing.T, ctx context.Context, workbench pb.WorkbenchServiceClient, mcpClient *mcp.ClientSession) {
+	t.Helper()
+	before := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_export_xml", nil)
+	const support = "Metadata/Items/Gems/SkillGemControlledDestructionSupport"
+	args := map[string]any{
+		"groupId": 1, "targetIndex": 1, "expectedRevision": before.GetRevision(),
+		"gems":       []map[string]any{{"id": "Metadata/Items/Gems/SkillGemFireball", "sourceIndex": 1, "level": 8}},
+		"supportIds": []string{support, "unknown", "Metadata/Items/Gems/SkillGemElementalFocusSupport", support},
+	}
+	batch := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_compare_supports", args)
+	single := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_preview_support", map[string]any{
+		"groupId": 1, "targetIndex": 1, "gems": args["gems"], "supportId": support,
+	})
+	checkWorkbenchBatchResult(t, before, batch, single)
+	after := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_export_xml", nil)
+	checkWorkbenchUnchanged(t, before, batch, after)
+	checkWorkbenchBatchStale(t, ctx, workbench, mcpClient, args, before.GetRevision()-1)
+}
+
+func checkWorkbenchBatchResult(t *testing.T, source, batch, single *pb.CallWorkbenchToolResponse) {
+	t.Helper()
+	comparison := decodeCatalogJSON[struct {
+		Revision  uint64
+		XMLSHA256 string
+		build.SupportComparison
+	}](t, batch.GetResultJson())
+	xml := decodeCatalogJSON[struct{ XML string }](t, source.GetResultJson())
+	preview := decodeCatalogJSON[struct{ Before, After float64 }](t, single.GetResultJson())
+	hash := fmt.Sprintf("%x", sha256.Sum256([]byte(xml.XML)))
+	if comparison.Revision != source.GetRevision() || comparison.XMLSHA256 != hash || comparison.EffectID != "FireballPlayer" ||
+		comparison.Before == nil || *comparison.Before != preview.Before || len(comparison.Results) != 4 {
+		t.Fatalf("неверные исходные данные сравнения: %+v", comparison)
+	}
+	first, invalid, alternative, last := comparison.Results[0], comparison.Results[1], comparison.Results[2], comparison.Results[3]
+	if first.After == nil || *first.After != preview.After || !reflect.DeepEqual(first, last) ||
+		invalid.Error == nil || invalid.Error.Code != "UNKNOWN_SUPPORT_ID" || alternative.After == nil {
+		t.Fatalf("ошибка изоляции вариантов: %+v", comparison.Results)
+	}
+}
+
+func checkWorkbenchBatchStale(t *testing.T, ctx context.Context, workbench pb.WorkbenchServiceClient, mcpClient *mcp.ClientSession, args map[string]any, revision uint64) {
+	t.Helper()
+	args["expectedRevision"] = revision
+	input, err := json.Marshal(args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply, err := workbench.CallWorkbenchTool(ctx, &pb.CallWorkbenchToolRequest{Name: "pob_compare_supports", ArgumentsJson: input})
+	if err != nil || reply.GetError().GetCode() != "STALE_REVISION" {
+		t.Fatalf("сравнение приняло старую ревизию: %v / %v", err, reply.GetError())
+	}
+	call(t, ctx, mcpClient, "pob_compare_supports", args, true)
 }
 
 func checkWorkbenchSelectedSupport(t *testing.T, ctx context.Context, workbench pb.WorkbenchServiceClient, mcpClient *mcp.ClientSession) {
@@ -191,19 +248,7 @@ func compareWorkbenchCall(t *testing.T, ctx context.Context, client pb.Workbench
 		t.Fatalf("gRPC %s: %v / %v", name, err, reply.GetError())
 	}
 	mcpReply := call(t, ctx, tools, name, arguments, false)
-	type payload struct {
-		Revision uint64         `json:"revision"`
-		Result   map[string]any `json:"result"`
-	}
-	other := structuredCatalogJSON[payload](t, mcpReply.StructuredContent)
-	result := decodeCatalogJSON[map[string]any](t, reply.GetResultJson())
-	if name == "pob_export_xml" {
-		result["xml"] = workbenchBuildModel(t, result["xml"])
-		other.Result["xml"] = workbenchBuildModel(t, other.Result["xml"])
-	}
-	if reply.GetRevision() != other.Revision || !reflect.DeepEqual(result, other.Result) {
-		t.Fatalf("ответы рабочей копии через gRPC и MCP различаются для %s", name)
-	}
+	checkWorkbenchReplies(t, name, reply, mcpReply)
 	if name == "pob_render_image" {
 		if len(mcpReply.Content) == 0 {
 			t.Fatal("MCP не вернул изображение")
@@ -214,6 +259,27 @@ func compareWorkbenchCall(t *testing.T, ctx context.Context, client pb.Workbench
 		}
 	}
 	return reply
+}
+
+func checkWorkbenchReplies(t *testing.T, name string, grpcReply *pb.CallWorkbenchToolResponse, mcpReply *mcp.CallToolResult) {
+	t.Helper()
+	other := structuredCatalogJSON[struct {
+		Revision uint64         `json:"revision"`
+		Result   map[string]any `json:"result"`
+	}](t, mcpReply.StructuredContent)
+	result := decodeCatalogJSON[map[string]any](t, grpcReply.GetResultJson())
+	switch name {
+	case "pob_export_xml":
+		result["xml"] = workbenchBuildModel(t, result["xml"])
+		other.Result["xml"] = workbenchBuildModel(t, other.Result["xml"])
+	case "pob_compare_supports":
+		// Разные процессы Lua могут сериализовать один XML с разным порядком атрибутов.
+		delete(result, "xmlSha256")
+		delete(other.Result, "xmlSha256")
+	}
+	if grpcReply.GetRevision() != other.Revision || !reflect.DeepEqual(result, other.Result) {
+		t.Fatalf("ответы рабочей копии через gRPC и MCP различаются для %s", name)
+	}
 }
 
 func checkWorkbenchSupportPreview(t *testing.T, before, preview, after *pb.CallWorkbenchToolResponse) {
@@ -227,7 +293,12 @@ func checkWorkbenchSupportPreview(t *testing.T, before, preview, after *pb.CallW
 	if result.Source != "original-lua" || result.Before <= 0 || result.After <= result.Before || result.Delta != result.After-result.Before {
 		t.Fatalf("неверный предпросмотр поддержки: %+v", result)
 	}
-	if before.GetRevision() != preview.GetRevision() || before.GetRevision() != after.GetRevision() ||
+	checkWorkbenchUnchanged(t, before, preview, after)
+}
+
+func checkWorkbenchUnchanged(t *testing.T, before, result, after *pb.CallWorkbenchToolResponse) {
+	t.Helper()
+	if before.GetRevision() != result.GetRevision() || before.GetRevision() != after.GetRevision() ||
 		!bytes.Equal(before.GetResultJson(), after.GetResultJson()) {
 		t.Fatal("предпросмотр изменил текущую сборку или ревизию")
 	}

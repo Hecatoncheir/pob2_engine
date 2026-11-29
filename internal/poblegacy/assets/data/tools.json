@@ -795,6 +795,84 @@
     }
   },
   {
+    "name": "pob_compare_supports",
+    "description": "Сравнить от одной до восьми поддержек уровня 1 на одном черновике и указанной ревизии рабочей копии. Для каждой поддержки возвращаются показатели и предупреждения либо отдельная ошибка.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "sourceIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 11
+        },
+        "targetIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 11
+        },
+        "supportIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "groupId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "expectedRevision",
+        "gems",
+        "targetIndex",
+        "supportIds"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "pob_preview_support",
     "description": "Рассчитать DPS выбранного умения до и после добавления одной поддержки уровня 1 в полную копию черновика. targetIndex — позиция активного камня в gems начиная с 1. Рабочие XML и ревизия сохраняются.",
     "inputSchema": {

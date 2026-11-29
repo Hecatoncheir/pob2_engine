@@ -384,6 +384,7 @@ function methods.initialize()
 	if not host.live then
 		available[#available + 1] = "measureSupportPreview"
 		available[#available + 1] = "previewSupport"
+		available[#available + 1] = "compareSupports"
 	end
 	local platform = host.live and (host.app_platform or system) .. "-app" or system .. "-engine"
 	return { methods = available, platform = platform }

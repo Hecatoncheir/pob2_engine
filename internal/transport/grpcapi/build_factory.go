@@ -28,6 +28,9 @@ func (s *Server) appendOriginalPoBCapabilities(values []string) []string {
 	if reader, ok := s.commands.(application.CompatibleSupportsCommands); ok && reader.SupportsCompatibility() {
 		values = append(values, "catalog.compatible_supports")
 	}
+	if reader, ok := s.commands.(application.CompareSupportsCommands); ok && reader.CanCompareSupports() {
+		values = append(values, "catalog.compare_supports")
+	}
 	return values
 }
 

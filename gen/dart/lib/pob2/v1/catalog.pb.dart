@@ -785,6 +785,480 @@ class SupportEligibility extends $pb.GeneratedMessage {
   void clearReason() => $_clearField(4);
 }
 
+class CompareSupportsRequest extends $pb.GeneratedMessage {
+  factory CompareSupportsRequest({
+    $core.String? sessionId,
+    $fixnum.Int64? expectedRevision,
+    $core.int? groupId,
+    $core.Iterable<$0.SkillGroupGem>? gems,
+    $core.int? targetIndex,
+    $core.Iterable<$core.String>? supportIds,
+  }) {
+    final result = CompareSupportsRequest._();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (expectedRevision != null) result.expectedRevision = expectedRevision;
+    if (groupId != null) result.groupId = groupId;
+    if (gems != null) result.gems.addAll(gems);
+    if (targetIndex != null) result.targetIndex = targetIndex;
+    if (supportIds != null) result.supportIds.addAll(supportIds);
+    return result;
+  }
+
+  CompareSupportsRequest._();
+
+  factory CompareSupportsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CompareSupportsRequest()..mergeFromBuffer(data, registry);
+  factory CompareSupportsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CompareSupportsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CompareSupportsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: CompareSupportsRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..a<$fixnum.Int64>(
+        2, _omitFieldNames ? '' : 'expectedRevision', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aI(3, _omitFieldNames ? '' : 'groupId', fieldType: $pb.PbFieldType.OU3)
+    ..pPM<$0.SkillGroupGem>(4, _omitFieldNames ? '' : 'gems',
+        subBuilder: $0.SkillGroupGem.$_createMessage)
+    ..aI(5, _omitFieldNames ? '' : 'targetIndex',
+        fieldType: $pb.PbFieldType.OU3)
+    ..pPS(6, _omitFieldNames ? '' : 'supportIds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CompareSupportsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CompareSupportsRequest copyWith(
+          void Function(CompareSupportsRequest) updates) =>
+      super.copyWith((message) => updates(message as CompareSupportsRequest))
+          as CompareSupportsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use CompareSupportsRequest() / CompareSupportsRequest.new instead')
+  static CompareSupportsRequest create() => CompareSupportsRequest._();
+  static $pb.GeneratedMessage $_createMessage() => CompareSupportsRequest._();
+  @$core.override
+  CompareSupportsRequest createEmptyInstance() => CompareSupportsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static CompareSupportsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CompareSupportsRequest>(
+          CompareSupportsRequest.$_createMessage);
+  static CompareSupportsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get expectedRevision => $_getI64(1);
+  @$pb.TagNumber(2)
+  set expectedRevision($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasExpectedRevision() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearExpectedRevision() => $_clearField(2);
+
+  /// Ноль создаёт новую группу, положительное значение указывает группу штатного отчёта.
+  @$pb.TagNumber(3)
+  $core.int get groupId => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set groupId($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasGroupId() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearGroupId() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<$0.SkillGroupGem> get gems => $_getList(3);
+
+  /// Позиция активного умения в черновике с единицы.
+  @$pb.TagNumber(5)
+  $core.int get targetIndex => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set targetIndex($core.int value) => $_setUnsignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTargetIndex() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTargetIndex() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $pb.PbList<$core.String> get supportIds => $_getList(5);
+}
+
+class CompareSupportsResponse extends $pb.GeneratedMessage {
+  factory CompareSupportsResponse({
+    $fixnum.Int64? revision,
+    $core.String? xmlSha256,
+    $core.String? effectId,
+    $core.double? beforeDps,
+    $core.Iterable<SupportComparisonVariant>? results,
+  }) {
+    final result = CompareSupportsResponse._();
+    if (revision != null) result.revision = revision;
+    if (xmlSha256 != null) result.xmlSha256 = xmlSha256;
+    if (effectId != null) result.effectId = effectId;
+    if (beforeDps != null) result.beforeDps = beforeDps;
+    if (results != null) result.results.addAll(results);
+    return result;
+  }
+
+  CompareSupportsResponse._();
+
+  factory CompareSupportsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CompareSupportsResponse()..mergeFromBuffer(data, registry);
+  factory CompareSupportsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CompareSupportsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CompareSupportsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: CompareSupportsResponse.$_createMessage)
+    ..a<$fixnum.Int64>(
+        1, _omitFieldNames ? '' : 'revision', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aOS(2, _omitFieldNames ? '' : 'xmlSha256')
+    ..aOS(3, _omitFieldNames ? '' : 'effectId')
+    ..aD(4, _omitFieldNames ? '' : 'beforeDps')
+    ..pPM<SupportComparisonVariant>(5, _omitFieldNames ? '' : 'results',
+        subBuilder: SupportComparisonVariant.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CompareSupportsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CompareSupportsResponse copyWith(
+          void Function(CompareSupportsResponse) updates) =>
+      super.copyWith((message) => updates(message as CompareSupportsResponse))
+          as CompareSupportsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use CompareSupportsResponse() / CompareSupportsResponse.new instead')
+  static CompareSupportsResponse create() => CompareSupportsResponse._();
+  static $pb.GeneratedMessage $_createMessage() => CompareSupportsResponse._();
+  @$core.override
+  CompareSupportsResponse createEmptyInstance() => CompareSupportsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static CompareSupportsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CompareSupportsResponse>(
+          CompareSupportsResponse.$_createMessage);
+  static CompareSupportsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get revision => $_getI64(0);
+  @$pb.TagNumber(1)
+  set revision($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasRevision() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearRevision() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get xmlSha256 => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set xmlSha256($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasXmlSha256() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearXmlSha256() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get effectId => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set effectId($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasEffectId() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearEffectId() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.double get beforeDps => $_getN(3);
+  @$pb.TagNumber(4)
+  set beforeDps($core.double value) => $_setDouble(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasBeforeDps() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearBeforeDps() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $pb.PbList<SupportComparisonVariant> get results => $_getList(4);
+}
+
+enum SupportComparisonVariant_Outcome { metrics, error, notSet }
+
+class SupportComparisonVariant extends $pb.GeneratedMessage {
+  factory SupportComparisonVariant({
+    $core.String? supportId,
+    SupportComparisonMetrics? metrics,
+    SupportComparisonFailure? error,
+  }) {
+    final result = SupportComparisonVariant._();
+    if (supportId != null) result.supportId = supportId;
+    if (metrics != null) result.metrics = metrics;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  SupportComparisonVariant._();
+
+  factory SupportComparisonVariant.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportComparisonVariant()..mergeFromBuffer(data, registry);
+  factory SupportComparisonVariant.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportComparisonVariant()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, SupportComparisonVariant_Outcome>
+      _SupportComparisonVariant_OutcomeByTag = {
+    2: SupportComparisonVariant_Outcome.metrics,
+    3: SupportComparisonVariant_Outcome.error,
+    0: SupportComparisonVariant_Outcome.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SupportComparisonVariant',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: SupportComparisonVariant.$_createMessage)
+    ..oo(0, [2, 3])
+    ..aOS(1, _omitFieldNames ? '' : 'supportId')
+    ..aOM<SupportComparisonMetrics>(2, _omitFieldNames ? '' : 'metrics',
+        subBuilder: SupportComparisonMetrics.$_createMessage)
+    ..aOM<SupportComparisonFailure>(3, _omitFieldNames ? '' : 'error',
+        subBuilder: SupportComparisonFailure.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportComparisonVariant clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportComparisonVariant copyWith(
+          void Function(SupportComparisonVariant) updates) =>
+      super.copyWith((message) => updates(message as SupportComparisonVariant))
+          as SupportComparisonVariant;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SupportComparisonVariant() / SupportComparisonVariant.new instead')
+  static SupportComparisonVariant create() => SupportComparisonVariant._();
+  static $pb.GeneratedMessage $_createMessage() => SupportComparisonVariant._();
+  @$core.override
+  SupportComparisonVariant createEmptyInstance() =>
+      SupportComparisonVariant._();
+  @$core.pragma('dart2js:noInline')
+  static SupportComparisonVariant getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SupportComparisonVariant>(
+          SupportComparisonVariant.$_createMessage);
+  static SupportComparisonVariant? _defaultInstance;
+
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  SupportComparisonVariant_Outcome whichOutcome() =>
+      _SupportComparisonVariant_OutcomeByTag[$_whichOneof(0)]!;
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  void clearOutcome() => $_clearField($_whichOneof(0));
+
+  @$pb.TagNumber(1)
+  $core.String get supportId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set supportId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSupportId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSupportId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  SupportComparisonMetrics get metrics => $_getN(1);
+  @$pb.TagNumber(2)
+  set metrics(SupportComparisonMetrics value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMetrics() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMetrics() => $_clearField(2);
+  @$pb.TagNumber(2)
+  SupportComparisonMetrics ensureMetrics() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  SupportComparisonFailure get error => $_getN(2);
+  @$pb.TagNumber(3)
+  set error(SupportComparisonFailure value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
+  @$pb.TagNumber(3)
+  SupportComparisonFailure ensureError() => $_ensure(2);
+}
+
+class SupportComparisonMetrics extends $pb.GeneratedMessage {
+  factory SupportComparisonMetrics({
+    $core.double? afterDps,
+    $core.double? deltaDps,
+    $core.Iterable<$core.String>? warnings,
+  }) {
+    final result = SupportComparisonMetrics._();
+    if (afterDps != null) result.afterDps = afterDps;
+    if (deltaDps != null) result.deltaDps = deltaDps;
+    if (warnings != null) result.warnings.addAll(warnings);
+    return result;
+  }
+
+  SupportComparisonMetrics._();
+
+  factory SupportComparisonMetrics.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportComparisonMetrics()..mergeFromBuffer(data, registry);
+  factory SupportComparisonMetrics.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportComparisonMetrics()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SupportComparisonMetrics',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: SupportComparisonMetrics.$_createMessage)
+    ..aD(1, _omitFieldNames ? '' : 'afterDps')
+    ..aD(2, _omitFieldNames ? '' : 'deltaDps')
+    ..pPS(3, _omitFieldNames ? '' : 'warnings')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportComparisonMetrics clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportComparisonMetrics copyWith(
+          void Function(SupportComparisonMetrics) updates) =>
+      super.copyWith((message) => updates(message as SupportComparisonMetrics))
+          as SupportComparisonMetrics;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SupportComparisonMetrics() / SupportComparisonMetrics.new instead')
+  static SupportComparisonMetrics create() => SupportComparisonMetrics._();
+  static $pb.GeneratedMessage $_createMessage() => SupportComparisonMetrics._();
+  @$core.override
+  SupportComparisonMetrics createEmptyInstance() =>
+      SupportComparisonMetrics._();
+  @$core.pragma('dart2js:noInline')
+  static SupportComparisonMetrics getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SupportComparisonMetrics>(
+          SupportComparisonMetrics.$_createMessage);
+  static SupportComparisonMetrics? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.double get afterDps => $_getN(0);
+  @$pb.TagNumber(1)
+  set afterDps($core.double value) => $_setDouble(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAfterDps() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAfterDps() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get deltaDps => $_getN(1);
+  @$pb.TagNumber(2)
+  set deltaDps($core.double value) => $_setDouble(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDeltaDps() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDeltaDps() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get warnings => $_getList(2);
+}
+
+class SupportComparisonFailure extends $pb.GeneratedMessage {
+  factory SupportComparisonFailure({
+    $core.String? code,
+    $core.String? message,
+  }) {
+    final result = SupportComparisonFailure._();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    return result;
+  }
+
+  SupportComparisonFailure._();
+
+  factory SupportComparisonFailure.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportComparisonFailure()..mergeFromBuffer(data, registry);
+  factory SupportComparisonFailure.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportComparisonFailure()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SupportComparisonFailure',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: SupportComparisonFailure.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportComparisonFailure clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportComparisonFailure copyWith(
+          void Function(SupportComparisonFailure) updates) =>
+      super.copyWith((message) => updates(message as SupportComparisonFailure))
+          as SupportComparisonFailure;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SupportComparisonFailure() / SupportComparisonFailure.new instead')
+  static SupportComparisonFailure create() => SupportComparisonFailure._();
+  static $pb.GeneratedMessage $_createMessage() => SupportComparisonFailure._();
+  @$core.override
+  SupportComparisonFailure createEmptyInstance() =>
+      SupportComparisonFailure._();
+  @$core.pragma('dart2js:noInline')
+  static SupportComparisonFailure getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SupportComparisonFailure>(
+          SupportComparisonFailure.$_createMessage);
+  static SupportComparisonFailure? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get code => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set code($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+}
+
 /// Добавляет поддержку в копию выбранной группы; уровень 0 означает 1. Сессию не меняет.
 class PreviewSupportRequest extends $pb.GeneratedMessage {
   factory PreviewSupportRequest({

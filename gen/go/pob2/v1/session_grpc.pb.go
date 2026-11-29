@@ -42,6 +42,7 @@ const (
 	SessionService_GetCatalog_FullMethodName            = "/pob2.v1.SessionService/GetCatalog"
 	SessionService_GetOriginalCatalog_FullMethodName    = "/pob2.v1.SessionService/GetOriginalCatalog"
 	SessionService_GetCompatibleSupports_FullMethodName = "/pob2.v1.SessionService/GetCompatibleSupports"
+	SessionService_CompareSupports_FullMethodName       = "/pob2.v1.SessionService/CompareSupports"
 	SessionService_PreviewSupport_FullMethodName        = "/pob2.v1.SessionService/PreviewSupport"
 	SessionService_ExportBuild_FullMethodName           = "/pob2.v1.SessionService/ExportBuild"
 	SessionService_WatchSession_FullMethodName          = "/pob2.v1.SessionService/WatchSession"
@@ -84,6 +85,7 @@ type SessionServiceClient interface {
 	GetCatalog(ctx context.Context, in *GetCatalogRequest, opts ...grpc.CallOption) (*GetCatalogResponse, error)
 	GetOriginalCatalog(ctx context.Context, in *GetOriginalCatalogRequest, opts ...grpc.CallOption) (*GetOriginalCatalogResponse, error)
 	GetCompatibleSupports(ctx context.Context, in *GetCompatibleSupportsRequest, opts ...grpc.CallOption) (*GetCompatibleSupportsResponse, error)
+	CompareSupports(ctx context.Context, in *CompareSupportsRequest, opts ...grpc.CallOption) (*CompareSupportsResponse, error)
 	PreviewSupport(ctx context.Context, in *PreviewSupportRequest, opts ...grpc.CallOption) (*PreviewSupportResponse, error)
 	ExportBuild(ctx context.Context, in *ExportBuildRequest, opts ...grpc.CallOption) (*ExportBuildResponse, error)
 	WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchSessionResponse], error)
@@ -362,6 +364,16 @@ func (c *sessionServiceClient) GetCompatibleSupports(ctx context.Context, in *Ge
 	return out, nil
 }
 
+func (c *sessionServiceClient) CompareSupports(ctx context.Context, in *CompareSupportsRequest, opts ...grpc.CallOption) (*CompareSupportsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompareSupportsResponse)
+	err := c.cc.Invoke(ctx, SessionService_CompareSupports_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) PreviewSupport(ctx context.Context, in *PreviewSupportRequest, opts ...grpc.CallOption) (*PreviewSupportResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PreviewSupportResponse)
@@ -528,6 +540,7 @@ type SessionServiceServer interface {
 	GetCatalog(context.Context, *GetCatalogRequest) (*GetCatalogResponse, error)
 	GetOriginalCatalog(context.Context, *GetOriginalCatalogRequest) (*GetOriginalCatalogResponse, error)
 	GetCompatibleSupports(context.Context, *GetCompatibleSupportsRequest) (*GetCompatibleSupportsResponse, error)
+	CompareSupports(context.Context, *CompareSupportsRequest) (*CompareSupportsResponse, error)
 	PreviewSupport(context.Context, *PreviewSupportRequest) (*PreviewSupportResponse, error)
 	ExportBuild(context.Context, *ExportBuildRequest) (*ExportBuildResponse, error)
 	WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[WatchSessionResponse]) error
@@ -617,6 +630,9 @@ func (UnimplementedSessionServiceServer) GetOriginalCatalog(context.Context, *Ge
 }
 func (UnimplementedSessionServiceServer) GetCompatibleSupports(context.Context, *GetCompatibleSupportsRequest) (*GetCompatibleSupportsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCompatibleSupports not implemented")
+}
+func (UnimplementedSessionServiceServer) CompareSupports(context.Context, *CompareSupportsRequest) (*CompareSupportsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CompareSupports not implemented")
 }
 func (UnimplementedSessionServiceServer) PreviewSupport(context.Context, *PreviewSupportRequest) (*PreviewSupportResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PreviewSupport not implemented")
@@ -1065,6 +1081,24 @@ func _SessionService_GetCompatibleSupports_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_CompareSupports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompareSupportsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).CompareSupports(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_CompareSupports_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).CompareSupports(ctx, req.(*CompareSupportsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_PreviewSupport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PreviewSupportRequest)
 	if err := dec(in); err != nil {
@@ -1328,6 +1362,10 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCompatibleSupports",
 			Handler:    _SessionService_GetCompatibleSupports_Handler,
+		},
+		{
+			MethodName: "CompareSupports",
+			Handler:    _SessionService_CompareSupports_Handler,
 		},
 		{
 			MethodName: "PreviewSupport",

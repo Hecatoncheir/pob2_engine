@@ -31,7 +31,7 @@ type WorkbenchError struct {
 func (e *WorkbenchError) Error() string { return e.Code + ": " + e.Message }
 
 func (e *WorkbenchError) InvalidBuildInput() bool {
-	return e.Code == "INVALID_REQUEST" || e.Code == "INVALID_BUILD"
+	return e.Code == "INVALID_REQUEST" || e.Code == "INVALID_BUILD" || e.Code == "STALE_GROUP"
 }
 
 type WorkbenchResult struct {

@@ -146,6 +146,10 @@ local function availableSupports(scope, skill, existing)
 	return ids
 end
 
+local function supportScope(group)
+	return group.noSupports and "none" or granted.scope(build, group) or "group"
+end
+
 function methods.getCompatibleSupports(params)
 	local group = build.skillsTab.socketGroupList[params.groupId]
 	if not group then fail("INVALID_REQUEST", "Группа не найдена") end
@@ -153,7 +157,7 @@ function methods.getCompatibleSupports(params)
 	local gems = granted.gems(build, group)
 	local index = requireSkillIndex(group, gems[params.targetIndex])
 	local skill = group.displaySkillList[index]
-	local scope = group.noSupports and "none" or granted.scope(build, group) or "group"
+	local scope = supportScope(group)
 	local existing, ids = existingSupports(gems)
 	return { source = "original-lua", effectId = skill.activeEffect.grantedEffect.id, scope = scope,
 		existingSupportIds = ids, supportIds = availableSupports(scope, skill, existing),
@@ -191,28 +195,84 @@ function methods.measureSupportPreview(params)
 		part = target.skillPart or 1, statSet = effect.statSet and effect.statSet.index or 1 }
 end
 
-local function compareSupport(params)
-	local target = { groupId = params.groupId, targetIndex = params.targetIndex, supportId = params.supportId }
-	local before = methods.measureSupportPreview(target)
+local function compareWithBaseline(params, before)
 	methods.updateSkillGroup({ groupId = params.groupId, gems = params.gems })
-	target.supportId, target.effectId = nil, before.effectId
-	local after = methods.measureSupportPreview(target)
+	local after = methods.measureSupportPreview({
+		groupId = params.groupId, targetIndex = params.targetIndex, effectId = before.effectId,
+	})
 	if before.part ~= after.part or before.statSet ~= after.statSet then
 		fail("CALCULATION_FAILED", "изменился вариант выбранного умения")
 	end
 	return { before = before.dps, after = after.dps, warnings = methods.getBuildReport().warnings }
 end
 
--- Временная примерка возвращает черновику состав группы и активное умение.
-function methods.previewSupport(params)
-	if not canPreview then fail("UNKNOWN_METHOD", "Предпросмотр доступен в рабочей копии Lua") end
+local function compareSupport(params)
+	return compareWithBaseline(params, methods.measureSupportPreview(params))
+end
+
+-- После каждой примерки возвращаем состав группы и выбор активного умения.
+local function trySupportPreview(compare, ...)
 	local skills = build.skillsTab
 	local state = skills:CreateUndoState()
 	local dirty = build.modFlag
-	local ok, result = pcall(compareSupport, params)
+	local ok, result = pcall(compare, ...)
 	skills:RestoreUndoState(state)
 	finish()
 	build.modFlag = dirty
+	return ok, result
+end
+
+function methods.previewSupport(params)
+	local ok, result = trySupportPreview(compareSupport, params)
+	if not ok then error(result, 0) end
+	return result
+end
+
+local function withSupport(gems, id)
+	local result = {}
+	for index, gem in ipairs(gems) do
+		result[index] = copyTable(gem, true)
+		result[index].sourceIndex = index
+	end
+	result[#result + 1] = { id = id, level = 1, quality = 0, enabled = true }
+	return result
+end
+
+local function compareCandidate(params, before, eligibility)
+	local id = eligibility.supportId
+	if not eligibility.compatible then
+		return { supportId = id, error = { code = eligibility.reasonCode, message = eligibility.reason } }
+	end
+	local ok, result = trySupportPreview(compareWithBaseline, {
+		groupId = params.groupId, targetIndex = params.targetIndex, gems = withSupport(params.gems, id),
+	}, before)
+	if not ok then
+		local problem = type(result) == "table" and result or { code = "CALCULATION_FAILED", message = tostring(result) }
+		return { supportId = id, error = { code = problem.code, message = problem.message } }
+	end
+	local delta = before.dps and result.after and result.after - before.dps
+	return { supportId = id, after = result.after, delta = delta, warnings = result.warnings }
+end
+
+local function compareSupportBatch(params)
+	local before = methods.measureSupportPreview(params)
+	local group = build.skillsTab.socketGroupList[params.groupId]
+	local skill = build.calcsTab.mainEnv.player.mainSkill
+	local scope = supportScope(group)
+	local existing = existingSupports(granted.gems(build, group))
+	local candidates = {}
+	for index, id in ipairs(params.supportIds) do
+		candidates[index] = checkSupport(id, scope, skill, existing)
+	end
+	local results = {}
+	for index, candidate in ipairs(candidates) do
+		results[index] = compareCandidate(params, before, candidate)
+	end
+	return { source = "original-lua", effectId = before.effectId, before = before.dps, results = results }
+end
+
+function methods.compareSupports(params)
+	local ok, result = trySupportPreview(compareSupportBatch, params)
 	if not ok then error(result, 0) end
 	return result
 end

@@ -145,7 +145,7 @@ func (s *Service) finishPreview(err *error) {
 
 func Supports(name string) bool {
 	switch name {
-	case "pob_check_build", "pob_gem_supports", "pob_preview_support", "pob_tree_textures", "pob_render_image":
+	case "pob_check_build", "pob_gem_supports", "pob_preview_support", "pob_compare_supports", "pob_tree_textures", "pob_render_image":
 		return true
 	default:
 		return workbenchMethods[name] != ""
@@ -225,6 +225,8 @@ func (s *Service) call(ctx context.Context, name string, arguments map[string]an
 		return s.compatibleSupports(ctx, arguments)
 	case "pob_preview_support":
 		return s.previewSupport(ctx, arguments)
+	case "pob_compare_supports":
+		return s.compareSupports(ctx, arguments)
 	case "pob_tree_textures":
 		result, err := s.assets.texture(ctx, arguments["token"].(string))
 		result.Revision = s.revision

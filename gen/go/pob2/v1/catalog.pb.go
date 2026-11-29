@@ -594,6 +594,370 @@ func (x *SupportEligibility) GetReason() string {
 	return ""
 }
 
+type CompareSupportsRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	SessionId        string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	ExpectedRevision uint64                 `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	// Ноль создаёт новую группу, положительное значение указывает группу штатного отчёта.
+	GroupId uint32           `protobuf:"varint,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	Gems    []*SkillGroupGem `protobuf:"bytes,4,rep,name=gems,proto3" json:"gems,omitempty"`
+	// Позиция активного умения в черновике с единицы.
+	TargetIndex   uint32   `protobuf:"varint,5,opt,name=target_index,json=targetIndex,proto3" json:"target_index,omitempty"`
+	SupportIds    []string `protobuf:"bytes,6,rep,name=support_ids,json=supportIds,proto3" json:"support_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompareSupportsRequest) Reset() {
+	*x = CompareSupportsRequest{}
+	mi := &file_pob2_v1_catalog_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompareSupportsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompareSupportsRequest) ProtoMessage() {}
+
+func (x *CompareSupportsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_catalog_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompareSupportsRequest.ProtoReflect.Descriptor instead.
+func (*CompareSupportsRequest) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CompareSupportsRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *CompareSupportsRequest) GetExpectedRevision() uint64 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *CompareSupportsRequest) GetGroupId() uint32 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+func (x *CompareSupportsRequest) GetGems() []*SkillGroupGem {
+	if x != nil {
+		return x.Gems
+	}
+	return nil
+}
+
+func (x *CompareSupportsRequest) GetTargetIndex() uint32 {
+	if x != nil {
+		return x.TargetIndex
+	}
+	return 0
+}
+
+func (x *CompareSupportsRequest) GetSupportIds() []string {
+	if x != nil {
+		return x.SupportIds
+	}
+	return nil
+}
+
+type CompareSupportsResponse struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Revision      uint64                      `protobuf:"varint,1,opt,name=revision,proto3" json:"revision,omitempty"`
+	XmlSha256     string                      `protobuf:"bytes,2,opt,name=xml_sha256,json=xmlSha256,proto3" json:"xml_sha256,omitempty"`
+	EffectId      string                      `protobuf:"bytes,3,opt,name=effect_id,json=effectId,proto3" json:"effect_id,omitempty"`
+	BeforeDps     *float64                    `protobuf:"fixed64,4,opt,name=before_dps,json=beforeDps,proto3,oneof" json:"before_dps,omitempty"`
+	Results       []*SupportComparisonVariant `protobuf:"bytes,5,rep,name=results,proto3" json:"results,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompareSupportsResponse) Reset() {
+	*x = CompareSupportsResponse{}
+	mi := &file_pob2_v1_catalog_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompareSupportsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompareSupportsResponse) ProtoMessage() {}
+
+func (x *CompareSupportsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_catalog_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompareSupportsResponse.ProtoReflect.Descriptor instead.
+func (*CompareSupportsResponse) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CompareSupportsResponse) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *CompareSupportsResponse) GetXmlSha256() string {
+	if x != nil {
+		return x.XmlSha256
+	}
+	return ""
+}
+
+func (x *CompareSupportsResponse) GetEffectId() string {
+	if x != nil {
+		return x.EffectId
+	}
+	return ""
+}
+
+func (x *CompareSupportsResponse) GetBeforeDps() float64 {
+	if x != nil && x.BeforeDps != nil {
+		return *x.BeforeDps
+	}
+	return 0
+}
+
+func (x *CompareSupportsResponse) GetResults() []*SupportComparisonVariant {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
+type SupportComparisonVariant struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SupportId string                 `protobuf:"bytes,1,opt,name=support_id,json=supportId,proto3" json:"support_id,omitempty"`
+	// Types that are valid to be assigned to Outcome:
+	//
+	//	*SupportComparisonVariant_Metrics
+	//	*SupportComparisonVariant_Error
+	Outcome       isSupportComparisonVariant_Outcome `protobuf_oneof:"outcome"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SupportComparisonVariant) Reset() {
+	*x = SupportComparisonVariant{}
+	mi := &file_pob2_v1_catalog_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SupportComparisonVariant) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SupportComparisonVariant) ProtoMessage() {}
+
+func (x *SupportComparisonVariant) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_catalog_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SupportComparisonVariant.ProtoReflect.Descriptor instead.
+func (*SupportComparisonVariant) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SupportComparisonVariant) GetSupportId() string {
+	if x != nil {
+		return x.SupportId
+	}
+	return ""
+}
+
+func (x *SupportComparisonVariant) GetOutcome() isSupportComparisonVariant_Outcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return nil
+}
+
+func (x *SupportComparisonVariant) GetMetrics() *SupportComparisonMetrics {
+	if x != nil {
+		if x, ok := x.Outcome.(*SupportComparisonVariant_Metrics); ok {
+			return x.Metrics
+		}
+	}
+	return nil
+}
+
+func (x *SupportComparisonVariant) GetError() *SupportComparisonFailure {
+	if x != nil {
+		if x, ok := x.Outcome.(*SupportComparisonVariant_Error); ok {
+			return x.Error
+		}
+	}
+	return nil
+}
+
+type isSupportComparisonVariant_Outcome interface {
+	isSupportComparisonVariant_Outcome()
+}
+
+type SupportComparisonVariant_Metrics struct {
+	Metrics *SupportComparisonMetrics `protobuf:"bytes,2,opt,name=metrics,proto3,oneof"`
+}
+
+type SupportComparisonVariant_Error struct {
+	Error *SupportComparisonFailure `protobuf:"bytes,3,opt,name=error,proto3,oneof"`
+}
+
+func (*SupportComparisonVariant_Metrics) isSupportComparisonVariant_Outcome() {}
+
+func (*SupportComparisonVariant_Error) isSupportComparisonVariant_Outcome() {}
+
+type SupportComparisonMetrics struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AfterDps      *float64               `protobuf:"fixed64,1,opt,name=after_dps,json=afterDps,proto3,oneof" json:"after_dps,omitempty"`
+	DeltaDps      *float64               `protobuf:"fixed64,2,opt,name=delta_dps,json=deltaDps,proto3,oneof" json:"delta_dps,omitempty"`
+	Warnings      []string               `protobuf:"bytes,3,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SupportComparisonMetrics) Reset() {
+	*x = SupportComparisonMetrics{}
+	mi := &file_pob2_v1_catalog_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SupportComparisonMetrics) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SupportComparisonMetrics) ProtoMessage() {}
+
+func (x *SupportComparisonMetrics) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_catalog_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SupportComparisonMetrics.ProtoReflect.Descriptor instead.
+func (*SupportComparisonMetrics) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SupportComparisonMetrics) GetAfterDps() float64 {
+	if x != nil && x.AfterDps != nil {
+		return *x.AfterDps
+	}
+	return 0
+}
+
+func (x *SupportComparisonMetrics) GetDeltaDps() float64 {
+	if x != nil && x.DeltaDps != nil {
+		return *x.DeltaDps
+	}
+	return 0
+}
+
+func (x *SupportComparisonMetrics) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+type SupportComparisonFailure struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SupportComparisonFailure) Reset() {
+	*x = SupportComparisonFailure{}
+	mi := &file_pob2_v1_catalog_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SupportComparisonFailure) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SupportComparisonFailure) ProtoMessage() {}
+
+func (x *SupportComparisonFailure) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_catalog_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SupportComparisonFailure.ProtoReflect.Descriptor instead.
+func (*SupportComparisonFailure) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SupportComparisonFailure) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *SupportComparisonFailure) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 // Добавляет поддержку в копию выбранной группы; уровень 0 означает 1. Сессию не меняет.
 type PreviewSupportRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
@@ -608,7 +972,7 @@ type PreviewSupportRequest struct {
 
 func (x *PreviewSupportRequest) Reset() {
 	*x = PreviewSupportRequest{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[6]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -620,7 +984,7 @@ func (x *PreviewSupportRequest) String() string {
 func (*PreviewSupportRequest) ProtoMessage() {}
 
 func (x *PreviewSupportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[6]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -633,7 +997,7 @@ func (x *PreviewSupportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewSupportRequest.ProtoReflect.Descriptor instead.
 func (*PreviewSupportRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{6}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PreviewSupportRequest) GetSessionId() string {
@@ -686,7 +1050,7 @@ type PreviewSupportResponse struct {
 
 func (x *PreviewSupportResponse) Reset() {
 	*x = PreviewSupportResponse{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[7]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +1062,7 @@ func (x *PreviewSupportResponse) String() string {
 func (*PreviewSupportResponse) ProtoMessage() {}
 
 func (x *PreviewSupportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[7]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +1075,7 @@ func (x *PreviewSupportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewSupportResponse.ProtoReflect.Descriptor instead.
 func (*PreviewSupportResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{7}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PreviewSupportResponse) GetSessionId() string {
@@ -828,7 +1192,42 @@ const file_pob2_v1_catalog_proto_rawDesc = "" +
 	"compatible\x12\x1f\n" +
 	"\vreason_code\x18\x03 \x01(\tR\n" +
 	"reasonCode\x12\x16\n" +
-	"\x06reason\x18\x04 \x01(\tR\x06reason\"\xb2\x01\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\"\xef\x01\n" +
+	"\x16CompareSupportsRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12+\n" +
+	"\x11expected_revision\x18\x02 \x01(\x04R\x10expectedRevision\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\rR\agroupId\x12*\n" +
+	"\x04gems\x18\x04 \x03(\v2\x16.pob2.v1.SkillGroupGemR\x04gems\x12!\n" +
+	"\ftarget_index\x18\x05 \x01(\rR\vtargetIndex\x12\x1f\n" +
+	"\vsupport_ids\x18\x06 \x03(\tR\n" +
+	"supportIds\"\xe1\x01\n" +
+	"\x17CompareSupportsResponse\x12\x1a\n" +
+	"\brevision\x18\x01 \x01(\x04R\brevision\x12\x1d\n" +
+	"\n" +
+	"xml_sha256\x18\x02 \x01(\tR\txmlSha256\x12\x1b\n" +
+	"\teffect_id\x18\x03 \x01(\tR\beffectId\x12\"\n" +
+	"\n" +
+	"before_dps\x18\x04 \x01(\x01H\x00R\tbeforeDps\x88\x01\x01\x12;\n" +
+	"\aresults\x18\x05 \x03(\v2!.pob2.v1.SupportComparisonVariantR\aresultsB\r\n" +
+	"\v_before_dps\"\xbe\x01\n" +
+	"\x18SupportComparisonVariant\x12\x1d\n" +
+	"\n" +
+	"support_id\x18\x01 \x01(\tR\tsupportId\x12=\n" +
+	"\ametrics\x18\x02 \x01(\v2!.pob2.v1.SupportComparisonMetricsH\x00R\ametrics\x129\n" +
+	"\x05error\x18\x03 \x01(\v2!.pob2.v1.SupportComparisonFailureH\x00R\x05errorB\t\n" +
+	"\aoutcome\"\x96\x01\n" +
+	"\x18SupportComparisonMetrics\x12 \n" +
+	"\tafter_dps\x18\x01 \x01(\x01H\x00R\bafterDps\x88\x01\x01\x12 \n" +
+	"\tdelta_dps\x18\x02 \x01(\x01H\x01R\bdeltaDps\x88\x01\x01\x12\x1a\n" +
+	"\bwarnings\x18\x03 \x03(\tR\bwarningsB\f\n" +
+	"\n" +
+	"_after_dpsB\f\n" +
+	"\n" +
+	"_delta_dps\"H\n" +
+	"\x18SupportComparisonFailure\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\xb2\x01\n" +
 	"\x15PreviewSupportRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12+\n" +
@@ -863,7 +1262,7 @@ func file_pob2_v1_catalog_proto_rawDescGZIP() []byte {
 	return file_pob2_v1_catalog_proto_rawDescData
 }
 
-var file_pob2_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_pob2_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_pob2_v1_catalog_proto_goTypes = []any{
 	(*CatalogEntry)(nil),                  // 0: pob2.v1.CatalogEntry
 	(*GetCatalogRequest)(nil),             // 1: pob2.v1.GetCatalogRequest
@@ -871,20 +1270,30 @@ var file_pob2_v1_catalog_proto_goTypes = []any{
 	(*GetCompatibleSupportsRequest)(nil),  // 3: pob2.v1.GetCompatibleSupportsRequest
 	(*GetCompatibleSupportsResponse)(nil), // 4: pob2.v1.GetCompatibleSupportsResponse
 	(*SupportEligibility)(nil),            // 5: pob2.v1.SupportEligibility
-	(*PreviewSupportRequest)(nil),         // 6: pob2.v1.PreviewSupportRequest
-	(*PreviewSupportResponse)(nil),        // 7: pob2.v1.PreviewSupportResponse
-	(*BuildComparison)(nil),               // 8: pob2.v1.BuildComparison
+	(*CompareSupportsRequest)(nil),        // 6: pob2.v1.CompareSupportsRequest
+	(*CompareSupportsResponse)(nil),       // 7: pob2.v1.CompareSupportsResponse
+	(*SupportComparisonVariant)(nil),      // 8: pob2.v1.SupportComparisonVariant
+	(*SupportComparisonMetrics)(nil),      // 9: pob2.v1.SupportComparisonMetrics
+	(*SupportComparisonFailure)(nil),      // 10: pob2.v1.SupportComparisonFailure
+	(*PreviewSupportRequest)(nil),         // 11: pob2.v1.PreviewSupportRequest
+	(*PreviewSupportResponse)(nil),        // 12: pob2.v1.PreviewSupportResponse
+	(*SkillGroupGem)(nil),                 // 13: pob2.v1.SkillGroupGem
+	(*BuildComparison)(nil),               // 14: pob2.v1.BuildComparison
 }
 var file_pob2_v1_catalog_proto_depIdxs = []int32{
-	0, // 0: pob2.v1.GetCatalogResponse.entries:type_name -> pob2.v1.CatalogEntry
-	5, // 1: pob2.v1.GetCompatibleSupportsResponse.candidate:type_name -> pob2.v1.SupportEligibility
-	0, // 2: pob2.v1.PreviewSupportResponse.support:type_name -> pob2.v1.CatalogEntry
-	8, // 3: pob2.v1.PreviewSupportResponse.comparison:type_name -> pob2.v1.BuildComparison
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	0,  // 0: pob2.v1.GetCatalogResponse.entries:type_name -> pob2.v1.CatalogEntry
+	5,  // 1: pob2.v1.GetCompatibleSupportsResponse.candidate:type_name -> pob2.v1.SupportEligibility
+	13, // 2: pob2.v1.CompareSupportsRequest.gems:type_name -> pob2.v1.SkillGroupGem
+	8,  // 3: pob2.v1.CompareSupportsResponse.results:type_name -> pob2.v1.SupportComparisonVariant
+	9,  // 4: pob2.v1.SupportComparisonVariant.metrics:type_name -> pob2.v1.SupportComparisonMetrics
+	10, // 5: pob2.v1.SupportComparisonVariant.error:type_name -> pob2.v1.SupportComparisonFailure
+	0,  // 6: pob2.v1.PreviewSupportResponse.support:type_name -> pob2.v1.CatalogEntry
+	14, // 7: pob2.v1.PreviewSupportResponse.comparison:type_name -> pob2.v1.BuildComparison
+	8,  // [8:8] is the sub-list for method output_type
+	8,  // [8:8] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_pob2_v1_catalog_proto_init() }
@@ -893,13 +1302,19 @@ func file_pob2_v1_catalog_proto_init() {
 		return
 	}
 	file_pob2_v1_build_proto_init()
+	file_pob2_v1_catalog_proto_msgTypes[7].OneofWrappers = []any{}
+	file_pob2_v1_catalog_proto_msgTypes[8].OneofWrappers = []any{
+		(*SupportComparisonVariant_Metrics)(nil),
+		(*SupportComparisonVariant_Error)(nil),
+	}
+	file_pob2_v1_catalog_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_pob2_v1_catalog_proto_rawDesc), len(file_pob2_v1_catalog_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

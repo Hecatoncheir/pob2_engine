@@ -70,6 +70,10 @@ func (e *localEditor) register(server *mcp.Server, tool workbench.Tool) error {
 }
 
 func editorSupports(name string) bool {
+	// Пакетное сравнение появится в редакторе вместе с подключением нового API во Flutter.
+	if name == "pob_compare_supports" {
+		return false
+	}
 	return strings.HasPrefix(name, "pob_editor_") || workbench.Supports(name) || name == "pob_preview_support" || name == "pob_render_image"
 }
 

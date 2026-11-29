@@ -2,6 +2,8 @@ package workbench
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -10,10 +12,11 @@ import (
 )
 
 type preparedPreview struct {
-	worker   *pob.Workbench
-	revision int
-	draft    string
-	group    int
+	worker    *pob.Workbench
+	revision  int
+	draft     string
+	group     int
+	xmlSHA256 string
 }
 
 func (s *Service) compatibleSupports(ctx context.Context, arguments map[string]any) (_ pob.WorkbenchResult, err error) {
@@ -57,6 +60,9 @@ func (s *Service) preparePreview(ctx context.Context, args map[string]any) (*pre
 	if err != nil {
 		return nil, err
 	}
+	if expected, ok := args["expectedRevision"].(float64); ok && expected != float64(export.Revision) {
+		return nil, failure("STALE_REVISION", errors.New("ревизия рабочей копии изменилась"))
+	}
 	arguments := map[string]any{"gems": args["gems"], "groupId": args["groupId"]}
 	draft, err := json.Marshal(arguments)
 	if err != nil {
@@ -65,6 +71,10 @@ func (s *Service) preparePreview(ctx context.Context, args map[string]any) (*pre
 	if s.preview != nil && s.preview.revision == export.Revision && s.preview.draft == string(draft) {
 		return s.preview, nil
 	}
+	return s.loadPreview(ctx, export, string(draft), arguments)
+}
+
+func (s *Service) loadPreview(ctx context.Context, export pob.WorkbenchResult, draft string, arguments map[string]any) (*preparedPreview, error) {
 	if s.preview == nil {
 		worker, err := pob.NewWorkbench(ctx, s.installation)
 		if err != nil {
@@ -72,37 +82,20 @@ func (s *Service) preparePreview(ctx context.Context, args map[string]any) (*pre
 		}
 		s.preview = &preparedPreview{worker: worker}
 	}
-	group, err := loadPreviewGroup(ctx, s.preview.worker, export.Result, arguments)
-	if err != nil {
-		return nil, err
-	}
-	s.preview.revision, s.preview.draft, s.preview.group = export.Revision, string(draft), group
-	return s.preview, nil
-}
-
-func loadPreviewGroup(ctx context.Context, worker *pob.Workbench, exported json.RawMessage, arguments map[string]any) (int, error) {
 	var document struct {
 		XML string `json:"xml"`
 	}
-	if err := json.Unmarshal(exported, &document); err != nil {
-		return 0, err
+	if err := json.Unmarshal(export.Result, &document); err != nil {
+		return nil, err
 	}
-	if _, err := worker.Call(ctx, "loadBuild", map[string]any{"xml": document.XML}); err != nil {
-		return 0, err
-	}
-	operation := "addSkillGroup"
-	if arguments["groupId"] != nil {
-		operation = "updateSkillGroup"
-	}
-	edited, err := worker.Call(ctx, operation, arguments)
+	group, err := s.preview.worker.LoadSkillDraft(ctx, document.XML, arguments)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	var group struct {
-		ID int `json:"groupId"`
-	}
-	err = json.Unmarshal(edited.Result, &group)
-	return group.ID, err
+	s.preview.revision, s.preview.draft, s.preview.group = export.Revision, draft, group
+	hash := sha256.Sum256([]byte(document.XML))
+	s.preview.xmlSHA256 = hex.EncodeToString(hash[:])
+	return s.preview, nil
 }
 
 func addPreviewSupport(gems []any, supportID string) ([]map[string]any, error) {

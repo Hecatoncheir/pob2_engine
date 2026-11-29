@@ -173,6 +173,165 @@ final $typed_data.Uint8List supportEligibilityDescriptor = $convert.base64Decode
     'NvbXBhdGlibGUYAiABKAhSCmNvbXBhdGlibGUSHwoLcmVhc29uX2NvZGUYAyABKAlSCnJlYXNv'
     'bkNvZGUSFgoGcmVhc29uGAQgASgJUgZyZWFzb24=');
 
+@$core.Deprecated('Use compareSupportsRequestDescriptor instead')
+const CompareSupportsRequest$json = {
+  '1': 'CompareSupportsRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {
+      '1': 'expected_revision',
+      '3': 2,
+      '4': 1,
+      '5': 4,
+      '10': 'expectedRevision'
+    },
+    {'1': 'group_id', '3': 3, '4': 1, '5': 13, '10': 'groupId'},
+    {
+      '1': 'gems',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.pob2.v1.SkillGroupGem',
+      '10': 'gems'
+    },
+    {'1': 'target_index', '3': 5, '4': 1, '5': 13, '10': 'targetIndex'},
+    {'1': 'support_ids', '3': 6, '4': 3, '5': 9, '10': 'supportIds'},
+  ],
+};
+
+/// Descriptor for `CompareSupportsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List compareSupportsRequestDescriptor = $convert.base64Decode(
+    'ChZDb21wYXJlU3VwcG9ydHNSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3Npb25JZB'
+    'IrChFleHBlY3RlZF9yZXZpc2lvbhgCIAEoBFIQZXhwZWN0ZWRSZXZpc2lvbhIZCghncm91cF9p'
+    'ZBgDIAEoDVIHZ3JvdXBJZBIqCgRnZW1zGAQgAygLMhYucG9iMi52MS5Ta2lsbEdyb3VwR2VtUg'
+    'RnZW1zEiEKDHRhcmdldF9pbmRleBgFIAEoDVILdGFyZ2V0SW5kZXgSHwoLc3VwcG9ydF9pZHMY'
+    'BiADKAlSCnN1cHBvcnRJZHM=');
+
+@$core.Deprecated('Use compareSupportsResponseDescriptor instead')
+const CompareSupportsResponse$json = {
+  '1': 'CompareSupportsResponse',
+  '2': [
+    {'1': 'revision', '3': 1, '4': 1, '5': 4, '10': 'revision'},
+    {'1': 'xml_sha256', '3': 2, '4': 1, '5': 9, '10': 'xmlSha256'},
+    {'1': 'effect_id', '3': 3, '4': 1, '5': 9, '10': 'effectId'},
+    {
+      '1': 'before_dps',
+      '3': 4,
+      '4': 1,
+      '5': 1,
+      '9': 0,
+      '10': 'beforeDps',
+      '17': true
+    },
+    {
+      '1': 'results',
+      '3': 5,
+      '4': 3,
+      '5': 11,
+      '6': '.pob2.v1.SupportComparisonVariant',
+      '10': 'results'
+    },
+  ],
+  '8': [
+    {'1': '_before_dps'},
+  ],
+};
+
+/// Descriptor for `CompareSupportsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List compareSupportsResponseDescriptor = $convert.base64Decode(
+    'ChdDb21wYXJlU3VwcG9ydHNSZXNwb25zZRIaCghyZXZpc2lvbhgBIAEoBFIIcmV2aXNpb24SHQ'
+    'oKeG1sX3NoYTI1NhgCIAEoCVIJeG1sU2hhMjU2EhsKCWVmZmVjdF9pZBgDIAEoCVIIZWZmZWN0'
+    'SWQSIgoKYmVmb3JlX2RwcxgEIAEoAUgAUgliZWZvcmVEcHOIAQESOwoHcmVzdWx0cxgFIAMoCz'
+    'IhLnBvYjIudjEuU3VwcG9ydENvbXBhcmlzb25WYXJpYW50UgdyZXN1bHRzQg0KC19iZWZvcmVf'
+    'ZHBz');
+
+@$core.Deprecated('Use supportComparisonVariantDescriptor instead')
+const SupportComparisonVariant$json = {
+  '1': 'SupportComparisonVariant',
+  '2': [
+    {'1': 'support_id', '3': 1, '4': 1, '5': 9, '10': 'supportId'},
+    {
+      '1': 'metrics',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.pob2.v1.SupportComparisonMetrics',
+      '9': 0,
+      '10': 'metrics'
+    },
+    {
+      '1': 'error',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.pob2.v1.SupportComparisonFailure',
+      '9': 0,
+      '10': 'error'
+    },
+  ],
+  '8': [
+    {'1': 'outcome'},
+  ],
+};
+
+/// Descriptor for `SupportComparisonVariant`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List supportComparisonVariantDescriptor = $convert.base64Decode(
+    'ChhTdXBwb3J0Q29tcGFyaXNvblZhcmlhbnQSHQoKc3VwcG9ydF9pZBgBIAEoCVIJc3VwcG9ydE'
+    'lkEj0KB21ldHJpY3MYAiABKAsyIS5wb2IyLnYxLlN1cHBvcnRDb21wYXJpc29uTWV0cmljc0gA'
+    'UgdtZXRyaWNzEjkKBWVycm9yGAMgASgLMiEucG9iMi52MS5TdXBwb3J0Q29tcGFyaXNvbkZhaW'
+    'x1cmVIAFIFZXJyb3JCCQoHb3V0Y29tZQ==');
+
+@$core.Deprecated('Use supportComparisonMetricsDescriptor instead')
+const SupportComparisonMetrics$json = {
+  '1': 'SupportComparisonMetrics',
+  '2': [
+    {
+      '1': 'after_dps',
+      '3': 1,
+      '4': 1,
+      '5': 1,
+      '9': 0,
+      '10': 'afterDps',
+      '17': true
+    },
+    {
+      '1': 'delta_dps',
+      '3': 2,
+      '4': 1,
+      '5': 1,
+      '9': 1,
+      '10': 'deltaDps',
+      '17': true
+    },
+    {'1': 'warnings', '3': 3, '4': 3, '5': 9, '10': 'warnings'},
+  ],
+  '8': [
+    {'1': '_after_dps'},
+    {'1': '_delta_dps'},
+  ],
+};
+
+/// Descriptor for `SupportComparisonMetrics`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List supportComparisonMetricsDescriptor = $convert.base64Decode(
+    'ChhTdXBwb3J0Q29tcGFyaXNvbk1ldHJpY3MSIAoJYWZ0ZXJfZHBzGAEgASgBSABSCGFmdGVyRH'
+    'BziAEBEiAKCWRlbHRhX2RwcxgCIAEoAUgBUghkZWx0YURwc4gBARIaCgh3YXJuaW5ncxgDIAMo'
+    'CVIId2FybmluZ3NCDAoKX2FmdGVyX2Rwc0IMCgpfZGVsdGFfZHBz');
+
+@$core.Deprecated('Use supportComparisonFailureDescriptor instead')
+const SupportComparisonFailure$json = {
+  '1': 'SupportComparisonFailure',
+  '2': [
+    {'1': 'code', '3': 1, '4': 1, '5': 9, '10': 'code'},
+    {'1': 'message', '3': 2, '4': 1, '5': 9, '10': 'message'},
+  ],
+};
+
+/// Descriptor for `SupportComparisonFailure`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List supportComparisonFailureDescriptor =
+    $convert.base64Decode(
+        'ChhTdXBwb3J0Q29tcGFyaXNvbkZhaWx1cmUSEgoEY29kZRgBIAEoCVIEY29kZRIYCgdtZXNzYW'
+        'dlGAIgASgJUgdtZXNzYWdl');
+
 @$core.Deprecated('Use previewSupportRequestDescriptor instead')
 const PreviewSupportRequest$json = {
   '1': 'PreviewSupportRequest',

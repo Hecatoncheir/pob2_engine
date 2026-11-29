@@ -33,6 +33,7 @@ service SessionService {
   rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
   rpc GetOriginalCatalog(GetOriginalCatalogRequest) returns (GetOriginalCatalogResponse);
   rpc GetCompatibleSupports(GetCompatibleSupportsRequest) returns (GetCompatibleSupportsResponse);
+  rpc CompareSupports(CompareSupportsRequest) returns (CompareSupportsResponse);
   rpc PreviewSupport(PreviewSupportRequest) returns (PreviewSupportResponse);
   rpc ExportBuild(ExportBuildRequest) returns (ExportBuildResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream WatchSessionResponse);

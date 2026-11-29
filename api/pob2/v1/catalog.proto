@@ -73,6 +73,44 @@ message SupportEligibility {
   string reason = 4;
 }
 
+message CompareSupportsRequest {
+  string session_id = 1;
+  uint64 expected_revision = 2;
+  // Ноль создаёт новую группу, положительное значение указывает группу штатного отчёта.
+  uint32 group_id = 3;
+  repeated SkillGroupGem gems = 4;
+  // Позиция активного умения в черновике с единицы.
+  uint32 target_index = 5;
+  repeated string support_ids = 6;
+}
+
+message CompareSupportsResponse {
+  uint64 revision = 1;
+  string xml_sha256 = 2;
+  string effect_id = 3;
+  optional double before_dps = 4;
+  repeated SupportComparisonVariant results = 5;
+}
+
+message SupportComparisonVariant {
+  string support_id = 1;
+  oneof outcome {
+    SupportComparisonMetrics metrics = 2;
+    SupportComparisonFailure error = 3;
+  }
+}
+
+message SupportComparisonMetrics {
+  optional double after_dps = 1;
+  optional double delta_dps = 2;
+  repeated string warnings = 3;
+}
+
+message SupportComparisonFailure {
+  string code = 1;
+  string message = 2;
+}
+
 // Добавляет поддержку в копию выбранной группы; уровень 0 означает 1. Сессию не меняет.
 message PreviewSupportRequest {
   string session_id = 1;
