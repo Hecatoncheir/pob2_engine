@@ -11,6 +11,7 @@ from reference_lua import compare
 from smoke_catalog import require
 
 BASICS = ('caster', 'attacker', 'minion')
+MECHANICS = ('attacker-block', 'caster-ailments', 'minion-shocked')
 
 
 def issue_messages(result, code):
@@ -177,7 +178,10 @@ def exercise_matrix(matrix):
     minion = matrix.calculate('minion', matrix.open('minion', 'minion'), 'minion')
     minion = matrix.edit('minion', minion, 'minion-resistant',
                          dict(config=dict(name='enemyFireResist', value=dict(type='number', value='40'))))
-    return dict(caster=caster, attacker=attacker, minion=minion, roundtrip=matrix.roundtrip(caster, 'caster-alternate'))
+    mechanics = {name: matrix.calculate(name, matrix.open(name, name), name)
+                 for name in MECHANICS if name in matrix.cases}
+    return dict(caster=caster, attacker=attacker, minion=minion,
+                roundtrip=matrix.roundtrip(caster, 'caster-alternate'), **mechanics)
 
 
 def check_restart(matrix, saved):

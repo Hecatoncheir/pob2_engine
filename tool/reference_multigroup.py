@@ -11,7 +11,10 @@ from reference_lua import compare, encode
 
 DIRECTORY = DATA / '0.0.5'
 STATS = ('TotalDPS', 'FullDPS', 'Life', 'EnergyShield', 'Armour', 'FireResist',
-         'ColdResist', 'LightningResist', 'ChaosResist', 'IgniteDPS', 'ImpaleDPS', 'Spirit')
+         'ColdResist', 'LightningResist', 'ChaosResist', 'IgniteDPS', 'ImpaleDPS', 'Spirit',
+         'Evasion', 'BlockChance', 'SpellBlockChance', 'PhysicalMaximumHitTaken',
+         'FireMaximumHitTaken', 'ColdMaximumHitTaken', 'LightningMaximumHitTaken',
+         'ChaosMaximumHitTaken', 'FreezeBuildupAvg', 'CurrentShock', 'ActiveMinionLimit')
 
 
 def reference_case(api, path):
