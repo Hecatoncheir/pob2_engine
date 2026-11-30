@@ -20,6 +20,8 @@ service SessionService {
   rpc GetSnapshot(GetSnapshotRequest) returns (GetSnapshotResponse);
   rpc RenameBuild(RenameBuildRequest) returns (RenameBuildResponse);
   rpc ApplyBuild(ApplyBuildRequest) returns (ApplyBuildResponse);
+  rpc GetBuildHistory(GetBuildHistoryRequest) returns (GetBuildHistoryResponse);
+  rpc GetLibraryMetadata(GetLibraryMetadataRequest) returns (GetLibraryMetadataResponse);
   rpc CalculateBuild(CalculateBuildRequest) returns (stream CalculateBuildResponse);
   rpc CompareBuild(CompareBuildRequest) returns (CompareBuildResponse);
   rpc GetTreeGeometry(GetTreeGeometryRequest) returns (GetTreeGeometryResponse);
@@ -244,11 +246,29 @@ message ApplyBuildRequest {
   oneof input {
     string xml = 4;
     BuildEdit edit = 5;
+    string history_action = 6;
   }
 }
 
 message ApplyBuildResponse {
   SessionSnapshot snapshot = 1;
+}
+
+message GetBuildHistoryRequest {
+  string session_id = 1;
+}
+
+message GetBuildHistoryResponse {
+  uint64 revision = 1;
+  uint32 undo = 2;
+  uint32 redo = 3;
+}
+
+message GetLibraryMetadataRequest {}
+
+message GetLibraryMetadataResponse {
+  string revision = 1;
+  bytes settings_json = 2;
 }
 
 message CalculateBuildRequest {

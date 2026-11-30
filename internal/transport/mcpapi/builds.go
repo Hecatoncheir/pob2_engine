@@ -16,7 +16,7 @@ type importInput struct {
 	RequestID        string `json:"request_id"`
 }
 type editInput struct {
-	Edit             build.Edit `json:"edit" jsonschema:"Ровно одна правка: level, config, gems, equipment, passives, selection, add_support, tree_node или jewel"`
+	Edit             build.Edit `json:"edit" jsonschema:"Ровно одна правка сборки, включая notes"`
 	ExpectedRevision uint64     `json:"expected_revision"`
 	RequestID        string     `json:"request_id"`
 }
@@ -42,6 +42,9 @@ func addBuildTools(server *mcp.Server, commands application.BuildCommands, sessi
 	openWorld, destructive := false, true
 	write := &mcp.ToolAnnotations{IdempotentHint: true, DestructiveHint: &destructive, OpenWorldHint: &openWorld}
 	read := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld}
+	if history, ok := commands.(application.HistoryReader); ok && history.SupportsBuildHistory() {
+		addHistoryTools(server, commands, history, session, timeout)
+	}
 	mcp.AddTool(server, &mcp.Tool{Name: "import_build", Description: "Импортировать XML в выбранную сессию с сохранением неизвестного содержимого", Annotations: write, OutputSchema: calculationOutputSchema[application.SnapshotView]()},
 		func(ctx context.Context, _ *mcp.CallToolRequest, input importInput) (*mcp.CallToolResult, application.SnapshotView, error) {
 			ctx, cancel := context.WithTimeout(ctx, timeout)
@@ -49,7 +52,7 @@ func addBuildTools(server *mcp.Server, commands application.BuildCommands, sessi
 			value, err := commands.Apply(ctx, application.ApplyBuild{SessionID: session, ExpectedRevision: input.ExpectedRevision, RequestID: input.RequestID, XML: input.XML})
 			return snapshotResult(value, err)
 		})
-	mcp.AddTool(server, &mcp.Tool{Name: "edit_build", Description: "Изменить уровень, условие, камни, экипировку, пассивы или выбранные наборы; вернуть изменённую сборку", Annotations: write, InputSchema: buildInputSchema[editInput](), OutputSchema: calculationOutputSchema[application.SnapshotView]()},
+	mcp.AddTool(server, &mcp.Tool{Name: "edit_build", Description: "Изменить уровень, условие, камни, экипировку, пассивы, наборы или заметки и вернуть изменённую сборку", Annotations: write, InputSchema: buildInputSchema[editInput](), OutputSchema: calculationOutputSchema[application.SnapshotView]()},
 		func(ctx context.Context, _ *mcp.CallToolRequest, input editInput) (*mcp.CallToolResult, application.SnapshotView, error) {
 			ctx, cancel := context.WithTimeout(ctx, timeout)
 			defer cancel()

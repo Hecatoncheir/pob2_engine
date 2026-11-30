@@ -12,7 +12,7 @@ func (s *Service) restoreApply(ctx context.Context, cmd ApplyBuild, stored domai
 	if err := validate(cmd.SessionID, "build", cmd.RequestID); err != nil {
 		return domain.Snapshot{}, err
 	}
-	if err := validateStoredApply(cmd, stored); err != nil {
+	if err := cmd.ValidateInput(); err != nil {
 		return domain.Snapshot{}, err
 	}
 	fp, err := fingerprint("apply", cmd)
@@ -21,6 +21,12 @@ func (s *Service) restoreApply(ctx context.Context, cmd ApplyBuild, stored domai
 	}
 	value, err := s.find(cmd.SessionID)
 	if err != nil {
+		return domain.Snapshot{}, err
+	}
+	if cmd.HistoryAction != "" {
+		return s.applyHistory(ctx, value, cmd, fp, &stored)
+	}
+	if err := validateStoredApply(cmd, stored); err != nil {
 		return domain.Snapshot{}, err
 	}
 	value.mu.Lock()

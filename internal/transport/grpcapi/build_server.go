@@ -31,12 +31,27 @@ func (s *Server) ApplyBuild(ctx context.Context, req *pb.ApplyBuildRequest) (*pb
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	value, err := commands.Apply(ctx, application.ApplyBuild{SessionID: req.GetSessionId(), ExpectedRevision: req.GetExpectedRevision(), RequestID: req.GetRequestId(), XML: req.GetXml(), Edit: edit})
+	value, err := commands.Apply(ctx, application.ApplyBuild{
+		SessionID: req.GetSessionId(), ExpectedRevision: req.GetExpectedRevision(), RequestID: req.GetRequestId(),
+		XML: req.GetXml(), Edit: edit, HistoryAction: req.GetHistoryAction(),
+	})
 	if err != nil {
 		return nil, rpcError(err)
 	}
 	message, err := snapshot(value)
 	return &pb.ApplyBuildResponse{Snapshot: message}, rpcError(err)
+}
+
+func (s *Server) GetBuildHistory(ctx context.Context, req *pb.GetBuildHistoryRequest) (*pb.GetBuildHistoryResponse, error) {
+	reader, ok := s.commands.(application.HistoryReader)
+	if !ok {
+		return nil, status.Error(codes.Unimplemented, "сервис не поддерживает историю сборок")
+	}
+	history, err := reader.History(ctx, req.GetSessionId())
+	if err != nil {
+		return nil, rpcError(err)
+	}
+	return &pb.GetBuildHistoryResponse{Revision: history.Revision, Undo: uint32(history.Undo), Redo: uint32(history.Redo)}, nil
 }
 
 func (s *Server) ExportBuild(ctx context.Context, req *pb.ExportBuildRequest) (*pb.ExportBuildResponse, error) {

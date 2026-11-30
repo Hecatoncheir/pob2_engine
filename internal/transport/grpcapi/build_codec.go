@@ -215,6 +215,14 @@ func wireEdit(value *build.Edit) (*pb.BuildEdit, error) {
 		}}
 	case value.SkillGroup != nil:
 		result.Operation = &pb.BuildEdit_SkillGroup{SkillGroup: wireSkillGroup(*value.SkillGroup)}
+	case value.Notes != nil:
+		result.Operation = &pb.BuildEdit_Notes{Notes: &pb.NotesEdit{Text: value.Notes.Text}}
+	case value.Progression != nil:
+		out := &pb.ProgressionEdit{CandidateXml: value.Progression.CandidateXML, VerifyTree: value.Progression.VerifyTree}
+		for _, id := range value.Progression.IgnoredStartNodes {
+			out.IgnoredStartNodes = append(out.IgnoredStartNodes, uint32(id))
+		}
+		result.Operation = &pb.BuildEdit_Progression{Progression: out}
 	}
 	return result, nil
 }
@@ -315,6 +323,14 @@ func localEdit(value *pb.BuildEdit) (*build.Edit, error) {
 		result.SkillChoice = &build.SkillChoiceEdit{Control: choice.GetControl(), OptionID: int(choice.GetOptionId())}
 	case *pb.BuildEdit_SkillGroup:
 		result.SkillGroup = localSkillGroup(operation.SkillGroup)
+	case *pb.BuildEdit_Notes:
+		result.Notes = &build.NotesEdit{Text: operation.Notes.GetText()}
+	case *pb.BuildEdit_Progression:
+		progression := operation.Progression
+		result.Progression = &build.ProgressionEdit{CandidateXML: progression.GetCandidateXml(), VerifyTree: progression.GetVerifyTree()}
+		for _, id := range progression.GetIgnoredStartNodes() {
+			result.Progression.IgnoredStartNodes = append(result.Progression.IgnoredStartNodes, int(id))
+		}
 	default:
 		return nil, fmt.Errorf("не указана операция правки")
 	}

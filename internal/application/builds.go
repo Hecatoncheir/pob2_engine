@@ -18,6 +18,7 @@ type ApplyBuild struct {
 	RequestID        string      `json:"request_id"`
 	XML              string      `json:"xml,omitempty"`
 	Edit             *build.Edit `json:"edit,omitempty"`
+	HistoryAction    string      `json:"history_action,omitempty"`
 }
 type CalculateBuild struct {
 	SessionID        string `json:"session_id"`
@@ -132,12 +133,27 @@ func (s *Service) commitBuild(ctx context.Context, value *session, requestID, fp
 		s.retained.Add(-newBytes)
 		return err
 	}
+	event := Event{Snapshot: change.Result, Kind: kind, RequestID: requestID, ChangedFields: fields}
+	if kind == "renamed" {
+		event.PreviousBuildName = value.snapshot.BuildName
+	}
+	if change.Apply != nil {
+		value.confirmHistory(*change.Apply, change.Result)
+	}
 	value.snapshot = change.Result
 	value.buildRequests[requestID] = buildRequest{fingerprint: fp, result: change.Result}
-	value.events = append(value.events, Event{Snapshot: change.Result, Kind: kind, RequestID: requestID, ChangedFields: fields})
+	value.events = append(value.events, event)
 	close(value.changed)
 	value.changed = make(chan struct{})
 	return nil
+}
+
+func (value *session) confirmHistory(cmd ApplyBuild, result domain.Snapshot) {
+	if cmd.HistoryAction == "" {
+		value.history.record(value.snapshot, result)
+		return
+	}
+	value.history.confirmMove(cmd.HistoryAction, value.snapshot)
 }
 
 func (s *Service) Apply(ctx context.Context, cmd ApplyBuild) (domain.Snapshot, error) {
@@ -151,6 +167,9 @@ func (s *Service) Apply(ctx context.Context, cmd ApplyBuild) (domain.Snapshot, e
 	value, err := s.find(cmd.SessionID)
 	if err != nil {
 		return domain.Snapshot{}, err
+	}
+	if cmd.HistoryAction != "" {
+		return s.applyHistory(ctx, value, cmd, fp, nil)
 	}
 	value.mu.Lock()
 	before, replay, err := applySnapshot(ctx, value, cmd, fp)
@@ -182,10 +201,17 @@ func validateApply(ctx context.Context, cmd ApplyBuild) error {
 	if err := validate(cmd.SessionID, "build", cmd.RequestID); err != nil {
 		return err
 	}
-	if (cmd.XML == "") == (cmd.Edit == nil) {
-		return failure(InvalidArgument, "нужен XML либо одна правка")
+	return cmd.ValidateInput()
+}
+
+func (cmd ApplyBuild) ValidateInput() error {
+	if cmd.HistoryAction == "" && (cmd.XML == "") != (cmd.Edit == nil) {
+		return nil
 	}
-	return nil
+	if cmd.XML == "" && cmd.Edit == nil && (cmd.HistoryAction == "undo" || cmd.HistoryAction == "redo") {
+		return nil
+	}
+	return failure(InvalidArgument, "нужен XML, одна правка, undo или redo")
 }
 
 // applySnapshot проверяет команду и читает снимок под уже взятой блокировкой сессии.
@@ -206,6 +232,13 @@ func applySnapshot(ctx context.Context, value *session, cmd ApplyBuild, fp strin
 }
 
 func (s *Service) prepareApply(ctx context.Context, cmd ApplyBuild, before domain.Snapshot) (domain.Snapshot, string, error) {
+	if cmd.Edit != nil && cmd.Edit.Progression != nil {
+		release, err := s.acquire(ctx)
+		if err != nil {
+			return domain.Snapshot{}, "", err
+		}
+		defer release()
+	}
 	if err := s.loadData(); err != nil {
 		return domain.Snapshot{}, "", err
 	}

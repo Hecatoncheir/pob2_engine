@@ -15,6 +15,9 @@ import (
 type LevelEdit struct {
 	Level int `json:"level"`
 }
+type NotesEdit struct {
+	Text string `json:"text"`
+}
 type ConfigEdit struct {
 	Name  string       `json:"name"`
 	Value *ConfigValue `json:"value"`
@@ -60,6 +63,8 @@ type Edit struct {
 	TreeClass   *TreeClassEdit   `json:"tree_class,omitempty"`
 	SkillChoice *SkillChoiceEdit `json:"skill_choice,omitempty"`
 	SkillGroup  *SkillGroupEdit  `json:"skill_group,omitempty"`
+	Notes       *NotesEdit       `json:"notes,omitempty"`
+	Progression *ProgressionEdit `json:"progression,omitempty"`
 }
 
 func newElement(name string) *element { return &element{name: xml.Name{Local: name}} }
@@ -118,7 +123,7 @@ func ValidateEdit(edit Edit) error {
 	operations := 0
 	for _, present := range []bool{edit.Level != nil, edit.Config != nil, edit.Gems != nil, edit.Equipment != nil,
 		edit.Passives != nil, edit.Selection != nil, edit.AddSupport != nil, edit.TreeNode != nil, edit.Jewel != nil, edit.TreeClass != nil,
-		edit.SkillChoice != nil, edit.SkillGroup != nil} {
+		edit.SkillChoice != nil, edit.SkillGroup != nil, edit.Notes != nil, edit.Progression != nil} {
 		if present {
 			operations++
 		}
@@ -146,6 +151,12 @@ func ValidateEdit(edit Edit) error {
 	}
 	if edit.Jewel != nil {
 		return edit.Jewel.validate()
+	}
+	if edit.Notes != nil {
+		return edit.Notes.validate()
+	}
+	if edit.Progression != nil {
+		return edit.Progression.validate()
 	}
 	return nil
 }
@@ -200,6 +211,10 @@ func (d *Document) applyEdit(edit Edit, data *gamedata.Dataset) error {
 		return fmt.Errorf("для выбора варианта умения требуется исходный Lua PoB")
 	case edit.SkillGroup != nil:
 		return fmt.Errorf("для штатной правки группы требуется исходный Lua PoB")
+	case edit.Notes != nil:
+		return d.editNotes(*edit.Notes)
+	case edit.Progression != nil:
+		return fmt.Errorf("для применения этапа требуется исходный Lua PoB")
 	}
 	return nil
 }

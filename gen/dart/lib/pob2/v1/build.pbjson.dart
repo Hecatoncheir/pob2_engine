@@ -1391,6 +1391,24 @@ const BuildEdit$json = {
       '9': 0,
       '10': 'skillGroup'
     },
+    {
+      '1': 'notes',
+      '3': 13,
+      '4': 1,
+      '5': 11,
+      '6': '.pob2.v1.NotesEdit',
+      '9': 0,
+      '10': 'notes'
+    },
+    {
+      '1': 'progression',
+      '3': 14,
+      '4': 1,
+      '5': 11,
+      '6': '.pob2.v1.ProgressionEdit',
+      '9': 0,
+      '10': 'progression'
+    },
   ],
   '8': [
     {'1': 'operation'},
@@ -1410,7 +1428,43 @@ final $typed_data.Uint8List buildEditDescriptor = $convert.base64Decode(
     'LnYxLkpld2VsRWRpdEgAUgVqZXdlbBI3Cgp0cmVlX2NsYXNzGAogASgLMhYucG9iMi52MS5Ucm'
     'VlQ2xhc3NFZGl0SABSCXRyZWVDbGFzcxI9Cgxza2lsbF9jaG9pY2UYCyABKAsyGC5wb2IyLnYx'
     'LlNraWxsQ2hvaWNlRWRpdEgAUgtza2lsbENob2ljZRI6Cgtza2lsbF9ncm91cBgMIAEoCzIXLn'
-    'BvYjIudjEuU2tpbGxHcm91cEVkaXRIAFIKc2tpbGxHcm91cEILCglvcGVyYXRpb24=');
+    'BvYjIudjEuU2tpbGxHcm91cEVkaXRIAFIKc2tpbGxHcm91cBIqCgVub3RlcxgNIAEoCzISLnBv'
+    'YjIudjEuTm90ZXNFZGl0SABSBW5vdGVzEjwKC3Byb2dyZXNzaW9uGA4gASgLMhgucG9iMi52MS'
+    '5Qcm9ncmVzc2lvbkVkaXRIAFILcHJvZ3Jlc3Npb25CCwoJb3BlcmF0aW9u');
+
+@$core.Deprecated('Use notesEditDescriptor instead')
+const NotesEdit$json = {
+  '1': 'NotesEdit',
+  '2': [
+    {'1': 'text', '3': 1, '4': 1, '5': 9, '10': 'text'},
+  ],
+};
+
+/// Descriptor for `NotesEdit`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List notesEditDescriptor =
+    $convert.base64Decode('CglOb3Rlc0VkaXQSEgoEdGV4dBgBIAEoCVIEdGV4dA==');
+
+@$core.Deprecated('Use progressionEditDescriptor instead')
+const ProgressionEdit$json = {
+  '1': 'ProgressionEdit',
+  '2': [
+    {'1': 'candidate_xml', '3': 1, '4': 1, '5': 9, '10': 'candidateXml'},
+    {'1': 'verify_tree', '3': 2, '4': 1, '5': 8, '10': 'verifyTree'},
+    {
+      '1': 'ignored_start_nodes',
+      '3': 3,
+      '4': 3,
+      '5': 13,
+      '10': 'ignoredStartNodes'
+    },
+  ],
+};
+
+/// Descriptor for `ProgressionEdit`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List progressionEditDescriptor = $convert.base64Decode(
+    'Cg9Qcm9ncmVzc2lvbkVkaXQSIwoNY2FuZGlkYXRlX3htbBgBIAEoCVIMY2FuZGlkYXRlWG1sEh'
+    '8KC3ZlcmlmeV90cmVlGAIgASgIUgp2ZXJpZnlUcmVlEi4KE2lnbm9yZWRfc3RhcnRfbm9kZXMY'
+    'AyADKA1SEWlnbm9yZWRTdGFydE5vZGVz');
 
 @$core.Deprecated('Use passiveChangeDescriptor instead')
 const PassiveChange$json = {

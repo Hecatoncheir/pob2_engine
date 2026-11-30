@@ -153,7 +153,7 @@ func resultStatus(status string) error {
 
 func (r runner) build(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return &UsageError{Err: fmt.Errorf("нужна операция build import|edit|export|compare")}
+		return &UsageError{Err: fmt.Errorf("нужна операция build import|edit|export|compare|history|undo|redo")}
 	}
 	switch args[0] {
 	case "import", "edit":
@@ -162,6 +162,10 @@ func (r runner) build(ctx context.Context, args []string) error {
 		return r.compareBuild(ctx, args[1:])
 	case "export":
 		return r.exportBuild(ctx, args[1:])
+	case "history":
+		return r.readHistory(ctx, args[1:])
+	case "undo", "redo":
+		return r.moveHistory(ctx, args[0], args[1:])
 	default:
 		return &UsageError{Err: fmt.Errorf("неизвестная операция build %q", args[0])}
 	}

@@ -29,6 +29,8 @@ const (
 	SessionService_GetSnapshot_FullMethodName           = "/pob2.v1.SessionService/GetSnapshot"
 	SessionService_RenameBuild_FullMethodName           = "/pob2.v1.SessionService/RenameBuild"
 	SessionService_ApplyBuild_FullMethodName            = "/pob2.v1.SessionService/ApplyBuild"
+	SessionService_GetBuildHistory_FullMethodName       = "/pob2.v1.SessionService/GetBuildHistory"
+	SessionService_GetLibraryMetadata_FullMethodName    = "/pob2.v1.SessionService/GetLibraryMetadata"
 	SessionService_CalculateBuild_FullMethodName        = "/pob2.v1.SessionService/CalculateBuild"
 	SessionService_CompareBuild_FullMethodName          = "/pob2.v1.SessionService/CompareBuild"
 	SessionService_GetTreeGeometry_FullMethodName       = "/pob2.v1.SessionService/GetTreeGeometry"
@@ -72,6 +74,8 @@ type SessionServiceClient interface {
 	GetSnapshot(ctx context.Context, in *GetSnapshotRequest, opts ...grpc.CallOption) (*GetSnapshotResponse, error)
 	RenameBuild(ctx context.Context, in *RenameBuildRequest, opts ...grpc.CallOption) (*RenameBuildResponse, error)
 	ApplyBuild(ctx context.Context, in *ApplyBuildRequest, opts ...grpc.CallOption) (*ApplyBuildResponse, error)
+	GetBuildHistory(ctx context.Context, in *GetBuildHistoryRequest, opts ...grpc.CallOption) (*GetBuildHistoryResponse, error)
+	GetLibraryMetadata(ctx context.Context, in *GetLibraryMetadataRequest, opts ...grpc.CallOption) (*GetLibraryMetadataResponse, error)
 	CalculateBuild(ctx context.Context, in *CalculateBuildRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CalculateBuildResponse], error)
 	CompareBuild(ctx context.Context, in *CompareBuildRequest, opts ...grpc.CallOption) (*CompareBuildResponse, error)
 	GetTreeGeometry(ctx context.Context, in *GetTreeGeometryRequest, opts ...grpc.CallOption) (*GetTreeGeometryResponse, error)
@@ -201,6 +205,26 @@ func (c *sessionServiceClient) ApplyBuild(ctx context.Context, in *ApplyBuildReq
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ApplyBuildResponse)
 	err := c.cc.Invoke(ctx, SessionService_ApplyBuild_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) GetBuildHistory(ctx context.Context, in *GetBuildHistoryRequest, opts ...grpc.CallOption) (*GetBuildHistoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetBuildHistoryResponse)
+	err := c.cc.Invoke(ctx, SessionService_GetBuildHistory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) GetLibraryMetadata(ctx context.Context, in *GetLibraryMetadataRequest, opts ...grpc.CallOption) (*GetLibraryMetadataResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLibraryMetadataResponse)
+	err := c.cc.Invoke(ctx, SessionService_GetLibraryMetadata_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -527,6 +551,8 @@ type SessionServiceServer interface {
 	GetSnapshot(context.Context, *GetSnapshotRequest) (*GetSnapshotResponse, error)
 	RenameBuild(context.Context, *RenameBuildRequest) (*RenameBuildResponse, error)
 	ApplyBuild(context.Context, *ApplyBuildRequest) (*ApplyBuildResponse, error)
+	GetBuildHistory(context.Context, *GetBuildHistoryRequest) (*GetBuildHistoryResponse, error)
+	GetLibraryMetadata(context.Context, *GetLibraryMetadataRequest) (*GetLibraryMetadataResponse, error)
 	CalculateBuild(*CalculateBuildRequest, grpc.ServerStreamingServer[CalculateBuildResponse]) error
 	CompareBuild(context.Context, *CompareBuildRequest) (*CompareBuildResponse, error)
 	GetTreeGeometry(context.Context, *GetTreeGeometryRequest) (*GetTreeGeometryResponse, error)
@@ -591,6 +617,12 @@ func (UnimplementedSessionServiceServer) RenameBuild(context.Context, *RenameBui
 }
 func (UnimplementedSessionServiceServer) ApplyBuild(context.Context, *ApplyBuildRequest) (*ApplyBuildResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApplyBuild not implemented")
+}
+func (UnimplementedSessionServiceServer) GetBuildHistory(context.Context, *GetBuildHistoryRequest) (*GetBuildHistoryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBuildHistory not implemented")
+}
+func (UnimplementedSessionServiceServer) GetLibraryMetadata(context.Context, *GetLibraryMetadataRequest) (*GetLibraryMetadataResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLibraryMetadata not implemented")
 }
 func (UnimplementedSessionServiceServer) CalculateBuild(*CalculateBuildRequest, grpc.ServerStreamingServer[CalculateBuildResponse]) error {
 	return status.Error(codes.Unimplemented, "method CalculateBuild not implemented")
@@ -864,6 +896,42 @@ func _SessionService_ApplyBuild_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SessionServiceServer).ApplyBuild(ctx, req.(*ApplyBuildRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_GetBuildHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBuildHistoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).GetBuildHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_GetBuildHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).GetBuildHistory(ctx, req.(*GetBuildHistoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_GetLibraryMetadata_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLibraryMetadataRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).GetLibraryMetadata(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_GetLibraryMetadata_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).GetLibraryMetadata(ctx, req.(*GetLibraryMetadataRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1322,6 +1390,14 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ApplyBuild",
 			Handler:    _SessionService_ApplyBuild_Handler,
+		},
+		{
+			MethodName: "GetBuildHistory",
+			Handler:    _SessionService_GetBuildHistory_Handler,
+		},
+		{
+			MethodName: "GetLibraryMetadata",
+			Handler:    _SessionService_GetLibraryMetadata_Handler,
 		},
 		{
 			MethodName: "CompareBuild",

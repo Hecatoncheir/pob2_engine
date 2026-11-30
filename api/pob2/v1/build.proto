@@ -411,7 +411,19 @@ message BuildEdit {
     TreeClassEdit tree_class = 10;
     SkillChoiceEdit skill_choice = 11;
     SkillGroupEdit skill_group = 12;
+    NotesEdit notes = 13;
+    ProgressionEdit progression = 14;
   }
+}
+
+message NotesEdit {
+  string text = 1;
+}
+
+message ProgressionEdit {
+  string candidate_xml = 1;
+  bool verify_tree = 2;
+  repeated uint32 ignored_start_nodes = 3;
 }
 
 message PassiveChange {

@@ -178,6 +178,18 @@ func (s *Server) GetServerInfo(context.Context, *pb.GetServerInfoRequest) (*pb.G
 	if _, ok := s.commands.(application.BuildCommands); ok {
 		capabilities = append(capabilities, "build.import", "build.edit", "build.add_support", "build.calculate", "build.compare", "build.export", "calculation.progress")
 	}
+	if _, ok := s.commands.(*application.Service); ok {
+		capabilities = append(capabilities, "build.notes")
+	}
+	if reader, ok := s.commands.(application.HistoryReader); ok && reader.SupportsBuildHistory() {
+		capabilities = append(capabilities, "build.history")
+	}
+	if commands, ok := s.commands.(interface{ SupportsProgression() bool }); ok && commands.SupportsProgression() {
+		capabilities = append(capabilities, "build.progression")
+	}
+	if reader, ok := s.commands.(application.LibraryReader); ok && reader.SupportsLibraryMetadata() {
+		capabilities = append(capabilities, "library.metadata")
+	}
 	if _, ok := s.commands.(application.CatalogCommands); ok {
 		capabilities = append(capabilities, "catalog.search", "build.preview_support")
 	}

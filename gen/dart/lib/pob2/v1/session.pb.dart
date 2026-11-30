@@ -2586,7 +2586,7 @@ class ReleaseClientResponse extends $pb.GeneratedMessage {
   static ReleaseClientResponse? _defaultInstance;
 }
 
-enum ApplyBuildRequest_Input { xml, edit, notSet }
+enum ApplyBuildRequest_Input { xml, edit, historyAction, notSet }
 
 class ApplyBuildRequest extends $pb.GeneratedMessage {
   factory ApplyBuildRequest({
@@ -2595,6 +2595,7 @@ class ApplyBuildRequest extends $pb.GeneratedMessage {
     $core.String? requestId,
     $core.String? xml,
     $2.BuildEdit? edit,
+    $core.String? historyAction,
   }) {
     final result = ApplyBuildRequest._();
     if (sessionId != null) result.sessionId = sessionId;
@@ -2602,6 +2603,7 @@ class ApplyBuildRequest extends $pb.GeneratedMessage {
     if (requestId != null) result.requestId = requestId;
     if (xml != null) result.xml = xml;
     if (edit != null) result.edit = edit;
+    if (historyAction != null) result.historyAction = historyAction;
     return result;
   }
 
@@ -2618,13 +2620,14 @@ class ApplyBuildRequest extends $pb.GeneratedMessage {
       _ApplyBuildRequest_InputByTag = {
     4: ApplyBuildRequest_Input.xml,
     5: ApplyBuildRequest_Input.edit,
+    6: ApplyBuildRequest_Input.historyAction,
     0: ApplyBuildRequest_Input.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'ApplyBuildRequest',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
       createEmptyInstance: ApplyBuildRequest.$_createMessage)
-    ..oo(0, [4, 5])
+    ..oo(0, [4, 5, 6])
     ..aOS(1, _omitFieldNames ? '' : 'sessionId')
     ..a<$fixnum.Int64>(
         2, _omitFieldNames ? '' : 'expectedRevision', $pb.PbFieldType.OU6,
@@ -2633,6 +2636,7 @@ class ApplyBuildRequest extends $pb.GeneratedMessage {
     ..aOS(4, _omitFieldNames ? '' : 'xml')
     ..aOM<$2.BuildEdit>(5, _omitFieldNames ? '' : 'edit',
         subBuilder: $2.BuildEdit.$_createMessage)
+    ..aOS(6, _omitFieldNames ? '' : 'historyAction')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2659,10 +2663,12 @@ class ApplyBuildRequest extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(4)
   @$pb.TagNumber(5)
+  @$pb.TagNumber(6)
   ApplyBuildRequest_Input whichInput() =>
       _ApplyBuildRequest_InputByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(4)
   @$pb.TagNumber(5)
+  @$pb.TagNumber(6)
   void clearInput() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -2711,6 +2717,15 @@ class ApplyBuildRequest extends $pb.GeneratedMessage {
   void clearEdit() => $_clearField(5);
   @$pb.TagNumber(5)
   $2.BuildEdit ensureEdit() => $_ensure(4);
+
+  @$pb.TagNumber(6)
+  $core.String get historyAction => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set historyAction($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasHistoryAction() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearHistoryAction() => $_clearField(6);
 }
 
 class ApplyBuildResponse extends $pb.GeneratedMessage {
@@ -2771,6 +2786,270 @@ class ApplyBuildResponse extends $pb.GeneratedMessage {
   void clearSnapshot() => $_clearField(1);
   @$pb.TagNumber(1)
   SessionSnapshot ensureSnapshot() => $_ensure(0);
+}
+
+class GetBuildHistoryRequest extends $pb.GeneratedMessage {
+  factory GetBuildHistoryRequest({
+    $core.String? sessionId,
+  }) {
+    final result = GetBuildHistoryRequest._();
+    if (sessionId != null) result.sessionId = sessionId;
+    return result;
+  }
+
+  GetBuildHistoryRequest._();
+
+  factory GetBuildHistoryRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetBuildHistoryRequest()..mergeFromBuffer(data, registry);
+  factory GetBuildHistoryRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetBuildHistoryRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetBuildHistoryRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: GetBuildHistoryRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetBuildHistoryRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetBuildHistoryRequest copyWith(
+          void Function(GetBuildHistoryRequest) updates) =>
+      super.copyWith((message) => updates(message as GetBuildHistoryRequest))
+          as GetBuildHistoryRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetBuildHistoryRequest() / GetBuildHistoryRequest.new instead')
+  static GetBuildHistoryRequest create() => GetBuildHistoryRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetBuildHistoryRequest._();
+  @$core.override
+  GetBuildHistoryRequest createEmptyInstance() => GetBuildHistoryRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetBuildHistoryRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetBuildHistoryRequest>(
+          GetBuildHistoryRequest.$_createMessage);
+  static GetBuildHistoryRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+}
+
+class GetBuildHistoryResponse extends $pb.GeneratedMessage {
+  factory GetBuildHistoryResponse({
+    $fixnum.Int64? revision,
+    $core.int? undo,
+    $core.int? redo,
+  }) {
+    final result = GetBuildHistoryResponse._();
+    if (revision != null) result.revision = revision;
+    if (undo != null) result.undo = undo;
+    if (redo != null) result.redo = redo;
+    return result;
+  }
+
+  GetBuildHistoryResponse._();
+
+  factory GetBuildHistoryResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetBuildHistoryResponse()..mergeFromBuffer(data, registry);
+  factory GetBuildHistoryResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetBuildHistoryResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetBuildHistoryResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: GetBuildHistoryResponse.$_createMessage)
+    ..a<$fixnum.Int64>(
+        1, _omitFieldNames ? '' : 'revision', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aI(2, _omitFieldNames ? '' : 'undo', fieldType: $pb.PbFieldType.OU3)
+    ..aI(3, _omitFieldNames ? '' : 'redo', fieldType: $pb.PbFieldType.OU3)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetBuildHistoryResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetBuildHistoryResponse copyWith(
+          void Function(GetBuildHistoryResponse) updates) =>
+      super.copyWith((message) => updates(message as GetBuildHistoryResponse))
+          as GetBuildHistoryResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetBuildHistoryResponse() / GetBuildHistoryResponse.new instead')
+  static GetBuildHistoryResponse create() => GetBuildHistoryResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetBuildHistoryResponse._();
+  @$core.override
+  GetBuildHistoryResponse createEmptyInstance() => GetBuildHistoryResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetBuildHistoryResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetBuildHistoryResponse>(
+          GetBuildHistoryResponse.$_createMessage);
+  static GetBuildHistoryResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get revision => $_getI64(0);
+  @$pb.TagNumber(1)
+  set revision($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasRevision() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearRevision() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get undo => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set undo($core.int value) => $_setUnsignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUndo() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUndo() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get redo => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set redo($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasRedo() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRedo() => $_clearField(3);
+}
+
+class GetLibraryMetadataRequest extends $pb.GeneratedMessage {
+  factory GetLibraryMetadataRequest() => GetLibraryMetadataRequest._();
+
+  GetLibraryMetadataRequest._();
+
+  factory GetLibraryMetadataRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetLibraryMetadataRequest()..mergeFromBuffer(data, registry);
+  factory GetLibraryMetadataRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetLibraryMetadataRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetLibraryMetadataRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: GetLibraryMetadataRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetLibraryMetadataRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetLibraryMetadataRequest copyWith(
+          void Function(GetLibraryMetadataRequest) updates) =>
+      super.copyWith((message) => updates(message as GetLibraryMetadataRequest))
+          as GetLibraryMetadataRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetLibraryMetadataRequest() / GetLibraryMetadataRequest.new instead')
+  static GetLibraryMetadataRequest create() => GetLibraryMetadataRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetLibraryMetadataRequest._();
+  @$core.override
+  GetLibraryMetadataRequest createEmptyInstance() =>
+      GetLibraryMetadataRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetLibraryMetadataRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetLibraryMetadataRequest>(
+          GetLibraryMetadataRequest.$_createMessage);
+  static GetLibraryMetadataRequest? _defaultInstance;
+}
+
+class GetLibraryMetadataResponse extends $pb.GeneratedMessage {
+  factory GetLibraryMetadataResponse({
+    $core.String? revision,
+    $core.List<$core.int>? settingsJson,
+  }) {
+    final result = GetLibraryMetadataResponse._();
+    if (revision != null) result.revision = revision;
+    if (settingsJson != null) result.settingsJson = settingsJson;
+    return result;
+  }
+
+  GetLibraryMetadataResponse._();
+
+  factory GetLibraryMetadataResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetLibraryMetadataResponse()..mergeFromBuffer(data, registry);
+  factory GetLibraryMetadataResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetLibraryMetadataResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetLibraryMetadataResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: GetLibraryMetadataResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'revision')
+    ..a<$core.List<$core.int>>(
+        2, _omitFieldNames ? '' : 'settingsJson', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetLibraryMetadataResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetLibraryMetadataResponse copyWith(
+          void Function(GetLibraryMetadataResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetLibraryMetadataResponse))
+          as GetLibraryMetadataResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetLibraryMetadataResponse() / GetLibraryMetadataResponse.new instead')
+  static GetLibraryMetadataResponse create() => GetLibraryMetadataResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetLibraryMetadataResponse._();
+  @$core.override
+  GetLibraryMetadataResponse createEmptyInstance() =>
+      GetLibraryMetadataResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetLibraryMetadataResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetLibraryMetadataResponse>(
+          GetLibraryMetadataResponse.$_createMessage);
+  static GetLibraryMetadataResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get revision => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set revision($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasRevision() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearRevision() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.List<$core.int> get settingsJson => $_getN(1);
+  @$pb.TagNumber(2)
+  set settingsJson($core.List<$core.int> value) => $_setBytes(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSettingsJson() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSettingsJson() => $_clearField(2);
 }
 
 class CalculateBuildRequest extends $pb.GeneratedMessage {

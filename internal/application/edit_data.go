@@ -63,6 +63,14 @@ func (s *Service) SupportsJewelPreview() bool {
 }
 
 func (s *Service) editDocument(ctx context.Context, doc *build.Document, edit build.Edit) (*build.Document, *build.PassiveChange, error) {
+	if edit.Progression != nil {
+		updated, err := s.editProgression(ctx, doc, edit)
+		return updated, nil, err
+	}
+	if edit.Notes != nil {
+		updated, err := doc.EditedNotes(edit)
+		return updated, nil, err
+	}
 	if edit.TreeNode != nil {
 		return s.editTree(ctx, doc, edit)
 	}

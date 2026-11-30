@@ -24,6 +24,7 @@ type Client struct {
 	rpc           pb.SessionServiceClient
 	leaseID       string
 	instanceID    string
+	capabilities  []string
 	cancel        context.CancelFunc
 	heartbeatDone chan struct{}
 	lost          chan struct{}
@@ -103,6 +104,7 @@ func (c *Client) initialize(ctx context.Context, kind string) error {
 		return status.Error(codes.Unavailable, "сервер завершает работу")
 	}
 	c.instanceID = info.GetInstanceId()
+	c.capabilities = info.GetCapabilities()
 	if !slices.Contains(info.GetCapabilities(), "client.leases") {
 		close(c.heartbeatDone)
 		return nil

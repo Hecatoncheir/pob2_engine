@@ -4701,6 +4701,8 @@ enum BuildEdit_Operation {
   treeClass,
   skillChoice,
   skillGroup,
+  notes,
+  progression,
   notSet
 }
 
@@ -4718,6 +4720,8 @@ class BuildEdit extends $pb.GeneratedMessage {
     TreeClassEdit? treeClass,
     SkillChoiceEdit? skillChoice,
     SkillGroupEdit? skillGroup,
+    NotesEdit? notes,
+    ProgressionEdit? progression,
   }) {
     final result = BuildEdit._();
     if (level != null) result.level = level;
@@ -4732,6 +4736,8 @@ class BuildEdit extends $pb.GeneratedMessage {
     if (treeClass != null) result.treeClass = treeClass;
     if (skillChoice != null) result.skillChoice = skillChoice;
     if (skillGroup != null) result.skillGroup = skillGroup;
+    if (notes != null) result.notes = notes;
+    if (progression != null) result.progression = progression;
     return result;
   }
 
@@ -4758,13 +4764,15 @@ class BuildEdit extends $pb.GeneratedMessage {
     10: BuildEdit_Operation.treeClass,
     11: BuildEdit_Operation.skillChoice,
     12: BuildEdit_Operation.skillGroup,
+    13: BuildEdit_Operation.notes,
+    14: BuildEdit_Operation.progression,
     0: BuildEdit_Operation.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'BuildEdit',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
       createEmptyInstance: BuildEdit.$_createMessage)
-    ..oo(0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    ..oo(0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
     ..aOM<LevelEdit>(1, _omitFieldNames ? '' : 'level',
         subBuilder: LevelEdit.$_createMessage)
     ..aOM<ConfigEdit>(2, _omitFieldNames ? '' : 'config',
@@ -4789,6 +4797,10 @@ class BuildEdit extends $pb.GeneratedMessage {
         subBuilder: SkillChoiceEdit.$_createMessage)
     ..aOM<SkillGroupEdit>(12, _omitFieldNames ? '' : 'skillGroup',
         subBuilder: SkillGroupEdit.$_createMessage)
+    ..aOM<NotesEdit>(13, _omitFieldNames ? '' : 'notes',
+        subBuilder: NotesEdit.$_createMessage)
+    ..aOM<ProgressionEdit>(14, _omitFieldNames ? '' : 'progression',
+        subBuilder: ProgressionEdit.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4823,6 +4835,8 @@ class BuildEdit extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   @$pb.TagNumber(11)
   @$pb.TagNumber(12)
+  @$pb.TagNumber(13)
+  @$pb.TagNumber(14)
   BuildEdit_Operation whichOperation() =>
       _BuildEdit_OperationByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(1)
@@ -4837,6 +4851,8 @@ class BuildEdit extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   @$pb.TagNumber(11)
   @$pb.TagNumber(12)
+  @$pb.TagNumber(13)
+  @$pb.TagNumber(14)
   void clearOperation() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -4970,6 +4986,160 @@ class BuildEdit extends $pb.GeneratedMessage {
   void clearSkillGroup() => $_clearField(12);
   @$pb.TagNumber(12)
   SkillGroupEdit ensureSkillGroup() => $_ensure(11);
+
+  @$pb.TagNumber(13)
+  NotesEdit get notes => $_getN(12);
+  @$pb.TagNumber(13)
+  set notes(NotesEdit value) => $_setField(13, value);
+  @$pb.TagNumber(13)
+  $core.bool hasNotes() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearNotes() => $_clearField(13);
+  @$pb.TagNumber(13)
+  NotesEdit ensureNotes() => $_ensure(12);
+
+  @$pb.TagNumber(14)
+  ProgressionEdit get progression => $_getN(13);
+  @$pb.TagNumber(14)
+  set progression(ProgressionEdit value) => $_setField(14, value);
+  @$pb.TagNumber(14)
+  $core.bool hasProgression() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearProgression() => $_clearField(14);
+  @$pb.TagNumber(14)
+  ProgressionEdit ensureProgression() => $_ensure(13);
+}
+
+class NotesEdit extends $pb.GeneratedMessage {
+  factory NotesEdit({
+    $core.String? text,
+  }) {
+    final result = NotesEdit._();
+    if (text != null) result.text = text;
+    return result;
+  }
+
+  NotesEdit._();
+
+  factory NotesEdit.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NotesEdit()..mergeFromBuffer(data, registry);
+  factory NotesEdit.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NotesEdit()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'NotesEdit',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: NotesEdit.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'text')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NotesEdit clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NotesEdit copyWith(void Function(NotesEdit) updates) =>
+      super.copyWith((message) => updates(message as NotesEdit)) as NotesEdit;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use NotesEdit() / NotesEdit.new instead')
+  static NotesEdit create() => NotesEdit._();
+  static $pb.GeneratedMessage $_createMessage() => NotesEdit._();
+  @$core.override
+  NotesEdit createEmptyInstance() => NotesEdit._();
+  @$core.pragma('dart2js:noInline')
+  static NotesEdit getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<NotesEdit>(NotesEdit.$_createMessage);
+  static NotesEdit? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get text => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set text($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasText() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearText() => $_clearField(1);
+}
+
+class ProgressionEdit extends $pb.GeneratedMessage {
+  factory ProgressionEdit({
+    $core.String? candidateXml,
+    $core.bool? verifyTree,
+    $core.Iterable<$core.int>? ignoredStartNodes,
+  }) {
+    final result = ProgressionEdit._();
+    if (candidateXml != null) result.candidateXml = candidateXml;
+    if (verifyTree != null) result.verifyTree = verifyTree;
+    if (ignoredStartNodes != null)
+      result.ignoredStartNodes.addAll(ignoredStartNodes);
+    return result;
+  }
+
+  ProgressionEdit._();
+
+  factory ProgressionEdit.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ProgressionEdit()..mergeFromBuffer(data, registry);
+  factory ProgressionEdit.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ProgressionEdit()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ProgressionEdit',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: ProgressionEdit.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'candidateXml')
+    ..aOB(2, _omitFieldNames ? '' : 'verifyTree')
+    ..p<$core.int>(
+        3, _omitFieldNames ? '' : 'ignoredStartNodes', $pb.PbFieldType.KU3)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProgressionEdit clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProgressionEdit copyWith(void Function(ProgressionEdit) updates) =>
+      super.copyWith((message) => updates(message as ProgressionEdit))
+          as ProgressionEdit;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ProgressionEdit() / ProgressionEdit.new instead')
+  static ProgressionEdit create() => ProgressionEdit._();
+  static $pb.GeneratedMessage $_createMessage() => ProgressionEdit._();
+  @$core.override
+  ProgressionEdit createEmptyInstance() => ProgressionEdit._();
+  @$core.pragma('dart2js:noInline')
+  static ProgressionEdit getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ProgressionEdit>(
+          ProgressionEdit.$_createMessage);
+  static ProgressionEdit? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get candidateXml => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set candidateXml($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCandidateXml() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCandidateXml() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get verifyTree => $_getBF(1);
+  @$pb.TagNumber(2)
+  set verifyTree($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasVerifyTree() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearVerifyTree() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.int> get ignoredStartNodes => $_getList(2);
 }
 
 class PassiveChange extends $pb.GeneratedMessage {

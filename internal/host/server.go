@@ -46,6 +46,7 @@ func StartDurableWithCalculator(ctx context.Context, profile discovery.Profile, 
 			journal.Close()
 			return nil, nil, err
 		}
+		service.ConfigureLibraryMetadata(os.Getenv("POB2_ENGINE_LIBRARY_DIR"))
 		return service, journal, nil
 	})
 }

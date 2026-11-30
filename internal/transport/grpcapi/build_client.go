@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
 
 	pb "github.com/Hecatoncheir/pob2_engine/gen/go/pob2/v1"
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
@@ -11,17 +12,20 @@ import (
 )
 
 func (c *Client) Apply(ctx context.Context, cmd application.ApplyBuild) (domain.Snapshot, error) {
-	if (cmd.XML == "") == (cmd.Edit == nil) {
-		return domain.Snapshot{}, fmt.Errorf("нужен XML либо одна правка")
+	if err := cmd.ValidateInput(); err != nil {
+		return domain.Snapshot{}, err
 	}
 	edit, err := wireEdit(cmd.Edit)
 	if err != nil {
 		return domain.Snapshot{}, err
 	}
 	req := &pb.ApplyBuildRequest{SessionId: cmd.SessionID, ExpectedRevision: cmd.ExpectedRevision, RequestId: cmd.RequestID}
-	if edit != nil {
+	switch {
+	case edit != nil:
 		req.Input = &pb.ApplyBuildRequest_Edit{Edit: edit}
-	} else {
+	case cmd.HistoryAction != "":
+		req.Input = &pb.ApplyBuildRequest_HistoryAction{HistoryAction: cmd.HistoryAction}
+	default:
 		req.Input = &pb.ApplyBuildRequest_Xml{Xml: cmd.XML}
 	}
 	answer, err := c.rpc.ApplyBuild(ctx, req)
@@ -29,6 +33,18 @@ func (c *Client) Apply(ctx context.Context, cmd application.ApplyBuild) (domain.
 		return domain.Snapshot{}, err
 	}
 	return fromSnapshot(answer.GetSnapshot())
+}
+
+func (c *Client) History(ctx context.Context, id string) (application.BuildHistory, error) {
+	value, err := c.rpc.GetBuildHistory(ctx, &pb.GetBuildHistoryRequest{SessionId: id})
+	if err != nil {
+		return application.BuildHistory{}, err
+	}
+	return application.BuildHistory{Revision: value.GetRevision(), Undo: int(value.GetUndo()), Redo: int(value.GetRedo())}, nil
+}
+
+func (c *Client) SupportsBuildHistory() bool {
+	return slices.Contains(c.capabilities, "build.history")
 }
 
 func (c *Client) Calculate(ctx context.Context, cmd application.CalculateBuild) (domain.Snapshot, error) {

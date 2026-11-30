@@ -623,6 +623,14 @@ const ApplyBuildRequest$json = {
       '9': 0,
       '10': 'edit'
     },
+    {
+      '1': 'history_action',
+      '3': 6,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'historyAction'
+    },
   ],
   '8': [
     {'1': 'input'},
@@ -634,7 +642,8 @@ final $typed_data.Uint8List applyBuildRequestDescriptor = $convert.base64Decode(
     'ChFBcHBseUJ1aWxkUmVxdWVzdBIdCgpzZXNzaW9uX2lkGAEgASgJUglzZXNzaW9uSWQSKwoRZX'
     'hwZWN0ZWRfcmV2aXNpb24YAiABKARSEGV4cGVjdGVkUmV2aXNpb24SHQoKcmVxdWVzdF9pZBgD'
     'IAEoCVIJcmVxdWVzdElkEhIKA3htbBgEIAEoCUgAUgN4bWwSKAoEZWRpdBgFIAEoCzISLnBvYj'
-    'IudjEuQnVpbGRFZGl0SABSBGVkaXRCBwoFaW5wdXQ=');
+    'IudjEuQnVpbGRFZGl0SABSBGVkaXQSJwoOaGlzdG9yeV9hY3Rpb24YBiABKAlIAFINaGlzdG9y'
+    'eUFjdGlvbkIHCgVpbnB1dA==');
 
 @$core.Deprecated('Use applyBuildResponseDescriptor instead')
 const ApplyBuildResponse$json = {
@@ -655,6 +664,60 @@ const ApplyBuildResponse$json = {
 final $typed_data.Uint8List applyBuildResponseDescriptor = $convert.base64Decode(
     'ChJBcHBseUJ1aWxkUmVzcG9uc2USNAoIc25hcHNob3QYASABKAsyGC5wb2IyLnYxLlNlc3Npb2'
     '5TbmFwc2hvdFIIc25hcHNob3Q=');
+
+@$core.Deprecated('Use getBuildHistoryRequestDescriptor instead')
+const GetBuildHistoryRequest$json = {
+  '1': 'GetBuildHistoryRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+  ],
+};
+
+/// Descriptor for `GetBuildHistoryRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getBuildHistoryRequestDescriptor =
+    $convert.base64Decode(
+        'ChZHZXRCdWlsZEhpc3RvcnlSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3Npb25JZA'
+        '==');
+
+@$core.Deprecated('Use getBuildHistoryResponseDescriptor instead')
+const GetBuildHistoryResponse$json = {
+  '1': 'GetBuildHistoryResponse',
+  '2': [
+    {'1': 'revision', '3': 1, '4': 1, '5': 4, '10': 'revision'},
+    {'1': 'undo', '3': 2, '4': 1, '5': 13, '10': 'undo'},
+    {'1': 'redo', '3': 3, '4': 1, '5': 13, '10': 'redo'},
+  ],
+};
+
+/// Descriptor for `GetBuildHistoryResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getBuildHistoryResponseDescriptor =
+    $convert.base64Decode(
+        'ChdHZXRCdWlsZEhpc3RvcnlSZXNwb25zZRIaCghyZXZpc2lvbhgBIAEoBFIIcmV2aXNpb24SEg'
+        'oEdW5kbxgCIAEoDVIEdW5kbxISCgRyZWRvGAMgASgNUgRyZWRv');
+
+@$core.Deprecated('Use getLibraryMetadataRequestDescriptor instead')
+const GetLibraryMetadataRequest$json = {
+  '1': 'GetLibraryMetadataRequest',
+};
+
+/// Descriptor for `GetLibraryMetadataRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getLibraryMetadataRequestDescriptor =
+    $convert.base64Decode('ChlHZXRMaWJyYXJ5TWV0YWRhdGFSZXF1ZXN0');
+
+@$core.Deprecated('Use getLibraryMetadataResponseDescriptor instead')
+const GetLibraryMetadataResponse$json = {
+  '1': 'GetLibraryMetadataResponse',
+  '2': [
+    {'1': 'revision', '3': 1, '4': 1, '5': 9, '10': 'revision'},
+    {'1': 'settings_json', '3': 2, '4': 1, '5': 12, '10': 'settingsJson'},
+  ],
+};
+
+/// Descriptor for `GetLibraryMetadataResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getLibraryMetadataResponseDescriptor =
+    $convert.base64Decode(
+        'ChpHZXRMaWJyYXJ5TWV0YWRhdGFSZXNwb25zZRIaCghyZXZpc2lvbhgBIAEoCVIIcmV2aXNpb2'
+        '4SIwoNc2V0dGluZ3NfanNvbhgCIAEoDFIMc2V0dGluZ3NKc29u');
 
 @$core.Deprecated('Use calculateBuildRequestDescriptor instead')
 const CalculateBuildRequest$json = {

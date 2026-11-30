@@ -44,6 +44,9 @@ func New(commands application.Commands, sessionID string, timeout time.Duration)
 	if full, ok := commands.(application.BuildCommands); ok {
 		addBuildTools(server, full, sessionID, timeout)
 	}
+	if reader, ok := commands.(application.LibraryReader); ok && reader.SupportsLibraryMetadata() {
+		addLibraryMetadataTool(server, reader, timeout)
+	}
 	if catalog, ok := commands.(application.CatalogCommands); ok {
 		addCatalogTools(server, catalog, sessionID, timeout)
 	}

@@ -59,6 +59,20 @@ $env:POB2_ENGINE_TOKEN = 'ТОКЕН'
 
 Контракт находится в [session.proto](../api/pob2/v1/session.proto). `GetServerInfo` сообщает версию программы, версию протокола `pob2.v1`, состояние и поддерживаемые возможности. Go-клиент проверяет протокол перед командами. Dart-клиенту при подключении также нужно вызвать этот метод и передавать metadata `authorization: Bearer ТОКЕН` для каждого RPC.
 
+`ApplyBuild.edit.notes.text` изменяет секцию Notes в ожидаемой ревизии.
+`ApplyBuild.edit.progression` принимает XML этапа, проверяет его в отдельном Lua
+и сохраняет результат с исходными заметками и планом. При `verify_tree` дополнительно
+сверяются уровень и активные узлы с учётом стартовых точек.
+
+`GetBuildHistory` сообщает счётчики отмены и повтора вместе с ревизией.
+`ApplyBuild.history_action` принимает `undo` или `redo`, ожидаемую ревизию
+и `request_id`. История охватывает до 50 правок XML и переименований,
+восстанавливается из журнала, а новая правка закрывает ветку повтора.
+Для CLI доступны `build history|undo|redo`, для MCP — `get_build_history`
+и `move_build_history`. Для сервера с `POB2_ENGINE_LIBRARY_DIR` доступны
+`GetLibraryMetadata` и `get_library_metadata`. Приложение и локальный CLI
+читают и сохраняют тот же `pob-builds.json` через `library read|write`.
+
 Манифест `gen/dart/pubspec.yaml` сохраняйте в ASCII: при чтении Git-зависимости
 на Windows `pub` может использовать системную кодировку для вывода Git.
 Документация и исходники API остаются в UTF-8.

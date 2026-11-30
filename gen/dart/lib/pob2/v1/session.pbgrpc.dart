@@ -106,6 +106,20 @@ class SessionServiceClient extends $grpc.Client {
     return $createUnaryCall(_$applyBuild, request, options: options);
   }
 
+  $grpc.ResponseFuture<$0.GetBuildHistoryResponse> getBuildHistory(
+    $0.GetBuildHistoryRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getBuildHistory, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.GetLibraryMetadataResponse> getLibraryMetadata(
+    $0.GetLibraryMetadataRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getLibraryMetadata, request, options: options);
+  }
+
   $grpc.ResponseStream<$0.CalculateBuildResponse> calculateBuild(
     $0.CalculateBuildRequest request, {
     $grpc.CallOptions? options,
@@ -345,6 +359,16 @@ class SessionServiceClient extends $grpc.Client {
           '/pob2.v1.SessionService/ApplyBuild',
           ($0.ApplyBuildRequest value) => value.writeToBuffer(),
           $0.ApplyBuildResponse.fromBuffer);
+  static final _$getBuildHistory =
+      $grpc.ClientMethod<$0.GetBuildHistoryRequest, $0.GetBuildHistoryResponse>(
+          '/pob2.v1.SessionService/GetBuildHistory',
+          ($0.GetBuildHistoryRequest value) => value.writeToBuffer(),
+          $0.GetBuildHistoryResponse.fromBuffer);
+  static final _$getLibraryMetadata = $grpc.ClientMethod<
+          $0.GetLibraryMetadataRequest, $0.GetLibraryMetadataResponse>(
+      '/pob2.v1.SessionService/GetLibraryMetadata',
+      ($0.GetLibraryMetadataRequest value) => value.writeToBuffer(),
+      $0.GetLibraryMetadataResponse.fromBuffer);
   static final _$calculateBuild =
       $grpc.ClientMethod<$0.CalculateBuildRequest, $0.CalculateBuildResponse>(
           '/pob2.v1.SessionService/CalculateBuild',
@@ -561,6 +585,24 @@ abstract class SessionServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.ApplyBuildRequest.fromBuffer(value),
         ($0.ApplyBuildResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetBuildHistoryRequest,
+            $0.GetBuildHistoryResponse>(
+        'GetBuildHistory',
+        getBuildHistory_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetBuildHistoryRequest.fromBuffer(value),
+        ($0.GetBuildHistoryResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetLibraryMetadataRequest,
+            $0.GetLibraryMetadataResponse>(
+        'GetLibraryMetadata',
+        getLibraryMetadata_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetLibraryMetadataRequest.fromBuffer(value),
+        ($0.GetLibraryMetadataResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.CalculateBuildRequest,
             $0.CalculateBuildResponse>(
         'CalculateBuild',
@@ -863,6 +905,24 @@ abstract class SessionServiceBase extends $grpc.Service {
 
   $async.Future<$0.ApplyBuildResponse> applyBuild(
       $grpc.ServiceCall call, $0.ApplyBuildRequest request);
+
+  $async.Future<$0.GetBuildHistoryResponse> getBuildHistory_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetBuildHistoryRequest> $request) async {
+    return getBuildHistory($call, await $request);
+  }
+
+  $async.Future<$0.GetBuildHistoryResponse> getBuildHistory(
+      $grpc.ServiceCall call, $0.GetBuildHistoryRequest request);
+
+  $async.Future<$0.GetLibraryMetadataResponse> getLibraryMetadata_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetLibraryMetadataRequest> $request) async {
+    return getLibraryMetadata($call, await $request);
+  }
+
+  $async.Future<$0.GetLibraryMetadataResponse> getLibraryMetadata(
+      $grpc.ServiceCall call, $0.GetLibraryMetadataRequest request);
 
   $async.Stream<$0.CalculateBuildResponse> calculateBuild_Pre(
       $grpc.ServiceCall $call,

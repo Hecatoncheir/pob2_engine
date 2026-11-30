@@ -34,7 +34,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   update                    Установить стабильный выпуск или проверить его наличие с --check
   doctor                    Проверить бинарник, набор данных и состояние выбранного сервера
   session create|get|rename  Создать сессию, получить снимок или переименовать сборку
-  build import|edit|export|compare  Операции полной сборки выбранной сессии
+  build import|edit|export|compare|history|undo|redo  Операции полной сборки выбранной сессии
   build-report               Прочитать подробный отчёт Lua о сборке
   equipment-details          Прочитать описание и сравнить предметы
   tree-geometry              Получить узлы и связи активного дерева
@@ -47,6 +47,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   pob-window                Прочитать открытую сборку и данные оригинального окна PoB
   pob-data                  Проверить, установить, обновить или откатить данные PoB
   storage backup|verify|restore  Резервные копии остановленного профиля
+  library read|write       Прочитать или сохранить метаданные профиля PoB II
   mcp                       MCP stdio: --attach СЕССИЯ или --standalone --session СЕССИЯ
   workbench [--grpc]        Рабочая копия XML через MCP stdio или локальный gRPC
   editor                    MCP stdio для разрешённого окна PoB II: --endpoint ФАЙЛ
@@ -134,6 +135,8 @@ func (r runner) run(ctx context.Context, args []string) error {
 		return r.pobData(ctx, args[1:])
 	case "storage":
 		return r.storage(ctx, args[1:])
+	case "library":
+		return r.library(ctx, args[1:])
 	default:
 		return &UsageError{Err: fmt.Errorf("неизвестная команда %q", args[0])}
 	}

@@ -60,6 +60,7 @@ type session struct {
 	requests        map[string]rename
 	buildRequests   map[string]buildRequest
 	pending         map[string]*pendingCalculation
+	history         sessionHistory
 	events          []Event
 	changed         chan struct{}
 }
@@ -73,6 +74,7 @@ type Service struct {
 	dataOnce   sync.Once
 	data       *gamedata.Dataset
 	calculator calculation.Calculator
+	libraryDir string
 	dataError  error
 	admission  chan struct{}
 	workers    chan struct{}
@@ -265,6 +267,7 @@ func (s *Service) Rename(ctx context.Context, cmd RenameBuild) (domain.Snapshot,
 		return domain.Snapshot{}, err
 	}
 	previousName := value.snapshot.BuildName
+	value.history.record(value.snapshot, result)
 	value.snapshot = result
 	value.requests[cmd.RequestID] = rename{command: cmd, result: value.snapshot}
 	value.events = append(value.events, Event{Snapshot: result, Kind: "renamed", RequestID: cmd.RequestID, PreviousBuildName: previousName})

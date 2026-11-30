@@ -3609,6 +3609,8 @@ type BuildEdit struct {
 	//	*BuildEdit_TreeClass
 	//	*BuildEdit_SkillChoice
 	//	*BuildEdit_SkillGroup
+	//	*BuildEdit_Notes
+	//	*BuildEdit_Progression
 	Operation     isBuildEdit_Operation `protobuf_oneof:"operation"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3759,6 +3761,24 @@ func (x *BuildEdit) GetSkillGroup() *SkillGroupEdit {
 	return nil
 }
 
+func (x *BuildEdit) GetNotes() *NotesEdit {
+	if x != nil {
+		if x, ok := x.Operation.(*BuildEdit_Notes); ok {
+			return x.Notes
+		}
+	}
+	return nil
+}
+
+func (x *BuildEdit) GetProgression() *ProgressionEdit {
+	if x != nil {
+		if x, ok := x.Operation.(*BuildEdit_Progression); ok {
+			return x.Progression
+		}
+	}
+	return nil
+}
+
 type isBuildEdit_Operation interface {
 	isBuildEdit_Operation()
 }
@@ -3811,6 +3831,14 @@ type BuildEdit_SkillGroup struct {
 	SkillGroup *SkillGroupEdit `protobuf:"bytes,12,opt,name=skill_group,json=skillGroup,proto3,oneof"`
 }
 
+type BuildEdit_Notes struct {
+	Notes *NotesEdit `protobuf:"bytes,13,opt,name=notes,proto3,oneof"`
+}
+
+type BuildEdit_Progression struct {
+	Progression *ProgressionEdit `protobuf:"bytes,14,opt,name=progression,proto3,oneof"`
+}
+
 func (*BuildEdit_Level) isBuildEdit_Operation() {}
 
 func (*BuildEdit_Config) isBuildEdit_Operation() {}
@@ -3835,6 +3863,114 @@ func (*BuildEdit_SkillChoice) isBuildEdit_Operation() {}
 
 func (*BuildEdit_SkillGroup) isBuildEdit_Operation() {}
 
+func (*BuildEdit_Notes) isBuildEdit_Operation() {}
+
+func (*BuildEdit_Progression) isBuildEdit_Operation() {}
+
+type NotesEdit struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotesEdit) Reset() {
+	*x = NotesEdit{}
+	mi := &file_pob2_v1_build_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotesEdit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotesEdit) ProtoMessage() {}
+
+func (x *NotesEdit) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_build_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotesEdit.ProtoReflect.Descriptor instead.
+func (*NotesEdit) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *NotesEdit) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type ProgressionEdit struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	CandidateXml      string                 `protobuf:"bytes,1,opt,name=candidate_xml,json=candidateXml,proto3" json:"candidate_xml,omitempty"`
+	VerifyTree        bool                   `protobuf:"varint,2,opt,name=verify_tree,json=verifyTree,proto3" json:"verify_tree,omitempty"`
+	IgnoredStartNodes []uint32               `protobuf:"varint,3,rep,packed,name=ignored_start_nodes,json=ignoredStartNodes,proto3" json:"ignored_start_nodes,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ProgressionEdit) Reset() {
+	*x = ProgressionEdit{}
+	mi := &file_pob2_v1_build_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProgressionEdit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProgressionEdit) ProtoMessage() {}
+
+func (x *ProgressionEdit) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_build_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProgressionEdit.ProtoReflect.Descriptor instead.
+func (*ProgressionEdit) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *ProgressionEdit) GetCandidateXml() string {
+	if x != nil {
+		return x.CandidateXml
+	}
+	return ""
+}
+
+func (x *ProgressionEdit) GetVerifyTree() bool {
+	if x != nil {
+		return x.VerifyTree
+	}
+	return false
+}
+
+func (x *ProgressionEdit) GetIgnoredStartNodes() []uint32 {
+	if x != nil {
+		return x.IgnoredStartNodes
+	}
+	return nil
+}
+
 type PassiveChange struct {
 	state         protoimpl.MessageState     `protogen:"open.v1"`
 	Added         []uint32                   `protobuf:"varint,1,rep,packed,name=added,proto3" json:"added,omitempty"`
@@ -3848,7 +3984,7 @@ type PassiveChange struct {
 
 func (x *PassiveChange) Reset() {
 	*x = PassiveChange{}
-	mi := &file_pob2_v1_build_proto_msgTypes[49]
+	mi := &file_pob2_v1_build_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3860,7 +3996,7 @@ func (x *PassiveChange) String() string {
 func (*PassiveChange) ProtoMessage() {}
 
 func (x *PassiveChange) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_build_proto_msgTypes[49]
+	mi := &file_pob2_v1_build_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3873,7 +4009,7 @@ func (x *PassiveChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PassiveChange.ProtoReflect.Descriptor instead.
 func (*PassiveChange) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_build_proto_rawDescGZIP(), []int{49}
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *PassiveChange) GetAdded() []uint32 {
@@ -3923,7 +4059,7 @@ type PassiveAllocationChange struct {
 
 func (x *PassiveAllocationChange) Reset() {
 	*x = PassiveAllocationChange{}
-	mi := &file_pob2_v1_build_proto_msgTypes[50]
+	mi := &file_pob2_v1_build_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3935,7 +4071,7 @@ func (x *PassiveAllocationChange) String() string {
 func (*PassiveAllocationChange) ProtoMessage() {}
 
 func (x *PassiveAllocationChange) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_build_proto_msgTypes[50]
+	mi := &file_pob2_v1_build_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3948,7 +4084,7 @@ func (x *PassiveAllocationChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PassiveAllocationChange.ProtoReflect.Descriptor instead.
 func (*PassiveAllocationChange) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_build_proto_rawDescGZIP(), []int{50}
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *PassiveAllocationChange) GetNodeId() uint32 {
@@ -3983,7 +4119,7 @@ type PassivePoints struct {
 
 func (x *PassivePoints) Reset() {
 	*x = PassivePoints{}
-	mi := &file_pob2_v1_build_proto_msgTypes[51]
+	mi := &file_pob2_v1_build_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3995,7 +4131,7 @@ func (x *PassivePoints) String() string {
 func (*PassivePoints) ProtoMessage() {}
 
 func (x *PassivePoints) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_build_proto_msgTypes[51]
+	mi := &file_pob2_v1_build_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4008,7 +4144,7 @@ func (x *PassivePoints) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PassivePoints.ProtoReflect.Descriptor instead.
 func (*PassivePoints) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_build_proto_rawDescGZIP(), []int{51}
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *PassivePoints) GetPassives() uint32 {
@@ -4042,7 +4178,7 @@ type PassivePointsChange struct {
 
 func (x *PassivePointsChange) Reset() {
 	*x = PassivePointsChange{}
-	mi := &file_pob2_v1_build_proto_msgTypes[52]
+	mi := &file_pob2_v1_build_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4054,7 +4190,7 @@ func (x *PassivePointsChange) String() string {
 func (*PassivePointsChange) ProtoMessage() {}
 
 func (x *PassivePointsChange) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_build_proto_msgTypes[52]
+	mi := &file_pob2_v1_build_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4067,7 +4203,7 @@ func (x *PassivePointsChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PassivePointsChange.ProtoReflect.Descriptor instead.
 func (*PassivePointsChange) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_build_proto_rawDescGZIP(), []int{52}
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *PassivePointsChange) GetBefore() *PassivePoints {
@@ -4096,7 +4232,7 @@ type PassiveAttributeChange struct {
 
 func (x *PassiveAttributeChange) Reset() {
 	*x = PassiveAttributeChange{}
-	mi := &file_pob2_v1_build_proto_msgTypes[53]
+	mi := &file_pob2_v1_build_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4108,7 +4244,7 @@ func (x *PassiveAttributeChange) String() string {
 func (*PassiveAttributeChange) ProtoMessage() {}
 
 func (x *PassiveAttributeChange) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_build_proto_msgTypes[53]
+	mi := &file_pob2_v1_build_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4121,7 +4257,7 @@ func (x *PassiveAttributeChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PassiveAttributeChange.ProtoReflect.Descriptor instead.
 func (*PassiveAttributeChange) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_build_proto_rawDescGZIP(), []int{53}
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *PassiveAttributeChange) GetNodeId() uint32 {
@@ -4157,7 +4293,7 @@ type StatDelta struct {
 
 func (x *StatDelta) Reset() {
 	*x = StatDelta{}
-	mi := &file_pob2_v1_build_proto_msgTypes[54]
+	mi := &file_pob2_v1_build_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4169,7 +4305,7 @@ func (x *StatDelta) String() string {
 func (*StatDelta) ProtoMessage() {}
 
 func (x *StatDelta) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_build_proto_msgTypes[54]
+	mi := &file_pob2_v1_build_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4182,7 +4318,7 @@ func (x *StatDelta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatDelta.ProtoReflect.Descriptor instead.
 func (*StatDelta) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_build_proto_rawDescGZIP(), []int{54}
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *StatDelta) GetStat() string {
@@ -4225,7 +4361,7 @@ type BuildComparison struct {
 
 func (x *BuildComparison) Reset() {
 	*x = BuildComparison{}
-	mi := &file_pob2_v1_build_proto_msgTypes[55]
+	mi := &file_pob2_v1_build_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4237,7 +4373,7 @@ func (x *BuildComparison) String() string {
 func (*BuildComparison) ProtoMessage() {}
 
 func (x *BuildComparison) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_build_proto_msgTypes[55]
+	mi := &file_pob2_v1_build_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4250,7 +4386,7 @@ func (x *BuildComparison) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildComparison.ProtoReflect.Descriptor instead.
 func (*BuildComparison) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_build_proto_rawDescGZIP(), []int{55}
+	return file_pob2_v1_build_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *BuildComparison) GetBefore() *CalculationResult {
@@ -4591,7 +4727,7 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"\x04item\"\\\n" +
 	"\x1bGetEquipmentDetailsResponse\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\x04R\brevision\x12!\n" +
-	"\fdetails_json\x18\x02 \x01(\fR\vdetailsJson\"\x93\x05\n" +
+	"\fdetails_json\x18\x02 \x01(\fR\vdetailsJson\"\xfd\x05\n" +
 	"\tBuildEdit\x12*\n" +
 	"\x05level\x18\x01 \x01(\v2\x12.pob2.v1.LevelEditH\x00R\x05level\x12-\n" +
 	"\x06config\x18\x02 \x01(\v2\x13.pob2.v1.ConfigEditH\x00R\x06config\x12'\n" +
@@ -4608,8 +4744,17 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	" \x01(\v2\x16.pob2.v1.TreeClassEditH\x00R\ttreeClass\x12=\n" +
 	"\fskill_choice\x18\v \x01(\v2\x18.pob2.v1.SkillChoiceEditH\x00R\vskillChoice\x12:\n" +
 	"\vskill_group\x18\f \x01(\v2\x17.pob2.v1.SkillGroupEditH\x00R\n" +
-	"skillGroupB\v\n" +
-	"\toperation\"\xfa\x01\n" +
+	"skillGroup\x12*\n" +
+	"\x05notes\x18\r \x01(\v2\x12.pob2.v1.NotesEditH\x00R\x05notes\x12<\n" +
+	"\vprogression\x18\x0e \x01(\v2\x18.pob2.v1.ProgressionEditH\x00R\vprogressionB\v\n" +
+	"\toperation\"\x1f\n" +
+	"\tNotesEdit\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\"\x87\x01\n" +
+	"\x0fProgressionEdit\x12#\n" +
+	"\rcandidate_xml\x18\x01 \x01(\tR\fcandidateXml\x12\x1f\n" +
+	"\vverify_tree\x18\x02 \x01(\bR\n" +
+	"verifyTree\x12.\n" +
+	"\x13ignored_start_nodes\x18\x03 \x03(\rR\x11ignoredStartNodes\"\xfa\x01\n" +
 	"\rPassiveChange\x12\x14\n" +
 	"\x05added\x18\x01 \x03(\rR\x05added\x12\x18\n" +
 	"\aremoved\x18\x02 \x03(\rR\aremoved\x12?\n" +
@@ -4670,7 +4815,7 @@ func file_pob2_v1_build_proto_rawDescGZIP() []byte {
 }
 
 var file_pob2_v1_build_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_pob2_v1_build_proto_msgTypes = make([]protoimpl.MessageInfo, 62)
+var file_pob2_v1_build_proto_msgTypes = make([]protoimpl.MessageInfo, 64)
 var file_pob2_v1_build_proto_goTypes = []any{
 	(ConfigValueType)(0),                // 0: pob2.v1.ConfigValueType
 	(CalculationStatus)(0),              // 1: pob2.v1.CalculationStatus
@@ -4723,19 +4868,21 @@ var file_pob2_v1_build_proto_goTypes = []any{
 	(*GetEquipmentDetailsRequest)(nil),  // 48: pob2.v1.GetEquipmentDetailsRequest
 	(*GetEquipmentDetailsResponse)(nil), // 49: pob2.v1.GetEquipmentDetailsResponse
 	(*BuildEdit)(nil),                   // 50: pob2.v1.BuildEdit
-	(*PassiveChange)(nil),               // 51: pob2.v1.PassiveChange
-	(*PassiveAllocationChange)(nil),     // 52: pob2.v1.PassiveAllocationChange
-	(*PassivePoints)(nil),               // 53: pob2.v1.PassivePoints
-	(*PassivePointsChange)(nil),         // 54: pob2.v1.PassivePointsChange
-	(*PassiveAttributeChange)(nil),      // 55: pob2.v1.PassiveAttributeChange
-	(*StatDelta)(nil),                   // 56: pob2.v1.StatDelta
-	(*BuildComparison)(nil),             // 57: pob2.v1.BuildComparison
-	nil,                                 // 58: pob2.v1.BuildModel.SlotsEntry
-	nil,                                 // 59: pob2.v1.BuildModel.ConfigEntry
-	nil,                                 // 60: pob2.v1.BuildModel.PassiveAttributesEntry
-	nil,                                 // 61: pob2.v1.BuildModel.PassiveAllocationsEntry
-	nil,                                 // 62: pob2.v1.BuildModel.PassiveJewelsEntry
-	nil,                                 // 63: pob2.v1.CalculationResult.StatsEntry
+	(*NotesEdit)(nil),                   // 51: pob2.v1.NotesEdit
+	(*ProgressionEdit)(nil),             // 52: pob2.v1.ProgressionEdit
+	(*PassiveChange)(nil),               // 53: pob2.v1.PassiveChange
+	(*PassiveAllocationChange)(nil),     // 54: pob2.v1.PassiveAllocationChange
+	(*PassivePoints)(nil),               // 55: pob2.v1.PassivePoints
+	(*PassivePointsChange)(nil),         // 56: pob2.v1.PassivePointsChange
+	(*PassiveAttributeChange)(nil),      // 57: pob2.v1.PassiveAttributeChange
+	(*StatDelta)(nil),                   // 58: pob2.v1.StatDelta
+	(*BuildComparison)(nil),             // 59: pob2.v1.BuildComparison
+	nil,                                 // 60: pob2.v1.BuildModel.SlotsEntry
+	nil,                                 // 61: pob2.v1.BuildModel.ConfigEntry
+	nil,                                 // 62: pob2.v1.BuildModel.PassiveAttributesEntry
+	nil,                                 // 63: pob2.v1.BuildModel.PassiveAllocationsEntry
+	nil,                                 // 64: pob2.v1.BuildModel.PassiveJewelsEntry
+	nil,                                 // 65: pob2.v1.CalculationResult.StatsEntry
 }
 var file_pob2_v1_build_proto_depIdxs = []int32{
 	0,  // 0: pob2.v1.ConfigValue.type:type_name -> pob2.v1.ConfigValueType
@@ -4743,14 +4890,14 @@ var file_pob2_v1_build_proto_depIdxs = []int32{
 	4,  // 2: pob2.v1.BuildModel.active_sets:type_name -> pob2.v1.ActiveSets
 	6,  // 3: pob2.v1.BuildModel.groups:type_name -> pob2.v1.SkillGroup
 	7,  // 4: pob2.v1.BuildModel.items:type_name -> pob2.v1.BuildItem
-	58, // 5: pob2.v1.BuildModel.slots:type_name -> pob2.v1.BuildModel.SlotsEntry
-	59, // 6: pob2.v1.BuildModel.config:type_name -> pob2.v1.BuildModel.ConfigEntry
+	60, // 5: pob2.v1.BuildModel.slots:type_name -> pob2.v1.BuildModel.SlotsEntry
+	61, // 6: pob2.v1.BuildModel.config:type_name -> pob2.v1.BuildModel.ConfigEntry
 	3,  // 7: pob2.v1.BuildModel.issues:type_name -> pob2.v1.BuildIssue
-	60, // 8: pob2.v1.BuildModel.passive_attributes:type_name -> pob2.v1.BuildModel.PassiveAttributesEntry
-	61, // 9: pob2.v1.BuildModel.passive_allocations:type_name -> pob2.v1.BuildModel.PassiveAllocationsEntry
-	62, // 10: pob2.v1.BuildModel.passive_jewels:type_name -> pob2.v1.BuildModel.PassiveJewelsEntry
+	62, // 8: pob2.v1.BuildModel.passive_attributes:type_name -> pob2.v1.BuildModel.PassiveAttributesEntry
+	63, // 9: pob2.v1.BuildModel.passive_allocations:type_name -> pob2.v1.BuildModel.PassiveAllocationsEntry
+	64, // 10: pob2.v1.BuildModel.passive_jewels:type_name -> pob2.v1.BuildModel.PassiveJewelsEntry
 	1,  // 11: pob2.v1.CalculationResult.status:type_name -> pob2.v1.CalculationStatus
-	63, // 12: pob2.v1.CalculationResult.stats:type_name -> pob2.v1.CalculationResult.StatsEntry
+	65, // 12: pob2.v1.CalculationResult.stats:type_name -> pob2.v1.CalculationResult.StatsEntry
 	9,  // 13: pob2.v1.CalculationResult.modifiers:type_name -> pob2.v1.AppliedModifier
 	3,  // 14: pob2.v1.CalculationResult.issues:type_name -> pob2.v1.BuildIssue
 	8,  // 15: pob2.v1.BuildDocument.model:type_name -> pob2.v1.BuildModel
@@ -4785,20 +4932,22 @@ var file_pob2_v1_build_proto_depIdxs = []int32{
 	22, // 44: pob2.v1.BuildEdit.tree_class:type_name -> pob2.v1.TreeClassEdit
 	32, // 45: pob2.v1.BuildEdit.skill_choice:type_name -> pob2.v1.SkillChoiceEdit
 	33, // 46: pob2.v1.BuildEdit.skill_group:type_name -> pob2.v1.SkillGroupEdit
-	55, // 47: pob2.v1.PassiveChange.attributes:type_name -> pob2.v1.PassiveAttributeChange
-	52, // 48: pob2.v1.PassiveChange.allocations:type_name -> pob2.v1.PassiveAllocationChange
-	54, // 49: pob2.v1.PassiveChange.points:type_name -> pob2.v1.PassivePointsChange
-	53, // 50: pob2.v1.PassivePointsChange.before:type_name -> pob2.v1.PassivePoints
-	53, // 51: pob2.v1.PassivePointsChange.after:type_name -> pob2.v1.PassivePoints
-	10, // 52: pob2.v1.BuildComparison.before:type_name -> pob2.v1.CalculationResult
-	10, // 53: pob2.v1.BuildComparison.after:type_name -> pob2.v1.CalculationResult
-	56, // 54: pob2.v1.BuildComparison.deltas:type_name -> pob2.v1.StatDelta
-	2,  // 55: pob2.v1.BuildModel.ConfigEntry.value:type_name -> pob2.v1.ConfigValue
-	56, // [56:56] is the sub-list for method output_type
-	56, // [56:56] is the sub-list for method input_type
-	56, // [56:56] is the sub-list for extension type_name
-	56, // [56:56] is the sub-list for extension extendee
-	0,  // [0:56] is the sub-list for field type_name
+	51, // 47: pob2.v1.BuildEdit.notes:type_name -> pob2.v1.NotesEdit
+	52, // 48: pob2.v1.BuildEdit.progression:type_name -> pob2.v1.ProgressionEdit
+	57, // 49: pob2.v1.PassiveChange.attributes:type_name -> pob2.v1.PassiveAttributeChange
+	54, // 50: pob2.v1.PassiveChange.allocations:type_name -> pob2.v1.PassiveAllocationChange
+	56, // 51: pob2.v1.PassiveChange.points:type_name -> pob2.v1.PassivePointsChange
+	55, // 52: pob2.v1.PassivePointsChange.before:type_name -> pob2.v1.PassivePoints
+	55, // 53: pob2.v1.PassivePointsChange.after:type_name -> pob2.v1.PassivePoints
+	10, // 54: pob2.v1.BuildComparison.before:type_name -> pob2.v1.CalculationResult
+	10, // 55: pob2.v1.BuildComparison.after:type_name -> pob2.v1.CalculationResult
+	58, // 56: pob2.v1.BuildComparison.deltas:type_name -> pob2.v1.StatDelta
+	2,  // 57: pob2.v1.BuildModel.ConfigEntry.value:type_name -> pob2.v1.ConfigValue
+	58, // [58:58] is the sub-list for method output_type
+	58, // [58:58] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_pob2_v1_build_proto_init() }
@@ -4829,6 +4978,8 @@ func file_pob2_v1_build_proto_init() {
 		(*BuildEdit_TreeClass)(nil),
 		(*BuildEdit_SkillChoice)(nil),
 		(*BuildEdit_SkillGroup)(nil),
+		(*BuildEdit_Notes)(nil),
+		(*BuildEdit_Progression)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -4836,7 +4987,7 @@ func file_pob2_v1_build_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_pob2_v1_build_proto_rawDesc), len(file_pob2_v1_build_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   62,
+			NumMessages:   64,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

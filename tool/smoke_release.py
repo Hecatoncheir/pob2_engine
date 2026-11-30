@@ -26,6 +26,7 @@ SPELLS = (
     {'id': 'spark', 'name': 'Spark', 'file': 'testdata/reference/0.0.2/cases/spark-minimal.xml', 'dps': 8.5642857142857},
 )
 MCP_TOOLS = {'get_snapshot', 'rename_build', 'import_build', 'edit_build', 'calculate_build',
+             'get_build_history', 'move_build_history',
              'compare_build', 'export_build', 'get_catalog', 'preview_support', 'doctor', 'update',
              'pob_editor_status', 'pob_editor_ui', 'pob_editor_app', 'pob_editor_components',
              'pob_editor_library', 'pob_editor_history', 'pob_editor_notes', 'pob_editor_files',
