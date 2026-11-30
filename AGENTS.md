@@ -5,7 +5,7 @@
 `pob2_engine` — движок Path of Exile 2 с сервисом сессий на Go и оригинальными расчётами PoB на LuaJIT. Работают CLI/gRPC/MCP, обнаружение, аренды, сохранение, подписки, установка PoB, `update` и `doctor`. Прежний расчёт Go сохранён для сравнений; команды: `docs/CLI-BUILDS.md`, `docs/RELEASE.md`. Контракты: `docs/SESSION-API.md`, `docs/SERVER-LIFECYCLE.md`, `docs/SESSION-STORAGE.md`, `docs/SESSION-EVENTS.md`.
 
 - `README.md` — архитектура и согласованные требования.
-- `TODO.md` — дорожная карта; `todo_0.0.8.md` — последний завершённый выпуск; `todo_0.0.1.md`–`todo_0.0.7.md` — предыдущие завершённые выпуски.
+- `TODO.md` — актуальный план и ссылки на архивы завершённых этапов. Состояние выпусков сверяйте с `CHANGELOG.md` и тегами.
 - `CHANGELOG.md` — изменения и записи выпусков.
 - `.github/workflows/ci.yml`, `release.yml` — проверки и публикация по тегам.
 
@@ -30,7 +30,7 @@ go run ./cmd/pob2-engine --help
 
 Это форматирование, анализ, тесты, сборка, справка. CI выполняет тесты и `go test -race ./...` на Linux. Сборки платформ — по тегам `v*`. Работают `serve`, `connect`, `info`, `session`, `mcp`, `shutdown`. При изменении `.proto` нужны Buf 1.73.0 и Dart 3.14.0: выполните `go run ./tool/generate`, затем `go run ./tool/generate -check`. Версии плагинов закреплены; Dart-зависимости сохраняйте в lock-файлах.
 
-Проверяйте лицензии через `python tool/notices.py`. Эталон Lua:
+Проверяйте лицензии через `python tool/notices.py` с официальной сборкой Go из `go.mod`. Скрипт сверяет точную строку `go env GOVERSION` и тексты лицензий из `GOROOT`. Эталон Lua:
 `python tool/reference_lua.py --prepare`; исходники и runtime изолированы в
 игнорируемом `.reference/`. Условия и обновление эталонов — в `testdata/reference/README.md`.
 
