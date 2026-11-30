@@ -1550,7 +1550,7 @@
   },
   {
     "name": "pob_editor_ui",
-    "description": "Полное управление интерфейсом PoB II 0.12.0: snapshot возвращает видимые элементы, ID, поля, значения и доступные действия; perform выполняет действие элемента из свежего snapshotId; close_dialog закрывает верхний диалог. Перед setText нажмите tap на поле. Игровые изменения проходят обычные обработчики Lua. Для файлов доступны также pob_editor_files с явным путём. screenshot возвращает PNG окна и snapshot; gesture управляет мышью по координатам снимка, key отправляет клавишу с modifiers. Для gesture/key требуется свежий snapshotId. Системный выбор файла выполняйте через pob_editor_files.",
+    "description": "Управляет открытым окном PoB II. status сообщает действия и поддерживаемые окном жесты (gestures). snapshot возвращает элементы и их действия, screenshot также возвращает PNG. В perform укажите nodeId и operation. Перед setText нажмите tap на поле. gesture управляет виртуальной мышью в координатах снимка, key передаёт клавишу. Для этих действий берите snapshotId из последнего ответа. close_dialog закрывает верхнюю форму. Для системного выбора файла используйте pob_editor_files.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1627,7 +1627,7 @@
         },
         "operation": {
           "type": "string",
-          "description": "Для perform — действие из nodes.actions; для gesture — tap, doubleTap, longPress, drag, scroll или hover. Для scroll value={x,y} задаёт смещение."
+          "description": "Для perform выберите действие из nodes.actions. Для gesture список доступен в status.gestures. В окнах с поддержкой press, move, release и cancel кнопку можно удерживать между вызовами. Для scroll задайте смещение в value={x,y}."
         },
         "value": {
           "description": "Аргумент действия: строка для setText, объект для setSelection или scrollToOffset."
@@ -1650,7 +1650,7 @@
             "y"
           ],
           "additionalProperties": false,
-          "description": "Начало жеста в логических пикселях снимка окна."
+          "description": "Точка жеста в логических пикселях PNG. Для move передайте следующую точку. Для release без перемещения координаты можно опустить."
         },
         "to": {
           "type": "object",

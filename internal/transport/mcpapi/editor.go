@@ -15,7 +15,7 @@ type editorCaller interface {
 
 var editorDescriptions = []struct{ name, description string }{
 	{"pob_editor_status", "Проверить подключение окна PoB II и получить ревизию редактора"},
-	{"pob_editor_ui", "Управлять разделами, диалогами и элементами окна PoB II"},
+	{"pob_editor_ui", "Управлять открытым окном PoB II. action=status сообщает действия и доступные жесты. snapshot и screenshot возвращают snapshotId и revision. Передавайте их как snapshotId и expectedRevision для perform, gesture и key. Для gesture укажите operation и координаты from в логических пикселях PNG по правилам выбранного жеста."},
 	{"pob_editor_app", "Управлять приложением PoB II"},
 	{"pob_editor_components", "Просматривать и обновлять компоненты PoB II"},
 	{"pob_editor_library", "Работать с библиотекой сборок PoB II"},
