@@ -1,6 +1,7 @@
 package integration_test
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -40,7 +41,7 @@ func TestLuaTreePowerAcrossProcesses(t *testing.T) {
 	}
 	query.IncludeScene = true
 	colored, err := s.client.TreePower(s.ctx, "main", s.revision, query)
-	if err != nil || !reflect.DeepEqual(colored.Entries, view.Entries) {
+	if err != nil || !slices.Equal(rankedPowerEntries(colored.Entries), view.Entries) {
 		t.Fatal("отрисовка изменила расчёт влияния", err)
 	}
 	checkTreeScene(t, colored.Scene)
@@ -99,10 +100,46 @@ func comparePowerTransports(t *testing.T, s *groupScenario, query build.TreePowe
 		"expected_revision": s.revision, "metric": query.Metric, "max_distance": query.MaxDistance, "allocation": query.Allocation,
 	}, false)
 	fromMCP := structuredCatalogJSON[application.TreePowerView](t, answer.StructuredContent)
+	view.Entries = rankedPowerEntries(view.Entries)
+	fromCLI.Entries = rankedPowerEntries(fromCLI.Entries)
+	fromMCP.Entries = rankedPowerEntries(fromMCP.Entries)
 	if !reflect.DeepEqual(view, fromCLI) || !reflect.DeepEqual(view, fromMCP) {
 		t.Fatal("CLI, MCP и gRPC вернули разное влияние узлов")
 	}
 	return view
+}
+
+// PoB сортирует по влиянию. У равных значений порядок между запусками Lua может различаться.
+func rankedPowerEntries(entries []build.TreePowerEntry) []build.TreePowerEntry {
+	rows := slices.Clone(entries)
+	for first := 0; first < len(rows); {
+		end := first + 1
+		for end < len(rows) && rows[end].Power == rows[first].Power {
+			end++
+		}
+		slices.SortFunc(rows[first:end], func(a, b build.TreePowerEntry) int {
+			return cmp.Compare(a.ID, b.ID)
+		})
+		first = end
+	}
+	return rows
+}
+
+func TestRankedPowerEntries(t *testing.T) {
+	a := build.TreePowerEntry{ID: 2, Power: 21, Distance: 4}
+	b := build.TreePowerEntry{ID: 1, Power: 21, Distance: 5}
+	c := build.TreePowerEntry{ID: 3, Power: 10}
+	want := []build.TreePowerEntry{b, a, c}
+	if !slices.Equal(rankedPowerEntries([]build.TreePowerEntry{a, b, c}), want) {
+		t.Fatal("перестановка равных значений изменила сравнение")
+	}
+	if slices.Equal(rankedPowerEntries([]build.TreePowerEntry{c, b, a}), want) {
+		t.Fatal("сравнение пропустило изменение порядка разных значений")
+	}
+	a.Distance++
+	if slices.Equal(rankedPowerEntries([]build.TreePowerEntry{b, a, c}), want) {
+		t.Fatal("сравнение пропустило изменение данных узла")
+	}
 }
 
 func checkTreePowerCancellation(t *testing.T, s *groupScenario) {
