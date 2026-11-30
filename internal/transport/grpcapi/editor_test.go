@@ -63,6 +63,54 @@ func TestEditorBridgeChecksWindowLease(t *testing.T) {
 	}
 }
 
+func TestShutdownDisconnectsEditorWithPendingCommand(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	service := application.NewService()
+	if _, err := service.Create(ctx, application.CreateSession{SessionID: "main", BuildName: "Сборка", RequestID: "create"}); err != nil {
+		t.Fatal(err)
+	}
+	server, err := Start("127.0.0.1:0", "", service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		_ = server.Close(ctx)
+	})
+	tool := connectEditorTest(t, ctx, server, "mcp")
+	window := connectEditorTest(t, ctx, server, "ui")
+	watch, err := window.rpc.WatchEditor(ctx, &pb.WatchEditorRequest{SessionId: "main"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if attached, err := watch.Recv(); err != nil || !attached.GetAttached() {
+		t.Fatal("не подтверждена привязка редактора", err)
+	}
+
+	result := make(chan error, 1)
+	go func() {
+		_, err := tool.CallEditor(ctx, "main", "pob_editor_status", "{}")
+		result <- err
+	}()
+	if command, err := watch.Recv(); err != nil || command.GetRequestId() == "" {
+		t.Fatal("редактор не получил команду", err)
+	}
+	if _, err := tool.rpc.Shutdown(ctx, &pb.ShutdownRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := watch.Recv(); status.Code(err) != codes.Canceled {
+		t.Fatal("поток редактора не отменён при остановке", err)
+	}
+	if err := <-result; status.Code(err) != codes.Unavailable {
+		t.Fatal("незавершённая команда редактора не отклонена", err)
+	}
+	if err := server.Close(ctx); err != nil {
+		t.Fatal("сервер не завершился штатно", err)
+	}
+}
+
 func connectEditorTest(t *testing.T, ctx context.Context, server *Server, kind string) *Client {
 	t.Helper()
 	ready := server.Ready()

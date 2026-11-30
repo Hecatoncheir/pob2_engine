@@ -15,14 +15,18 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && os.Args[1] == "_pob-lua" {
-		if err := RunWorker(os.Args[2:]); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		os.Exit(0)
+	runners := map[string]func([]string) error{
+		"_pob-lua":       RunWorker,
+		"_workbench-lua": RunWorkbenchWorker,
 	}
-	os.Exit(m.Run())
+	if len(os.Args) < 2 || runners[os.Args[1]] == nil {
+		os.Exit(m.Run())
+	}
+	if err := runners[os.Args[1]](os.Args[2:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	os.Exit(0)
 }
 
 var spells = []struct {
@@ -132,6 +136,47 @@ func benchmarkCalculation(b *testing.B, engine calculation.Calculator, doc *buil
 	}
 	for b.Loop() {
 		if _, err := engine.Calculate(ctx, doc); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkCompareSupports(b *testing.B) {
+	engine := localCalculator(b)
+	doc := readBuild(b, "witch-flame-wall-fireball.xml")
+	const gems = "Metadata/Items/Gems/"
+	ids := []string{
+		gems + "SkillGemControlledDestructionSupport", gems + "SkillGemRapidCastingSupport",
+		gems + "SkillGemElementalFocusSupport", gems + "SkillGemPierceSupport",
+		gems + "SkillGemFirePenetrationSupport", gems + "SkillGemMagnifiedAreaSupport",
+		gems + "SkillGemConcentratedAreaSupport", gems + "SkillGemConsideredCastingSupport",
+	}
+	for _, count := range []int{1, 8} {
+		b.Run(fmt.Sprintf("%d", count), func(b *testing.B) {
+			draft := build.SupportDraft{
+				Gems:        []build.SkillGroupGem{{ID: gems + "SkillGemFireball", Level: 4}},
+				TargetIndex: 1,
+				SupportIDs:  ids[:count],
+			}
+			benchmarkCompareSupports(b, engine, doc, draft)
+		})
+	}
+}
+
+func benchmarkCompareSupports(b *testing.B, engine *Calculator, doc *build.Document, draft build.SupportDraft) {
+	ctx, cancel := context.WithTimeout(b.Context(), 90*time.Second)
+	defer cancel()
+	result, err := engine.CompareSupports(ctx, doc, draft)
+	if err != nil || result.Before == nil || len(result.Results) != len(draft.SupportIDs) {
+		b.Fatalf("неверный результат сравнения: %+v, %v", result, err)
+	}
+	for _, row := range result.Results {
+		if row.After == nil || row.Error != nil {
+			b.Fatalf("не рассчитана поддержка: %+v", row)
+		}
+	}
+	for b.Loop() {
+		if _, err := engine.CompareSupports(ctx, doc, draft); err != nil {
 			b.Fatal(err)
 		}
 	}

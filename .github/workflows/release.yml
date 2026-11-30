@@ -192,6 +192,8 @@ jobs:
           cache: false
       - name: Проверить установку обновлений на целевой платформе
         run: go test ./internal/maintenance ./internal/pob
+      - name: Проверить штатную остановку с подключённым редактором
+        run: go test ./internal/transport/grpcapi -run '^TestShutdownDisconnectsEditorWithPendingCommand$'
       - uses: actions/download-artifact@v8.0.2
         with:
           name: native-${{ matrix.goos }}-${{ matrix.goarch }}

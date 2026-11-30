@@ -85,6 +85,35 @@ func TestLuaCompareSupportsForNewGroup(t *testing.T) {
 	checkBatchResult(t, reply.GetResults()[1], rapidCastingID, "", reply.GetBeforeDps())
 }
 
+func TestLuaSupportComparisonsKeepSessionsIsolated(t *testing.T) {
+	service, client, ctx := luaAcceptanceService(t)
+	for _, scenario := range []struct {
+		id, fixture, gem string
+		level            uint32
+	}{
+		{"first", "fireball.xml", fireballID, 1},
+		{"second", "witch-flame-wall-fireball.xml", flameWallID, 4},
+	} {
+		openLuaAcceptanceSession(t, ctx, client, service, scenario.id, scenario.fixture)
+		request := &pb.CompareSupportsRequest{
+			SessionId: scenario.id, ExpectedRevision: 2, TargetIndex: 1,
+			Gems:       []*pb.SkillGroupGem{{Id: scenario.gem, Level: scenario.level}},
+			SupportIds: []string{rapidCastingID},
+		}
+		before, err := client.rpc.CompareSupports(ctx, request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Run(scenario.id, func(t *testing.T) {
+			t.Parallel()
+			after, err := client.rpc.CompareSupports(ctx, request)
+			if err != nil || !proto.Equal(before, after) {
+				t.Fatalf("параллельный расчёт отличается от отдельного: ожидается %v, получено %v, ошибка %v", before, after, err)
+			}
+		})
+	}
+}
+
 func checkBatchResult(t *testing.T, row *pb.SupportComparisonVariant, id, code string, before float64) {
 	t.Helper()
 	if row.GetSupportId() != id || row.GetError().GetCode() != code {

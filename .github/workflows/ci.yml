@@ -120,8 +120,9 @@ jobs:
           options = {name: os.environ.get(name) for name in ('GOMAXPROCS', 'GOGC', 'GOMEMLIMIT')}
           Path('.reference/performance/runtime.json').write_text(json.dumps(options, indent=2) + '\n', encoding='utf-8')
           PY
-          sha256sum testdata/reference/fireball.xml testdata/reference/0.0.2/cases/frostbolt-minimal.xml testdata/reference/0.0.2/cases/spark-minimal.xml internal/gamedata/files/catalog.json internal/gamedata/files/manifest.json > .reference/performance/inputs.sha256
+          sha256sum testdata/reference/fireball.xml testdata/reference/0.0.2/cases/frostbolt-minimal.xml testdata/reference/0.0.2/cases/spark-minimal.xml testdata/reference/witch-flame-wall-fireball.xml internal/gamedata/files/catalog.json internal/gamedata/files/manifest.json > .reference/performance/inputs.sha256
           go test ./internal/pob -run '^$' -bench '^BenchmarkCalculators$' -benchmem -benchtime=500ms -count=3 | tee .reference/performance/spells.txt
+          go test ./internal/pob -run '^$' -bench '^BenchmarkCompareSupports$' -benchmem -benchtime=2x -count=3 | tee .reference/performance/support-comparison.txt
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: calculation-performance-linux
