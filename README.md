@@ -2,9 +2,7 @@
 
 Движок Path of Exile 2 с сервисом сессий на **Go** и расчётами оригинального **Path of Building PoE2** на Lua. Управление доступно через **CLI**, **MCP** и **gRPC / Protobuf**. Приложение [PoB II на Flutter](https://github.com/Hecatoncheir/pob2_ui) подключается к общей сессии через gRPC.
 
-**Стабильный выпуск v0.0.20** входит в комплект PoB II v1.0.14. Он создаёт сборки и импортирует персонажей в общую сессию, запускает оригинальное окно PoB на Windows и через Wine. [Скачать движок](https://github.com/Hecatoncheir/pob2_engine/releases/tag/v0.0.20) · [Выпуск PoB II](https://github.com/Hecatoncheir/pob2_ui/releases/tag/v1.0.14)
-
-В **v0.0.21-rc.2** можно сравнить поддержки выбранного умения на подтверждённой ревизии сборки. Команда `pob_compare_supports` доступна и внешнему MCP-клиенту редактора PoB II. Кандидат прошёл приёмку в установщиках на Windows x64, Linux x64 и macOS arm64. [Контракт сессии](docs/SESSION-API.md#пакетное-сравнение-поддержек) · [Приёмка PoB II](https://github.com/Hecatoncheir/pob2_ui/actions/runs/46317249441)
+**Стабильный выпуск v0.0.21** сравнивает до восьми поддержек выбранного умения на одной ревизии. Движок сохраняет заметки, историю Undo/Redo и метаданные библиотеки, а этапы прокачки применяет через оригинальный Lua. Бинарники проверены на Windows x64, Linux x64 и macOS arm64. [Скачать движок](https://github.com/Hecatoncheir/pob2_engine/releases/tag/v0.0.21) · [Контракт сессии](docs/SESSION-API.md#пакетное-сравнение-поддержек) · [Релизный прогон](https://github.com/Hecatoncheir/pob2_engine/actions/runs/46532070566)
 
 Go обслуживает общие сессии, мастерскую, MCP и чтение открытых сборок
 из оригинального PoB. Игровые расчёты выполняет исходный Lua на LuaJIT.
