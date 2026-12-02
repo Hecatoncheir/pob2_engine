@@ -18,6 +18,8 @@ local function calculate(build, stat, distance)
 	build.spec:BuildAllDependsAndPaths()
 	local tab = build.calcsTab
 	tab.powerStat, tab.nodePowerMaxDepth, tab.powerMax = stat, distance, nil
+	-- Расчёт завершается здесь. При отрисовке PoB должен использовать уже готовые значения.
+	tab.powerBuilder, tab.powerBuildFlag = nil, false
 	local thread = coroutine.create(tab.PowerBuilder)
 	repeat
 		local ok, message = coroutine.resume(thread, tab)

@@ -8,6 +8,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,12 +45,27 @@ func TestLuaTreePowerAcrossProcesses(t *testing.T) {
 	if err != nil || !slices.Equal(rankedPowerEntries(colored.Entries), view.Entries) {
 		t.Fatal("отрисовка изменила расчёт влияния", err)
 	}
-	checkTreeScene(t, colored.Scene)
+	checkSkillHeatmap(t, colored.Scene)
 	checkTreePowerStream(t, s, query, colored)
 	checkTreePowerCancellation(t, s)
 	if !reflect.DeepEqual(supportSnapshot(t, s), before) {
 		t.Fatal("расчёт влияния изменил состояние сборки")
 	}
+}
+
+func checkSkillHeatmap(t *testing.T, scene *build.TreeScene) {
+	t.Helper()
+	checkTreeScene(t, scene)
+	for _, command := range scene.Commands {
+		if !strings.Contains(command.File, "/skills") || len(command.Color) != 4 {
+			continue
+		}
+		r, g, b := command.Color[0], command.Color[1], command.Color[2]
+		if r != g || g != b {
+			return
+		}
+	}
+	t.Fatal("первая тепловая карта должна выделять цветом неназначенные узлы, дающие здоровье")
 }
 
 func checkTreePowerStream(t *testing.T, s *groupScenario, query build.TreePowerQuery, want application.TreePowerView) {
