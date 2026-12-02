@@ -2,7 +2,7 @@
 
 Движок Path of Exile 2 с сервисом сессий на **Go** и расчётами оригинального **Path of Building PoE2** на Lua. Управление доступно через **CLI**, **MCP** и **gRPC / Protobuf**. Приложение [PoB II на Flutter](https://github.com/Hecatoncheir/pob2_ui) подключается к общей сессии через gRPC.
 
-**Стабильный выпуск v0.0.21** сравнивает до восьми поддержек выбранного умения на одной ревизии. Движок сохраняет заметки, историю Undo/Redo и метаданные библиотеки, а этапы прокачки применяет через оригинальный Lua. Бинарники проверены на Windows x64, Linux x64 и macOS arm64. [Скачать движок](https://github.com/Hecatoncheir/pob2_engine/releases/tag/v0.0.21) · [Контракт сессии](docs/SESSION-API.md#пакетное-сравнение-поддержек) · [Релизный прогон](https://github.com/Hecatoncheir/pob2_engine/actions/runs/46532070566)
+**Стабильный выпуск v0.0.22** сохраняет число открытых ячеек поддержки, если оно известно из импорта персонажа. Тепловая карта дерева показывает влияние узлов уже на первом кадре. Бинарники проверены на Windows x64, Linux x64 и macOS arm64. [Скачать движок](https://github.com/Hecatoncheir/pob2_engine/releases/tag/v0.0.22) · [Контракт сессии](docs/SESSION-API.md) · [Релизный прогон](https://github.com/Hecatoncheir/pob2_engine/actions/runs/46895102802)
 
 Go обслуживает общие сессии, мастерскую, MCP и чтение открытых сборок
 из оригинального PoB. Игровые расчёты выполняет исходный Lua на LuaJIT.
