@@ -1,9 +1,24 @@
 -- Общая сессия API: расчёты и изменения выполняют оригинальные классы PoB.
+local json = require("dkjson")
+
+local function restoreSocketNulls(request, line)
+	if type(request) ~= "table" or request.method ~= "importCharacter" or not line:find("null", 1, true) then return end
+	local params = request.params
+	local character = type(params) == "table" and params.character
+	if type(character) ~= "table" or type(character.skills) ~= "table" then return end
+	-- Для PoB необязательные поля остаются nil. Для подсчёта гнёзд важна каждая позиция.
+	local rawSkills = json.decode(line, 1, json.null).params.character.skills
+	for index, skill in pairs(character.skills) do
+		if type(skill) == "table" then skill.gemSockets = rawSkills[index].gemSockets end
+	end
+end
+
 return function(host, packageDir)
 local environment = setmetatable({ build = host.get_build(), POB_MCP_PACKAGE_DIR = packageDir }, { __index = _G })
 -- Отдельное окружение не подменяет глобальное состояние графического приложения.
 setfenv(1, environment)
-local json = require("dkjson")
+local supportSockets = dofile(packageDir .. "/lua/support_sockets.lua")
+if not host.live then supportSockets.install(common) end
 function construct(className, ...)
 	if not common.classes[className] then LoadModule("Classes/" .. className) end
 	if common.classes[className][className] then
@@ -352,10 +367,10 @@ end
 local granted = dofile(POB_MCP_PACKAGE_DIR .. "/lua/granted_supports.lua")
 local installMethods = dofile(POB_MCP_PACKAGE_DIR .. "/lua/assistant_methods.lua")
 setfenv(installMethods, getfenv(1))
-installMethods(methods, fail, snapshot, finishTreeChange, granted)
+installMethods(methods, fail, snapshot, finishTreeChange, granted, supportSockets)
 local installGemCatalog = dofile(POB_MCP_PACKAGE_DIR .. "/lua/gem_catalog.lua")
 setfenv(installGemCatalog, getfenv(1))
-installGemCatalog(methods, fail, granted, not host.live, finishTreeChange)
+installGemCatalog(methods, fail, granted, not host.live, finishTreeChange, supportSockets)
 local installGemGroups = dofile(POB_MCP_PACKAGE_DIR .. "/lua/gem_groups.lua")
 setfenv(installGemGroups, getfenv(1))
 installGemGroups(methods, fail, finishTreeChange, granted)
@@ -423,7 +438,7 @@ function methods.importCharacter(params)
 	character.passives.quest_stats = character.passives.quest_stats or {}
 	newBuild()
 	build.buildName = character.name
-	build.importTab:ImportItemsAndSkills(character)
+	supportSockets.importCharacter(build, character)
 	build.importTab:ImportPassiveTreeAndJewels(character)
 	return finishTreeChange()
 end
@@ -543,6 +558,7 @@ local function handle(line)
 		local position, decodeError
 		request, position, decodeError = json.decode(line)
 		if decodeError or not position or line:sub(position):match("%S") then fail("INVALID_REQUEST", "Некорректный JSON") end
+		restoreSocketNulls(request, line)
 		return dispatch(request)
 	end)
 	local response = { protocol = 1, id = type(request) == "table" and request.id or json.null, revision = revision }

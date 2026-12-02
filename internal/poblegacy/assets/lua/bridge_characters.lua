@@ -1,6 +1,5 @@
 -- Запросы выполняет авторизованный PoB. По мосту передаются только данные персонажа.
 local json = require("dkjson")
-local methods = { listCharacters = true, getCharacter = true }
 
 local function failure(code, message)
 	return { code = code, message = message, recoverable = true }
@@ -20,8 +19,9 @@ local function summary(character)
 	return { name = character.name, class = character.class, level = character.level, league = character.league }
 end
 
-local function list(data)
-	if type(data.characters) ~= "table" then return nil end
+local function list(body)
+	local data = json.decode(body)
+	if type(data) ~= "table" or type(data.characters) ~= "table" then return nil end
 	local characters = setmetatable({}, { __jsontype = "array" })
 	for _, character in ipairs(data.characters) do
 		local entry = summary(character)
@@ -30,16 +30,20 @@ local function list(data)
 	return { characters = characters }
 end
 
-local function details(data, name)
-	local character = data.character
+local function details(body, name)
+	-- Сохраняем позиции null в списках гнёзд до проверки при импорте.
+	local data = json.decode(body, 1, json.null)
+	local character = type(data) == "table" and data.character
 	local entry = summary(character)
-	if not entry or entry.name ~= name or type(character.passives) ~= "table" then return nil end
+	if not entry or entry.name ~= name or type(character.passives) ~= "table" or character.passives == json.null then return nil end
 	entry.equipment = character.equipment
 	entry.skills = character.skills
 	entry.passives = character.passives
 	entry.jewels = character.jewels
 	return { character = entry }
 end
+
+local readers = { listCharacters = list, getCharacter = details }
 
 return function()
 	local job
@@ -55,7 +59,8 @@ return function()
 	end
 	local function handle(request, reply)
 		local method = request.method
-		if not methods[method] then return false end
+		local read = readers[method]
+		if not read then return false end
 		local params = request.params
 		if request.protocol ~= 1 or type(request.id) ~= "string" or type(params) ~= "table" then
 			reply(nil, failure("INVALID_REQUEST", "Некорректный запрос списка персонажей."))
@@ -94,12 +99,8 @@ return function()
 			end
 			-- Некоторые версии PoB не передают признак обновления сеанса в обратный вызов.
 			if api.authToken ~= main.lastToken or api.refreshToken ~= main.lastRefreshToken then api:UpdateMain() end
-			local data = not error and type(body) == "string" and json.decode(body)
 			local result
-			if type(data) == "table" then
-				if method == "listCharacters" then result = list(data)
-				else result = details(data, name) end
-			end
+			if not error and type(body) == "string" then result = read(body, name) end
 			complete(active, result, not result and unavailable() or nil)
 		end
 		local function download()

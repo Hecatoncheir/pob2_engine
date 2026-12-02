@@ -162,10 +162,29 @@ func loadBridgeConfig(state string) (bridgeConfig, []byte, error) {
 }
 
 func configured(source bridgeSource, state string, config bridgeConfig) bool {
+	if len(config.Token) < 32 || !sameDirectory(source.root, config.InstallDir) {
+		return false
+	}
+	if config.CleanSourceHash != cleanSourceHash(source.clean) {
+		return false
+	}
 	path, err := bridgeScriptPath(state, source.root)
-	return err == nil && bytes.HasSuffix(source.original, bytes.TrimLeft(bridgeHook(path), "\n")) && len(config.Token) >= 32 &&
-		sameDirectory(source.root, config.InstallDir) && config.CleanSourceHash == cleanSourceHash(source.clean) &&
-		isFile(filepath.Join(state, "lua", "gui_bridge.lua")) && isFile(filepath.Join(state, "tree_geometry.lua"))
+	if err != nil || !bytes.HasSuffix(source.original, bytes.TrimLeft(bridgeHook(path), "\n")) {
+		return false
+	}
+	return isFile(filepath.Join(state, "lua", "gui_bridge.lua")) &&
+		isFile(filepath.Join(state, "tree_geometry.lua")) &&
+		currentCharacterBridge(state)
+}
+
+func currentCharacterBridge(state string) bool {
+	const name = "lua/bridge_characters.lua"
+	installed, err := os.ReadFile(filepath.Join(state, filepath.FromSlash(name)))
+	if err != nil {
+		return false
+	}
+	bundled, err := poblegacy.Read(name)
+	return err == nil && bytes.Equal(installed, bundled)
 }
 
 func CheckBridge(state, directory string) error {

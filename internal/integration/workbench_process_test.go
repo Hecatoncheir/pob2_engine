@@ -47,7 +47,23 @@ func TestLuaWorkbenchAcrossGRPCAndMCP(t *testing.T) {
 	checkWorkbenchSelectedSupport(t, ctx, workbench, mcpClient)
 	checkWorkbenchSupportBatch(t, ctx, workbench, mcpClient)
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_render_image", map[string]any{"view": "overview", "width": 880, "height": 640})
+	checkCharacterWithUnknownSockets(t, ctx, workbench, mcpClient)
 	closeWorker()
+}
+
+func checkCharacterWithUnknownSockets(t *testing.T, ctx context.Context, workbench pb.WorkbenchServiceClient, mcpClient *mcp.ClientSession) {
+	t.Helper()
+	const character = `{"name":"Witch","class":"Witch","level":42,"passives":{"hashes":[54447]},
+		"skills":[{"typeLine":"Fireball","properties":[],"gemSockets":["W",null]}]}`
+	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_import_character", map[string]any{"character": json.RawMessage(character)})
+	reply := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_gem_supports", map[string]any{
+		"groupId": 1, "targetIndex": 1,
+		"gems": []map[string]any{{"id": "Metadata/Items/Gems/SkillGemFireball", "sourceIndex": 1}},
+	})
+	result := decodeCatalogJSON[struct{ Sockets map[string]any }](t, reply.GetResultJson())
+	if result.Sockets["capacityStatus"] != "unavailable" || result.Sockets["capacity"] != nil {
+		t.Fatalf("повреждённому списку гнёзд назначена вместимость: %v", result.Sockets)
+	}
 }
 
 func checkWorkbenchSupportBatch(t *testing.T, ctx context.Context, workbench pb.WorkbenchServiceClient, mcpClient *mcp.ClientSession) {
@@ -139,7 +155,7 @@ func checkSupportSockets(t *testing.T, reply *pb.CallWorkbenchToolResponse) {
 		Warnings []string
 	}](t, reply.GetResultJson())
 	want := map[string]any{"supportCount": float64(1), "enabledSupportCount": float64(0),
-		"scope": "group", "supportsAllowed": true, "capacity": nil, "capacityStatus": "unavailable"}
+		"scope": "group", "supportsAllowed": true, "maxSupportGems": float64(5), "capacity": nil, "capacityStatus": "unavailable"}
 	if !reflect.DeepEqual(result.Sockets, want) || result.Warnings == nil {
 		t.Fatalf("состав и предупреждения группы: %s", reply.GetResultJson())
 	}

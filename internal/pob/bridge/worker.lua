@@ -28,6 +28,8 @@ end
 
 local json = require("dkjson")
 dofile(directory .. "/lua/headless_bootstrap.lua")
+local supportSockets = dofile(directory .. "/lua/support_sockets.lua")
+supportSockets.install(common)
 if POB2_GO_PATH_CALLBACK and common.classes then
 	dofile(directory .. "/tree_paths.lua")(common.classes.PassiveSpec, POB2_GO_PATH_CALLBACK)
 end
@@ -177,7 +179,7 @@ local function buildReport(request, equipmentXML)
 		loadDocument(xml, name)
 		name = nil
 	end
-	local report = readBuildReport(build, clean)
+	local report = readBuildReport(build, clean, supportSockets.maxSupportGems)
 	if name then report.snapshot.buildInfo.name = name end
 	return { build_report = report }
 end

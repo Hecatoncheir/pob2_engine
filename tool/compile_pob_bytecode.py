@@ -70,6 +70,12 @@ class Compiler:
         return c.string_at(pointer, size.value) if pointer else b""
 
 
+def count_module(stats, source_size, bytecode_size):
+    stats["files"] += 1
+    stats["source_bytes"] += source_size
+    stats["bytecode_bytes"] += bytecode_size
+
+
 def compile_tree(compiler, source, target, prefix_entry=None):
     stats = {"files": 0, "source_bytes": 0, "bytecode_bytes": 0}
     for path in sorted(source.rglob("*.lua")):
@@ -81,9 +87,7 @@ def compile_tree(compiler, source, target, prefix_entry=None):
         output = target / relative
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(data)
-        stats["files"] += 1
-        stats["source_bytes"] += len(contents)
-        stats["bytecode_bytes"] += len(data)
+        count_module(stats, len(contents), len(data))
     return stats
 
 
@@ -116,10 +120,11 @@ def prepare_bridges(compiler, library):
             prefix_entry=(BRIDGE / "workbench.lua").read_bytes(),
         ),
     }
-    geometry = BRIDGE / "tree_geometry.lua"
-    (output / "workbench/tree_geometry.lua").write_bytes(
-        compiler.compile(geometry.read_bytes(), geometry.name),
-    )
+    sockets = "support_sockets.lua"
+    compiled = output / "workbench/lua" / sockets
+    shutil.copyfile(compiled, output / "bridge/lua" / sockets)
+    count_module(result["bridge"], (LEGACY_LUA / sockets).stat().st_size, compiled.stat().st_size)
+    shutil.copyfile(output / "bridge/tree_geometry.lua", output / "workbench/tree_geometry.lua")
     metadata = {"schema": 1, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest()}
     manifest.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8", newline="\n")
     return result | metadata

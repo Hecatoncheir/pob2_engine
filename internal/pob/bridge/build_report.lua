@@ -69,7 +69,8 @@ local function skillGroups(build, clean)
 		for index, gem in ipairs(effectiveGems(build, group, scope)) do
 			gems[#gems + 1] = { sourceIndex = index, id = gem.gemId or gem.gemData and gem.gemData.id,
 				skillId = gem.skillId, name = gem.nameSpec, level = gem.level, quality = gem.quality,
-				enabled = gem.enabled, support = isSupport(gem), error = gem.errMsg }
+			enabled = gem.enabled, support = isSupport(gem), error = gem.errMsg,
+			supportSocketCount = gem.supportSocketCount }
 		end
 		groups[#groups + 1] = { id = id, label = clean(group.displayLabel), customLabel = group.label or "",
 			source = group.source, enabled = group.enabled, gems = gems, supportScope = scope,
@@ -78,10 +79,12 @@ local function skillGroups(build, clean)
 	return groups
 end
 
+local itemModFields = { "implicitModLines", "explicitModLines", "enchantModLines", "buffModLines" }
+
 local function unsupportedItemMods(item)
 	local lines = {}
-	for _, list in ipairs({ item.implicitModLines or {}, item.explicitModLines or {}, item.enchantModLines or {}, item.buffModLines or {} }) do
-		for _, line in ipairs(list) do
+	for _, field in ipairs(itemModFields) do
+		for _, line in ipairs(item[field] or {}) do
 			if line.extra or not line.modList or #line.modList == 0 then
 				lines[#lines + 1] = { line = line.line, extra = line.extra }
 			end
@@ -108,18 +111,24 @@ local function equipment(tab)
 	return sortByID(items), slots
 end
 
+local function unparsedModLines(text)
+	local unparsed = {}
+	for line in text:gmatch("[^\r\n]+") do
+		if line:match("%S") then
+			local mods, extra = modLib.parseMod(line)
+			if not mods or extra then
+				unparsed[#unparsed + 1] = { line = line, extra = extra }
+			end
+		end
+	end
+	return unparsed
+end
+
 local function customMods(tab)
 	local blocks = {}
 	local function append(title, text, enabled)
 		if not text or text == "" then return end
-		local unparsed = {}
-		for line in text:gmatch("[^\r\n]+") do
-			if line:match("%S") then
-				local mods, extra = modLib.parseMod(line)
-				if not mods or extra then unparsed[#unparsed + 1] = { line = line, extra = extra } end
-			end
-		end
-		blocks[#blocks + 1] = { title = title, text = text, enabled = enabled, unparsed = unparsed }
+		blocks[#blocks + 1] = { title = title, text = text, enabled = enabled, unparsed = unparsedModLines(text) }
 	end
 	append("input.customMods", tab.input.customMods, true)
 	local config = tab.configSets[tab.activeConfigSetId]
@@ -162,13 +171,14 @@ local function snapshot(build, clean, stats)
 		output = values, buildInfo = character(build, clean) }
 end
 
-return function(build, clean)
+return function(build, clean, maxSupportGems)
 	local items, slots = equipment(build.itemsTab)
 	local stats, warnings, allocated = scalars(build.calcsTab.mainOutput), {}, {}
 	for _, line in ipairs(build.controls.warnings.lines or {}) do warnings[#warnings + 1] = clean(line) end
 	for id in pairs(build.spec.allocNodes) do allocated[#allocated + 1] = id end
 	table.sort(allocated)
 	return { source = "original-lua", snapshot = snapshot(build, clean, stats), stats = stats,
+		maxSupportGems = maxSupportGems,
 		config = scalars(build.configTab.input), configPlaceholders = scalars(build.configTab.placeholder),
 		conditionDefinitions = conditions(clean),
 		groups = skillGroups(build, clean), items = items, slots = slots, warnings = warnings, allocatedNodes = allocated,

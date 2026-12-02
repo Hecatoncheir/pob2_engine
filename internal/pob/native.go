@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/poblegacy"
 )
 
 const requireLuaJIT = `assert(type(jit) == "table" and type(jit.version) == "string", "runtime LuaJIT is required")` + "\n"
@@ -28,7 +30,15 @@ func runWorkerProgram(args []string, entry, program string) error {
 
 func unpackBridge(directory string) (string, error) {
 	target := filepath.Join(directory, "bridge")
-	return target, unpackLuaFiles(bridge, bridgeRoot, target)
+	if err := unpackLuaFiles(bridge, bridgeRoot, target); err != nil {
+		return "", err
+	}
+	const sockets = "lua/support_sockets.lua"
+	data, err := poblegacy.Read(sockets)
+	if err != nil {
+		return "", err
+	}
+	return target, os.WriteFile(filepath.Join(target, sockets), data, 0600)
 }
 
 func unpackLuaFiles(assets fs.FS, source, directory string) error {

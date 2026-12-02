@@ -1,5 +1,5 @@
 -- Каталог и совместимость используют данные и проверку исходного PoB.
-return function(methods, fail, granted, canPreview, finish)
+return function(methods, fail, granted, canPreview, finish, supportSockets)
 local assets
 local gemTooltip
 local function tooltipInstance(params)
@@ -150,7 +150,7 @@ local function supportScope(group)
 	return group.noSupports and "none" or granted.scope(build, group) or "group"
 end
 
-local function supportSockets(gems, scope)
+local function socketSummary(gems, scope, target)
 	local count, enabled = 0, 0
 	for _, gem in ipairs(gems) do
 		if gem.gemData and gem.gemData.grantedEffect.support then
@@ -158,8 +158,10 @@ local function supportSockets(gems, scope)
 			if gem.enabled then enabled = enabled + 1 end
 		end
 	end
+	local capacity = target.supportSocketCount
 	return { supportCount = count, enabledSupportCount = enabled, scope = scope,
-		supportsAllowed = scope ~= "none", capacity = require("dkjson").null, capacityStatus = "unavailable" }
+		supportsAllowed = scope ~= "none", maxSupportGems = supportSockets.maxSupportGems,
+		capacity = capacity or require("dkjson").null, capacityStatus = capacity and "known" or "unavailable" }
 end
 
 function methods.getCompatibleSupports(params)
@@ -173,7 +175,7 @@ function methods.getCompatibleSupports(params)
 	local existing, ids = existingSupports(gems)
 	return { source = "original-lua", effectId = skill.activeEffect.grantedEffect.id, scope = scope,
 		existingSupportIds = ids, supportIds = availableSupports(scope, skill, existing),
-		sockets = supportSockets(gems, scope), warnings = methods.getBuildReport().warnings,
+		sockets = socketSummary(gems, scope, gems[params.targetIndex]), warnings = methods.getBuildReport().warnings,
 		candidate = params.supportId and checkSupport(params.supportId, scope, skill, existing) or nil }
 end
 
