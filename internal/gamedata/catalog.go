@@ -177,6 +177,10 @@ func validateManifest(m Manifest) error {
 	if m.Origin.Commit != m.PoBCommit || m.Origin.Repository == "" || len(m.Origin.Files) == 0 || len(m.Rights) == 0 {
 		return fmt.Errorf("неполное происхождение набора")
 	}
+	return validateManifestFiles(m)
+}
+
+func validateManifestFiles(m Manifest) error {
 	if len(m.Files) != 1 || !hashPattern.MatchString(m.Files["catalog.json"]) || len(m.Exporters) != 2 {
 		return fmt.Errorf("неполный состав набора")
 	}

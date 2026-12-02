@@ -90,32 +90,46 @@ func (s *Journal) Path() string { return s.path }
 
 func (s *Journal) prepare(ctx context.Context, created bool) error {
 	if created {
-		if err := s.db.Update(func(tx *bolt.Tx) error {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if tx.Bucket(metadataBucket) != nil {
-				return nil
-			}
-			if key, _ := tx.Cursor().First(); key != nil {
-				return fmt.Errorf("неизвестный формат существующей базы")
-			}
-			meta, err := tx.CreateBucket(metadataBucket)
-			if err != nil {
-				return err
-			}
-			if err := meta.Put(schemaKey, schemaVersion); err != nil {
-				return err
-			}
-			if err := meta.Put(bytesKey, make([]byte, 8)); err != nil {
-				return err
-			}
-			_, err = tx.CreateBucket(changesBucket)
-			return err
-		}); err != nil {
+		err := s.db.Update(func(tx *bolt.Tx) error { return initializeJournal(ctx, tx) })
+		if err != nil {
 			return err
 		}
 	}
+	version, err := s.checkedSchemaVersion(ctx)
+	if err != nil {
+		return err
+	}
+	if version == "1" {
+		return s.migrateLegacy(ctx)
+	}
+	return nil
+}
+
+func initializeJournal(ctx context.Context, tx *bolt.Tx) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if tx.Bucket(metadataBucket) != nil {
+		return nil
+	}
+	if key, _ := tx.Cursor().First(); key != nil {
+		return fmt.Errorf("неизвестный формат существующей базы")
+	}
+	meta, err := tx.CreateBucket(metadataBucket)
+	if err != nil {
+		return err
+	}
+	if err := meta.Put(schemaKey, schemaVersion); err != nil {
+		return err
+	}
+	if err := meta.Put(bytesKey, make([]byte, 8)); err != nil {
+		return err
+	}
+	_, err = tx.CreateBucket(changesBucket)
+	return err
+}
+
+func (s *Journal) checkedSchemaVersion(ctx context.Context) (string, error) {
 	var version string
 	err := s.db.View(func(tx *bolt.Tx) error {
 		if err := ctx.Err(); err != nil {
@@ -127,64 +141,79 @@ func (s *Journal) prepare(ctx context.Context, created bool) error {
 		}
 		version = string(meta.Get(schemaKey))
 		if version != "1" && version != "2" {
-			return fmt.Errorf("неподдерживаемая версия хранилища: %q", meta.Get(schemaKey))
+			return fmt.Errorf("неподдерживаемая версия хранилища: %q", version)
 		}
-		var first error
-		for err := range tx.Check() {
-			if first == nil {
-				first = err
-			}
-		}
-		return first
+		return checkPages(tx)
 	})
-	if err != nil {
-		return err
+	return version, err
+}
+
+func checkPages(tx *bolt.Tx) error {
+	var first error
+	// Канал нужно дочитать до закрытия, пока транзакция открыта.
+	for issue := range tx.Check() {
+		if first == nil {
+			first = issue
+		}
 	}
-	if version == "1" {
-		return s.migrateLegacy(ctx)
-	}
-	return nil
+	return first
 }
 
 func (s *Journal) Load(ctx context.Context, apply func(application.Change) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.db.View(func(tx *bolt.Tx) error {
-		bucket := tx.Bucket(changesBucket)
-		cursor := bucket.Cursor()
-		sequence := uint64(0)
-		logicalBytes := uint64(0)
-		for key, value := cursor.First(); key != nil; key, value = cursor.Next() {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			sequence++
-			logicalBytes += uint64(len(value))
-			if len(value) > maxRecordBytes || logicalBytes > maxJournalBytes {
-				return fmt.Errorf("журнал превышает ограничения размера")
-			}
-			if len(key) != 8 || binary.BigEndian.Uint64(key) != sequence {
-				return fmt.Errorf("нарушен порядок команд хранилища")
-			}
-			change, err := decode(value)
-			if err != nil {
-				return fmt.Errorf("повреждена команда %d: %w", sequence, err)
-			}
-			if err := apply(change); err != nil {
-				return fmt.Errorf("не удалось восстановить команду %d: %w", sequence, err)
-			}
+	return s.db.View(func(tx *bolt.Tx) error { return replayJournal(ctx, tx, apply) })
+}
+
+func replayJournal(ctx context.Context, tx *bolt.Tx, apply func(application.Change) error) error {
+	bucket := tx.Bucket(changesBucket)
+	cursor := bucket.Cursor()
+	var sequence, logicalBytes uint64
+	for key, value := cursor.First(); key != nil; key, value = cursor.Next() {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		if sequence != bucket.Sequence() {
-			return fmt.Errorf("не совпадает счётчик команд хранилища")
+		sequence++
+		logicalBytes += uint64(len(value))
+		if len(value) > maxRecordBytes || logicalBytes > maxJournalBytes {
+			return fmt.Errorf("журнал превышает ограничения размера")
 		}
-		if string(tx.Bucket(metadataBucket).Get(schemaKey)) == "2" {
-			stored := tx.Bucket(metadataBucket).Get(bytesKey)
-			if len(stored) != 8 || binary.BigEndian.Uint64(stored) != logicalBytes {
-				return fmt.Errorf("не совпадает размер журнала")
-			}
+		if err := replayRecord(key, value, sequence, apply); err != nil {
+			return err
 		}
-		return ctx.Err()
-	})
+	}
+	if err := checkJournalTotals(tx, sequence, logicalBytes); err != nil {
+		return err
+	}
+	return ctx.Err()
+}
+
+func checkJournalTotals(tx *bolt.Tx, sequence, logicalBytes uint64) error {
+	if sequence != tx.Bucket(changesBucket).Sequence() {
+		return fmt.Errorf("не совпадает счётчик команд хранилища")
+	}
+	meta := tx.Bucket(metadataBucket)
+	if string(meta.Get(schemaKey)) == "2" {
+		stored := meta.Get(bytesKey)
+		if len(stored) != 8 || binary.BigEndian.Uint64(stored) != logicalBytes {
+			return fmt.Errorf("не совпадает размер журнала")
+		}
+	}
+	return nil
+}
+
+func replayRecord(key, value []byte, sequence uint64, apply func(application.Change) error) error {
+	if len(key) != 8 || binary.BigEndian.Uint64(key) != sequence {
+		return fmt.Errorf("нарушен порядок команд хранилища")
+	}
+	change, err := decode(value)
+	if err != nil {
+		return fmt.Errorf("повреждена команда %d: %w", sequence, err)
+	}
+	if err := apply(change); err != nil {
+		return fmt.Errorf("не удалось восстановить команду %d: %w", sequence, err)
+	}
+	return nil
 }
 
 func encode(change application.Change) ([]byte, error) {
@@ -236,44 +265,46 @@ func (s *Journal) Append(ctx context.Context, change application.Change) error {
 	if s.fault != nil {
 		return fmt.Errorf("запись заблокирована до перезапуска: %w", s.fault)
 	}
-	err = s.db.Update(func(tx *bolt.Tx) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		bucket := tx.Bucket(changesBucket)
-		meta := tx.Bucket(metadataBucket)
-		stored := meta.Get(bytesKey)
-		if len(stored) != 8 {
-			return fmt.Errorf("нет счётчика размера журнала")
-		}
-		total := binary.BigEndian.Uint64(stored) + uint64(len(data))
-		if total > maxJournalBytes {
-			return &application.Error{Code: application.ResourceExhausted, Message: "журнал превышает 128 МиБ; сохраните сборки в новый профиль"}
-		}
-		sequence, err := bucket.NextSequence()
-		if err != nil {
-			return err
-		}
-		key := make([]byte, 8)
-		binary.BigEndian.PutUint64(key, sequence)
-		if bucket.Get(key) != nil {
-			return fmt.Errorf("повтор номера команды хранилища")
-		}
-		if err := bucket.Put(key, data); err != nil {
-			return err
-		}
-		counter := make([]byte, 8)
-		binary.BigEndian.PutUint64(counter, total)
-		if err := meta.Put(bytesKey, counter); err != nil {
-			return err
-		}
-		return ctx.Err()
-	})
+	err = s.db.Update(func(tx *bolt.Tx) error { return appendRecord(ctx, tx, data) })
 	var commandError *application.Error
 	if err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) && !errors.As(err, &commandError) {
 		s.fault = err
 	}
 	return err
+}
+
+func appendRecord(ctx context.Context, tx *bolt.Tx, data []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	bucket := tx.Bucket(changesBucket)
+	meta := tx.Bucket(metadataBucket)
+	stored := meta.Get(bytesKey)
+	if len(stored) != 8 {
+		return fmt.Errorf("нет счётчика размера журнала")
+	}
+	total := binary.BigEndian.Uint64(stored) + uint64(len(data))
+	if total > maxJournalBytes {
+		return &application.Error{Code: application.ResourceExhausted, Message: "журнал превышает 128 МиБ; сохраните сборки в новый профиль"}
+	}
+	sequence, err := bucket.NextSequence()
+	if err != nil {
+		return err
+	}
+	key := make([]byte, 8)
+	binary.BigEndian.PutUint64(key, sequence)
+	if bucket.Get(key) != nil {
+		return fmt.Errorf("повтор номера команды хранилища")
+	}
+	if err := bucket.Put(key, data); err != nil {
+		return err
+	}
+	counter := make([]byte, 8)
+	binary.BigEndian.PutUint64(counter, total)
+	if err := meta.Put(bytesKey, counter); err != nil {
+		return err
+	}
+	return ctx.Err()
 }
 
 func (s *Journal) Close() error {

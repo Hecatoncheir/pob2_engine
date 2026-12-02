@@ -167,77 +167,22 @@ func controlMethod(method string) bool {
 func (s *Server) GetServerInfo(context.Context, *pb.GetServerInfoRequest) (*pb.GetServerInfoResponse, error) {
 	stats := s.life.Stats()
 	storageMode, storagePath := s.storageInfo()
-	capabilities := buildinfo.Capabilities()
-	capabilities = append(capabilities, "server.events", "ui.bridge", maintenance.UpdateCapability, maintenance.DoctorCapability)
-	if _, ok := s.commands.(application.Events); ok {
-		capabilities = append(capabilities, "session.events")
-	}
-	if storageMode == "disk" {
-		capabilities = append(capabilities, "session.persistence")
-	}
-	if _, ok := s.commands.(application.BuildCommands); ok {
-		capabilities = append(capabilities, "build.import", "build.edit", "build.add_support", "build.calculate", "build.compare", "build.export", "calculation.progress")
-	}
-	if _, ok := s.commands.(*application.Service); ok {
-		capabilities = append(capabilities, "build.notes")
-	}
-	if reader, ok := s.commands.(application.HistoryReader); ok && reader.SupportsBuildHistory() {
-		capabilities = append(capabilities, "build.history")
-	}
-	if commands, ok := s.commands.(interface{ SupportsProgression() bool }); ok && commands.SupportsProgression() {
-		capabilities = append(capabilities, "build.progression")
-	}
-	if reader, ok := s.commands.(application.LibraryReader); ok && reader.SupportsLibraryMetadata() {
-		capabilities = append(capabilities, "library.metadata")
-	}
-	if _, ok := s.commands.(application.CatalogCommands); ok {
-		capabilities = append(capabilities, "catalog.search", "build.preview_support")
-	}
-	if preview, ok := s.commands.(interface{ SupportsEquipmentPreview() bool }); ok && preview.SupportsEquipmentPreview() {
-		capabilities = append(capabilities, "build.equipment_preview", "build.equipment_existing")
-	}
-	if reader, ok := s.commands.(interface{ SupportsEquipmentDetails() bool }); ok && reader.SupportsEquipmentDetails() {
-		capabilities = append(capabilities, "build.equipment_details")
-	}
-	if preview, ok := s.commands.(interface{ SupportsTreePreview() bool }); ok && preview.SupportsTreePreview() {
-		capabilities = append(capabilities, "build.tree_preview", "build.tree_attributes", "build.tree_allocation_modes", "build.tree_sockets")
-	}
-	if preview, ok := s.commands.(interface{ SupportsJewelPreview() bool }); ok && preview.SupportsJewelPreview() {
-		capabilities = append(capabilities, "build.tree_jewels")
-	}
-	if selector, ok := s.commands.(interface{ SupportsTreeSpecs() bool }); ok && selector.SupportsTreeSpecs() {
-		capabilities = append(capabilities, "build.tree_specs")
-	}
-	if editor, ok := s.commands.(interface{ SupportsTreeClass() bool }); ok && editor.SupportsTreeClass() {
-		capabilities = append(capabilities, "build.tree_class")
-	}
-	if editor, ok := s.commands.(interface{ SupportsSkillChoice() bool }); ok && editor.SupportsSkillChoice() {
-		capabilities = append(capabilities, "build.skill_choice")
-	}
-	if editor, ok := s.commands.(interface{ SupportsSkillGroup() bool }); ok && editor.SupportsSkillGroup() {
-		capabilities = append(capabilities, "build.skill_group")
-	}
-	if reader, ok := s.commands.(interface{ SupportsTreeGeometry() bool }); ok && reader.SupportsTreeGeometry() {
-		capabilities = append(capabilities, "build.tree_geometry")
-	}
-	if reader, ok := s.commands.(interface{ SupportsTreeTooltip() bool }); ok && reader.SupportsTreeTooltip() {
-		capabilities = append(capabilities, "build.tree_tooltip", "build.tree_hover")
-	}
-	if reader, ok := s.commands.(interface{ SupportsBuildReport() bool }); ok && reader.SupportsBuildReport() {
-		capabilities = append(capabilities, "build.report")
-	}
-	if reader, ok := s.commands.(interface{ SupportsTreePower() bool }); ok && reader.SupportsTreePower() {
-		capabilities = append(capabilities, "build.tree_power", "build.tree_power_watch")
-	}
-	if reader, ok := s.commands.(interface{ SupportsTreeTexture() bool }); ok && reader.SupportsTreeTexture() {
-		capabilities = append(capabilities, "build.tree_textures")
-	}
-	if reader, ok := s.commands.(interface{ SupportsTreeTextureBatch() bool }); ok && reader.SupportsTreeTextureBatch() {
-		capabilities = append(capabilities, "build.tree_textures_batch")
-	}
-	capabilities = s.appendOriginalPoBCapabilities(capabilities)
-	return &pb.GetServerInfoResponse{Version: buildinfo.Version, ProtocolVersion: buildinfo.ProtocolVersion, Capabilities: capabilities, State: stats.State,
-		InstanceId: s.instanceID, Mode: s.life.Config().Mode, ClientCount: stats.Clients, ActiveTasks: stats.Tasks, LeaseTimeoutMs: uint64(s.life.Config().LeaseTimeout.Milliseconds()), StorageMode: storageMode, StoragePath: storagePath, WorkbenchTools: previewToolNames()}, nil
+	capabilities := serverCapabilities(s.commands, storageMode)
+	config := s.life.Config()
+	return &pb.GetServerInfoResponse{
+		Version:         buildinfo.Version,
+		ProtocolVersion: buildinfo.ProtocolVersion,
+		Capabilities:    capabilities,
+		State:           stats.State,
+		InstanceId:      s.instanceID,
+		Mode:            config.Mode,
+		ClientCount:     stats.Clients,
+		ActiveTasks:     stats.Tasks,
+		LeaseTimeoutMs:  uint64(config.LeaseTimeout.Milliseconds()),
+		StorageMode:     storageMode,
+		StoragePath:     storagePath,
+		WorkbenchTools:  previewToolNames(),
+	}, nil
 }
 
 func (s *Server) RegisterClient(_ context.Context, req *pb.RegisterClientRequest) (*pb.RegisterClientResponse, error) {

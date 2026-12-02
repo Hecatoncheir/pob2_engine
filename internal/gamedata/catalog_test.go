@@ -79,6 +79,25 @@ func TestThreeSpellProfiles(t *testing.T) {
 	}
 }
 
+func TestGemAliasesBelongToOneGem(t *testing.T) {
+	files := copyFiles(t)
+	updateCatalog(t, files, func(c *catalog) {
+		c.Gems[0].GameID = c.Gems[0].ID
+		c.Gems[0].Name = "Shared alias"
+	})
+	if _, err := Load(files); err != nil {
+		t.Fatal(err)
+	}
+	updateCatalog(t, files, func(c *catalog) {
+		c.Gems[1].ID = "Shared alias"
+		c.Gems[1].Levels = nil
+	})
+	_, err := Load(files)
+	if err == nil || err.Error() != "неверный или повторный камень Shared alias" {
+		t.Fatalf("ожидалась ошибка повторного имени, получено %v", err)
+	}
+}
+
 func TestRejectDamagedAndIncompatibleData(t *testing.T) {
 	cases := map[string]func(fstest.MapFS){
 		"checksum": func(f fstest.MapFS) { f["catalog.json"].Data = append(f["catalog.json"].Data, '\n') },

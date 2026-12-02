@@ -38,76 +38,103 @@ func Parse(data []byte) (*Document, error) {
 	if len(data) == 0 || len(data) > MaxXMLSize || !utf8.Valid(data) {
 		return nil, fmt.Errorf("XML: нужен корректный UTF-8 размером до 1 МиБ")
 	}
-	decoder := xml.NewDecoder(bytes.NewReader(data))
-	var root *element
-	var stack []*element
-	var progression string
-	count := 0
-	for {
-		token, err := decoder.Token()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return nil, fmt.Errorf("повреждённый XML: %w", err)
-		}
-		count++
-		if count > 20000 {
-			return nil, fmt.Errorf("слишком много элементов XML")
-		}
-		switch value := token.(type) {
-		case xml.StartElement:
-			if len(stack) >= 64 || len(value.Attr) > 128 {
-				return nil, fmt.Errorf("слишком сложный XML")
-			}
-			node := &element{name: value.Name, attrs: slices.Clone(value.Attr)}
-			if err := validateAttributes(node); err != nil {
-				return nil, err
-			}
-			if len(stack) == 0 {
-				if root != nil {
-					return nil, fmt.Errorf("в XML несколько корней")
-				}
-				root = node
-			} else {
-				parent := stack[len(stack)-1]
-				parent.parts = append(parent.parts, part{element: node})
-			}
-			stack = append(stack, node)
-		case xml.EndElement:
-			stack = stack[:len(stack)-1]
-		case xml.CharData:
-			if len(stack) == 0 {
-				if strings.TrimSpace(string(value)) != "" {
-					return nil, fmt.Errorf("текст вне корня XML")
-				}
-			} else {
-				parent := stack[len(stack)-1]
-				parent.parts = append(parent.parts, part{text: string(value)})
-			}
-		case xml.Comment:
-			if len(stack) > 0 {
-				parent := stack[len(stack)-1]
-				parent.parts = append(parent.parts, part{comment: slices.Clone([]byte(value))})
-			} else if root != nil && strings.HasPrefix(string(value), progressionCommentPrefix) {
-				progression = string(value)
-			}
-		case xml.Directive:
-			return nil, fmt.Errorf("директивы и DTD запрещены")
-		case xml.ProcInst:
-			if value.Target != "xml" || root != nil {
-				return nil, fmt.Errorf("инструкции обработки XML запрещены")
-			}
-		}
+	var parser documentParser
+	if err := parser.read(data); err != nil {
+		return nil, err
 	}
-	if root == nil || root.name.Local != "PathOfBuilding2" || root.name.Space != "" {
+	if parser.root == nil || parser.root.name.Local != "PathOfBuilding2" || parser.root.name.Space != "" {
 		return nil, fmt.Errorf("ожидается корень PathOfBuilding2")
 	}
-	doc := &Document{root: root, progression: progression}
+	doc := &Document{root: parser.root, progression: parser.progression}
 	if _, err := doc.Model(); err != nil {
 		return nil, err
 	}
 	return doc, nil
+}
+
+type documentParser struct {
+	root        *element
+	stack       []*element
+	progression string
+}
+
+func (p *documentParser) read(data []byte) error {
+	decoder := xml.NewDecoder(bytes.NewReader(data))
+	for count := 1; ; count++ {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("повреждённый XML: %w", err)
+		}
+		if count > 20000 {
+			return fmt.Errorf("слишком много элементов XML")
+		}
+		if err := p.consume(token); err != nil {
+			return err
+		}
+	}
+}
+
+func (p *documentParser) currentElement() *element {
+	if len(p.stack) == 0 {
+		return nil
+	}
+	return p.stack[len(p.stack)-1]
+}
+
+func (p *documentParser) consume(token xml.Token) error {
+	switch value := token.(type) {
+	case xml.StartElement:
+		return p.startElement(value)
+	case xml.EndElement:
+		p.stack = p.stack[:len(p.stack)-1]
+	case xml.CharData:
+		if parent := p.currentElement(); parent != nil {
+			parent.parts = append(parent.parts, part{text: string(value)})
+		} else if strings.TrimSpace(string(value)) != "" {
+			return fmt.Errorf("текст вне корня XML")
+		}
+	case xml.Comment:
+		p.addComment(value)
+	case xml.Directive:
+		return fmt.Errorf("директивы и DTD запрещены")
+	case xml.ProcInst:
+		if value.Target != "xml" || p.root != nil {
+			return fmt.Errorf("инструкции обработки XML запрещены")
+		}
+	}
+	return nil
+}
+
+func (p *documentParser) startElement(start xml.StartElement) error {
+	if len(p.stack) >= 64 || len(start.Attr) > 128 {
+		return fmt.Errorf("слишком сложный XML")
+	}
+	node := &element{name: start.Name, attrs: slices.Clone(start.Attr)}
+	if err := validateAttributes(node); err != nil {
+		return err
+	}
+	if parent := p.currentElement(); parent != nil {
+		parent.parts = append(parent.parts, part{element: node})
+	} else if p.root == nil {
+		p.root = node
+	} else {
+		return fmt.Errorf("в XML несколько корней")
+	}
+	p.stack = append(p.stack, node)
+	return nil
+}
+
+func (p *documentParser) addComment(comment xml.Comment) {
+	if parent := p.currentElement(); parent != nil {
+		parent.parts = append(parent.parts, part{comment: slices.Clone([]byte(comment))})
+		return
+	}
+	if p.root != nil && strings.HasPrefix(string(comment), progressionCommentPrefix) {
+		p.progression = string(comment)
+	}
 }
 
 func validateAttributes(node *element) error {
@@ -187,26 +214,27 @@ func encodeElement(encoder *xml.Encoder, node *element) error {
 	if err := encoder.EncodeToken(start); err != nil {
 		return err
 	}
-	hasChildren := false
+	_, structural := layouts[node.name.Local]
+	omitIndentation := structural && slices.ContainsFunc(node.parts, func(p part) bool { return p.element != nil })
 	for _, p := range node.parts {
-		hasChildren = hasChildren || p.element != nil
-	}
-	for _, p := range node.parts {
-		if p.element != nil {
-			if err := encodeElement(encoder, p.element); err != nil {
-				return err
-			}
-		} else if p.comment != nil {
-			if err := encoder.EncodeToken(xml.Comment(p.comment)); err != nil {
-				return err
-			}
-		} else if _, structural := layouts[node.name.Local]; !hasChildren || !structural || strings.TrimSpace(p.text) != "" {
-			if err := encoder.EncodeToken(xml.CharData(p.text)); err != nil {
-				return err
-			}
+		if err := p.encode(encoder, omitIndentation); err != nil {
+			return err
 		}
 	}
 	return encoder.EncodeToken(start.End())
+}
+
+func (p part) encode(encoder *xml.Encoder, omitIndentation bool) error {
+	switch {
+	case p.element != nil:
+		return encodeElement(encoder, p.element)
+	case p.comment != nil:
+		return encoder.EncodeToken(xml.Comment(p.comment))
+	case omitIndentation && strings.TrimSpace(p.text) == "":
+		return nil
+	default:
+		return encoder.EncodeToken(xml.CharData(p.text))
+	}
 }
 
 func (d *Document) canonical() ([]byte, error) {

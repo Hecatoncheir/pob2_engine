@@ -142,36 +142,24 @@ func openReadOnly(ctx context.Context, path string) (*Journal, error) {
 		return nil, err
 	}
 	journal := &Journal{db: db, path: path}
-	var version string
-	err = db.View(func(tx *bolt.Tx) error {
-		meta := tx.Bucket(metadataBucket)
-		if meta == nil || tx.Bucket(changesBucket) == nil {
-			return fmt.Errorf("нет схемы журнала")
-		}
-		version = string(meta.Get(schemaKey))
-		if version != "1" && version != "2" {
-			return fmt.Errorf("неподдерживаемая схема %s", version)
-		}
-		var first error
-		for issue := range tx.Check() {
-			if first == nil {
-				first = issue
-			}
-		}
-		return first
-	})
-	if err == nil {
-		if version == "1" {
-			_, err = application.OpenService(ctx, legacyView{journal})
-		} else {
-			_, err = application.OpenService(ctx, journal)
-		}
-	}
-	if err != nil {
+	if err := journal.verifyBackup(ctx); err != nil {
 		db.Close()
 		return nil, err
 	}
 	return journal, nil
+}
+
+func (s *Journal) verifyBackup(ctx context.Context) error {
+	version, err := s.checkedSchemaVersion(ctx)
+	if err != nil {
+		return err
+	}
+	if version == "1" {
+		_, err = application.OpenService(ctx, legacyView{s})
+	} else {
+		_, err = application.OpenService(ctx, s)
+	}
+	return err
 }
 
 func (s *Journal) verification() (Verification, error) {

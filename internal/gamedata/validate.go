@@ -21,7 +21,10 @@ func (d *Dataset) validate() error {
 	if err := d.validateNodes(); err != nil {
 		return err
 	}
-	c := d.catalog.Constants
+	return validateConstants(d.catalog.Constants)
+}
+
+func validateConstants(c Constants) error {
 	if !finite(c.ResistanceFloor) || c.ResistanceFloor < -1000 || c.ResistanceFloor > 0 {
 		return fmt.Errorf("неверная нижняя граница сопротивлений")
 	}
@@ -51,38 +54,60 @@ func (d *Dataset) validateClasses() error {
 }
 
 func (d *Dataset) validateGems() error {
-	aliases := make(map[string]string)
 	ids := make(map[string]bool)
-	for _, g := range d.catalog.Gems {
-		if ids[g.ID] {
-			return fmt.Errorf("повторный камень %s", g.ID)
+	aliasOwners := make(map[string]string)
+	for _, gem := range d.catalog.Gems {
+		if ids[gem.ID] {
+			return fmt.Errorf("повторный камень %s", gem.ID)
 		}
-		ids[g.ID] = true
-		for _, name := range []string{g.ID, g.GameID, g.VariantID, g.SkillID, g.Name} {
-			if name == "" || (aliases[name] != "" && aliases[name] != g.ID) {
-				return fmt.Errorf("неверный или повторный камень %s", g.ID)
-			}
-			aliases[name] = g.ID
-		}
-		if !finite(g.CastTime) || g.CastTime < 0 || (!g.Support && g.CastTime == 0) || len(g.Levels) == 0 {
-			return fmt.Errorf("нет параметров камня %s", g.ID)
-		}
-		if g.Support && g.Family == "" {
-			return fmt.Errorf("нет семейства поддержки %s", g.ID)
-		}
-		if err := validateGemMode(g); err != nil {
+		ids[gem.ID] = true
+		if err := registerGemAliases(aliasOwners, gem); err != nil {
 			return err
 		}
-		if err := validateLevels(g); err != nil {
+		if err := validateGem(gem); err != nil {
 			return err
 		}
-		seen := make(map[string]bool)
-		for _, stat := range g.ConstantStats {
-			if stat.Name == "" || seen[stat.Name] || !finite(stat.Value) {
-				return fmt.Errorf("неверное свойство камня %s", g.ID)
-			}
-			seen[stat.Name] = true
+	}
+	return nil
+}
+
+func registerGemAliases(owners map[string]string, gem Gem) error {
+	for _, alias := range []string{gem.ID, gem.GameID, gem.VariantID, gem.SkillID, gem.Name} {
+		owner, used := owners[alias]
+		if alias == "" || (used && owner != gem.ID) {
+			return fmt.Errorf("неверный или повторный камень %s", gem.ID)
 		}
+		owners[alias] = gem.ID
+	}
+	return nil
+}
+
+func validateGem(gem Gem) error {
+	missingCastTime := !gem.Support && gem.CastTime == 0
+	if len(gem.Levels) == 0 || missingCastTime || !finite(gem.CastTime) || gem.CastTime < 0 {
+		return fmt.Errorf("нет параметров камня %s", gem.ID)
+	}
+	if gem.Support && gem.Family == "" {
+		return fmt.Errorf("нет семейства поддержки %s", gem.ID)
+	}
+	if err := validateGemMode(gem); err != nil {
+		return err
+	}
+	for index, level := range gem.Levels {
+		if err := validateGemLevel(gem, level, index+1); err != nil {
+			return err
+		}
+	}
+	return validateGemStats(gem)
+}
+
+func validateGemStats(gem Gem) error {
+	seen := make(map[string]bool)
+	for _, stat := range gem.ConstantStats {
+		if stat.Name == "" || seen[stat.Name] || !finite(stat.Value) {
+			return fmt.Errorf("неверное свойство камня %s", gem.ID)
+		}
+		seen[stat.Name] = true
 	}
 	return nil
 }
@@ -100,27 +125,30 @@ func validateGemMode(g Gem) error {
 	return nil
 }
 
-func validateLevels(g Gem) error {
-	for i, l := range g.Levels {
-		if l.Level != i+1 || l.RequiredLevel < 0 || l.RequiredLevel > 100 || l.RequiredIntelligence < 0 {
-			return fmt.Errorf("неверный уровень камня %s", g.ID)
-		}
-		for _, value := range []float64{l.DamageMin, l.DamageMax, l.CritChance, l.Mana} {
-			if !finite(value) || value < 0 {
-				return fmt.Errorf("неверное число камня %s", g.ID)
-			}
-		}
-		if l.DamageMax < l.DamageMin || l.CritChance > 100 || g.Support && (l.DamageMin != 0 || l.DamageMax != 0) {
-			return fmt.Errorf("параметр вне диапазона: %s", g.ID)
+func validateGemLevel(gem Gem, level GemLevel, expectedLevel int) error {
+	if level.Level != expectedLevel || !validRequiredLevel(level.RequiredLevel) || level.RequiredIntelligence < 0 {
+		return fmt.Errorf("неверный уровень камня %s", gem.ID)
+	}
+	for _, value := range []float64{level.DamageMin, level.DamageMax, level.CritChance, level.Mana} {
+		if !finite(value) || value < 0 {
+			return fmt.Errorf("неверное число камня %s", gem.ID)
 		}
 	}
+	supportDealsDamage := gem.Support && (level.DamageMin != 0 || level.DamageMax != 0)
+	if level.DamageMax < level.DamageMin || level.CritChance > 100 || supportDealsDamage {
+		return fmt.Errorf("параметр вне диапазона: %s", gem.ID)
+	}
 	return nil
+}
+
+func validRequiredLevel(level int) bool {
+	return level >= 0 && level <= 100
 }
 
 func (d *Dataset) validateItems() error {
 	names := make(map[string]bool)
 	for _, i := range d.catalog.Items {
-		if i.Name == "" || names[i.Name] || i.RequiredLevel < 0 || i.RequiredLevel > 100 ||
+		if i.Name == "" || names[i.Name] || !validRequiredLevel(i.RequiredLevel) ||
 			(i.SlotType != "Ring" && i.SlotType != "Amulet") {
 			return fmt.Errorf("неверная или повторная база %s", i.Name)
 		}
@@ -139,10 +167,8 @@ func (d *Dataset) validateNodes() error {
 		if err := d.validateEdges(n); err != nil {
 			return err
 		}
-		for _, stat := range n.Stats {
-			if stat == "" {
-				return fmt.Errorf("пустое свойство пассива %d", n.ID)
-			}
+		if slices.Contains(n.Stats, "") {
+			return fmt.Errorf("пустое свойство пассива %d", n.ID)
 		}
 	}
 	return nil

@@ -2,6 +2,7 @@ package build
 
 import (
 	"bytes"
+	"encoding/xml"
 	"os"
 	"reflect"
 	"strings"
@@ -70,6 +71,32 @@ func TestPreserveUnknownContentAndReportIt(t *testing.T) {
 	}
 }
 
+func TestExportPreservesCommentsAndTrailingProgression(t *testing.T) {
+	const input = `<!-- PoB II progression: before -->
+<PathOfBuilding2>
+    <Build level="1" className="Witch"/>
+    <!-- PoB II progression: inside -->
+    <Future> <Value/> </Future>
+</PathOfBuilding2>
+<!-- PoB II progression: first -->
+<!-- PoB II progression: last -->
+<!-- ignored -->`
+	doc, err := Parse([]byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := doc.Export()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = xml.Header + `<PathOfBuilding2><Build className="Witch" level="1"></Build><!-- PoB II progression: inside --><Future> <Value></Value> </Future></PathOfBuilding2>
+<!-- PoB II progression: last -->
+`
+	if string(got) != want {
+		t.Fatalf("ожидался XML:\n%sполучен:\n%s", want, got)
+	}
+}
+
 func TestRejectMalformedOrExcessiveXML(t *testing.T) {
 	cases := map[string][]byte{
 		"namespace":       []byte(`<PathOfBuilding2 xmlns="urn:other"/>`),
@@ -77,6 +104,8 @@ func TestRejectMalformedOrExcessiveXML(t *testing.T) {
 		"entity":          []byte(`<PathOfBuilding2>&unknown;</PathOfBuilding2>`),
 		"root":            []byte(`<PathOfBuilding/>`),
 		"two roots":       append(fixture(t), []byte(`<extra/>`)...),
+		"trailing text":   append(fixture(t), []byte("text")...),
+		"late XML header": append(fixture(t), []byte(xml.Header)...),
 		"large":           bytes.Repeat([]byte("a"), MaxXMLSize+1),
 		"depth":           []byte(strings.Repeat("<a>", 65) + strings.Repeat("</a>", 65)),
 		"level":           bytes.Replace(fixture(t), []byte(`level="1"`), []byte(`level="999"`), 1),

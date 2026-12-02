@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"slices"
 	"testing"
 	"time"
 
@@ -55,6 +56,32 @@ func TestRegisteredClientsAndPassiveProbe(t *testing.T) {
 	info, err = second.Info(ctx)
 	if err != nil || info.GetClientCount() != 1 {
 		t.Fatalf("освобождение аренды: %v, %v", info, err)
+	}
+}
+
+type partialCapabilityCommands struct {
+	application.Commands
+	application.CatalogCommands
+}
+
+func (partialCapabilityCommands) SupportsTreePower() bool       { return true }
+func (partialCapabilityCommands) SupportsTreeSpecs() bool       { return false }
+func (partialCapabilityCommands) SupportsLibraryMetadata() bool { return true }
+func (partialCapabilityCommands) StoragePath() string           { return "test" }
+
+func TestServerInfoAdvertisesIndependentCapabilitiesInOrder(t *testing.T) {
+	_, client := start(t, partialCapabilityCommands{})
+	info, err := client.Info(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"session.create", "session.snapshot", "build.rename", "client.leases", "server.automatic",
+		"server.events", "ui.bridge", "maintenance.update", "maintenance.doctor", "session.persistence",
+		"catalog.search", "build.preview_support", "build.tree_power", "build.tree_power_watch",
+	}
+	if !slices.Equal(info.GetCapabilities(), want) {
+		t.Fatalf("ожидались возможности %v, получены %v", want, info.GetCapabilities())
 	}
 }
 

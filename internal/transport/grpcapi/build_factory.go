@@ -18,22 +18,6 @@ type originalCatalog interface {
 	SupportsOriginalCatalog() bool
 }
 
-func (s *Server) appendOriginalPoBCapabilities(values []string) []string {
-	if s.buildFactory() != nil {
-		values = append(values, "build.create", "build.import_character")
-	}
-	if reader, ok := s.commands.(originalCatalog); ok && reader.SupportsOriginalCatalog() {
-		values = append(values, "catalog.original")
-	}
-	if reader, ok := s.commands.(application.CompatibleSupportsCommands); ok && reader.SupportsCompatibility() {
-		values = append(values, "catalog.compatible_supports")
-	}
-	if reader, ok := s.commands.(application.CompareSupportsCommands); ok && reader.CanCompareSupports() {
-		values = append(values, "catalog.compare_supports")
-	}
-	return values
-}
-
 func (s *Server) GetOriginalCatalog(ctx context.Context, req *pb.GetOriginalCatalogRequest) (*pb.GetOriginalCatalogResponse, error) {
 	reader, ok := s.commands.(originalCatalog)
 	if !ok || !reader.SupportsOriginalCatalog() {
