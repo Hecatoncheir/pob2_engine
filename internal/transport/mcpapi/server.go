@@ -20,6 +20,12 @@ func New(commands application.Commands, sessionID string, timeout time.Duration)
 	server := mcp.NewServer(&mcp.Implementation{Name: "pob2_engine", Version: buildinfo.Version}, &mcp.ServerOptions{
 		Instructions: fmt.Sprintf("Выбрана сессия %q. Для правок указывайте текущую ревизию и request_id. По умолчанию XML рассчитывает PoB. Поиск и допустимые правки зависят от встроенного каталога. Проверяйте status и issues в результате.", sessionID),
 	})
+	addSessionTools(server, commands, sessionID, timeout)
+	addEditorTools(server, commands, sessionID)
+	return server
+}
+
+func addSessionTools(server *mcp.Server, commands application.Commands, sessionID string, timeout time.Duration) {
 	openWorld, destructive := false, true
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "get_snapshot", Description: "Получить снимок выбранной сессии и её ревизию",
@@ -51,7 +57,6 @@ func New(commands application.Commands, sessionID string, timeout time.Duration)
 		addCatalogTools(server, catalog, sessionID, timeout)
 	}
 	addMaintenanceTools(server, commands, timeout)
-	addEditorTools(server, commands, sessionID)
 	if reader, ok := commands.(application.TreeGeometryCommands); ok {
 		addTreeGeometryTool(server, reader, sessionID)
 	}
@@ -70,5 +75,4 @@ func New(commands application.Commands, sessionID string, timeout time.Duration)
 	if reader, ok := commands.(application.TreeTextureCommands); ok {
 		addTreeTextureTool(server, reader)
 	}
-	return server
 }

@@ -30,20 +30,22 @@ type localEditor struct {
 	revision *int
 }
 
-func NewLocalEditor(endpoint string) (*mcp.Server, error) {
+func NewLocalEditor(endpoint string, engine EditorEngine) (*mcp.Server, error) {
 	tools, err := workbench.Manifest()
 	if err != nil {
 		return nil, err
 	}
-	server := mcp.NewServer(&mcp.Implementation{Name: "pob2_engine", Version: buildinfo.Version}, &mcp.ServerOptions{
-		Instructions: "Команды работают в разрешённом окне PoB II. Получите ревизию из pob_editor_status перед правкой.",
+	server := mcp.NewServer(&mcp.Implementation{Name: "pob2mcp", Version: buildinfo.Version}, &mcp.ServerOptions{
+		Instructions: "Инструменты движка и окна работают с активной сборкой разрешённого окна PoB II. После копирования окно выбирает копию. Для правок движка получите её ревизию через get_snapshot, для правок редактора используйте pob_editor_status.",
 	})
 	editor := &localEditor{endpoint: endpoint, client: localEditorHTTP(), gate: make(chan struct{}, 1)}
+	addSessionTools(server, engine.Commands, "", 60*time.Second)
 	for _, tool := range tools {
 		if err := editor.register(server, tool); err != nil {
 			return nil, err
 		}
 	}
+	server.AddReceivingMiddleware(editor.routeEngineCommand(engine.Connect))
 	return server, nil
 }
 
@@ -78,18 +80,27 @@ func (e *localEditor) handle(ctx context.Context, name string, schema *jsonschem
 	if err != nil {
 		return workbenchFailure("INVALID_ARGUMENTS", err)
 	}
-	select {
-	case e.gate <- struct{}{}:
-		defer func() { <-e.gate }()
-	case <-ctx.Done():
-		return workbenchFailure("TIMEOUT", ctx.Err())
+	if err := e.lock(ctx); err != nil {
+		return workbenchFailure("TIMEOUT", err)
 	}
+	defer e.unlock()
 	reply, err := e.call(ctx, name, args)
 	if err != nil {
 		return workbenchFailure("EDITOR_UNAVAILABLE", err)
 	}
 	return localEditorResult(reply)
 }
+
+func (e *localEditor) lock(ctx context.Context) error {
+	select {
+	case e.gate <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (e *localEditor) unlock() { <-e.gate }
 
 type editorEndpoint struct {
 	Port  uint16 `json:"port"`

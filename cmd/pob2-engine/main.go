@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/pob"
@@ -23,7 +25,15 @@ func run() int {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	return exitCode(cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+	return exitCode(cli.Run(ctx, commandArgs(os.Args[0], os.Args[1:]), os.Stdin, os.Stdout, os.Stderr))
+}
+
+func commandArgs(executable string, args []string) []string {
+	name := strings.TrimSuffix(strings.ToLower(filepath.Base(executable)), ".exe")
+	if name == "pob2mcp" && !(len(args) == 1 && args[0] == "--version") {
+		return append([]string{"pob2mcp"}, args...)
+	}
+	return args
 }
 
 func exitCode(err error) int {

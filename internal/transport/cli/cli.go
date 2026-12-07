@@ -50,7 +50,8 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   library read|write       Прочитать или сохранить метаданные профиля PoB II
   mcp                       MCP stdio: --attach СЕССИЯ или --standalone --session СЕССИЯ
   workbench [--grpc]        Рабочая копия XML через MCP stdio или локальный gRPC
-  editor                    MCP stdio для разрешённого окна PoB II: --endpoint ФАЙЛ
+  pob2mcp                   MCP stdio для движка и разрешённого окна PoB II: --endpoint ФАЙЛ
+  editor                    То же подключение, прежнее имя команды
   shutdown                  Корректно завершить сервер
 
 Подключение: --address 127.0.0.1:ПОРТ --token ТОКЕН
@@ -105,7 +106,7 @@ func (r runner) run(ctx context.Context, args []string) error {
 		return r.mcp(ctx, args[1:])
 	case "workbench":
 		return r.workbench(ctx, args[1:])
-	case "editor":
+	case "editor", "pob2mcp":
 		return r.localEditor(ctx, args[1:])
 	case "build":
 		return r.build(ctx, args[1:])

@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 
+	"github.com/Hecatoncheir/pob2_engine/internal/host"
 	"github.com/Hecatoncheir/pob2_engine/internal/pob"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/grpcapi"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/mcpapi"
@@ -63,17 +65,33 @@ func workbenchInstallation(ctx context.Context) (pob.Installation, error) {
 }
 
 func (r runner) localEditor(ctx context.Context, args []string) error {
-	flags := r.flags("editor")
+	flags := r.flags("pob2mcp")
 	endpoint := flags.String("endpoint", "", "файл подключения к открытому редактору PoB II")
 	if err := parse(flags, args); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 || *endpoint == "" {
-		return &UsageError{Err: fmt.Errorf("укажите editor --endpoint ФАЙЛ")}
+		return &UsageError{Err: fmt.Errorf("укажите pob2mcp --endpoint ФАЙЛ")}
 	}
-	server, err := mcpapi.NewLocalEditor(*endpoint)
+	server, err := mcpapi.NewLocalEditor(*endpoint, mcpapi.EditorEngine{
+		Commands: grpcapi.NewTargetedClient(),
+		Connect:  connectEditorEngine,
+	})
 	if err != nil {
 		return err
 	}
 	return server.Run(ctx, &mcp.IOTransport{Reader: r.in, Writer: writer{r.out}})
+}
+
+func connectEditorEngine(ctx context.Context, target mcpapi.EditorEngineTarget) (context.Context, io.Closer, error) {
+	connect, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	client, err := host.Connect(connect, host.ConnectOptions{
+		BaseDir: target.RuntimeDirectory, DataDir: target.DataDirectory,
+		Profile: target.Profile, Kind: "mcp",
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return grpcapi.WithCommandTarget(ctx, client, target.Session), client, nil
 }
