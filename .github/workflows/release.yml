@@ -66,6 +66,7 @@ jobs:
           python3 - <<'PY'
           from datetime import date
           from pathlib import Path
+          import json
           import os
           import re
 
@@ -83,7 +84,11 @@ jobs:
           if section is None or not section.group(2).strip():
               raise SystemExit(f'Добавьте непустой раздел CHANGELOG.md для {version}.')
           date.fromisoformat(section.group(1))
-          note = f'# pob2_engine {version}\n\n{section.group(2).strip()}\n'
+          pob = json.loads(Path('testdata/reference/pob-release.lock.json').read_text(encoding='utf-8'))['tag']
+          if not re.fullmatch(r'v\d+\.\d+\.\d+', pob):
+              raise SystemExit('Ожидается стабильный тег исходного PoB.')
+          source = f'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/{pob}'
+          note = f'# pob2_engine {version}\n\nИсходный Path of Building PoE2 — [{pob}]({source}).\n\n{section.group(2).strip()}\n'
           Path('release-notes.md').write_text(note, encoding='utf-8')
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
               output.write(f'tag={tag}\n')
