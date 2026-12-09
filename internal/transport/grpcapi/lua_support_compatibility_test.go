@@ -67,13 +67,18 @@ func TestLuaItemSupportCompatibility(t *testing.T) {
 		"expected_revision": 2, "request_id": "equip-wand",
 		"edit": map[string]any{"equipment": map[string]string{"slot": "Weapon 1", "raw": wand}},
 	})
-	group, effect := itemSupportTarget(t, ctx, client, id, equipped.Revision)
+	group, effect, scope := itemSupportTarget(t, ctx, client, id, equipped.Revision)
+	selected := callLuaTool(t, ctx, mcpClient, "edit_build", map[string]any{
+		"expected_revision": equipped.Revision, "request_id": "select-chaos-bolt",
+		"edit": map[string]any{"skill_choice": map[string]any{"control": "groups", "option_id": group}},
+	})
+	assertSelectedSkill(t, ctx, client, id, selected.Revision, group)
 	request := &pb.GetCompatibleSupportsRequest{
-		SessionId: id, ExpectedRevision: equipped.Revision, GroupId: group, TargetIndex: 1, SupportId: rapidCastingID,
+		SessionId: id, ExpectedRevision: selected.Revision, GroupId: group, TargetIndex: 1, SupportId: rapidCastingID,
 	}
-	checkSupportTarget(t, ctx, client, request, effect, "slot", "")
+	checkSupportTarget(t, ctx, client, request, effect, scope, "")
 	supported := callLuaTool(t, ctx, mcpClient, "edit_build", map[string]any{
-		"expected_revision": equipped.Revision, "request_id": "support-chaos-bolt",
+		"expected_revision": selected.Revision, "request_id": "support-chaos-bolt",
 		"edit": map[string]any{"skill_group": map[string]any{
 			"group_id": group, "gems": []map[string]any{
 				{"id": effect, "level": 1, "quality": 0, "source_index": 1},
@@ -82,10 +87,29 @@ func TestLuaItemSupportCompatibility(t *testing.T) {
 		}},
 	})
 	request.ExpectedRevision = supported.Revision
-	request.GroupId, _ = itemSupportTarget(t, ctx, client, id, supported.Revision)
-	result := checkSupportTarget(t, ctx, client, request, effect, "slot", "ALREADY_IN_GROUP")
+	request.GroupId, _, _ = itemSupportTarget(t, ctx, client, id, supported.Revision)
+	result := checkSupportTarget(t, ctx, client, request, effect, scope, "ALREADY_IN_GROUP")
 	if !slices.Equal(result.GetExistingSupportIds(), []string{rapidCastingID}) {
 		t.Fatalf("не найдена поддержка в гнезде жезла: %v", result.GetExistingSupportIds())
+	}
+}
+
+func assertSelectedSkill(t *testing.T, ctx context.Context, client *Client, id string, revision uint64, group uint32) {
+	t.Helper()
+	report, err := client.BuildReport(ctx, id, revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var data struct {
+		Snapshot struct {
+			BuildInfo struct{ Groups struct{ Selected uint32 } }
+		}
+	}
+	if err := json.Unmarshal(report.Report, &data); err != nil {
+		t.Fatal(err)
+	}
+	if data.Snapshot.BuildInfo.Groups.Selected != group {
+		t.Fatalf("после чтения сохранённого XML выбрана группа %d вместо %d", data.Snapshot.BuildInfo.Groups.Selected, group)
 	}
 }
 
@@ -114,7 +138,7 @@ func checkSupportEligibility(t *testing.T, reply *pb.GetCompatibleSupportsRespon
 	}
 }
 
-func itemSupportTarget(t *testing.T, ctx context.Context, client *Client, id string, revision uint64) (uint32, string) {
+func itemSupportTarget(t *testing.T, ctx context.Context, client *Client, id string, revision uint64) (uint32, string, string) {
 	t.Helper()
 	report, err := client.BuildReport(ctx, id, revision)
 	if err != nil {
@@ -122,9 +146,10 @@ func itemSupportTarget(t *testing.T, ctx context.Context, client *Client, id str
 	}
 	var data struct {
 		Groups []struct {
-			ID     uint32
-			Source string
-			Gems   []struct{ Name, SkillID string }
+			ID           uint32
+			Source       string
+			SupportScope string
+			Gems         []struct{ Name, SkillID string }
 		}
 	}
 	if err := json.Unmarshal(report.Report, &data); err != nil {
@@ -132,9 +157,12 @@ func itemSupportTarget(t *testing.T, ctx context.Context, client *Client, id str
 	}
 	for _, group := range data.Groups {
 		if group.Source != "" && len(group.Gems) > 0 && group.Gems[0].Name == "Chaos Bolt" {
-			return group.ID, group.Gems[0].SkillID
+			if group.SupportScope != "skill" && group.SupportScope != "slot" {
+				t.Fatalf("умение от жезла не принимает поддержки: %+v", group)
+			}
+			return group.ID, group.Gems[0].SkillID, group.SupportScope
 		}
 	}
 	t.Fatal("в отчёте нет Chaos Bolt от жезла")
-	return 0, ""
+	return 0, "", ""
 }

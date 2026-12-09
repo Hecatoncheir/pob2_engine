@@ -99,6 +99,13 @@ func TestLuaFullCatalogBuildsMatchIndependentReference(t *testing.T) {
 			if err != nil || result.Status != "complete" || len(result.Issues) != 0 {
 				t.Fatalf("неполный расчёт нового умения: %+v %v", result, err)
 			}
+			if calculator.installation.Version == "v0.24.0" {
+				// После появления Runic Ward PoB не отдаёт задержку без источника защиты.
+				if _, present := result.Stats["WardRechargeDelay"]; present {
+					t.Error("PoB вернул задержку восстановления при отсутствии Ward")
+				}
+				delete(sample.Stats, "WardRechargeDelay")
+			}
 			checkReferenceStats(t, result.Stats, sample.Stats)
 		})
 	}

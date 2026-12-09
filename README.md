@@ -282,7 +282,7 @@ go run ./cmd/pob2-engine --help
 go run ./cmd/pob2-engine serve
 ```
 
-`serve` выводит JSON с адресом и токеном подключения. `info`, `session create|get|rename`, `mcp --attach`, `connect` и `shutdown` подключаются по адресу или через `--profile`. `connect --start-server` запускает отсутствующий сервер и удерживает аренду; `mcp --standalone` создаёт независимую сессию. Подробные примеры — в [руководстве](docs/SESSION-API.md). Для изменения `.proto` дополнительно нужны Buf 1.73.0 и Dart 3.14.0; обычная сборка Go использует сохранённый сгенерированный API.
+`serve` выводит JSON с адресом и токеном подключения. `info`, `session create|get|rename`, `mcp --attach`, `connect` и `shutdown` подключаются по адресу или через `--profile`. `connect --start-server` запускает отсутствующий сервер и удерживает аренду; `mcp --standalone` создаёт независимую сессию. Подробные примеры — в [руководстве](docs/SESSION-API.md). Для изменения `.proto` дополнительно нужны Buf 1.73.0 и Dart 3.14.3. Обычная сборка Go использует сохранённый сгенерированный API.
 
 ## CI и выпуск по тегу
 

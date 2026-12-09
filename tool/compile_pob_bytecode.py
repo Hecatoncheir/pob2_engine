@@ -120,10 +120,10 @@ def prepare_bridges(compiler, library):
             prefix_entry=(BRIDGE / "workbench.lua").read_bytes(),
         ),
     }
-    sockets = "support_sockets.lua"
-    compiled = output / "workbench/lua" / sockets
-    shutil.copyfile(compiled, output / "bridge/lua" / sockets)
-    count_module(result["bridge"], (LEGACY_LUA / sockets).stat().st_size, compiled.stat().st_size)
+    for module in ("construct.lua", "support_sockets.lua"):
+        compiled = output / "workbench/lua" / module
+        shutil.copyfile(compiled, output / "bridge/lua" / module)
+        count_module(result["bridge"], (LEGACY_LUA / module).stat().st_size, compiled.stat().st_size)
     shutil.copyfile(output / "bridge/tree_geometry.lua", output / "workbench/tree_geometry.lua")
     metadata = {"schema": 1, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest()}
     manifest.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8", newline="\n")

@@ -24,7 +24,13 @@ return function(build, edit, validate)
 	local index = build.mainSocketGroup
 	local group = build.skillsTab.socketGroupList[index]
 	assert(group, "PoB не нашёл выбранную группу")
+	local skillSet = build.skillsTab.skillSets[build.skillsTab.activeSkillSetId]
+	local xml
+	if not validate and edit.control == "groups" and group.source and skillSet.removedSocketGroupList then
+		-- При чтении XML PoB ограничивает номер группы ещё до генерации умений предметов.
+		xml = assert(build:SaveDB("Выбор умения"))
+	end
 	return { group = index, active_skill = group.mainActiveSkill,
 		gem = gemOption and sourceGem(group) or nil,
-		effect = edit.control == "stat_sets" and option.grantedEffectId or nil }
+		effect = edit.control == "stat_sets" and option.grantedEffectId or nil, xml = xml }
 end

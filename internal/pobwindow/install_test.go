@@ -39,26 +39,29 @@ func TestBridgeInstallAndRestoreOriginalFile(t *testing.T) {
 	assertLaunchBytes(t, launch, source)
 }
 
-func TestBridgeEnsureUpdatesCharacterDownload(t *testing.T) {
+func TestBridgeEnsureUpdatesLuaModules(t *testing.T) {
 	t.Setenv("WINEPREFIX", t.TempDir())
 	state, installation := t.TempDir(), t.TempDir()
 	prepareWindowInstallation(t, installation, []byte("local launch = {}\n"))
 	if _, err := InstallBridge(state, installation, false); err != nil {
 		t.Fatal(err)
 	}
-	script := filepath.Join(state, "lua", "bridge_characters.lua")
-	if err := os.WriteFile(script, []byte("-- Прежняя версия чтения персонажа\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := CheckBridge(state, installation); err == nil {
-		t.Fatal("устаревший скрипт импорта принят за актуальный")
-	}
-	updated, err := InstallBridge(state, installation, true)
-	if err != nil || !updated.RestartRequired {
-		t.Fatalf("обновление скрипта импорта: %+v, %v", updated, err)
-	}
-	if err := CheckBridge(state, installation); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"bridge_characters.lua", "construct.lua", "session.lua"} {
+		t.Run(name, func(t *testing.T) {
+			if err := os.Remove(filepath.Join(state, "lua", name)); err != nil {
+				t.Fatal(err)
+			}
+			if err := CheckBridge(state, installation); err == nil {
+				t.Fatal("мост без обязательного модуля принят за актуальный")
+			}
+			updated, err := InstallBridge(state, installation, true)
+			if err != nil || !updated.RestartRequired {
+				t.Fatalf("обновление моста: %+v, %v", updated, err)
+			}
+			if err := CheckBridge(state, installation); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 

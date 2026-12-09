@@ -11,7 +11,7 @@ local originalImage = function() end
 DrawImage = originalImage
 local connectors = {}
 local spec = { nodes = {{x = 0, y = 0}}, tree = {size = 600, connectors = connectors} }
-new = function()
+construct = function()
     return { Draw = function()
         assert(DrawImage ~= originalImage and SetDrawColor ~= nil)
         assert(spec.tree.connectors ~= connectors)

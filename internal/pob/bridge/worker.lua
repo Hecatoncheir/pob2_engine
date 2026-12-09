@@ -28,6 +28,7 @@ end
 
 local json = require("dkjson")
 dofile(directory .. "/lua/headless_bootstrap.lua")
+construct = dofile(directory .. "/lua/construct.lua")
 local supportSockets = dofile(directory .. "/lua/support_sockets.lua")
 supportSockets.install(common)
 if POB2_GO_PATH_CALLBACK and common.classes then

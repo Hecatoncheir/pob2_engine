@@ -447,10 +447,11 @@ def smoke_binary(source, tag, require_bytecode=False):
 
 def check_native_lua(scenario, require_bytecode=False):
     from smoke_catalog import check_full_catalog
-    from smoke_multigroup import Matrix, check_multigroup
+    from smoke_multigroup import Matrix, check_multigroup, runtime_cases
     from smoke_upgrade import check_upgrade
     fixtures = Path(__file__).resolve().parents[1]
-    lock = json.loads((fixtures / 'testdata/reference/sources.lock.json').read_text('utf-8'))['pob']
+    lock = json.loads((fixtures / 'testdata/reference/pob-release.lock.json').read_text('utf-8'))
+    old_lock = json.loads((fixtures / 'testdata/reference/sources.lock.json').read_text('utf-8'))['pob']
     results = check_lua_install(scenario, fixtures, lock)
     verify_lua_offline(scenario, fixtures, lock, require_bytecode)
     diagnostics = check_lua_diagnostics(scenario, fixtures, lock)
@@ -472,13 +473,15 @@ def check_native_lua(scenario, require_bytecode=False):
         upgrade = scenario.upgrade_session(fixtures, 'v0.0.2', lock)
         upgrade003 = scenario.upgrade_session(fixtures, 'v0.0.3', lock, 'upgrade003')
         check_source = lambda result: assert_lua_source(result, lock)
-        matrix = Matrix(scenario, fixtures, check_source)
+        cases = runtime_cases(fixtures, lock['commit'])
+        matrix = Matrix(scenario, fixtures, check_source, cases)
+        old_matrix = Matrix(scenario, fixtures, lambda result: assert_lua_source(result, old_lock))
         upgrade004 = scenario.upgrade_session(fixtures, 'v0.0.4', profile='upgrade004',
-                                              verify=lambda old, new: check_multigroup_upgrade(matrix, old, new))
-        multigroup = check_multigroup(scenario, fixtures, check_source)
+                                              verify=lambda old, new: check_multigroup_upgrade(old_matrix, matrix, old, new))
+        multigroup = check_multigroup(scenario, fixtures, check_source, cases)
         upgrade005 = check_upgrade(scenario, fixtures)
         upgrade006 = scenario.upgrade_session(fixtures, 'v0.0.6', profile='upgrade006',
-                                              verify=lambda old, new: check_same_lua_revision(old, new, lock))
+                                              verify=lambda old, new: check_updated_lua_revision(old, new, old_lock, lock))
         timings = measure_binary_calculations(
             scenario, fixtures, lambda result, spell: assert_lua_result(result, spell['name'], spell['dps'], lock)
         )
@@ -493,17 +496,17 @@ def check_native_lua(scenario, require_bytecode=False):
                 parallel_first_start=True, reused_cache_offline=True, bytecode_verified=require_bytecode)
 
 
-def check_same_lua_revision(previous, updated, lock):
+def check_updated_lua_revision(previous, updated, old_lock, lock):
     old, new = check_updated_build(previous, updated)
-    assert_lua_source(old, lock)
-    assert_lua_source(new, lock)
-    require(old['data_sha256'] == new['data_sha256'], 'При обновлении изменился архив PoB')
+    assert_lua_source(old, old_lock)
+    assert_lua_result(new, old['skill'], old['stats']['TotalDPS'], lock)
+    require(new['data_sha256'] == lock['sha256'], 'Не совпадает SHA-256 нового архива PoB')
     require(old['issues'] == new['issues'], 'При обновлении изменилась диагностика PoB')
 
 
-def check_multigroup_upgrade(matrix, previous, updated):
+def check_multigroup_upgrade(old_matrix, matrix, previous, updated):
     check_updated_build(previous, updated)
-    matrix.check_snapshot(previous, 'attacker')
+    old_matrix.check_snapshot(previous, 'attacker')
     matrix.check_snapshot(updated, 'attacker')
 
 
@@ -619,7 +622,7 @@ def check_lua_weapon_tree(scenario, fixtures):
         edit={'selection': {'weapon_set': 2}},
     ))])
     mode = 'weapon_set_2'
-    path = [1755, 18845, 41965, 51184]
+    path = [18407, 22419, 47555, 51184]
     before_points = dict(passives=1, weapon_set_1=1, weapon_set_2=1)
     after_points = dict(passives=5, weapon_set_1=1, weapon_set_2=5)
     allocated, preview = commit_tree_edit(
@@ -628,14 +631,16 @@ def check_lua_weapon_tree(scenario, fixtures):
              points=dict(before=before_points, after=after_points)),
         allocation_mode=mode, session=session, compare_exit=4,
     )
+    require('strNodes="18407,22419,47555"' in allocated['build']['xml'],
+            'Атрибуты узлов ветви потерялись при сохранении XML')
     restored, _ = commit_tree_edit(
-        scenario, allocated, 18845, 'refund',
+        scenario, allocated, 22419, 'refund',
         dict(removed=path, allocations=[dict(node_id=node_id, before=mode) for node_id in path],
              points=dict(before=after_points, after=before_points)),
         allocation_mode=mode, session=session, compare_exit=4,
     )
     before, after = preview['comparison']['before'], preview['comparison']['after']
-    require(abs(before['stats']['TotalDPS'] - 19.482916666667) < 1e-5 and abs(after['stats']['TotalDPS'] - 24.61) < 1e-5,
+    require(abs(before['stats']['TotalDPS'] - 19.482916666667) < 1e-5 and abs(after['stats']['TotalDPS'] - 21.53375) < 1e-5,
             'PoB не учёл ветвь второго комплекта оружия')
     require(restored['build']['input_sha256'] == selected['build']['input_sha256'],
             'Снятие ветви второго комплекта не восстановило исходный XML')
@@ -654,10 +659,17 @@ def check_lua_item_skill_group(scenario, fixtures):
         ('get_build_report', {}),
     ])
     group = chaos_bolt_group(report)
+    selected, selected_report = scenario.mcp_tools(session, [
+        ('edit_build', dict(expected_revision=equipped['revision'], request_id='select-chaos-bolt',
+                            edit={'skill_choice': {'control': 'groups', 'option_id': group['id']}})),
+        ('get_build_report', {}),
+    ])
+    require(selected_report['report']['snapshot']['buildInfo']['groups']['selected'] == group['id'],
+            'Выбранное умение от жезла сбросилось после чтения XML')
     gems = [dict(id=group['gems'][0]['skillId'], level=1, quality=0, source_index=1),
             dict(id='Metadata/Items/Gems/SkillGemRapidCastingSupport', level=1, quality=0)]
     edit = {'skill_group': {'group_id': group['id'], 'gems': gems}}
-    revision = equipped['revision']
+    revision = selected['revision']
     path = scenario.root / 'item-skill-group.json'
     path.write_text(json.dumps(edit), 'utf-8')
     before = scenario.snapshot(session)
@@ -682,7 +694,7 @@ def check_lua_item_skill_group(scenario, fixtures):
 def chaos_bolt_group(view):
     groups = view['report']['groups']
     group = next((row for row in groups if 'Chaos Bolt' in row['label'] and row.get('source')), None)
-    require(group is not None and group['supportScope'] == 'slot', 'Не найдена группа умения от жезла')
+    require(group is not None and group['supportScope'] == 'skill', 'Не найдена группа умения от жезла')
     return group
 
 

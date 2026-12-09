@@ -82,7 +82,7 @@ local function treeViewer(spec, power)
         (width - 100) / math.max(600, maxX - minX),
         (height - 100) / math.max(600, maxY - minY)
     )
-    local viewer = new("PassiveTreeView")
+    local viewer = construct("PassiveTreeView")
     viewer.showHeatMap = power == true
     viewer.AddNodeTooltip = function() end
     viewer.zoom = scale * spec.tree.size / math.min(width, height)

@@ -5,6 +5,9 @@
 
 ## Закреплённые источники
 
+[pob-release.lock.json](pob-release.lock.json) закрепляет PoB для первой установки и
+проверок выпускного движка. Источники ниже воспроизводят исторические расчёты.
+
 | Источник | Полный commit | Назначение |
 | --- | --- | --- |
 | [PoB v0.23.1](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/tree/7d6f530cbdab20389ff8bc6ba97a37ac27f74e41) | `7d6f530cbdab20389ff8bc6ba97a37ac27f74e41` | Правила и данные, дерево `0_5` |

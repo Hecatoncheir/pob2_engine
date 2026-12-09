@@ -90,7 +90,7 @@ func (d *Document) appendSupport(gem gamedata.Gem, level, quality int) (int, err
 	if err != nil {
 		return 0, err
 	}
-	groups := set.children("Skill")
+	groups := activeSkillGroups(set)
 	if model.MainGroup < 1 || model.MainGroup > len(groups) {
 		return 0, fmt.Errorf("нет выбранной группы")
 	}

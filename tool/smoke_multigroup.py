@@ -37,6 +37,16 @@ def xml_structure(node):
     return (node.tag, node.attrib, (node.text or '').strip(), [xml_structure(child) for child in node])
 
 
+def runtime_cases(fixtures, commit):
+    directory = fixtures / 'testdata/reference/0.0.5'
+    cases = json.loads((directory / 'golden.json').read_text('utf-8'))['cases']
+    changes = json.loads((directory / 'pob-0.24.0.stats.json').read_text('utf-8'))
+    require(changes['pob_commit'] == commit, 'Эталон показателей расходится с версией PoB')
+    for name, stats in changes['stats'].items():
+        cases[name]['stats'].update(stats)
+    return cases
+
+
 class Matrix:
     def __init__(self, scenario, fixtures, check_source, cases=None):
         self.scenario = scenario
@@ -209,8 +219,8 @@ def check_restart(matrix, saved):
         scenario.environment = previous
 
 
-def check_multigroup(scenario, fixtures, check_source):
-    matrix = Matrix(scenario, fixtures, check_source)
+def check_multigroup(scenario, fixtures, check_source, cases):
+    matrix = Matrix(scenario, fixtures, check_source, cases)
     scenario.start('multigroup')
     saved = exercise_matrix(matrix)
     scenario.stop()

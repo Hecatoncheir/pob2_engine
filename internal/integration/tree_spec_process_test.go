@@ -40,7 +40,11 @@ func checkTreeSpecCalculation(t *testing.T, preview application.BuildComparison)
 	if before.Stats["FireResist"] != 10 || after.Stats["FireResist"] != 27 {
 		t.Fatal("Lua не учёл самоцвет выбранной спецификации")
 	}
-	warning := build.Issue{Code: "pob_warning", Message: "You have 1 Weapon set 2 passives available"}
+	message := "You have 1 Weapon set 2 passives available"
+	if runtimePoBVersion(t) == "v0.24.0" {
+		message = "You have 1 Weapon set 1 passives available"
+	}
+	warning := build.Issue{Code: "pob_warning", Message: message}
 	if len(before.Issues) != 0 || !reflect.DeepEqual(after.Issues, []build.Issue{warning}) {
 		t.Fatalf("диагностика Lua изменилась: %v → %v", before.Issues, after.Issues)
 	}

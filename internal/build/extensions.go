@@ -31,13 +31,15 @@ var layouts = map[string]layout{
 	"AttributeOverride":  {"strNodes dexNodes intNodes", ""},
 	"Skills":             {"activeSkillSet defaultGemLevel defaultGemQuality sortGemsByDPSField sortGemsByDPS showSupportGemTypes showLegacyGems", "SkillSet"},
 	"SkillSet":           {"id title", "Skill"},
-	"Skill":              {"enabled mainActiveSkill mainActiveSkillCalcs includeInFullDPS label", "Gem"},
+	"Skill":              {"enabled mainActiveSkill mainActiveSkillCalcs includeInFullDPS label source slot set1 set2 removed removedSource removedSlot removedSkillId", "Gem"},
 	"Gem":                {"quality corruptLevel corrupted level gemId enabled enableGlobal1 enableGlobal2 statSetIndex statSetIndexCalcs count nameSpec skillId variantId", ""},
 	"Config":             {"activeConfigSet", "ConfigSet"},
-	"ConfigSet":          {"id title", "Input Placeholder"},
+	"ConfigSet":          {"id title", "Input Placeholder CustomModifierBlock"},
 	"Input":              {"name boolean number string", ""},
 	"Placeholder":        {"name number", ""},
 	"Party":              {"ShowAdvanceTools append destination", ""},
+
+	"CustomModifierBlock": {"title enabled", ""},
 }
 
 func containsWord(words, value string) bool {

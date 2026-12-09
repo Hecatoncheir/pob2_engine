@@ -26,15 +26,30 @@ func probeInstallation(ctx context.Context, i Installation) error {
 			return fmt.Errorf("расчёт %s: %w", file.Name(), err)
 		}
 	}
-	return nil
-}
-
-func probeBuild(ctx context.Context, calculator *Calculator, name string) error {
-	xml, err := multigroup.Builds.ReadFile(name)
+	doc, err := probeDocument("attacker.xml")
 	if err != nil {
 		return err
 	}
-	doc, err := build.Parse(xml)
+	scene, err := calculator.ReadTreeGeometry(ctx, doc, true)
+	if err != nil {
+		return fmt.Errorf("отрисовка дерева сохранённой сборки: %w", err)
+	}
+	if scene.Scene == nil || len(scene.Scene.Commands) == 0 {
+		return fmt.Errorf("PoB не вернул сцену дерева сохранённой сборки")
+	}
+	return nil
+}
+
+func probeDocument(name string) (*build.Document, error) {
+	xml, err := multigroup.Builds.ReadFile(name)
+	if err != nil {
+		return nil, err
+	}
+	return build.Parse(xml)
+}
+
+func probeBuild(ctx context.Context, calculator *Calculator, name string) error {
+	doc, err := probeDocument(name)
 	if err != nil {
 		return err
 	}

@@ -246,6 +246,9 @@ func (d *Document) editConfig(edit ConfigEdit) error {
 			break
 		}
 	}
+	if edit.Name == "customMods" && len(set.children("CustomModifierBlock")) > 0 {
+		return editCustomModifierBlock(set, input, edit.Value)
+	}
 	if edit.Value == nil {
 		if input != nil {
 			set.remove(input)
@@ -289,7 +292,7 @@ func (d *Document) editGems(edit GemsEdit, data *gamedata.Dataset) error {
 	if err != nil {
 		return err
 	}
-	groups := set.children("Skill")
+	groups := activeSkillGroups(set)
 	id, err := validateGemGroup(edit, groups)
 	if err != nil {
 		return err

@@ -1,0 +1,9 @@
+{
+  "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+  "mcp_commit": "312b337fa4a24f5ef55ebd38c8fd7bd46c7de78a",
+  "stats": {
+    "attacker-block": {
+      "SpellBlockChance": 20
+    }
+  }
+}

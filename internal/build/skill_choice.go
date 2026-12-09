@@ -15,6 +15,7 @@ type SkillChoiceChange struct {
 	ActiveSkill int    `json:"active_skill"`
 	Gem         int    `json:"gem"`
 	Effect      string `json:"effect"`
+	XML         string `json:"xml,omitempty"`
 }
 
 func (e SkillChoiceEdit) validate() error {
@@ -46,6 +47,13 @@ func (d *Document) applySkillChoice(edit SkillChoiceEdit, change SkillChoiceChan
 	if edit.Control == "groups" {
 		if change.Group != edit.OptionID {
 			return fmt.Errorf("PoB не подтвердил выбранную группу")
+		}
+		if change.XML != "" {
+			resolved, err := Parse([]byte(change.XML))
+			if err != nil {
+				return err
+			}
+			return d.replaceActiveSkills(resolved)
 		}
 		info, err := d.root.child("Build")
 		if err != nil || info == nil {

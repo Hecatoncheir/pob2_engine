@@ -2,6 +2,7 @@ package build
 
 import (
 	"fmt"
+	"slices"
 	"unicode/utf8"
 )
 
@@ -18,6 +19,12 @@ type SkillGroupGem struct {
 	Quality     int    `json:"quality"`
 	Enabled     *bool  `json:"enabled,omitempty"`
 	SourceIndex int    `json:"source_index,omitempty"`
+}
+
+func activeSkillGroups(set *element) []*element {
+	return slices.DeleteFunc(set.children("Skill"), func(group *element) bool {
+		return group.attr("removed", "false") == "true"
+	})
 }
 
 func (e SkillGroupEdit) validate() error {

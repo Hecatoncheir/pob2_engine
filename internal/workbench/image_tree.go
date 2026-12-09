@@ -3,6 +3,7 @@ package workbench
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -12,6 +13,8 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 )
+
+var errSceneTextureBudget = errors.New("текстуры дерева превышают допустимый объём изображения")
 
 type imageScene struct {
 	Width    int           `json:"width"`
@@ -65,6 +68,14 @@ func labelTreeNode(canvas *workbenchCanvas, frame image.Rectangle, scene imageSc
 
 func (a *workbenchAssets) applyTreeCommands(ctx context.Context, frame *image.RGBA, commands []drawCommand) error {
 	textures, err := a.loadSceneTextures(ctx, commands)
+	if errors.Is(err, errSceneTextureBudget) && len(commands) > 1 {
+		// Рисуем последовательные части сцены, сохраняя исходный порядок слоёв.
+		middle := len(commands) / 2
+		if err := a.applyTreeCommands(ctx, frame, commands[:middle]); err != nil {
+			return err
+		}
+		return a.applyTreeCommands(ctx, frame, commands[middle:])
+	}
 	if err != nil {
 		return err
 	}
@@ -91,7 +102,7 @@ func (a *workbenchAssets) loadSceneTextures(ctx context.Context, commands []draw
 		}
 		pixels += texture.Bounds().Dx() * texture.Bounds().Dy()
 		if pixels > 64<<20 {
-			return nil, fmt.Errorf("текстуры дерева превышают допустимый объём изображения")
+			return nil, errSceneTextureBudget
 		}
 		textures[query] = texture
 	}

@@ -18,9 +18,9 @@ return function(build, request)
 	local node = spec.nodes[request.node_id]
 	if not node or node.type == "OnlyImage" then return nil end
 	spec:BuildAllDependsAndPaths()
-	local viewer = new("PassiveTreeView")
+	local viewer = construct("PassiveTreeView")
 	viewer.showStatDifferences = request.compare == true
-	local tooltip = new("Tooltip")
+	local tooltip = construct("Tooltip")
 	viewer:AddNodeTooltip(tooltip, node, build, increasedEffect(spec))
 	local lines, path, recipe = {}, {}, {}
 	appendLines(lines, tooltip)

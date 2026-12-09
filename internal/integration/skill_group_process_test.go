@@ -3,6 +3,7 @@ package integration_test
 import (
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -26,15 +27,16 @@ func TestLuaSkillGroupAcrossProcesses(t *testing.T) {
 	label := "Группа штатного редактора"
 	edit := &build.Edit{SkillGroup: &build.SkillGroupEdit{Label: &label, Gems: []build.SkillGroupGem{{ID: ballLightningGem, Level: 1}}}}
 	added := createAndCompareSkillGroup(t, s, edit)
-	group := len(added.Build.Model.Groups)
-	if group != len(before.Build.Model.Groups)+1 {
+	groups := added.Build.Model.Groups
+	index := slices.IndexFunc(groups, func(group build.Group) bool { return group.Label == label })
+	if index < 0 || !slices.ContainsFunc(groups[index].Gems, func(gem build.Gem) bool { return gem.ID == ballLightningGem }) {
 		t.Fatal("штатный Lua не добавил группу")
 	}
 	if cutNonSkillXML(added.Build.XML) != cutNonSkillXML(before.Build.XML) {
 		t.Fatal("правка группы затронула дерево или следующие разделы XML")
 	}
-	checkSkillGroupUpdate(t, s, group)
-	checkSkillGroupDelete(t, s, group, len(before.Build.Model.Groups))
+	checkSkillGroupUpdate(t, s, groups[index].ID)
+	checkSkillGroupDelete(t, s, groups[index].ID, len(groups)-1)
 }
 
 func cutNonSkillXML(xml string) string {

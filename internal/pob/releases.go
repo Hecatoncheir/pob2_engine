@@ -26,15 +26,15 @@ type asset struct {
 
 const portableName = "PathOfBuildingCommunity-PoE2-Portable.zip"
 
-// initialRelease соответствует эталону в testdata/reference/sources.lock.json.
+// initialRelease соответствует выпуску из testdata/reference/pob-release.lock.json.
 func initialRelease() release {
 	return release{
-		Tag:    "v0.23.1",
-		commit: "7d6f530cbdab20389ff8bc6ba97a37ac27f74e41",
+		Tag:    "v0.24.0",
+		commit: "473b801a0c64ab8d735f92077334e49134c4c8c5",
 		Assets: []asset{{
 			Name:   portableName,
-			Size:   382640331,
-			Digest: "sha256:7e190d3b66191b09416a9cd4d12394d37df374d6d6e59ab4f2366f3d9e81baf7",
+			Size:   395083403,
+			Digest: "sha256:21cc9027d50ecdbca77bf6ff317aa9fc00f4f31ad49de81c39fb970ad207857a",
 		}},
 	}
 }

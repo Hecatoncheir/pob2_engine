@@ -174,17 +174,21 @@ func configured(source bridgeSource, state string, config bridgeConfig) bool {
 	}
 	return isFile(filepath.Join(state, "lua", "gui_bridge.lua")) &&
 		isFile(filepath.Join(state, "tree_geometry.lua")) &&
-		currentCharacterBridge(state)
+		currentBridgeModules(state)
 }
 
-func currentCharacterBridge(state string) bool {
-	const name = "lua/bridge_characters.lua"
-	installed, err := os.ReadFile(filepath.Join(state, filepath.FromSlash(name)))
-	if err != nil {
-		return false
+func currentBridgeModules(state string) bool {
+	for _, name := range []string{"lua/bridge_characters.lua", "lua/construct.lua", "lua/session.lua"} {
+		installed, err := os.ReadFile(filepath.Join(state, filepath.FromSlash(name)))
+		if err != nil {
+			return false
+		}
+		bundled, err := poblegacy.Read(name)
+		if err != nil || !bytes.Equal(installed, bundled) {
+			return false
+		}
 	}
-	bundled, err := poblegacy.Read(name)
-	return err == nil && bytes.Equal(installed, bundled)
+	return true
 }
 
 func CheckBridge(state, directory string) error {

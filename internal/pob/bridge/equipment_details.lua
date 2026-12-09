@@ -94,7 +94,7 @@ end
 
 return function(build, request)
   local tab = build.itemsTab
-  local item = request.raw and new("Item", request.raw) or tab.items[request.item_id]
+  local item = request.raw and construct("Item", request.raw) or tab.items[request.item_id]
   if not item or not item.base then return nil end
   local slot = request.slot and tab.slots[request.slot]
   if request.slot and (not slot or slot.nodeId) then return nil end

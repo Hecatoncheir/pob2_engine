@@ -19,14 +19,7 @@ local environment = setmetatable({ build = host.get_build(), POB_MCP_PACKAGE_DIR
 setfenv(1, environment)
 local supportSockets = dofile(packageDir .. "/lua/support_sockets.lua")
 if not host.live then supportSockets.install(common) end
-function construct(className, ...)
-	if not common.classes[className] then LoadModule("Classes/" .. className) end
-	if common.classes[className][className] then
-		local object = new(className)
-		return object[className](object, ...)
-	end
-	return new(className, ...)
-end
+construct = dofile(packageDir .. "/lua/construct.lua")
 local function runCallback() return host.frame() end
 local function newBuild()
 	host.new_build()
@@ -445,12 +438,28 @@ end
 function methods.getSnapshot()
 	return snapshot()
 end
+local function defaultCustomModsBlock(blocks)
+	for _, block in ipairs(blocks) do
+		if (block.title or "Default") == "Default" then return block end
+	end
+	local block = { title = "Default" }
+	table.insert(blocks, block)
+	return block
+end
 function methods.setCustomMods(params)
 	if type(params.text) ~= "string" or #params.text > 65536 then
 		fail("INVALID_REQUEST", "Некорректный текст модификаторов")
 	end
-	build.configTab.input.customMods = params.text
-	build.configTab:BuildModList()
+	local config = build.configTab
+	local blocks = config.configSets[config.activeConfigSetId].customModsList
+	if blocks then
+		config.input.customMods = nil
+		local block = defaultCustomModsBlock(blocks)
+		block.text, block.enabled = params.text, true
+	else
+		config.input.customMods = params.text
+	end
+	config:BuildModList()
 	runCallback("OnFrame")
 	return snapshot()
 end

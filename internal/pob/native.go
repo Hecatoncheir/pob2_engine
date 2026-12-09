@@ -33,12 +33,16 @@ func unpackBridge(directory string) (string, error) {
 	if err := unpackLuaFiles(bridge, bridgeRoot, target); err != nil {
 		return "", err
 	}
-	const sockets = "lua/support_sockets.lua"
-	data, err := poblegacy.Read(sockets)
-	if err != nil {
-		return "", err
+	for _, module := range []string{"lua/construct.lua", "lua/support_sockets.lua"} {
+		data, err := poblegacy.Read(module)
+		if err != nil {
+			return "", err
+		}
+		if err := os.WriteFile(filepath.Join(target, module), data, 0600); err != nil {
+			return "", err
+		}
 	}
-	return target, os.WriteFile(filepath.Join(target, sockets), data, 0600)
+	return target, nil
 }
 
 func unpackLuaFiles(assets fs.FS, source, directory string) error {

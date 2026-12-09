@@ -16,26 +16,27 @@ func (f installTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }
 
-func TestInitialPoBMatchesReference(t *testing.T) {
-	data, err := os.ReadFile("../../testdata/reference/sources.lock.json")
+func TestInitialPoBMatchesRuntimeLock(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/reference/pob-release.lock.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var lock struct {
-		PoB struct {
-			Tag    string `json:"tag"`
-			Commit string `json:"commit"`
-		} `json:"pob"`
+		Tag    string `json:"tag"`
+		Commit string `json:"commit"`
+		Size   int64  `json:"size"`
+		SHA256 string `json:"sha256"`
 	}
 	if err := json.Unmarshal(data, &lock); err != nil {
 		t.Fatal(err)
 	}
 	release := initialRelease()
-	if release.Tag != lock.PoB.Tag || release.commit != lock.PoB.Commit {
-		t.Fatalf("первая установка PoB %s (%s) не совпадает с эталоном", release.Tag, release.commit)
-	}
-	if _, err := portableAsset(release); err != nil {
+	file, err := portableAsset(release)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if release.Tag != lock.Tag || release.commit != lock.Commit || file.Size != lock.Size || file.sha256() != lock.SHA256 {
+		t.Fatalf("первая установка PoB %s (%s) не совпадает с манифестом", release.Tag, release.commit)
 	}
 }
 

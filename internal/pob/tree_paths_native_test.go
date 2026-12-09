@@ -36,14 +36,18 @@ func TestLuaHybridTreeAcceptsBothLineEndings(t *testing.T) {
 		if err := os.WriteFile(path, data, 0600); err != nil {
 			t.Fatal(err)
 		}
-		if !compatiblePassiveSpec(path) {
-			t.Errorf("закреплённый PassiveSpec с окончаниями %s не распознан", name)
+		wantHybrid := engine.installation.Version == "v0.23.1"
+		if compatiblePassiveSpec(path) != wantHybrid {
+			t.Errorf("неверный выбор обхода для PoB %s с окончаниями %s", engine.installation.Version, name)
 		}
 	}
 }
 
 func TestLuaHybridTreeNativeCallback(t *testing.T) {
 	engine := localCalculator(t)
+	if engine.installation.Version != "v0.23.1" {
+		t.Skip("нативный обход проверяется на PoB v0.23.1")
+	}
 	program := hybridTreeProgram(t, engine.layout)
 	t.Chdir(engine.layout.Source)
 	t.Setenv(luaTreePaths, "")

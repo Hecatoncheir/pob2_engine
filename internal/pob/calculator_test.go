@@ -1,6 +1,7 @@
 package pob
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"math"
@@ -118,6 +119,54 @@ func TestLuaReportsUnsupportedModifierAfterEdit(t *testing.T) {
 		}
 	}
 	t.Fatalf("не получено предупреждение о модификаторе: %v", result.Issues)
+}
+
+func TestLuaEditsDefaultCustomModifierBlock(t *testing.T) {
+	engine := localCalculator(t)
+	if engine.installation.Version != "v0.24.0" {
+		t.Skip("формат блоков появился в PoB v0.24.0")
+	}
+	const blocks = `<CustomModifierBlock title="Default" enabled="true">10% increased Spell Damage</CustomModifierBlock>` +
+		`<CustomModifierBlock title="Дополнительный" enabled="true">25% increased Spell Damage</CustomModifierBlock>` +
+		`<CustomModifierBlock title="Выключенный" enabled="false">900% increased Spell Damage</CustomModifierBlock>`
+	input, err := readBuild(t, spells[0].file).ExportWithoutProgression()
+	if err != nil {
+		t.Fatal(err)
+	}
+	xml := bytes.Replace(input, []byte("</ConfigSet>"), []byte(blocks+"</ConfigSet>"), 1)
+	doc, err := build.Parse(xml)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	assertCustomModifierDPS(t, ctx, engine, doc, 1.35)
+	value := &build.ConfigValue{Type: "string", Value: "100% increased Spell Damage"}
+	doc = editCustomModifier(t, doc, value)
+	assertCustomModifierDPS(t, ctx, engine, doc, 2.25)
+	doc = editCustomModifier(t, doc, nil)
+	assertCustomModifierDPS(t, ctx, engine, doc, 1.25)
+}
+
+func editCustomModifier(t *testing.T, doc *build.Document, value *build.ConfigValue) *build.Document {
+	t.Helper()
+	data, err := gamedata.Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited, err := doc.Edited(build.Edit{Config: &build.ConfigEdit{Name: "customMods", Value: value}}, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return edited
+}
+
+func assertCustomModifierDPS(t *testing.T, ctx context.Context, engine *Calculator, doc *build.Document, multiplier float64) {
+	t.Helper()
+	result, err := engine.Calculate(ctx, doc)
+	if err != nil || result.Status != "complete" || math.Abs(result.Stats["TotalDPS"]-spells[0].dps*multiplier) > 1e-8 {
+		t.Fatalf("множитель %.2f: DPS %.9f, статус %s, ошибка %v", multiplier, result.Stats["TotalDPS"], result.Status, err)
+	}
 }
 
 func BenchmarkCalculators(b *testing.B) {

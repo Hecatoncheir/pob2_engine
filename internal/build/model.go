@@ -308,7 +308,7 @@ func (m *Model) readSkills(skills *element) error {
 		return err
 	}
 	m.ActiveSets.Skills = id
-	for i, node := range set.children("Skill") {
+	for i, node := range activeSkillGroups(set) {
 		group, err := readSkillGroup(node, i+1)
 		if err != nil {
 			return err
