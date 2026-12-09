@@ -35,5 +35,12 @@ func (s *Server) GetCompatibleSupports(ctx context.Context, req *pb.GetCompatibl
 			ReasonCode: candidate.ReasonCode, Reason: candidate.Reason,
 		}
 	}
+	if sockets := result.Sockets; sockets != nil {
+		reply.Sockets = &pb.SupportSockets{
+			SupportCount: sockets.SupportCount, EnabledSupportCount: sockets.EnabledSupportCount,
+			SupportsAllowed: sockets.SupportsAllowed, MaxSupportGems: sockets.MaxSupportGems,
+			Capacity: sockets.Capacity,
+		}
+	}
 	return reply, nil
 }

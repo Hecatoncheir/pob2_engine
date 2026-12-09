@@ -559,6 +559,7 @@ class GetCompatibleSupportsResponse extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? supportIds,
     $core.Iterable<$core.String>? existingSupportIds,
     SupportEligibility? candidate,
+    SupportSockets? sockets,
   }) {
     final result = GetCompatibleSupportsResponse._();
     if (revision != null) result.revision = revision;
@@ -570,6 +571,7 @@ class GetCompatibleSupportsResponse extends $pb.GeneratedMessage {
     if (existingSupportIds != null)
       result.existingSupportIds.addAll(existingSupportIds);
     if (candidate != null) result.candidate = candidate;
+    if (sockets != null) result.sockets = sockets;
     return result;
   }
 
@@ -598,6 +600,8 @@ class GetCompatibleSupportsResponse extends $pb.GeneratedMessage {
     ..pPS(7, _omitFieldNames ? '' : 'existingSupportIds')
     ..aOM<SupportEligibility>(8, _omitFieldNames ? '' : 'candidate',
         subBuilder: SupportEligibility.$_createMessage)
+    ..aOM<SupportSockets>(9, _omitFieldNames ? '' : 'sockets',
+        subBuilder: SupportSockets.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -690,6 +694,127 @@ class GetCompatibleSupportsResponse extends $pb.GeneratedMessage {
   void clearCandidate() => $_clearField(8);
   @$pb.TagNumber(8)
   SupportEligibility ensureCandidate() => $_ensure(7);
+
+  @$pb.TagNumber(9)
+  SupportSockets get sockets => $_getN(8);
+  @$pb.TagNumber(9)
+  set sockets(SupportSockets value) => $_setField(9, value);
+  @$pb.TagNumber(9)
+  $core.bool hasSockets() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearSockets() => $_clearField(9);
+  @$pb.TagNumber(9)
+  SupportSockets ensureSockets() => $_ensure(8);
+}
+
+class SupportSockets extends $pb.GeneratedMessage {
+  factory SupportSockets({
+    $core.int? supportCount,
+    $core.int? enabledSupportCount,
+    $core.bool? supportsAllowed,
+    $core.int? maxSupportGems,
+    $core.int? capacity,
+  }) {
+    final result = SupportSockets._();
+    if (supportCount != null) result.supportCount = supportCount;
+    if (enabledSupportCount != null)
+      result.enabledSupportCount = enabledSupportCount;
+    if (supportsAllowed != null) result.supportsAllowed = supportsAllowed;
+    if (maxSupportGems != null) result.maxSupportGems = maxSupportGems;
+    if (capacity != null) result.capacity = capacity;
+    return result;
+  }
+
+  SupportSockets._();
+
+  factory SupportSockets.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportSockets()..mergeFromBuffer(data, registry);
+  factory SupportSockets.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SupportSockets()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SupportSockets',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'pob2.v1'),
+      createEmptyInstance: SupportSockets.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'supportCount',
+        fieldType: $pb.PbFieldType.OU3)
+    ..aI(2, _omitFieldNames ? '' : 'enabledSupportCount',
+        fieldType: $pb.PbFieldType.OU3)
+    ..aOB(3, _omitFieldNames ? '' : 'supportsAllowed')
+    ..aI(4, _omitFieldNames ? '' : 'maxSupportGems',
+        fieldType: $pb.PbFieldType.OU3)
+    ..aI(5, _omitFieldNames ? '' : 'capacity', fieldType: $pb.PbFieldType.OU3)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportSockets clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SupportSockets copyWith(void Function(SupportSockets) updates) =>
+      super.copyWith((message) => updates(message as SupportSockets))
+          as SupportSockets;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SupportSockets() / SupportSockets.new instead')
+  static SupportSockets create() => SupportSockets._();
+  static $pb.GeneratedMessage $_createMessage() => SupportSockets._();
+  @$core.override
+  SupportSockets createEmptyInstance() => SupportSockets._();
+  @$core.pragma('dart2js:noInline')
+  static SupportSockets getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<SupportSockets>(
+          SupportSockets.$_createMessage);
+  static SupportSockets? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get supportCount => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set supportCount($core.int value) => $_setUnsignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSupportCount() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSupportCount() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get enabledSupportCount => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set enabledSupportCount($core.int value) => $_setUnsignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEnabledSupportCount() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEnabledSupportCount() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get supportsAllowed => $_getBF(2);
+  @$pb.TagNumber(3)
+  set supportsAllowed($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSupportsAllowed() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSupportsAllowed() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get maxSupportGems => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set maxSupportGems($core.int value) => $_setUnsignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasMaxSupportGems() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearMaxSupportGems() => $_clearField(4);
+
+  /// Отсутствие значения означает, что Lua не знает вместимость. Ноль — известное значение.
+  @$pb.TagNumber(5)
+  $core.int get capacity => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set capacity($core.int value) => $_setUnsignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasCapacity() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearCapacity() => $_clearField(5);
 }
 
 class SupportEligibility extends $pb.GeneratedMessage {

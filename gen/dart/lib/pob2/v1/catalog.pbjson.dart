@@ -144,6 +144,14 @@ const GetCompatibleSupportsResponse$json = {
       '6': '.pob2.v1.SupportEligibility',
       '10': 'candidate'
     },
+    {
+      '1': 'sockets',
+      '3': 9,
+      '4': 1,
+      '5': 11,
+      '6': '.pob2.v1.SupportSockets',
+      '10': 'sockets'
+    },
   ],
 };
 
@@ -154,7 +162,45 @@ final $typed_data.Uint8List getCompatibleSupportsResponseDescriptor = $convert.b
     'YXJnZXRJbmRleBIbCgllZmZlY3RfaWQYBCABKAlSCGVmZmVjdElkEhQKBXNjb3BlGAUgASgJUg'
     'VzY29wZRIfCgtzdXBwb3J0X2lkcxgGIAMoCVIKc3VwcG9ydElkcxIwChRleGlzdGluZ19zdXBw'
     'b3J0X2lkcxgHIAMoCVISZXhpc3RpbmdTdXBwb3J0SWRzEjkKCWNhbmRpZGF0ZRgIIAEoCzIbLn'
-    'BvYjIudjEuU3VwcG9ydEVsaWdpYmlsaXR5UgljYW5kaWRhdGU=');
+    'BvYjIudjEuU3VwcG9ydEVsaWdpYmlsaXR5UgljYW5kaWRhdGUSMQoHc29ja2V0cxgJIAEoCzIX'
+    'LnBvYjIudjEuU3VwcG9ydFNvY2tldHNSB3NvY2tldHM=');
+
+@$core.Deprecated('Use supportSocketsDescriptor instead')
+const SupportSockets$json = {
+  '1': 'SupportSockets',
+  '2': [
+    {'1': 'support_count', '3': 1, '4': 1, '5': 13, '10': 'supportCount'},
+    {
+      '1': 'enabled_support_count',
+      '3': 2,
+      '4': 1,
+      '5': 13,
+      '10': 'enabledSupportCount'
+    },
+    {'1': 'supports_allowed', '3': 3, '4': 1, '5': 8, '10': 'supportsAllowed'},
+    {'1': 'max_support_gems', '3': 4, '4': 1, '5': 13, '10': 'maxSupportGems'},
+    {
+      '1': 'capacity',
+      '3': 5,
+      '4': 1,
+      '5': 13,
+      '9': 0,
+      '10': 'capacity',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_capacity'},
+  ],
+};
+
+/// Descriptor for `SupportSockets`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List supportSocketsDescriptor = $convert.base64Decode(
+    'Cg5TdXBwb3J0U29ja2V0cxIjCg1zdXBwb3J0X2NvdW50GAEgASgNUgxzdXBwb3J0Q291bnQSMg'
+    'oVZW5hYmxlZF9zdXBwb3J0X2NvdW50GAIgASgNUhNlbmFibGVkU3VwcG9ydENvdW50EikKEHN1'
+    'cHBvcnRzX2FsbG93ZWQYAyABKAhSD3N1cHBvcnRzQWxsb3dlZBIoChBtYXhfc3VwcG9ydF9nZW'
+    '1zGAQgASgNUg5tYXhTdXBwb3J0R2VtcxIfCghjYXBhY2l0eRgFIAEoDUgAUghjYXBhY2l0eYgB'
+    'AUILCglfY2FwYWNpdHk=');
 
 @$core.Deprecated('Use supportEligibilityDescriptor instead')
 const SupportEligibility$json = {

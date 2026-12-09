@@ -688,7 +688,27 @@ def check_lua_item_skill_group(scenario, fixtures):
     names = [gem['name'] for gem in restored['gems']]
     require(names == ['Chaos Bolt', 'Rapid Casting I'] and restored['source'] == group['source'],
             'Поддержка умения от жезла не восстановилась из XML')
-    return dict(skill=names[0], support=names[1], restored_revision=updated['revision'])
+    item_id = updated['build']['model']['slots']['Weapon 1']
+    reequipped = check_removed_item_skill_group(scenario, session, updated['revision'], item_id)
+    return dict(skill=names[0], support=names[1], restored_revision=reequipped)
+
+
+def check_removed_item_skill_group(scenario, session, revision, item_id):
+    fireball = dict(id='Metadata/Items/Gems/SkillGemFireball', level=1, quality=0, source_index=1)
+    edits = [
+        {'equipment': {'slot': 'Weapon 1', 'raw': ''}},
+        {'skill_group': {'group_id': 1, 'gems': [fireball]}},
+        {'equipment': {'slot': 'Weapon 1', 'item_id': item_id, 'raw': ''}},
+    ]
+    commands = [('edit_build', dict(expected_revision=revision + index,
+                                    request_id=f'check-removed-skill-{index}', edit=edit))
+                for index, edit in enumerate(edits)]
+    _, changed, reequipped, report = scenario.mcp_tools(session, commands + [('get_build_report', {})])
+    require('removed="true"' in changed['build']['xml'], 'Группа снятого жезла потерялась при изменении XML')
+    restored = chaos_bolt_group(report)
+    require([gem['name'] for gem in restored['gems']] == ['Chaos Bolt', 'Rapid Casting I'],
+            'После возврата жезла потерялась его поддержка')
+    return reequipped['revision']
 
 
 def chaos_bolt_group(view):
@@ -725,7 +745,34 @@ def check_workbench(scenario, fixtures):
             'Предпросмотр поддержки не подтвердил расчёт Lua')
     require(preview['structuredContent']['revision'] == exported['structuredContent']['revision']
             == tree['structuredContent']['revision'] == revision, 'Чтение изменило ревизию мастерской')
-    return dict(dps=stats['TotalDPS'], revision=revision, exported_xml=True, overview_png=True, passive_tree_png=True)
+    check_workbench_support_targets(scenario, fixtures)
+    return dict(dps=stats['TotalDPS'], revision=revision, exported_xml=True, overview_png=True, passive_tree_png=True,
+                per_skill_supports=True)
+
+
+def check_workbench_support_targets(scenario, fixtures):
+    xml = (fixtures / 'testdata/reference/witch-flame-wall-fireball.xml').read_text('utf-8')
+    gems = [dict(id=f'Metadata/Items/Gems/SkillGem{name}', sourceIndex=index)
+            for index, name in enumerate(('FlameWall', 'Fireball', 'RapidCastingSupport'), start=1)]
+    args = dict(groupId=1, gems=gems, supportId='Metadata/Items/Gems/SkillGemPierceSupport')
+    commands = [('pob_import_xml', {'xml': xml}), ('pob_export_xml', {}),
+                ('pob_gem_supports', dict(args, targetIndex=1)), ('pob_gem_supports', dict(args, targetIndex=2)),
+                ('pob_export_xml', {})]
+    _, before, wall, fireball, after = scenario.call_tools(['workbench'], commands, initialize_workbench)
+    before, wall, fireball, after = (reply['structuredContent'] for reply in (before, wall, fireball, after))
+    verify_workbench_socket_scope(wall['result'], 'FlameWallPlayer', False)
+    verify_workbench_socket_scope(fireball['result'], 'FireballPlayer', True)
+    require(before['revision'] == after['revision'] and before['result']['xml'] == after['result']['xml'],
+            'Совместимость поддержек изменила рабочий XML')
+
+
+def verify_workbench_socket_scope(result, effect_id, compatible):
+    require(result['effectId'] == effect_id and result['candidate']['compatible'] == compatible,
+            'Совместимость рассчитана для другого умения')
+    require(result['sockets'] == dict(scope='group', capacity=None, capacityStatus='unavailable',
+                                     supportsAllowed=True, supportCount=1, enabledSupportCount=1, maxSupportGems=5),
+            'Неверная сводка ячеек общей группы')
+    require(isinstance(result.get('warnings'), list), 'MCP не вернул предупреждения PoB')
 
 
 def initialize_workbench(send, messages):

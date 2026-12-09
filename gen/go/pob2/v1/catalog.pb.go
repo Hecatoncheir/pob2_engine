@@ -436,6 +436,7 @@ type GetCompatibleSupportsResponse struct {
 	SupportIds         []string            `protobuf:"bytes,6,rep,name=support_ids,json=supportIds,proto3" json:"support_ids,omitempty"`
 	ExistingSupportIds []string            `protobuf:"bytes,7,rep,name=existing_support_ids,json=existingSupportIds,proto3" json:"existing_support_ids,omitempty"`
 	Candidate          *SupportEligibility `protobuf:"bytes,8,opt,name=candidate,proto3" json:"candidate,omitempty"`
+	Sockets            *SupportSockets     `protobuf:"bytes,9,opt,name=sockets,proto3" json:"sockets,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -526,6 +527,90 @@ func (x *GetCompatibleSupportsResponse) GetCandidate() *SupportEligibility {
 	return nil
 }
 
+func (x *GetCompatibleSupportsResponse) GetSockets() *SupportSockets {
+	if x != nil {
+		return x.Sockets
+	}
+	return nil
+}
+
+type SupportSockets struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	SupportCount        uint32                 `protobuf:"varint,1,opt,name=support_count,json=supportCount,proto3" json:"support_count,omitempty"`
+	EnabledSupportCount uint32                 `protobuf:"varint,2,opt,name=enabled_support_count,json=enabledSupportCount,proto3" json:"enabled_support_count,omitempty"`
+	SupportsAllowed     bool                   `protobuf:"varint,3,opt,name=supports_allowed,json=supportsAllowed,proto3" json:"supports_allowed,omitempty"`
+	MaxSupportGems      uint32                 `protobuf:"varint,4,opt,name=max_support_gems,json=maxSupportGems,proto3" json:"max_support_gems,omitempty"`
+	// Отсутствие значения означает, что Lua не знает вместимость. Ноль — известное значение.
+	Capacity      *uint32 `protobuf:"varint,5,opt,name=capacity,proto3,oneof" json:"capacity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SupportSockets) Reset() {
+	*x = SupportSockets{}
+	mi := &file_pob2_v1_catalog_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SupportSockets) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SupportSockets) ProtoMessage() {}
+
+func (x *SupportSockets) ProtoReflect() protoreflect.Message {
+	mi := &file_pob2_v1_catalog_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SupportSockets.ProtoReflect.Descriptor instead.
+func (*SupportSockets) Descriptor() ([]byte, []int) {
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SupportSockets) GetSupportCount() uint32 {
+	if x != nil {
+		return x.SupportCount
+	}
+	return 0
+}
+
+func (x *SupportSockets) GetEnabledSupportCount() uint32 {
+	if x != nil {
+		return x.EnabledSupportCount
+	}
+	return 0
+}
+
+func (x *SupportSockets) GetSupportsAllowed() bool {
+	if x != nil {
+		return x.SupportsAllowed
+	}
+	return false
+}
+
+func (x *SupportSockets) GetMaxSupportGems() uint32 {
+	if x != nil {
+		return x.MaxSupportGems
+	}
+	return 0
+}
+
+func (x *SupportSockets) GetCapacity() uint32 {
+	if x != nil && x.Capacity != nil {
+		return *x.Capacity
+	}
+	return 0
+}
+
 type SupportEligibility struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SupportId     string                 `protobuf:"bytes,1,opt,name=support_id,json=supportId,proto3" json:"support_id,omitempty"`
@@ -538,7 +623,7 @@ type SupportEligibility struct {
 
 func (x *SupportEligibility) Reset() {
 	*x = SupportEligibility{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[5]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -550,7 +635,7 @@ func (x *SupportEligibility) String() string {
 func (*SupportEligibility) ProtoMessage() {}
 
 func (x *SupportEligibility) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[5]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -563,7 +648,7 @@ func (x *SupportEligibility) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SupportEligibility.ProtoReflect.Descriptor instead.
 func (*SupportEligibility) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{5}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SupportEligibility) GetSupportId() string {
@@ -610,7 +695,7 @@ type CompareSupportsRequest struct {
 
 func (x *CompareSupportsRequest) Reset() {
 	*x = CompareSupportsRequest{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[6]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -622,7 +707,7 @@ func (x *CompareSupportsRequest) String() string {
 func (*CompareSupportsRequest) ProtoMessage() {}
 
 func (x *CompareSupportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[6]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -635,7 +720,7 @@ func (x *CompareSupportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompareSupportsRequest.ProtoReflect.Descriptor instead.
 func (*CompareSupportsRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{6}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CompareSupportsRequest) GetSessionId() string {
@@ -693,7 +778,7 @@ type CompareSupportsResponse struct {
 
 func (x *CompareSupportsResponse) Reset() {
 	*x = CompareSupportsResponse{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[7]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -705,7 +790,7 @@ func (x *CompareSupportsResponse) String() string {
 func (*CompareSupportsResponse) ProtoMessage() {}
 
 func (x *CompareSupportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[7]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -718,7 +803,7 @@ func (x *CompareSupportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompareSupportsResponse.ProtoReflect.Descriptor instead.
 func (*CompareSupportsResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{7}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CompareSupportsResponse) GetRevision() uint64 {
@@ -770,7 +855,7 @@ type SupportComparisonVariant struct {
 
 func (x *SupportComparisonVariant) Reset() {
 	*x = SupportComparisonVariant{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[8]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -782,7 +867,7 @@ func (x *SupportComparisonVariant) String() string {
 func (*SupportComparisonVariant) ProtoMessage() {}
 
 func (x *SupportComparisonVariant) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[8]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -795,7 +880,7 @@ func (x *SupportComparisonVariant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SupportComparisonVariant.ProtoReflect.Descriptor instead.
 func (*SupportComparisonVariant) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{8}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SupportComparisonVariant) GetSupportId() string {
@@ -857,7 +942,7 @@ type SupportComparisonMetrics struct {
 
 func (x *SupportComparisonMetrics) Reset() {
 	*x = SupportComparisonMetrics{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[9]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -869,7 +954,7 @@ func (x *SupportComparisonMetrics) String() string {
 func (*SupportComparisonMetrics) ProtoMessage() {}
 
 func (x *SupportComparisonMetrics) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[9]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -882,7 +967,7 @@ func (x *SupportComparisonMetrics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SupportComparisonMetrics.ProtoReflect.Descriptor instead.
 func (*SupportComparisonMetrics) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{9}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SupportComparisonMetrics) GetAfterDps() float64 {
@@ -916,7 +1001,7 @@ type SupportComparisonFailure struct {
 
 func (x *SupportComparisonFailure) Reset() {
 	*x = SupportComparisonFailure{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[10]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -928,7 +1013,7 @@ func (x *SupportComparisonFailure) String() string {
 func (*SupportComparisonFailure) ProtoMessage() {}
 
 func (x *SupportComparisonFailure) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[10]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -941,7 +1026,7 @@ func (x *SupportComparisonFailure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SupportComparisonFailure.ProtoReflect.Descriptor instead.
 func (*SupportComparisonFailure) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{10}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SupportComparisonFailure) GetCode() string {
@@ -972,7 +1057,7 @@ type PreviewSupportRequest struct {
 
 func (x *PreviewSupportRequest) Reset() {
 	*x = PreviewSupportRequest{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[11]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -984,7 +1069,7 @@ func (x *PreviewSupportRequest) String() string {
 func (*PreviewSupportRequest) ProtoMessage() {}
 
 func (x *PreviewSupportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[11]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -997,7 +1082,7 @@ func (x *PreviewSupportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewSupportRequest.ProtoReflect.Descriptor instead.
 func (*PreviewSupportRequest) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{11}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PreviewSupportRequest) GetSessionId() string {
@@ -1050,7 +1135,7 @@ type PreviewSupportResponse struct {
 
 func (x *PreviewSupportResponse) Reset() {
 	*x = PreviewSupportResponse{}
-	mi := &file_pob2_v1_catalog_proto_msgTypes[12]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1062,7 +1147,7 @@ func (x *PreviewSupportResponse) String() string {
 func (*PreviewSupportResponse) ProtoMessage() {}
 
 func (x *PreviewSupportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_pob2_v1_catalog_proto_msgTypes[12]
+	mi := &file_pob2_v1_catalog_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1075,7 +1160,7 @@ func (x *PreviewSupportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewSupportResponse.ProtoReflect.Descriptor instead.
 func (*PreviewSupportResponse) Descriptor() ([]byte, []int) {
-	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{12}
+	return file_pob2_v1_catalog_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PreviewSupportResponse) GetSessionId() string {
@@ -1173,7 +1258,7 @@ const file_pob2_v1_catalog_proto_rawDesc = "" +
 	"\bgroup_id\x18\x03 \x01(\rR\agroupId\x12!\n" +
 	"\ftarget_index\x18\x04 \x01(\rR\vtargetIndex\x12\x1d\n" +
 	"\n" +
-	"support_id\x18\x05 \x01(\tR\tsupportId\"\xba\x02\n" +
+	"support_id\x18\x05 \x01(\tR\tsupportId\"\xed\x02\n" +
 	"\x1dGetCompatibleSupportsResponse\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\x04R\brevision\x12\x19\n" +
 	"\bgroup_id\x18\x02 \x01(\rR\agroupId\x12!\n" +
@@ -1183,7 +1268,15 @@ const file_pob2_v1_catalog_proto_rawDesc = "" +
 	"\vsupport_ids\x18\x06 \x03(\tR\n" +
 	"supportIds\x120\n" +
 	"\x14existing_support_ids\x18\a \x03(\tR\x12existingSupportIds\x129\n" +
-	"\tcandidate\x18\b \x01(\v2\x1b.pob2.v1.SupportEligibilityR\tcandidate\"\x8c\x01\n" +
+	"\tcandidate\x18\b \x01(\v2\x1b.pob2.v1.SupportEligibilityR\tcandidate\x121\n" +
+	"\asockets\x18\t \x01(\v2\x17.pob2.v1.SupportSocketsR\asockets\"\xec\x01\n" +
+	"\x0eSupportSockets\x12#\n" +
+	"\rsupport_count\x18\x01 \x01(\rR\fsupportCount\x122\n" +
+	"\x15enabled_support_count\x18\x02 \x01(\rR\x13enabledSupportCount\x12)\n" +
+	"\x10supports_allowed\x18\x03 \x01(\bR\x0fsupportsAllowed\x12(\n" +
+	"\x10max_support_gems\x18\x04 \x01(\rR\x0emaxSupportGems\x12\x1f\n" +
+	"\bcapacity\x18\x05 \x01(\rH\x00R\bcapacity\x88\x01\x01B\v\n" +
+	"\t_capacity\"\x8c\x01\n" +
 	"\x12SupportEligibility\x12\x1d\n" +
 	"\n" +
 	"support_id\x18\x01 \x01(\tR\tsupportId\x12\x1e\n" +
@@ -1262,38 +1355,40 @@ func file_pob2_v1_catalog_proto_rawDescGZIP() []byte {
 	return file_pob2_v1_catalog_proto_rawDescData
 }
 
-var file_pob2_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_pob2_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_pob2_v1_catalog_proto_goTypes = []any{
 	(*CatalogEntry)(nil),                  // 0: pob2.v1.CatalogEntry
 	(*GetCatalogRequest)(nil),             // 1: pob2.v1.GetCatalogRequest
 	(*GetCatalogResponse)(nil),            // 2: pob2.v1.GetCatalogResponse
 	(*GetCompatibleSupportsRequest)(nil),  // 3: pob2.v1.GetCompatibleSupportsRequest
 	(*GetCompatibleSupportsResponse)(nil), // 4: pob2.v1.GetCompatibleSupportsResponse
-	(*SupportEligibility)(nil),            // 5: pob2.v1.SupportEligibility
-	(*CompareSupportsRequest)(nil),        // 6: pob2.v1.CompareSupportsRequest
-	(*CompareSupportsResponse)(nil),       // 7: pob2.v1.CompareSupportsResponse
-	(*SupportComparisonVariant)(nil),      // 8: pob2.v1.SupportComparisonVariant
-	(*SupportComparisonMetrics)(nil),      // 9: pob2.v1.SupportComparisonMetrics
-	(*SupportComparisonFailure)(nil),      // 10: pob2.v1.SupportComparisonFailure
-	(*PreviewSupportRequest)(nil),         // 11: pob2.v1.PreviewSupportRequest
-	(*PreviewSupportResponse)(nil),        // 12: pob2.v1.PreviewSupportResponse
-	(*SkillGroupGem)(nil),                 // 13: pob2.v1.SkillGroupGem
-	(*BuildComparison)(nil),               // 14: pob2.v1.BuildComparison
+	(*SupportSockets)(nil),                // 5: pob2.v1.SupportSockets
+	(*SupportEligibility)(nil),            // 6: pob2.v1.SupportEligibility
+	(*CompareSupportsRequest)(nil),        // 7: pob2.v1.CompareSupportsRequest
+	(*CompareSupportsResponse)(nil),       // 8: pob2.v1.CompareSupportsResponse
+	(*SupportComparisonVariant)(nil),      // 9: pob2.v1.SupportComparisonVariant
+	(*SupportComparisonMetrics)(nil),      // 10: pob2.v1.SupportComparisonMetrics
+	(*SupportComparisonFailure)(nil),      // 11: pob2.v1.SupportComparisonFailure
+	(*PreviewSupportRequest)(nil),         // 12: pob2.v1.PreviewSupportRequest
+	(*PreviewSupportResponse)(nil),        // 13: pob2.v1.PreviewSupportResponse
+	(*SkillGroupGem)(nil),                 // 14: pob2.v1.SkillGroupGem
+	(*BuildComparison)(nil),               // 15: pob2.v1.BuildComparison
 }
 var file_pob2_v1_catalog_proto_depIdxs = []int32{
 	0,  // 0: pob2.v1.GetCatalogResponse.entries:type_name -> pob2.v1.CatalogEntry
-	5,  // 1: pob2.v1.GetCompatibleSupportsResponse.candidate:type_name -> pob2.v1.SupportEligibility
-	13, // 2: pob2.v1.CompareSupportsRequest.gems:type_name -> pob2.v1.SkillGroupGem
-	8,  // 3: pob2.v1.CompareSupportsResponse.results:type_name -> pob2.v1.SupportComparisonVariant
-	9,  // 4: pob2.v1.SupportComparisonVariant.metrics:type_name -> pob2.v1.SupportComparisonMetrics
-	10, // 5: pob2.v1.SupportComparisonVariant.error:type_name -> pob2.v1.SupportComparisonFailure
-	0,  // 6: pob2.v1.PreviewSupportResponse.support:type_name -> pob2.v1.CatalogEntry
-	14, // 7: pob2.v1.PreviewSupportResponse.comparison:type_name -> pob2.v1.BuildComparison
-	8,  // [8:8] is the sub-list for method output_type
-	8,  // [8:8] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	6,  // 1: pob2.v1.GetCompatibleSupportsResponse.candidate:type_name -> pob2.v1.SupportEligibility
+	5,  // 2: pob2.v1.GetCompatibleSupportsResponse.sockets:type_name -> pob2.v1.SupportSockets
+	14, // 3: pob2.v1.CompareSupportsRequest.gems:type_name -> pob2.v1.SkillGroupGem
+	9,  // 4: pob2.v1.CompareSupportsResponse.results:type_name -> pob2.v1.SupportComparisonVariant
+	10, // 5: pob2.v1.SupportComparisonVariant.metrics:type_name -> pob2.v1.SupportComparisonMetrics
+	11, // 6: pob2.v1.SupportComparisonVariant.error:type_name -> pob2.v1.SupportComparisonFailure
+	0,  // 7: pob2.v1.PreviewSupportResponse.support:type_name -> pob2.v1.CatalogEntry
+	15, // 8: pob2.v1.PreviewSupportResponse.comparison:type_name -> pob2.v1.BuildComparison
+	9,  // [9:9] is the sub-list for method output_type
+	9,  // [9:9] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_pob2_v1_catalog_proto_init() }
@@ -1302,19 +1397,20 @@ func file_pob2_v1_catalog_proto_init() {
 		return
 	}
 	file_pob2_v1_build_proto_init()
-	file_pob2_v1_catalog_proto_msgTypes[7].OneofWrappers = []any{}
-	file_pob2_v1_catalog_proto_msgTypes[8].OneofWrappers = []any{
+	file_pob2_v1_catalog_proto_msgTypes[5].OneofWrappers = []any{}
+	file_pob2_v1_catalog_proto_msgTypes[8].OneofWrappers = []any{}
+	file_pob2_v1_catalog_proto_msgTypes[9].OneofWrappers = []any{
 		(*SupportComparisonVariant_Metrics)(nil),
 		(*SupportComparisonVariant_Error)(nil),
 	}
-	file_pob2_v1_catalog_proto_msgTypes[9].OneofWrappers = []any{}
+	file_pob2_v1_catalog_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_pob2_v1_catalog_proto_rawDesc), len(file_pob2_v1_catalog_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

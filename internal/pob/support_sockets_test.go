@@ -76,6 +76,7 @@ func TestLuaCharacterSupportSocketsSurviveSkillGroupEdit(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkImportedSocketReport(t, ctx, engine, doc)
+	checkImportedCompatibleSockets(t, ctx, engine, doc)
 	const fireball = "Metadata/Items/Gems/SkillGemFireball"
 	edited, err := engine.ResolveSkillGroup(ctx, doc, build.SkillGroupEdit{
 		GroupID: 1,
@@ -87,6 +88,31 @@ func TestLuaCharacterSupportSocketsSurviveSkillGroupEdit(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkImportedSocketReport(t, ctx, engine, edited)
+}
+
+func checkImportedCompatibleSockets(t *testing.T, ctx context.Context, engine *Calculator, doc *build.Document) {
+	t.Helper()
+	model, err := doc.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, group := range model.Groups {
+		if group.Gems[0].Name != "Spark" {
+			continue
+		}
+		result, err := engine.CompatibleSupports(ctx, doc, build.SkillSupportTarget{GroupID: uint32(group.ID), TargetIndex: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sockets := result.Sockets; sockets == nil || sockets.Capacity == nil || *sockets.Capacity != 0 {
+			t.Fatalf("неверная вместимость %s: %+v", result.EffectID, sockets)
+		}
+		checked++
+	}
+	if checked != 1 {
+		t.Fatalf("ожидалась одна группа с Искрой, проверено: %d", checked)
+	}
 }
 
 func checkImportedSocketReport(t *testing.T, ctx context.Context, engine *Calculator, doc *build.Document) {

@@ -15,12 +15,20 @@ local function importedCount(sockets)
 	return knownCount(#sockets)
 end
 
+local function savedGroup(skillSet, attrib, index)
+	if attrib.removed ~= "true" or not skillSet.removedSocketGroupList then return skillSet.socketGroupList[index] end
+	-- PoB хранит снятые умения отдельно от активных групп.
+	local key = (attrib.removedSource or "") .. "\0" .. (attrib.removedSlot or "") .. "\0" .. (attrib.removedSkillId or "")
+	return skillSet.removedSocketGroupList[key]
+end
+
 local function loadSkill(original)
 	return function(tab, node, skillSetId)
 		original(tab, node, skillSetId)
 		if node.elem ~= "Skill" then return end
-		local groups = tab.skillSets[skillSetId].socketGroupList
-		for index, gem in ipairs(groups[#groups].gemList) do
+		local skillSet = tab.skillSets[skillSetId]
+		local group = savedGroup(skillSet, node.attrib, #skillSet.socketGroupList)
+		for index, gem in ipairs(group.gemList) do
 			gem.supportSocketCount = knownCount(tonumber(node[index].attrib[attribute]))
 		end
 	end
@@ -39,9 +47,10 @@ local function saveSkills(original)
 	return function(tab, xml)
 		original(tab, xml)
 		for _, setNode in ipairs(xml) do
-			local groups = tab.skillSets[tonumber(setNode.attrib.id)].socketGroupList
+			local skillSet = tab.skillSets[tonumber(setNode.attrib.id)]
 			for index, groupNode in ipairs(setNode) do
-				writeGroupCounts(groupNode, groups[index].gemList)
+				local group = savedGroup(skillSet, groupNode.attrib, index)
+				writeGroupCounts(groupNode, group.gemList)
 			end
 		end
 	end

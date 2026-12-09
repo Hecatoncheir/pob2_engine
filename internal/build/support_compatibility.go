@@ -12,6 +12,15 @@ type CompatibleSupports struct {
 	SupportIDs         []string            `json:"supportIds"`
 	ExistingSupportIDs []string            `json:"existingSupportIds"`
 	Candidate          *SupportEligibility `json:"candidate"`
+	Sockets            *SupportSockets     `json:"sockets"`
+}
+
+type SupportSockets struct {
+	SupportCount        uint32  `json:"supportCount"`
+	EnabledSupportCount uint32  `json:"enabledSupportCount"`
+	SupportsAllowed     bool    `json:"supportsAllowed"`
+	MaxSupportGems      uint32  `json:"maxSupportGems"`
+	Capacity            *uint32 `json:"capacity"`
 }
 
 type SupportEligibility struct {

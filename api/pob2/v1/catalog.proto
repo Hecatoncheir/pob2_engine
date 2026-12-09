@@ -64,6 +64,16 @@ message GetCompatibleSupportsResponse {
   repeated string support_ids = 6;
   repeated string existing_support_ids = 7;
   SupportEligibility candidate = 8;
+  SupportSockets sockets = 9;
+}
+
+message SupportSockets {
+  uint32 support_count = 1;
+  uint32 enabled_support_count = 2;
+  bool supports_allowed = 3;
+  uint32 max_support_gems = 4;
+  // Отсутствие значения означает, что Lua не знает вместимость. Ноль — известное значение.
+  optional uint32 capacity = 5;
 }
 
 message SupportEligibility {

@@ -35,6 +35,11 @@ func TestLuaSelectedSupportCompatibility(t *testing.T) {
 		if !slices.Equal(result.GetExistingSupportIds(), []string{rapidCastingID}) {
 			t.Fatalf("не найдена общая поддержка группы: %v", result.GetExistingSupportIds())
 		}
+		sockets := result.GetSockets()
+		if sockets == nil || sockets.GetSupportCount() != 1 || sockets.GetEnabledSupportCount() != 1 ||
+			!sockets.GetSupportsAllowed() || sockets.GetMaxSupportGems() != 5 || sockets.Capacity != nil {
+			t.Fatalf("неверная вместимость группы: %v", sockets)
+		}
 	}
 	request.SupportId = rapidCastingID
 	checkSupportTarget(t, ctx, client, request, "FireballPlayer", "group", "ALREADY_IN_GROUP")
