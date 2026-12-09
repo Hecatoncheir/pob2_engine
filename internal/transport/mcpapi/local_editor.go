@@ -21,6 +21,8 @@ import (
 )
 
 const editorBodyLimit = 8 << 20
+const editorRequestTimeout = 60 * time.Second
+const editorSupportTimeout = 225 * time.Second
 
 type localEditor struct {
 	endpoint string
@@ -52,7 +54,7 @@ func NewLocalEditor(endpoint string, engine EditorEngine) (*mcp.Server, error) {
 func localEditorHTTP() *http.Client {
 	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext}
 	return &http.Client{
-		Transport: transport, Timeout: 60 * time.Second,
+		Transport:     transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 }
@@ -180,6 +182,13 @@ func (e *localEditor) post(ctx context.Context, endpoint editorEndpoint, value e
 	if err != nil {
 		return reply, err
 	}
+	timeout := editorRequestTimeout
+	// Подбор в черновике запускает Lua, загружает XML и рассчитывает совместимость.
+	if value.Tool == "pob_gem_supports" {
+		timeout = editorSupportTimeout
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	address := "http://127.0.0.1:" + strconv.Itoa(int(endpoint.Port)) + "/edit"
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, bytes.NewReader(body))
 	if err != nil {
