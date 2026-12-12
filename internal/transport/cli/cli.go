@@ -42,7 +42,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   tree-power                 Найти влияние узлов на показатели сборки
   tree-texture               Прочитать текстуру дерева в формате PNG
   native                    Автономный расчёт Go по плану JSON без PoB и сети
-  calculate                 Рассчитать --file XML либо выбранную --session
+  calculate                 Рассчитать --file JSON на Go, XML или --session через PoB
   catalog                   Поиск данных текущего набора: --kind gems|classes|items|passives
   preview-support           Сравнить поддержку в --session без записи
   pob-window                Прочитать открытую сборку и данные оригинального окна PoB
@@ -59,8 +59,8 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
 Или: --profile ИМЯ [--start-server] [--runtime-dir КАТАЛОГ] [--data-dir КАТАЛОГ]
 Токен также читается из POB2_ENGINE_TOKEN. Справка команды: КОМАНДА --help.
 Сессии профиля сохраняются на диск. --ephemeral и MCP --standalone используют память.
-Каталог и расчёты по умолчанию предоставляет оригинальный PoB на LuaJIT.
-Команда native работает отдельно. Проверяйте status и issues.
+Планы v2 используют дерево GGG и параметры плана. Проверяйте status и issues.
+Каталог, сессии и расчёт XML прежней версии используют PoB на LuaJIT.
 `
 
 type UsageError struct{ Err error }

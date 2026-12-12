@@ -17,7 +17,11 @@ func (r runner) native(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	result, err := application.CalculateNative(data, *query)
+	return r.nativeResult(data, *query)
+}
+
+func (r runner) nativeResult(data []byte, query string) error {
+	result, err := application.CalculateNative(data, query)
 	if err != nil {
 		return &UsageError{Err: err}
 	}

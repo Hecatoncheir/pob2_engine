@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -77,7 +79,7 @@ func parseEdit(data []byte) (*build.Edit, error) {
 func (r runner) calculate(ctx context.Context, args []string) error {
 	fs := r.flags("calculate")
 	connection := connectFlagsWithTimeout(fs, buildTimeout)
-	file := fs.String("file", "", "XML-файл либо - для stdin; одноразовый расчёт без сервера")
+	file := fs.String("file", "", "план JSON, прежняя сборка XML или - для stdin")
 	id := fs.String("session", "", "сессия запущенного сервера")
 	revision := fs.Uint64("revision", 0, "ожидаемая ревизия сессии")
 	request := fs.String("request-id", "", "ID сохраняемого расчёта")
@@ -100,6 +102,10 @@ func (r runner) calculateFile(ctx context.Context, file string, c *connection) e
 	data, err := r.readInput(ctx, file)
 	if err != nil {
 		return err
+	}
+	// Для плана v2 ошибка разбора окончательна. Перехода к установке PoB нет.
+	if strings.EqualFold(filepath.Ext(file), ".json") || bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+		return r.nativeResult(data, "")
 	}
 	doc, err := build.Parse(data)
 	if err != nil {

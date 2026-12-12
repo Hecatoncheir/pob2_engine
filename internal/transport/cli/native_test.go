@@ -7,6 +7,8 @@ import (
 	"errors"
 	"io"
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -46,5 +48,40 @@ func TestNativeRejectsInvalidDocument(t *testing.T) {
 		if !errors.As(err, &usage) {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestCalculateJSONUsesNative(t *testing.T) {
+	t.Setenv("POB2_ENGINE_CALCULATOR", "disabled")
+	var want bytes.Buffer
+	file := "../../../testdata/native/warrior.json"
+	if err := Run(t.Context(), []string{"native", "--file", file}, nil, &want, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{file, "-"} {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got bytes.Buffer
+		input := io.NopCloser(bytes.NewReader(append([]byte("  \n"), data...)))
+		if err := Run(t.Context(), []string{"calculate", "--file", path}, input, &got, io.Discard); err != nil {
+			t.Fatal(err)
+		}
+		if got.String() != want.String() {
+			t.Errorf("другой результат расчёта JSON для %s", path)
+		}
+	}
+}
+
+func TestCalculateJSONDoesNotFallBackToXML(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "example.JSON")
+	if err := os.WriteFile(path, []byte("<PathOfBuilding/>"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	err := Run(t.Context(), []string{"calculate", "--file", path}, nil, io.Discard, io.Discard)
+	var usage *UsageError
+	if !errors.As(err, &usage) || !strings.Contains(err.Error(), "план JSON") {
+		t.Fatalf("ожидалась ошибка плана JSON, получено %v", err)
 	}
 }
