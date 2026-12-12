@@ -13,6 +13,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
 	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata/files"
 	"github.com/Hecatoncheir/pob2_engine/internal/testreference"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/grpcapi"
 )
@@ -122,7 +123,7 @@ func TestBuildSubcommandsThroughGRPC(t *testing.T) {
 
 func startBuildServer(t *testing.T) grpcapi.Ready {
 	t.Helper()
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}

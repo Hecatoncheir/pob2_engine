@@ -69,7 +69,7 @@ func (s *Service) PreviewSupport(ctx context.Context, cmd PreviewSupport) (Suppo
 }
 
 func supportCompatible(value calculation.Comparison) bool {
-	if value.Before.Stats == nil || value.After.Stats == nil {
+	if value.After.Mode == "ggg-native" || value.Before.Stats == nil || value.After.Stats == nil {
 		return false
 	}
 	for _, issue := range value.After.Issues {

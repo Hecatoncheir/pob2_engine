@@ -16,11 +16,12 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata/files"
 )
 
 func testEngine(t testing.TB) *Engine {
 	t.Helper()
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}

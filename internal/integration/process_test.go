@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/grpcapi"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -23,13 +22,6 @@ import (
 var binary string
 
 func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && os.Args[1] == "_pob-lua" {
-		if err := pob.RunWorker(os.Args[2:]); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		os.Exit(0)
-	}
 	if os.Getenv("POB2_LIFECYCLE_HELPER") == "1" || os.Getenv("POB2_PERSISTENCE_HELPER") == "1" || os.Getenv("POB2_RECOVERY_HELPER") == "1" {
 		os.Exit(m.Run())
 	}
@@ -117,7 +109,7 @@ func cli(t *testing.T, ctx context.Context, wantExit int, args ...string) []byte
 	if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != wantExit {
 		t.Fatalf("CLI: %v; stderr: %s", err, &stderr)
 	}
-	if wantExit != 0 && stdout.Len() != 0 {
+	if wantExit != 0 && wantExit != 4 && stdout.Len() != 0 {
 		t.Fatalf("ошибка попала в stdout: %s", &stdout)
 	}
 	return stdout.Bytes()

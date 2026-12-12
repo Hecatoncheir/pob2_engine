@@ -6,7 +6,7 @@ import (
 	"io/fs"
 )
 
-//go:embed LICENSE THIRD_PARTY_NOTICES.md all:.licenses internal/pob/bridge/LICENSE
+//go:embed LICENSE THIRD_PARTY_NOTICES.md all:.licenses
 var files embed.FS
 
 // Files возвращает тексты уведомлений по исходным путям в репозитории.

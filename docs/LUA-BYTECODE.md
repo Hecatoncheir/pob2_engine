@@ -15,7 +15,7 @@ LuaJIT совпадает с библиотекой сборки. При дру�
 байткод. [Режимы LuaJIT](https://luajit.org/extensions.html#string_dump)
 
 Из корня проекта выполните следующие команды нативно. На Linux и macOS
-перед ними запустите [сборку нативной библиотеки](../tool/build_native_runtime.py).
+перед ними запустите [сборку нативной библиотеки](https://github.com/Hecatoncheir/pob2_engine/blob/b73f3a592b2c165809cb3f519b96c0bbe608933d/tool/build_native_runtime.py).
 
 ```shell
 go run ./cmd/pob2-engine pob-data ensure > pob-installation.json

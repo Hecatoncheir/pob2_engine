@@ -4,7 +4,6 @@ package gamedata
 import (
 	"bytes"
 	"crypto/sha256"
-	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -14,9 +13,6 @@ import (
 	"regexp"
 	"slices"
 )
-
-//go:embed files/*.json
-var embedded embed.FS
 
 type Class struct {
 	ID           int    `json:"id"`
@@ -112,14 +108,6 @@ type Dataset struct {
 	id, tree, commit, hash string
 	catalog                catalog
 	runtime                bool
-}
-
-func Embedded() (*Dataset, error) {
-	files, err := fs.Sub(embedded, "files")
-	if err != nil {
-		return nil, err
-	}
-	return Load(files)
 }
 
 func decode(data []byte, target any) error {

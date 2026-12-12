@@ -157,7 +157,7 @@ func inspectSpecialValues(node *element, path string, model *Model) {
 		inspectSpecOptions(node, path, model)
 	case "Socket":
 		if node.attr("itemId", "0") != "0" {
-			model.issue(path, "самоцвет в гнезде требует оригинального Lua PoB")
+			model.issue(path, "самоцвет в гнезде учитывается только в активном гнезде дерева")
 		}
 	case "AttributeOverride":
 		inspectAttributeOverride(node, path, model)

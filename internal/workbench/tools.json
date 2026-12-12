@@ -1,0 +1,1719 @@
+[
+  {
+    "name": "pob_get_build_directory",
+    "description": "Путь к директории сборок мастерской.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_list_characters",
+    "description": "Прямое получение персонажей из учётной записи в v2 недоступно.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "pob_get_character",
+    "description": "Загрузка персонажа из учётной записи в v2 недоступна.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "pob_import_character",
+    "description": "Создать сборку по базовому классу, уровню и текстовым предметам с указанием слотов.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "character": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "character"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_catalog",
+    "description": "Локальный каталог дерева GGG, камней, предметов и параметров расчёта. Для камней и баз требуется пакет из клиента.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "gems",
+            "classes",
+            "nodes",
+            "config",
+            "slots",
+            "bases"
+          ]
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_create_build",
+    "description": "Создать сборку выбранного класса и уровня из дерева GGG.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "classId": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_import_xml",
+    "description": "Открыть локальную сборку XML в рабочей копии.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "xml": {
+          "type": "string",
+          "maxLength": 4194304
+        }
+      },
+      "required": [
+        "xml"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_add_skill_group",
+    "description": "Добавить группу из локального каталога. Первый камень задаёт основное умение.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "sourceIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "gems"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_add_item",
+    "description": "Добавить предмет из текста клиента в инвентарь или выбранный слот.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "raw": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "slot": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "raw"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_set_config",
+    "description": "Изменить параметры расчёта рабочего документа.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_set_custom_mods",
+    "description": "Указать дополнительные свойства на русском или английском языке.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 65536
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_tree_action",
+    "description": "Назначить путь к узлу, сменить характеристику или снять узел и отсоединённую ветвь.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "allocate",
+            "refund",
+            "toggle",
+            "right",
+            "note"
+          ]
+        },
+        "attribute": {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "mastery": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_tree_options",
+    "description": "Выбрать класс, восхождение или вариант дерева сборки.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "type": "integer"
+        },
+        "ascendancy": {
+          "type": "integer"
+        },
+        "spec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "reset": {
+          "type": "boolean"
+        },
+        "connect": {
+          "type": "boolean"
+        },
+        "specAction": {
+          "type": "string",
+          "enum": [
+            "new",
+            "clone",
+            "rename",
+            "delete"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "compare": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_select_main_skill",
+    "description": "Выбрать группу основного умения.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "control": {
+          "type": "string",
+          "enum": [
+            "groups",
+            "skills",
+            "parts",
+            "statSets"
+          ]
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "control",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_node_tooltip",
+    "description": "Получить свойства и длину пути к узлу по дереву GGG.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "compare": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_check_build",
+    "description": "Рассчитать сборку локально на Go. Читайте статус и предупреждения о пропущенных эффектах.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stat": {
+                "type": "string"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "stat"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_export_xml",
+    "description": "Экспортировать XML рабочей копии без записи на диск.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_render_image",
+    "description": "Сформировать PNG по данным сборки, включая схему дерева GGG. Для длинных разделов доступны страницы.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": "string",
+          "enum": [
+            "overview",
+            "tree",
+            "stats",
+            "skills",
+            "items",
+            "config",
+            "notes",
+            "warnings",
+            "node",
+            "item",
+            "all"
+          ]
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 640,
+          "maximum": 2400
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 480,
+          "maximum": 2400
+        },
+        "treeScope": {
+          "type": "string",
+          "enum": [
+            "allocated",
+            "full"
+          ]
+        },
+        "showLabels": {
+          "type": "boolean"
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 8
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_get_tree",
+    "description": "Получить координаты, связи и выбранные узлы основного дерева GGG.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "includeScene": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_tree_icons",
+    "description": "Локальные значки узлов. При отсутствии ресурсов возвращается пустой набор.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "icons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "minItems": 1,
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "icons"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "pob_tree_textures",
+    "description": "Текстуры дерева в этом выпуске недоступны.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "pob_tree_hover",
+    "description": "Получить текст подсказки узла и путь к нему.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "compare": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "pob_node_power",
+    "description": "Сравнить суммарный вклад свойств узла и пути к нему. Результат относится к модификаторам дерева.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "catalog",
+            "start",
+            "poll",
+            "cancel"
+          ]
+        },
+        "stat": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "maxDistance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "job": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "allocation": {
+          "type": "string",
+          "enum": [
+            "all",
+            "allocated",
+            "unallocated"
+          ]
+        },
+        "includeScene": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_gem_icons",
+    "description": "Локальные значки камней. При отсутствии ресурсов возвращается пустой набор.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "minItems": 1,
+          "maxItems": 24
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_gem_supports",
+    "description": "Получить полный список поддержек для ручного выбора. Совместимость с умением не подтверждена.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "sourceIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "targetIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "supportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "ID поддержки для проверки выбранного умения. Требует targetIndex."
+        },
+        "groupId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "gems"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_compare_supports",
+    "description": "Сравнить до восьми поддержек на копии группы. Для неизвестных эффектов возвращается ошибка варианта.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "sourceIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 11
+        },
+        "targetIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 11
+        },
+        "supportIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "groupId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "expectedRevision",
+        "gems",
+        "targetIndex",
+        "supportIds"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_preview_support",
+    "description": "Оценить изменение DPS одного попадания на копии группы. Нужны данные камня и время применения.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "sourceIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 11
+        },
+        "targetIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 11
+        },
+        "supportId": {
+          "type": "string"
+        },
+        "groupId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "gems",
+        "targetIndex",
+        "supportId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_update_skill_group",
+    "description": "Изменить состав, уровни или название группы камней.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "sourceIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "groupId",
+        "gems"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_delete_skill_group",
+    "description": "Удалить группу камней.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "groupId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_inspect_item",
+    "description": "Разобрать текст предмета и показать возможные слоты и пропущенные строки.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "raw": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "itemId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slot": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_equip_item",
+    "description": "Надеть предмет из текста или инвентаря в выбранный слот.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "raw": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "itemId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slot": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_select_weapon_set",
+    "description": "Выбрать первый или второй набор оружия.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        }
+      },
+      "required": [
+        "index"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_gem_tooltip",
+    "description": "Получить сведения о камне из пакета клиента.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "quality": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "groupId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sourceIndex": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_compare_item",
+    "description": "Примерить предмет в выбранном слоте и вернуть разницу характеристик без изменения сборки.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "raw": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "itemId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slot": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_trade_catalog",
+    "description": "Базы предметов и доступные валюты. Справочник фильтров свойств пока отсутствует.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slot": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_trade_search",
+    "description": "Составить ссылку для официальной торговли GGG без сетевого запроса.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slot": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "league": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "base": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "maxPrice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000.0
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "option": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "slot",
+        "league"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_status",
+    "description": "Состояние PoB II: подключение, диалоги, сборка, ревизия, история, возможности. Доступно при открытом диалоге и занятом приложении.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_app",
+    "description": "Управление PoB II. close_dialog закрывает текущий диалог, включая «Полный DPS»; для отмены ввода в форме требуется discard=true. close/restart сохраняют данные и отвечают перед завершением. Начните с pob_editor_status. Новые действия интерфейса требуют PoB II 0.12.0.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "connect",
+            "disconnect",
+            "recalculate",
+            "save",
+            "doctor",
+            "close_dialog",
+            "disable_access",
+            "close",
+            "restart"
+          ]
+        },
+        "discard": {
+          "type": "boolean",
+          "description": "Явно отменить ввод в закрываемой форме."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_components",
+    "description": "Состояние компонентов мастерской и диагностика локального движка.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "status",
+            "check_updates",
+            "update",
+            "rollback",
+            "select_installed"
+          ]
+        },
+        "component": {
+          "type": "string",
+          "enum": [
+            "pob",
+            "mcp"
+          ]
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$",
+          "maxLength": 40
+        },
+        "allowReplaceDev": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_library",
+    "description": "Библиотека PoB II: список, обновление, открытие, копирование, переименование, удаление выбранной сборки, выбор/поиск папки. Ручная смена сборки по-прежнему отзывает доступ; авторизованные команды MCP сохраняют соединение.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "refresh",
+            "open",
+            "copy",
+            "rename",
+            "delete",
+            "set_folder",
+            "detect_folder"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 4096
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_history",
+    "description": "Отмена и повтор правок текущей сборки с сохранением в библиотеку.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "status",
+            "undo",
+            "redo"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_notes",
+    "description": "Чтение и сохранение заметок текущей сборки.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1000000
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_files",
+    "description": "Работа с локальными XML, кодами сборок и файлами. Загрузка со сторонних сайтов отключена.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "import_xml",
+            "import_file",
+            "import_code",
+            "import_link",
+            "export_xml",
+            "export_code",
+            "save_file"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000000
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "overwrite": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_progression",
+    "description": "План прокачки: этапы, снимок текущего состояния, применение дерева/умений/экипировки, изменение описания, завершённости и удаление этапа. Индекс с нуля.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "capture",
+            "apply",
+            "update",
+            "delete"
+          ]
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000000
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "tree",
+              "skills",
+              "equipment"
+            ]
+          },
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_ui",
+    "description": "Управляет открытым окном PoB II. status сообщает действия и поддерживаемые окном жесты (gestures). snapshot возвращает элементы и их действия, screenshot также возвращает PNG. В perform укажите nodeId и operation. Перед setText нажмите tap на поле. gesture управляет виртуальной мышью в координатах снимка, key передаёт клавишу. Для этих действий берите snapshotId из последнего ответа. close_dialog закрывает верхнюю форму. Для системного выбора файла используйте pob_editor_files.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "status",
+            "navigate",
+            "preferences",
+            "snapshot",
+            "perform",
+            "close_dialog",
+            "screenshot",
+            "gesture",
+            "key"
+          ]
+        },
+        "page": {
+          "type": "string",
+          "enum": [
+            "library",
+            "workspace",
+            "components"
+          ]
+        },
+        "tab": {
+          "type": "string",
+          "enum": [
+            "tree",
+            "items",
+            "skills",
+            "conditions",
+            "calculations"
+          ]
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "system",
+            "light",
+            "dark"
+          ]
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "ru",
+            "en",
+            "fr",
+            "de",
+            "es",
+            "pt-BR",
+            "ja",
+            "ko",
+            "th",
+            "zh-Hant"
+          ]
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 2.0
+        },
+        "motion": {
+          "type": "boolean"
+        },
+        "nodeId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "snapshotId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operation": {
+          "type": "string",
+          "description": "Для perform выберите действие из nodes.actions. Для gesture список доступен в status.gestures. В окнах с поддержкой press, move, release и cancel кнопку можно удерживать между вызовами. Для scroll задайте смещение в value={x,y}."
+        },
+        "value": {
+          "description": "Аргумент действия: строка для setText, объект для setSelection или scrollToOffset."
+        },
+        "discard": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Точка жеста в логических пикселях PNG. Для move передайте следующую точку. Для release без перемещения координаты можно опустить."
+        },
+        "to": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Конец drag в логических пикселях."
+        },
+        "button": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "description": "Клавиша: a–z, 0–9, tab, enter, escape, space, backspace, delete, arrowLeft/Right/Up/Down, home, end, pageUp, pageDown."
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "control",
+              "shift",
+              "alt",
+              "meta"
+            ]
+          },
+          "description": "Модификаторы сочетания клавиш."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_editor_job",
+    "description": "Состояние последней задачи смены компонентов: idle/running/complete/failed, результат или ошибка. Доступно при занятом приложении; завершение задачи обновляет ревизию.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  }
+]

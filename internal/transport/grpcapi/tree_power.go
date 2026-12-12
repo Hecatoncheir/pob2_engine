@@ -58,7 +58,7 @@ func (s *Server) WatchTreePower(req *pb.WatchTreePowerRequest, stream grpc.Serve
 	result := sendTreePower(ctx, stream, progress, done)
 	cancel()
 	for range done {
-		// При досрочном закрытии дождаться завершения Lua перед снятием задачи.
+		// При досрочном закрытии дождаться завершения расчёта перед снятием задачи.
 	}
 	return result
 }

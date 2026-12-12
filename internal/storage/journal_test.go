@@ -13,6 +13,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
 	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata/files"
 	"github.com/Hecatoncheir/pob2_engine/internal/testreference"
 	bolt "go.etcd.io/bbolt"
 )
@@ -24,7 +25,7 @@ func openService(t *testing.T, base, profile string) (*Journal, *application.Ser
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = j.Close() })
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}

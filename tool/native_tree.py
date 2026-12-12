@@ -57,7 +57,7 @@ def passive(node):
             continue
         for key in PATTERNS[pattern].split():
             total[key] += float(match[0])
-    return dict(id=node["id"], name=node["name"], stats=total,
+    return dict(id=node["id"], name=node["name"], stats=total, lines=node['stats'],
                 unknown=unknown or int(not node["stats"]))
 
 
@@ -72,14 +72,18 @@ def build(tree):
         pairs = item.get("overridePairs") or {}
         overrides = {k: passive(tree["skillOverrides"][str(v)])
                      for k, v in pairs.items() if k in allowed}
-        classes[item["name"]] = dict(start=starts[i], overrides=overrides,
+        classes[item["name"]] = dict(start=starts[i], overrides=overrides, id=i,
+                                     ascensions=[a['name'] for a in item['ascendancies']],
                                      strength=item["base_str"], dexterity=item["base_dex"],
                                      intelligence=item["base_int"])
     graph = {}
     for k in allowed:
         n = nodes[k]
         edges = sorted(int(p) for p in set(n["in"] + n["out"]) & allowed)
-        graph[k] = dict(edges=edges, **passive(n))
+        kind = next((name for key, name in (('isKeystone', 'Keystone'), ('isNotable', 'Notable'),
+                                             ('isJewelSocket', 'Socket'), ('classStartIndex', 'ClassStart'))
+                     if n.get(key)), 'Normal')
+        graph[k] = dict(edges=edges, x=n['x'], y=n['y'], kind=kind, **passive(n))
     return dict(version="1.0.0", classes=classes, nodes=graph)
 
 

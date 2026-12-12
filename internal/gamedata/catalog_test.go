@@ -2,11 +2,15 @@ package gamedata
 
 import (
 	"crypto/sha256"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"testing"
 	"testing/fstest"
 )
+
+//go:embed files/*.json
+var embedded embed.FS
 
 func copyFiles(t *testing.T) fstest.MapFS {
 	t.Helper()
@@ -46,7 +50,7 @@ func updateCatalog(t *testing.T, files fstest.MapFS, mutate func(*catalog)) {
 }
 
 func TestEmbeddedAndIndependentValues(t *testing.T) {
-	d, err := Embedded()
+	d, err := Load(copyFiles(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +69,7 @@ func TestEmbeddedAndIndependentValues(t *testing.T) {
 }
 
 func TestThreeSpellProfiles(t *testing.T) {
-	d, err := Embedded()
+	d, err := Load(copyFiles(t))
 	if err != nil {
 		t.Fatal(err)
 	}

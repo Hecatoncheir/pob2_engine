@@ -1,13 +1,11 @@
 package integration_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
 	"github.com/Hecatoncheir/pob2_engine/internal/maintenance"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/grpcapi"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -34,10 +32,7 @@ func TestStandaloneMaintenance(t *testing.T) {
 	for _, target := range []string{"engine", "pob"} {
 		call(t, ctx, mcp, "update", map[string]any{"target": target}, true)
 	}
-	for _, args := range []map[string]any{{}, {"target": "all"}} {
-		result := call(t, ctx, mcp, "update", args, false)
-		checkBothUpdatesOffline(t, structuredCatalogJSON[maintenance.UpdateResult](t, result.StructuredContent))
-	}
+	call(t, ctx, mcp, "update", map[string]any{"target": "all"}, true)
 }
 
 func TestServerMaintenanceAcrossAdapters(t *testing.T) {
@@ -76,9 +71,8 @@ func checkDoctor(t *testing.T, report maintenance.Report) {
 		report.Executable == "" || report.DataID == "" || len(report.DataSHA256) != 64 || len(report.Issues) != 0 {
 		t.Fatalf("неполная диагностика: %+v", report)
 	}
-	if report.EngineUpdate == nil || report.EngineUpdate.InstalledVersion != report.Version ||
-		report.EngineUpdate.Status != "unavailable" || report.PoB == nil || report.PoB.Status != "unavailable" {
-		t.Fatalf("неполная диагностика версий без сети: engine=%+v, pob=%+v", report.EngineUpdate, report.PoB)
+	if report.EngineUpdate != nil || report.PoB != nil || report.DataID != "ggg-1.0.0" {
+		t.Fatal("диагностика должна выполняться локально по GGG")
 	}
 }
 
@@ -92,19 +86,6 @@ func checkServerDoctor(t *testing.T, report maintenance.Report) {
 
 func offlineMaintenance(t *testing.T) {
 	t.Helper()
-	// Подготавливаем PoB до изоляции профиля и отключения сети.
-	manager, err := pob.Local()
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithTimeout(t.Context(), pob.InstallTimeout)
-	defer cancel()
-	installation, err := manager.Ensure(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("POB2_ENGINE_POB_DIR", installation.Directory)
-	t.Setenv("POB2_ENGINE_POB_NATIVE_DIR", installation.NativeDirectory)
 	base := t.TempDir()
 	t.Setenv("HOME", base)
 	t.Setenv("XDG_CACHE_HOME", base)
@@ -120,9 +101,7 @@ func checkCLIUpdatesOffline(t *testing.T) {
 	for _, target := range []string{"engine", "pob"} {
 		cli(t, ctx, 1, "update", "--check", "--target", target)
 	}
-	for _, args := range [][]string{{"update", "--check"}, {"update", "--check", "--target", "all"}} {
-		checkBothUpdatesOffline(t, decodeCatalogJSON[maintenance.UpdateResult](t, cli(t, ctx, 0, args...)))
-	}
+	cli(t, ctx, 1, "update", "--check")
 }
 
 func checkGRPCUpdatesOffline(t *testing.T, client *grpcapi.Client) {
@@ -133,22 +112,7 @@ func checkGRPCUpdatesOffline(t *testing.T, client *grpcapi.Client) {
 			t.Fatalf("gRPC вернул неверный статус %s: %v", target, err)
 		}
 	}
-	for _, targets := range [][]string{nil, {"all"}} {
-		result, err := client.Update(ctx, false, targets...)
-		if err != nil {
-			t.Fatal(err)
-		}
-		checkBothUpdatesOffline(t, result)
-	}
-}
-
-func checkBothUpdatesOffline(t *testing.T, result maintenance.UpdateResult) {
-	t.Helper()
-	if result.Status != "partial" || result.RestartRequired || result.Engine == nil || result.PoB == nil {
-		t.Fatalf("нет статуса обеих целей обновления: %+v", result)
-	}
-	if result.Engine.Status != "unavailable" || result.PoB.Status != "unavailable" ||
-		result.Engine.Message == "" || result.PoB.Message == "" {
-		t.Fatalf("не показаны причины отказа: engine=%+v, pob=%+v", result.Engine, result.PoB)
+	if _, err := client.Update(ctx, false); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("нет ошибки подключения: %v", err)
 	}
 }

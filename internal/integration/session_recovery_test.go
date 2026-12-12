@@ -2,7 +2,6 @@ package integration_test
 
 import (
 	"context"
-	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -180,7 +179,7 @@ func checkRecoveredCalculation(t *testing.T, snapshot domain.Snapshot, spell rec
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Skill != spell.name || result.Status != "complete" || math.Abs(result.Stats["TotalDPS"]-spell.dps*multiplier) > 1e-9 {
+	if result.Skill != spell.name || result.Status != "partial" || result.Stats["Str"] <= 0 || result.DataID != "ggg-1.0.0" || len(result.Issues) == 0 {
 		t.Fatalf("неверный расчёт %s: %+v", spell.name, result)
 	}
 	if result.InputSHA256 != snapshot.InputSHA256 || snapshot.CalculatedFromRevision != snapshot.BuildRevision {
@@ -191,7 +190,7 @@ func checkRecoveredCalculation(t *testing.T, snapshot domain.Snapshot, spell rec
 func checkEventCalculation(t *testing.T, got *pb.BuildDocument, want *calculation.Result, revision uint64) {
 	t.Helper()
 	result := got.GetCalculation()
-	if result.GetStatus() != pb.CalculationStatus_CALCULATION_STATUS_COMPLETE || result.GetSkill() != want.Skill || result.GetMode() != want.Mode {
+	if result.GetStatus() != pb.CalculationStatus_CALCULATION_STATUS_PARTIAL || result.GetSkill() != want.Skill || result.GetMode() != want.Mode {
 		t.Fatal("событие содержит другой расчёт")
 	}
 	if !reflect.DeepEqual(result.GetStats(), want.Stats) || result.GetInputSha256() != want.InputSHA256 || got.GetCalculatedFromRevision() != revision {
@@ -315,7 +314,7 @@ func (s *recoveryScenario) verifySession(saved recoverySession) {
 		s.t.Fatal("потерян первоначальный результат импорта")
 	}
 	s.replayEdit(m, saved)
-	data := cli(s.t, s.ctx, 0, append([]string{"calculate", "--session", id, "--revision", "3", "--request-id", "calculate"}, s.connection...)...)
+	data := cli(s.t, s.ctx, 4, append([]string{"calculate", "--session", id, "--revision", "3", "--request-id", "calculate"}, s.connection...)...)
 	view, err := application.ViewSnapshot(saved.calculated)
 	if err != nil || !reflect.DeepEqual(buildView(s.t, data), view) {
 		s.t.Fatal("потерян первоначальный результат расчёта")

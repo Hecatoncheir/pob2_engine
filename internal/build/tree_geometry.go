@@ -1,6 +1,6 @@
 package build
 
-// TreeGeometry содержит координаты и связи активной спецификации Lua PoB.
+// TreeGeometry содержит координаты и связи активной спецификации дерева.
 type TreeGeometry struct {
 	Version string             `json:"version"`
 	Nodes   []TreeGeometryNode `json:"nodes"`

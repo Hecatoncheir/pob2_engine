@@ -8,7 +8,7 @@ import (
 	"net"
 
 	pb "github.com/Hecatoncheir/pob2_engine/gen/go/pob2/v1"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
+	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 	"github.com/Hecatoncheir/pob2_engine/internal/workbench"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -72,7 +72,7 @@ func (s *workbenchServer) CallWorkbenchTool(ctx context.Context, request *pb.Cal
 	if err == nil {
 		return &pb.CallWorkbenchToolResponse{Revision: uint64(response.Result.Revision), ResultJson: response.Result.Result, Png: response.PNG}, nil
 	}
-	var failure *pob.WorkbenchError
+	var failure *engine.WorkbenchError
 	if !errors.As(err, &failure) {
 		return nil, status.Error(codes.Internal, err.Error())
 	}

@@ -203,7 +203,7 @@ func TestLegacyProgressionImportsStillRestore(t *testing.T) {
 
 func openTestJournal(t *testing.T, j *testJournal) *Service {
 	t.Helper()
-	s, err := OpenService(t.Context(), j)
+	s, err := OpenServiceWithCalculator(t.Context(), j, testCalculator(t))
 	if err != nil {
 		t.Fatal(err)
 	}

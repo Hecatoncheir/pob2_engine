@@ -223,7 +223,6 @@ func TestPersistenceFailureHelper(t *testing.T) {
 	}
 	defer journal.Close()
 	calculator := openTestCalculator(t)
-	defer calculator.Close()
 	service, err := application.OpenServiceWithCalculator(t.Context(), failingJournal{Journal: journal, failurePath: filepath.Join(base, "fail-save")}, calculator)
 	if err != nil {
 		t.Fatal(err)

@@ -6,10 +6,11 @@ import (
 	"testing"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata/files"
 )
 
 func TestLegacyMainSkillIndexFollowsGroupEdits(t *testing.T) {
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +52,7 @@ func TestEditsPreserveOriginalAndUnknownContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	before, _ := doc.Export()
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +83,7 @@ func TestEditsPreserveOriginalAndUnknownContent(t *testing.T) {
 }
 
 func TestAddSupportPreservesImportedGroup(t *testing.T) {
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +133,7 @@ func TestGemsEquipmentPassivesAndSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}

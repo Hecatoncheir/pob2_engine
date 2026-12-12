@@ -12,7 +12,7 @@ import (
 func TestBuildHistoryRecoversNotesAndRename(t *testing.T) {
 	ctx := t.Context()
 	storage := &testJournal{}
-	service, err := OpenService(ctx, storage)
+	service, err := OpenServiceWithCalculator(ctx, storage, testCalculator(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func checkHistoryRename(t *testing.T, service *Service, storage *testJournal, in
 	if result, err := service.Apply(ctx, undo); err != nil || result.BuildName != "Сборка" || result.BuildXML != noteXML {
 		t.Fatalf("отмена имени: %v", err)
 	}
-	restored, err := OpenService(ctx, storage)
+	restored, err := OpenServiceWithCalculator(ctx, storage, testCalculator(t))
 	if err != nil {
 		t.Fatal(err)
 	}

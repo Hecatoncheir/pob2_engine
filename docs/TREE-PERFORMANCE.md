@@ -6,8 +6,8 @@
 как числовые массивы через `__tojson`. Векторы другой формы или числа в
 локали с другим десятичным разделителем кодирует `dkjson`. Go обменивается
 с Lua строками JSON, а клиенты получают сцену через gRPC.
-[Кодирование векторов](../internal/pob/bridge/tree_scene.lua),
-[подсветка](../internal/pob/bridge/worker.lua).
+[Кодирование векторов](https://github.com/Hecatoncheir/pob2_engine/blob/b73f3a592b2c165809cb3f519b96c0bbe608933d/internal/pob/bridge/tree_scene.lua),
+[подсветка](https://github.com/Hecatoncheir/pob2_engine/blob/b73f3a592b2c165809cb3f519b96c0bbe608933d/internal/pob/bridge/worker.lua).
 
 ## Замер сцены
 
@@ -170,8 +170,8 @@ Go один раз для всех корней. Граф, расстояния 
 Внутренний ответ полной сцены теперь передаёт словарь строк и числовые
 ряды команд. Go разворачивает ряды в `build.TreeScene` в исходном порядке.
 Lua использует прежний формат для неподдерживаемой локали или формы
-вектора. [Упаковка Lua](../internal/pob/bridge/tree_scene.lua),
-[распаковка Go](../internal/pob/tree_scene_wire.go).
+вектора. [Упаковка Lua](https://github.com/Hecatoncheir/pob2_engine/blob/b73f3a592b2c165809cb3f519b96c0bbe608933d/internal/pob/bridge/tree_scene.lua),
+[распаковка Go](https://github.com/Hecatoncheir/pob2_engine/blob/b73f3a592b2c165809cb3f519b96c0bbe608933d/internal/pob/tree_scene_wire.go).
 В повторном профиле кандидата по семи прогретым запросам упаковка
 заняла 10,3 мс, кодирование JSON 98,2 мс, запись в канал 34,0 мс.
 

@@ -13,9 +13,9 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
 	"github.com/Hecatoncheir/pob2_engine/internal/discovery"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain"
+	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 	"github.com/Hecatoncheir/pob2_engine/internal/host"
 	"github.com/Hecatoncheir/pob2_engine/internal/lifecycle"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
 	"github.com/Hecatoncheir/pob2_engine/internal/storage"
 )
 
@@ -112,7 +112,7 @@ func TestRecoveryServerHelper(t *testing.T) {
 	}
 	defer journal.Close()
 	calculator := openTestCalculator(t)
-	defer calculator.Close()
+
 	service, err := application.OpenServiceWithCalculator(t.Context(), recoveryJournal{Journal: journal, base: base}, calculator)
 	if err != nil {
 		t.Fatal(err)
@@ -135,17 +135,9 @@ func TestRecoveryServerHelper(t *testing.T) {
 	}
 }
 
-func openTestCalculator(t *testing.T) *pob.Calculator {
+func openTestCalculator(t *testing.T) *engine.Calculator {
 	t.Helper()
-	manager, err := pob.Local()
-	if err != nil {
-		t.Fatal(err)
-	}
-	installation, err := manager.Ensure(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	calculator, err := pob.NewCalculator(installation)
+	calculator, err := engine.New()
 	if err != nil {
 		t.Fatal(err)
 	}

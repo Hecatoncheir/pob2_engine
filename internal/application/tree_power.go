@@ -42,7 +42,7 @@ func (s *Service) TreePowerWithProgress(ctx context.Context, id string, expected
 	}
 	reader, ok := s.calculator.(treePowerReader)
 	if !ok {
-		return TreePowerView{}, failure(InvalidArgument, "влияние узлов доступно с исходным Lua PoB")
+		return TreePowerView{}, failure(InvalidArgument, "влияние узлов доступно при наличии соответствующей функции движка")
 	}
 	if progress != nil {
 		progress(0)
@@ -55,7 +55,7 @@ func (s *Service) TreePowerWithProgress(ctx context.Context, id string, expected
 		return TreePowerView{}, failure(CalculationFailure, err.Error())
 	}
 	if report == nil {
-		return TreePowerView{}, failure(InvalidArgument, "характеристика отсутствует в каталоге Lua PoB")
+		return TreePowerView{}, failure(InvalidArgument, "характеристика отсутствует в каталоге дерева GGG")
 	}
 	return TreePowerView{Revision: snapshot.Revision, TreePower: *report}, nil
 }

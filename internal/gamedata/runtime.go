@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// RuntimeCatalog содержит только справочные данные оригинального PoB, без формул Go.
+// RuntimeCatalog содержит только справочные данные из GGG и локального клиента, без формул Go.
 type RuntimeCatalog struct {
 	TreeVersion string  `json:"tree_version"`
 	Classes     []Class `json:"classes"`
@@ -16,8 +16,8 @@ type RuntimeCatalog struct {
 }
 
 func NewRuntimeCatalog(value RuntimeCatalog, id, hash, commit string) (*Dataset, error) {
-	if value.TreeVersion == "" || len(value.Classes) == 0 || len(value.Gems) == 0 || len(value.Items) == 0 || len(value.Nodes) == 0 {
-		return nil, fmt.Errorf("PoB вернул неполный каталог")
+	if value.TreeVersion == "" || len(value.Classes) == 0 || len(value.Nodes) == 0 {
+		return nil, fmt.Errorf("неполный каталог дерева GGG")
 	}
 	data := &Dataset{id: id, tree: value.TreeVersion, hash: hash, commit: commit, runtime: true,
 		catalog: catalog{Classes: value.Classes, Gems: value.Gems, Items: value.Items, Nodes: value.Nodes}}

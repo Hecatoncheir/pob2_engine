@@ -81,6 +81,9 @@ func validateCalculationStats(result calculation.Result) error {
 }
 
 func hasCalculationSource(result calculation.Result) bool {
+	if result.DataID == "ggg-1.0.0" {
+		return result.PoBCommit == "" && inputHash.MatchString(result.DataSHA256)
+	}
 	if result.DataID == calculation.LocalPoBDataID {
 		return result.DataSHA256 == "" && result.PoBCommit == ""
 	}

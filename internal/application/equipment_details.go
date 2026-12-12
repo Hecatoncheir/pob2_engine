@@ -35,7 +35,7 @@ func (s *Service) EquipmentDetails(ctx context.Context, id string, expected uint
 	}
 	reader, ok := s.calculator.(equipmentDetailsReader)
 	if !ok {
-		return EquipmentDetailsView{}, failure(InvalidArgument, "описание предмета доступно с исходным Lua PoB")
+		return EquipmentDetailsView{}, failure(InvalidArgument, "описание предмета доступно при наличии соответствующей функции движка")
 	}
 	details, err := reader.ReadEquipmentDetails(ctx, doc, query)
 	if err != nil {

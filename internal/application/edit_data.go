@@ -32,13 +32,13 @@ type treeClassEditor interface {
 	ResolveTreeClass(context.Context, *build.Document, build.TreeClassEdit) (build.TreeClassChange, error)
 }
 
-// SupportsTreeClass сообщает, что класс можно сменить средствами Lua PoB.
+// SupportsTreeClass сообщает, что класс можно сменить средствами движка.
 func (s *Service) SupportsTreeClass() bool {
 	_, ok := s.calculator.(treeClassEditor)
 	return ok
 }
 
-// SupportsTreeSpecs сообщает, что выбор спецификации проверяет оригинальный PoB.
+// SupportsTreeSpecs сообщает, что выбор спецификации проверяет движок.
 func (s *Service) SupportsTreeSpecs() bool {
 	_, ok := s.calculator.(treeSpecResolver)
 	return ok
@@ -56,7 +56,7 @@ func (s *Service) SupportsEquipmentPreview() bool {
 	return ok
 }
 
-// SupportsJewelPreview сообщает, что оригинальный PoB проверяет самоцветы в гнёздах.
+// SupportsJewelPreview сообщает, что движок проверяет самоцветы в гнёздах.
 func (s *Service) SupportsJewelPreview() bool {
 	_, ok := s.calculator.(jewelValidator)
 	return ok
@@ -115,7 +115,7 @@ func (s *Service) editTreeClass(ctx context.Context, doc *build.Document, edit b
 	}
 	editor, ok := s.calculator.(treeClassEditor)
 	if !ok {
-		return nil, fmt.Errorf("смена класса доступна с оригинальным Lua PoB")
+		return nil, fmt.Errorf("смена класса доступна при наличии соответствующей функции движка")
 	}
 	change, err := editor.ResolveTreeClass(ctx, doc, *edit.TreeClass)
 	if err != nil {
@@ -143,7 +143,7 @@ func (s *Service) resolveTreeSpec(ctx context.Context, doc *build.Document) (*bu
 func (s *Service) editJewel(ctx context.Context, doc *build.Document, edit build.Edit) (*build.Document, error) {
 	validator, ok := s.calculator.(jewelValidator)
 	if !ok {
-		return nil, fmt.Errorf("правка самоцвета доступна с оригинальным Lua PoB")
+		return nil, fmt.Errorf("правка самоцвета доступна при наличии соответствующей функции движка")
 	}
 	data, err := s.editData(ctx)
 	if err != nil {
@@ -165,7 +165,7 @@ func (s *Service) editTree(ctx context.Context, doc *build.Document, edit build.
 	}
 	editor, ok := s.calculator.(treeEditor)
 	if !ok {
-		return nil, nil, fmt.Errorf("правка узла доступна с оригинальным Lua PoB")
+		return nil, nil, fmt.Errorf("правка узла доступна при наличии соответствующей функции движка")
 	}
 	change, err := editor.ResolveTreeEdit(ctx, doc, *edit.TreeNode)
 	if err != nil {

@@ -76,7 +76,7 @@ func equipmentSlot(set *element, name string, runtime bool) (*element, error) {
 	if !runtime {
 		return nil, fmt.Errorf("слот %s отсутствует в выбранном наборе", name)
 	}
-	// Новый слот в копии должен подтвердить Lua до её использования.
+	// Новый слот в копии должен подтвердить движок до её использования.
 	slot := newElement("Slot")
 	slot.set("name", name)
 	set.parts = append(set.parts, part{element: slot})

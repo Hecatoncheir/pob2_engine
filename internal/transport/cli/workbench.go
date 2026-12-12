@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/host"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/grpcapi"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/mcpapi"
 	"github.com/Hecatoncheir/pob2_engine/internal/workbench"
@@ -23,11 +23,7 @@ func (r runner) workbench(ctx context.Context, args []string) error {
 	if flags.NArg() != 0 {
 		return &UsageError{Err: fmt.Errorf("workbench не принимает позиционные параметры")}
 	}
-	installation, err := workbenchInstallation(ctx)
-	if err != nil {
-		return err
-	}
-	service, err := workbench.New(installation)
+	service, err := workbench.New()
 	if err != nil {
 		return err
 	}
@@ -52,16 +48,6 @@ func (r runner) serveWorkbench(ctx context.Context, service *workbench.Service) 
 	return grpcapi.ServeWorkbench(ctx, service, func(ready grpcapi.WorkbenchReady) error {
 		return r.write(ready)
 	})
-}
-
-func workbenchInstallation(ctx context.Context) (pob.Installation, error) {
-	manager, err := pob.Local()
-	if err != nil {
-		return pob.Installation{}, err
-	}
-	installCtx, cancel := context.WithTimeout(ctx, pob.InstallTimeout)
-	defer cancel()
-	return manager.Ensure(installCtx)
 }
 
 func (r runner) localEditor(ctx context.Context, args []string) error {

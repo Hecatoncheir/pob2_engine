@@ -32,7 +32,7 @@ func (edit JewelEdit) validate() error {
 
 func (d *Document) editJewel(edit JewelEdit, runtime bool) error {
 	if !runtime {
-		return fmt.Errorf("правка самоцвета доступна с оригинальным Lua PoB")
+		return fmt.Errorf("правка самоцвета доступна при наличии соответствующей функции движка")
 	}
 	id, err := d.jewelItemID(edit)
 	if err != nil {

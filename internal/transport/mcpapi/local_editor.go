@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/buildinfo"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
+	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 	"github.com/Hecatoncheir/pob2_engine/internal/workbench"
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -116,8 +116,8 @@ type editorRequest struct {
 }
 
 type editorResponse struct {
-	pob.WorkbenchResult
-	Error   *pob.WorkbenchError `json:"error"`
+	engine.WorkbenchResult
+	Error   *engine.WorkbenchError `json:"error"`
 	Content []struct {
 		Type     string `json:"type"`
 		MimeType string `json:"mimeType"`
@@ -173,7 +173,7 @@ func validEditorToken(token string) bool {
 }
 
 func disabledEditor() error {
-	return &pob.WorkbenchError{Code: "EDITOR_DISABLED", Message: "Включите правки через MCP в PoB II"}
+	return &engine.WorkbenchError{Code: "EDITOR_DISABLED", Message: "Включите правки через MCP в PoB II"}
 }
 
 func (e *localEditor) post(ctx context.Context, endpoint editorEndpoint, value editorRequest) (editorResponse, error) {
@@ -183,7 +183,7 @@ func (e *localEditor) post(ctx context.Context, endpoint editorEndpoint, value e
 		return reply, err
 	}
 	timeout := editorRequestTimeout
-	// Подбор в черновике запускает Lua, загружает XML и рассчитывает совместимость.
+	// Подбор в черновике загружает XML и рассчитывает варианты.
 	if value.Tool == "pob_gem_supports" {
 		timeout = editorSupportTimeout
 	}

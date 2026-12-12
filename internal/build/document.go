@@ -253,7 +253,7 @@ func (d *Document) Export() ([]byte, error) {
 	return d.export(d.progression)
 }
 
-// ExportWithoutProgression отдаёт XML для Lua, сохраняя план в снимке сессии.
+// ExportWithoutProgression отдаёт XML для расчёта, сохраняя план в снимке сессии.
 func (d *Document) ExportWithoutProgression() ([]byte, error) {
 	return d.export("")
 }

@@ -15,6 +15,10 @@ type Result = calculation.Result
 
 type Engine struct{ data *gamedata.Dataset }
 
+func (e *Engine) CatalogData(ctx context.Context) (*gamedata.Dataset, error) {
+	return e.data, ctx.Err()
+}
+
 func New(data *gamedata.Dataset) (*Engine, error) {
 	if data == nil {
 		return nil, fmt.Errorf("нет проверенного набора данных")

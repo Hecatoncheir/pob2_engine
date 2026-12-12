@@ -40,7 +40,7 @@ func (s *Service) TreeTextures(ctx context.Context, queries []build.TreeTextureQ
 	}
 	reader, ok := s.calculator.(treeTextureBatchReader)
 	if !ok {
-		return failure(InvalidArgument, "пакет текстур доступен с установленным Lua PoB")
+		return failure(InvalidArgument, "пакет текстур доступен при наличии пакета текстур")
 	}
 	return reader.ReadTreeTextures(ctx, queries, send)
 }
@@ -66,7 +66,7 @@ func (s *Service) TreeTexture(ctx context.Context, query build.TreeTextureQuery)
 	}
 	reader, ok := s.calculator.(treeTextureReader)
 	if !ok {
-		return build.TreeTexture{}, failure(InvalidArgument, "текстуры доступны с установленным Lua PoB")
+		return build.TreeTexture{}, failure(InvalidArgument, "текстуры доступны при наличии пакета текстур")
 	}
 	texture, err := reader.ReadTreeTexture(ctx, query)
 	if err != nil {

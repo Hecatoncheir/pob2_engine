@@ -8,6 +8,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata/files"
 )
 
 type changingCatalogCalculator struct {
@@ -23,7 +24,7 @@ func (c *changingCatalogCalculator) CatalogData(context.Context) (*gamedata.Data
 func TestRecoveryReplaysEditWithoutCurrentCatalog(t *testing.T) {
 	journal := &testJournal{}
 	service, snapshot := importedService(t, journal)
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}

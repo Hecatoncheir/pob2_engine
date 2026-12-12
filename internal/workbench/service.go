@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
-	"github.com/Hecatoncheir/pob2_engine/internal/poblegacy"
+	_ "embed"
+	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
@@ -51,41 +51,34 @@ type Tool struct {
 }
 
 type Response struct {
-	Result pob.WorkbenchResult
+	Result engine.WorkbenchResult
 	PNG    []byte
 }
 
 type Service struct {
-	session      *pob.Workbench
-	preview      *preparedPreview
-	installation pob.Installation
-	assets       *workbenchAssets
-	gate         chan struct{}
-	tools        []Tool
-	schemas      map[string]*jsonschema.Resolved
-	revision     int
+	session  *engine.Workbench
+	preview  *preparedPreview
+	gate     chan struct{}
+	tools    []Tool
+	schemas  map[string]*jsonschema.Resolved
+	revision int
 }
 
+//go:embed tools.json
+var manifestJSON []byte
+
 func Manifest() ([]Tool, error) {
-	raw, err := poblegacy.Read("data/tools.json")
-	if err != nil {
-		return nil, err
-	}
 	var tools []Tool
-	err = json.Unmarshal(raw, &tools)
+	err := json.Unmarshal(manifestJSON, &tools)
 	return tools, err
 }
 
-func New(installation pob.Installation) (*Service, error) {
+func New() (*Service, error) {
 	manifest, err := Manifest()
 	if err != nil {
 		return nil, err
 	}
-	assets, err := newWorkbenchAssets(installation)
-	if err != nil {
-		return nil, err
-	}
-	s := &Service{installation: installation, assets: assets, gate: make(chan struct{}, 1), schemas: make(map[string]*jsonschema.Resolved)}
+	s := &Service{gate: make(chan struct{}, 1), schemas: make(map[string]*jsonschema.Resolved)}
 	for _, tool := range manifest {
 		if !Supports(tool.Name) {
 			continue
@@ -102,7 +95,7 @@ func New(installation pob.Installation) (*Service, error) {
 
 func (s *Service) Tools() []Tool { return s.tools }
 
-// Prepare нужен MCP перед публикацией сервера. Мастерская gRPC открывает Lua по запросу.
+// Prepare нужен MCP перед публикацией сервера. Мастерская gRPC открывает расчётную сессию по запросу.
 func (s *Service) Prepare(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
@@ -113,7 +106,7 @@ func (s *Service) openSession(ctx context.Context) error {
 	if s.session != nil {
 		return nil
 	}
-	session, err := pob.NewWorkbench(ctx, s.installation)
+	session, err := engine.NewWorkbench(ctx)
 	if err == nil {
 		s.session = session
 	}
@@ -145,7 +138,7 @@ func (s *Service) finishPreview(err *error) {
 
 func Supports(name string) bool {
 	switch name {
-	case "pob_check_build", "pob_gem_supports", "pob_preview_support", "pob_compare_supports", "pob_tree_textures", "pob_render_image":
+	case "pob_check_build", "pob_gem_supports", "pob_preview_support", "pob_compare_supports", "pob_render_image":
 		return true
 	default:
 		return workbenchMethods[name] != ""
@@ -174,7 +167,7 @@ func (s *Service) Invoke(ctx context.Context, name string, raw json.RawMessage) 
 	}
 	response, err := s.run(ctx, name, arguments)
 	if s.session != nil && s.session.Closed() {
-		return Response{}, &pob.WorkbenchError{Code: LostCode, Message: "Рабочая копия PoB потеряна. Перезапустите мастерскую и откройте сборку заново."}
+		return Response{}, &engine.WorkbenchError{Code: LostCode, Message: "Рабочая копия PoB потеряна. Перезапустите мастерскую и откройте сборку заново."}
 	}
 	if err != nil && ctx.Err() != nil {
 		return Response{}, failure("TIMEOUT", ctx.Err())
@@ -183,10 +176,8 @@ func (s *Service) Invoke(ctx context.Context, name string, raw json.RawMessage) 
 }
 
 func (s *Service) run(ctx context.Context, name string, args map[string]any) (Response, error) {
-	if name != "pob_tree_textures" {
-		if err := s.openSession(ctx); err != nil {
-			return Response{}, failure("CALCULATION_FAILED", err)
-		}
+	if err := s.openSession(ctx); err != nil {
+		return Response{}, failure("CALCULATION_FAILED", err)
 	}
 	if name == "pob_render_image" {
 		return s.renderImage(ctx, args)
@@ -209,15 +200,15 @@ func Arguments(schema *jsonschema.Resolved, raw json.RawMessage) (map[string]any
 	return arguments, schema.Validate(arguments)
 }
 
-func failure(code string, err error) *pob.WorkbenchError {
-	var original *pob.WorkbenchError
+func failure(code string, err error) *engine.WorkbenchError {
+	var original *engine.WorkbenchError
 	if errors.As(err, &original) {
 		return original
 	}
-	return &pob.WorkbenchError{Code: code, Message: err.Error()}
+	return &engine.WorkbenchError{Code: code, Message: err.Error()}
 }
 
-func (s *Service) call(ctx context.Context, name string, arguments map[string]any) (pob.WorkbenchResult, error) {
+func (s *Service) call(ctx context.Context, name string, arguments map[string]any) (engine.WorkbenchResult, error) {
 	switch name {
 	case "pob_check_build":
 		return s.checkBuild(ctx, arguments)
@@ -227,20 +218,12 @@ func (s *Service) call(ctx context.Context, name string, arguments map[string]an
 		return s.previewSupport(ctx, arguments)
 	case "pob_compare_supports":
 		return s.compareSupports(ctx, arguments)
-	case "pob_tree_textures":
-		result, err := s.assets.texture(ctx, arguments["token"].(string))
-		result.Revision = s.revision
-		return result, err
 	default:
-		result, err := s.session.Call(ctx, workbenchMethods[name], arguments)
-		if err != nil {
-			return result, err
-		}
-		return s.assets.prepare(ctx, name, result)
+		return s.session.Call(ctx, workbenchMethods[name], arguments)
 	}
 }
 
-func (s *Service) checkBuild(ctx context.Context, arguments map[string]any) (pob.WorkbenchResult, error) {
+func (s *Service) checkBuild(ctx context.Context, arguments map[string]any) (engine.WorkbenchResult, error) {
 	report, err := s.session.Call(ctx, "getBuildReport", nil)
 	if err != nil {
 		return report, err
@@ -289,7 +272,7 @@ func meetsTarget(actual any, target map[string]any) bool {
 	return !limited || value <= maximum
 }
 
-func workbenchResult(revision int, value any) (pob.WorkbenchResult, error) {
+func workbenchResult(revision int, value any) (engine.WorkbenchResult, error) {
 	content, err := json.Marshal(value)
-	return pob.WorkbenchResult{Revision: revision, Result: content}, err
+	return engine.WorkbenchResult{Revision: revision, Result: content}, err
 }

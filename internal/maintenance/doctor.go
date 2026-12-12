@@ -7,8 +7,7 @@ import (
 	"runtime/debug"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/buildinfo"
-	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
+	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 )
 
 const DoctorCapability = "maintenance.doctor"
@@ -30,8 +29,8 @@ type Report struct {
 	RestartRequired bool          `json:"restart_required"`
 	Issues          []string      `json:"issues,omitempty"`
 	Server          *ServerReport `json:"server,omitempty"`
-	EngineUpdate    *pob.State    `json:"engine_update,omitempty"`
-	PoB             *pob.State    `json:"pob,omitempty"`
+	EngineUpdate    *State        `json:"engine_update,omitempty"`
+	PoB             *State        `json:"pob,omitempty"`
 }
 
 type ServerReport struct {
@@ -55,7 +54,7 @@ func (s *Service) Doctor(ctx context.Context) (Report, error) {
 	report.Commit, report.Modified = revision()
 	s.inspectExecutable(&report)
 	report.inspectData()
-	s.inspectUpdates(ctx, &report)
+
 	return report, nil
 }
 
@@ -73,11 +72,12 @@ func (s *Service) inspectExecutable(report *Report) {
 }
 
 func (r *Report) inspectData() {
-	data, err := gamedata.Embedded()
+	c, err := engine.New()
 	if err != nil {
 		r.AddIssue("встроенный каталог: " + err.Error())
 		return
 	}
+	data, _ := c.CatalogData(context.Background())
 	r.DataID, r.DataSHA256 = data.ID(), data.SHA256()
 	r.TreeVersion, r.PoBCommit = data.TreeVersion(), data.PoBCommit()
 }

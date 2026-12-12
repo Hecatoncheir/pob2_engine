@@ -18,7 +18,7 @@ func catalogPage(t *testing.T, s *Service, query CatalogQuery) CatalogPage {
 }
 
 func TestCatalogCoverageAndPagination(t *testing.T) {
-	s := NewService()
+	s := serviceWithTestCalculation(t)
 	for kind, count := range map[string]int{"gems": 5, "classes": 8, "items": 5, "passives": 11} {
 		t.Run(kind, func(t *testing.T) { checkCatalogPages(t, s, kind, count) })
 	}
@@ -55,7 +55,7 @@ func checkCatalogPages(t *testing.T, s *Service, kind string, count int) {
 }
 
 func TestCatalogDoesNotPromiseSorceressPassivesForOtherClasses(t *testing.T) {
-	s := NewService()
+	s := serviceWithTestCalculation(t)
 	chain := catalogPage(t, s, CatalogQuery{Kind: "passives", Query: "18845"}).Entries[0]
 	if !reflect.DeepEqual(chain.ClassIDs, []int{7}) {
 		t.Fatal("цепочка доступна чужому классу")
@@ -71,7 +71,7 @@ func TestCatalogDoesNotPromiseSorceressPassivesForOtherClasses(t *testing.T) {
 }
 
 func TestCatalogRejectsUnboundedAndInvalidQueries(t *testing.T) {
-	s := NewService()
+	s := serviceWithTestCalculation(t)
 	for _, query := range []CatalogQuery{
 		{Kind: "all"}, {Kind: "gems", Limit: 101}, {Kind: "gems", Limit: -1},
 		{Kind: "gems", Offset: -1}, {Kind: "gems", Offset: 10001}, {Kind: "gems", Query: strings.Repeat("я", 129)},

@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
 	"github.com/Hecatoncheir/pob2_engine/internal/privatefs"
 )
 
@@ -20,13 +19,13 @@ const (
 )
 
 type UpdateResult struct {
-	Status          string     `json:"status"`
-	CurrentVersion  string     `json:"current_version"`
-	LatestVersion   string     `json:"latest_version"`
-	ReleaseURL      string     `json:"release_url"`
-	RestartRequired bool       `json:"restart_required"`
-	Engine          *pob.State `json:"engine,omitempty"`
-	PoB             *pob.State `json:"pob,omitempty"`
+	Status          string `json:"status"`
+	CurrentVersion  string `json:"current_version"`
+	LatestVersion   string `json:"latest_version"`
+	ReleaseURL      string `json:"release_url"`
+	RestartRequired bool   `json:"restart_required"`
+	Engine          *State `json:"engine,omitempty"`
+	PoB             *State `json:"pob,omitempty"`
 }
 
 func (s *Service) Update(ctx context.Context, apply bool, targets ...string) (UpdateResult, error) {
@@ -34,17 +33,11 @@ func (s *Service) Update(ctx context.Context, apply bool, targets ...string) (Up
 	if len(targets) != 0 {
 		target = targets[0]
 	}
-	if target == "pob" || target == "pob-rollback" || strings.HasPrefix(target, "pob@") {
-		state, err := s.updatePoB(ctx, apply, target)
-		return UpdateResult{Status: state.Status, RestartRequired: state.RestartRequired, PoB: &state}, err
-	}
 	switch target {
-	case "engine":
+	case "engine", "", "all":
 		return s.updateEngine(ctx, apply)
-	case "", "all":
-		return s.updateAll(ctx, apply)
 	default:
-		return UpdateResult{}, fmt.Errorf("цель обновления: all, engine, pob, pob@vX.Y.Z или pob-rollback")
+		return UpdateResult{}, fmt.Errorf("цель обновления: all или engine")
 	}
 }
 

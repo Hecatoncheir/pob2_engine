@@ -8,17 +8,17 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
+
 	"time"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
 	"github.com/Hecatoncheir/pob2_engine/internal/buildinfo"
 	"github.com/Hecatoncheir/pob2_engine/internal/discovery"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain"
+	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 	"github.com/Hecatoncheir/pob2_engine/internal/host"
 	"github.com/Hecatoncheir/pob2_engine/internal/lifecycle"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
-	"github.com/Hecatoncheir/pob2_engine/internal/storage"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/grpcapi"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/mcpapi"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -35,18 +35,16 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   doctor                    Проверить бинарник, набор данных и состояние выбранного сервера
   session create|get|rename  Создать сессию, получить снимок или переименовать сборку
   build import|edit|export|compare|history|undo|redo  Операции полной сборки выбранной сессии
-  build-report               Прочитать подробный отчёт Lua о сборке
+  build-report               Прочитать подробный отчёт Go о сборке
   equipment-details          Прочитать описание и сравнить предметы
   tree-geometry              Получить узлы и связи активного дерева
   tree-node-tooltip          Прочитать подсказку и путь узла дерева
   tree-power                 Найти влияние узлов на показатели сборки
   tree-texture               Прочитать текстуру дерева в формате PNG
   native                    Автономный расчёт Go по плану JSON без PoB и сети
-  calculate                 Рассчитать --file JSON на Go, XML или --session через PoB
+  calculate                 Рассчитать --file JSON на Go, XML или --session на Go
   catalog                   Поиск данных текущего набора: --kind gems|classes|items|passives
   preview-support           Сравнить поддержку в --session без записи
-  pob-window                Прочитать открытую сборку и данные оригинального окна PoB
-  pob-data                  Проверить, установить, обновить или откатить данные PoB
   storage backup|verify|restore  Резервные копии остановленного профиля
   library read|write       Прочитать или сохранить метаданные профиля PoB II
   mcp                       MCP stdio: --attach СЕССИЯ или --standalone --session СЕССИЯ
@@ -60,7 +58,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
 Токен также читается из POB2_ENGINE_TOKEN. Справка команды: КОМАНДА --help.
 Сессии профиля сохраняются на диск. --ephemeral и MCP --standalone используют память.
 Планы v2 используют дерево GGG и параметры плана. Проверяйте status и issues.
-Каталог, сессии и расчёт XML прежней версии используют PoB на LuaJIT.
+Мастерская и сессии используют локальный движок Go.
 `
 
 type UsageError struct{ Err error }
@@ -131,12 +129,6 @@ func (r runner) run(ctx context.Context, args []string) error {
 		return r.catalog(ctx, args[1:])
 	case "preview-support":
 		return r.previewSupport(ctx, args[1:])
-	case "pob-window":
-		return r.pobWindow(ctx, args[1:])
-	case "pob-window-control":
-		return r.pobWindowControl(args[1:])
-	case "pob-data":
-		return r.pobData(ctx, args[1:])
 	case "storage":
 		return r.storage(ctx, args[1:])
 	case "library":
@@ -303,7 +295,7 @@ func (r runner) waitForServer(ctx context.Context, server runningServer) (result
 	}
 }
 
-func startServer(ctx context.Context, name, baseDir, dataDir, address, token string, config lifecycle.Config, calculator *pob.Calculator) (runningServer, error) {
+func startServer(ctx context.Context, name, baseDir, dataDir, address, token string, config lifecycle.Config, calculator *engine.Calculator) (runningServer, error) {
 	if name == "" {
 		if baseDir != "" {
 			return nil, &UsageError{Err: fmt.Errorf("для --runtime-dir нужен --profile")}
@@ -314,11 +306,6 @@ func startServer(ctx context.Context, name, baseDir, dataDir, address, token str
 	if err != nil {
 		return nil, err
 	}
-	path, err := storage.Path(dataDir, profile.Name)
-	if err != nil {
-		return nil, err
-	}
-	calculator.EnableTreeSceneCache(filepath.Dir(path))
 	return host.StartDurableWithCalculator(ctx, profile, address, token, dataDir, config, calculator)
 }
 
@@ -362,9 +349,6 @@ func (c *connection) usesServer() bool {
 }
 
 func (c *connection) connectTimeout() time.Duration {
-	if c.startServer {
-		return c.timeout + pob.InstallTimeout
-	}
 	return c.timeout
 }
 

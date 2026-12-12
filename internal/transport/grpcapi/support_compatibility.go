@@ -13,7 +13,7 @@ import (
 func (s *Server) GetCompatibleSupports(ctx context.Context, req *pb.GetCompatibleSupportsRequest) (*pb.GetCompatibleSupportsResponse, error) {
 	commands, ok := s.commands.(application.CompatibleSupportsCommands)
 	if !ok || !commands.SupportsCompatibility() {
-		return nil, status.Error(codes.Unimplemented, "проверка совместимости требует исходного Lua PoB")
+		return nil, status.Error(codes.Unimplemented, "проверка совместимости пока не поддерживается движком")
 	}
 	result, err := commands.CompatibleSupports(ctx, application.CompatibleSupportsQuery{
 		SessionID: req.GetSessionId(), ExpectedRevision: req.GetExpectedRevision(),

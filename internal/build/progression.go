@@ -27,7 +27,7 @@ func (edit ProgressionEdit) validate() error {
 }
 
 // ConfirmProgression сохраняет план и заметки исходной ревизии и проверяет
-// результат обработки XML оригинальным PoB.
+// результат обработки XML движком.
 func (d *Document) ConfirmProgression(candidate, normalized *Document, edit ProgressionEdit) (*Document, error) {
 	before, err := d.Model()
 	if err != nil {
@@ -58,7 +58,7 @@ func verifyProgressionTree(candidate *Document, after Model, ignored []int) erro
 		return err
 	}
 	if want.Level != after.Level || !slices.Equal(progressionNodes(want.Nodes, ignored), progressionNodes(after.Nodes, ignored)) {
-		return fmt.Errorf("Lua не смог применить пассивы и уровень этого этапа")
+		return fmt.Errorf("Движок не смог применить пассивы и уровень этого этапа")
 	}
 	return nil
 }

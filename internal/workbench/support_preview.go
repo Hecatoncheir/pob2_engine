@@ -8,25 +8,25 @@ import (
 	"errors"
 	"maps"
 
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
+	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 )
 
 type preparedPreview struct {
-	worker    *pob.Workbench
+	worker    *engine.Workbench
 	revision  int
 	draft     string
 	group     int
 	xmlSHA256 string
 }
 
-func (s *Service) compatibleSupports(ctx context.Context, arguments map[string]any) (_ pob.WorkbenchResult, err error) {
+func (s *Service) compatibleSupports(ctx context.Context, arguments map[string]any) (_ engine.WorkbenchResult, err error) {
 	if arguments["supportId"] != nil && arguments["targetIndex"] == nil {
-		return pob.WorkbenchResult{}, failure("INVALID_REQUEST", errors.New("для проверки поддержки укажите targetIndex"))
+		return engine.WorkbenchResult{}, failure("INVALID_REQUEST", errors.New("для проверки поддержки укажите targetIndex"))
 	}
 	defer s.finishPreview(&err)
 	preview, err := s.preparePreview(ctx, arguments)
 	if err != nil {
-		return pob.WorkbenchResult{}, err
+		return engine.WorkbenchResult{}, err
 	}
 	supports, err := preview.worker.Call(ctx, "getCompatibleSupports", map[string]any{
 		"groupId": preview.group, "targetIndex": arguments["targetIndex"], "supportId": arguments["supportId"],
@@ -35,22 +35,22 @@ func (s *Service) compatibleSupports(ctx context.Context, arguments map[string]a
 	return supports, err
 }
 
-func (s *Service) previewSupport(ctx context.Context, args map[string]any) (_ pob.WorkbenchResult, err error) {
+func (s *Service) previewSupport(ctx context.Context, args map[string]any) (_ engine.WorkbenchResult, err error) {
 	supportID := args["supportId"].(string)
 	updated, err := addPreviewSupport(args["gems"].([]any), supportID)
 	if err != nil {
-		return pob.WorkbenchResult{}, err
+		return engine.WorkbenchResult{}, err
 	}
 	defer s.finishPreview(&err)
 	preview, err := s.preparePreview(ctx, args)
 	if err != nil {
-		return pob.WorkbenchResult{}, err
+		return engine.WorkbenchResult{}, err
 	}
 	result, err := preview.worker.Call(ctx, "previewSupport", map[string]any{
 		"groupId": preview.group, "targetIndex": args["targetIndex"], "supportId": supportID, "gems": updated,
 	})
 	if err != nil {
-		return pob.WorkbenchResult{}, err
+		return engine.WorkbenchResult{}, err
 	}
 	return previewSupportResult(preview.revision, result.Result)
 }
@@ -74,9 +74,9 @@ func (s *Service) preparePreview(ctx context.Context, args map[string]any) (*pre
 	return s.loadPreview(ctx, export, string(draft), arguments)
 }
 
-func (s *Service) loadPreview(ctx context.Context, export pob.WorkbenchResult, draft string, arguments map[string]any) (*preparedPreview, error) {
+func (s *Service) loadPreview(ctx context.Context, export engine.WorkbenchResult, draft string, arguments map[string]any) (*preparedPreview, error) {
 	if s.preview == nil {
-		worker, err := pob.NewWorkbench(ctx, s.installation)
+		worker, err := engine.NewWorkbench(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -112,14 +112,14 @@ func addPreviewSupport(gems []any, supportID string) ([]map[string]any, error) {
 	return append(updated, map[string]any{"id": supportID, "level": 1, "quality": 0, "enabled": true}), nil
 }
 
-func previewSupportResult(revision int, result json.RawMessage) (pob.WorkbenchResult, error) {
+func previewSupportResult(revision int, result json.RawMessage) (engine.WorkbenchResult, error) {
 	summary := struct {
 		Before   *float64        `json:"before"`
 		After    *float64        `json:"after"`
 		Warnings json.RawMessage `json:"warnings"`
 	}{Warnings: json.RawMessage("[]")}
 	if err := json.Unmarshal(result, &summary); err != nil {
-		return pob.WorkbenchResult{}, err
+		return engine.WorkbenchResult{}, err
 	}
 	before, after := summary.Before, summary.After
 	var delta *float64
@@ -128,6 +128,6 @@ func previewSupportResult(revision int, result json.RawMessage) (pob.WorkbenchRe
 		delta = &change
 	}
 	return workbenchResult(revision, map[string]any{
-		"source": "original-lua", "before": before, "after": after, "delta": delta, "warnings": summary.Warnings,
+		"source": "ggg-native", "before": before, "after": after, "delta": delta, "warnings": summary.Warnings,
 	})
 }

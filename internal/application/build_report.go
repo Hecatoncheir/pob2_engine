@@ -32,7 +32,7 @@ func (s *Service) BuildReport(ctx context.Context, id string, expected uint64) (
 	}
 	reader, ok := s.calculator.(buildReportReader)
 	if !ok {
-		return BuildReportView{}, failure(InvalidArgument, "подробный отчёт доступен с исходным Lua PoB")
+		return BuildReportView{}, failure(InvalidArgument, "подробный отчёт доступен при наличии соответствующей функции движка")
 	}
 	report, err := reader.ReadBuildReport(ctx, doc, snapshot.BuildName)
 	if err != nil {

@@ -13,7 +13,7 @@ import (
 func (s *Server) CompareSupports(ctx context.Context, req *pb.CompareSupportsRequest) (*pb.CompareSupportsResponse, error) {
 	commands, ok := s.commands.(application.CompareSupportsCommands)
 	if !ok || !commands.CanCompareSupports() {
-		return nil, status.Error(codes.Unimplemented, "сравнение поддержек требует исходного Lua PoB")
+		return nil, status.Error(codes.Unimplemented, "сравнение поддержек пока не поддерживается движком")
 	}
 	draft := build.SupportDraft{
 		GroupID: int(req.GetGroupId()), Gems: readSkillGroupGems(req.GetGems()),

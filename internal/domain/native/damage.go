@@ -96,3 +96,11 @@ func (h Hit) calculate(s map[string]float64) *Damage {
 		Average: avg, Rate: rate, DPS: avg * rate,
 	}
 }
+
+// Estimate рассчитывает одно попадание по уже выбранному дереву.
+func (h Hit) Estimate(stats map[string]float64) (*Damage, error) {
+	if err := h.validate(); err != nil {
+		return nil, err
+	}
+	return h.calculate(stats), nil
+}

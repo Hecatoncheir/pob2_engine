@@ -22,7 +22,7 @@ func (s *Service) editSkillGroup(ctx context.Context, doc *build.Document, edit 
 	}
 	editor, ok := s.calculator.(skillGroupEditor)
 	if !ok {
-		return nil, fmt.Errorf("штатная правка группы доступна с исходным Lua PoB")
+		return nil, fmt.Errorf("штатная правка группы доступна при наличии соответствующей функции движка")
 	}
 	result, err := editor.ResolveSkillGroup(ctx, doc, *edit.SkillGroup)
 	if err != nil {

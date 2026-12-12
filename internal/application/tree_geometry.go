@@ -32,7 +32,7 @@ func (s *Service) TreeGeometry(ctx context.Context, id string, expected uint64, 
 	}
 	reader, ok := s.calculator.(treeGeometryReader)
 	if !ok {
-		return TreeGeometryView{}, failure(InvalidArgument, "геометрия дерева доступна с исходным Lua PoB")
+		return TreeGeometryView{}, failure(InvalidArgument, "геометрия дерева доступна при наличии соответствующей функции движка")
 	}
 	tree, err := reader.ReadTreeGeometry(ctx, doc, scene)
 	if err != nil {

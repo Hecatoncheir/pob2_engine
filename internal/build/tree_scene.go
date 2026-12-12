@@ -1,6 +1,6 @@
 package build
 
-// TreeScene описывает один кадр исходного интерфейса Lua PoB в порядке отрисовки.
+// TreeScene описывает один кадр интерфейса дерева в порядке отрисовки.
 type TreeScene struct {
 	Width    float64           `json:"width"`
 	Height   float64           `json:"height"`

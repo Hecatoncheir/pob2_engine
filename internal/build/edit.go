@@ -204,17 +204,17 @@ func (d *Document) applyEdit(edit Edit, data *gamedata.Dataset) error {
 	case edit.AddSupport != nil:
 		return d.editSupport(*edit.AddSupport, data)
 	case edit.TreeNode != nil:
-		return fmt.Errorf("для правки узла требуется путь из оригинального PoB")
+		return fmt.Errorf("для правки узла требуется путь от движка")
 	case edit.TreeClass != nil:
-		return fmt.Errorf("для смены класса требуется исходный Lua PoB")
+		return fmt.Errorf("для смены класса требуется поддержка этой операции движком")
 	case edit.SkillChoice != nil:
-		return fmt.Errorf("для выбора варианта умения требуется исходный Lua PoB")
+		return fmt.Errorf("для выбора варианта умения требуется поддержка этой операции движком")
 	case edit.SkillGroup != nil:
-		return fmt.Errorf("для штатной правки группы требуется исходный Lua PoB")
+		return fmt.Errorf("для штатной правки группы требуется поддержка этой операции движком")
 	case edit.Notes != nil:
 		return d.editNotes(*edit.Notes)
 	case edit.Progression != nil:
-		return fmt.Errorf("для применения этапа требуется исходный Lua PoB")
+		return fmt.Errorf("для применения этапа требуется поддержка этой операции движком")
 	}
 	return nil
 }

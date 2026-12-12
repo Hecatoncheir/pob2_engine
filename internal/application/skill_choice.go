@@ -23,7 +23,7 @@ func (s *Service) editSkillChoice(ctx context.Context, doc *build.Document, edit
 	}
 	editor, ok := s.calculator.(skillChoiceEditor)
 	if !ok {
-		return nil, fmt.Errorf("выбор умения доступен с исходным Lua PoB")
+		return nil, fmt.Errorf("выбор умения доступен при наличии соответствующей функции движка")
 	}
 	choice := *edit.SkillChoice
 	change, err := editor.ResolveSkillChoice(ctx, doc, choice)

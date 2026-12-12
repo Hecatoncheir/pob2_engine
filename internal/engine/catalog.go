@@ -1,0 +1,219 @@
+// Package engine связывает мастерскую с локальными данными клиента и деревом GGG.
+package engine
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
+)
+
+const source = "ggg-native"
+const dataID = "ggg-1.0.0"
+const clientHash = "dc8092b9a9f3855aa5f41cb8f3d34c746d1420addaacac0bd8df6f72cae608d0"
+
+type row = map[string]any
+type gem struct {
+	ID, Name, RU string
+	Support      bool
+	Levels       []int
+	CastSpeed    float64
+	Damage       map[int][]any
+}
+type baseItem struct {
+	Name, RU string
+	Slots    []string
+	Defence  [3]float64
+}
+type clientData struct {
+	Gems  []gem
+	Items []baseItem
+}
+type Calculator struct {
+	clientData
+	classes []native.Class
+	data    *gamedata.Dataset
+	hash    string
+	speed   map[string]float64
+	sockets map[int]bool
+}
+
+func readClient() (clientData, error) {
+	var data clientData
+	file := os.Getenv("POB2_GAME_DATA")
+	required := file != ""
+	if !required {
+		exe, err := os.Executable()
+		if err != nil {
+			return data, err
+		}
+		file = filepath.Join(filepath.Dir(exe), "client-data.json")
+	}
+	b, err := os.ReadFile(file)
+	if !required && errors.Is(err, os.ErrNotExist) {
+		return data, nil
+	}
+	if err != nil {
+		return data, err
+	}
+	if fmt.Sprintf("%x", sha256.Sum256(b)) != clientHash {
+		return data, fmt.Errorf("неизвестная версия client-data.json, ожидается снимок 27340507")
+	}
+	err = json.Unmarshal(b, &data)
+	return data, err
+}
+
+var New = sync.OnceValues(load)
+
+func load() (*Calculator, error) {
+	data, err := readClient()
+	if err != nil {
+		return nil, err
+	}
+	classes, err := native.Classes()
+	if err != nil {
+		return nil, err
+	}
+	c := &Calculator{speed: map[string]float64{}, sockets: map[int]bool{}, clientData: data, classes: classes, hash: native.SourceSHA256}
+	if len(data.Gems) > 0 {
+		c.hash = fmt.Sprintf("%x", sha256.Sum256([]byte(c.hash+clientHash)))
+	}
+	catalog := gamedata.RuntimeCatalog{TreeVersion: "1.0.0"}
+	for _, v := range classes {
+		catalog.Classes = append(catalog.Classes, gamedata.Class{ID: v.ID, Name: v.Name, StartNode: v.Start, Strength: int(v.Strength), Dexterity: int(v.Dexterity), Intelligence: int(v.Intelligence)})
+	}
+	positions, err := native.Positions(classes[0].Name)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range positions {
+		if p.Kind == "Socket" {
+			c.sockets[p.ID] = true
+		}
+		catalog.Nodes = append(catalog.Nodes, gamedata.Node{ID: p.ID, Name: p.Name, Neighbors: p.Edges, Stats: p.Lines, AttributeChoice: p.Choice})
+	}
+	c.addClientData(&catalog)
+	c.data, err = gamedata.NewRuntimeCatalog(catalog, dataID, c.hash, "")
+	return c, err
+}
+
+func (c *Calculator) addClientData(catalog *gamedata.RuntimeCatalog) {
+	for _, v := range c.Gems {
+		if v.CastSpeed != 0 {
+			c.speed[v.ID] = v.CastSpeed
+		}
+		catalog.Gems = append(catalog.Gems, v.entry())
+	}
+	for _, v := range c.Items {
+		catalog.Items = append(catalog.Items, gamedata.Item{Name: v.Name, Slots: v.Slots, SlotType: v.Slots[0]})
+	}
+
+}
+
+func (g gem) entry() gamedata.Gem {
+	e := gamedata.Gem{ID: g.ID, GameID: g.ID, VariantID: g.ID, SkillID: g.ID, Name: g.Name, Support: g.Support}
+	for _, l := range g.Levels {
+		e.Levels = append(e.Levels, gamedata.GemLevel{Level: l})
+	}
+	// Качество сохраняется в документе, его влияние пока не учитывается.
+	for i := 0; i <= 100; i++ {
+		e.Qualities = append(e.Qualities, i)
+	}
+	return e
+}
+
+func (c *Calculator) CatalogData(ctx context.Context) (*gamedata.Dataset, error) {
+	return c.data, ctx.Err()
+}
+func (c *Calculator) class(id int) (native.Class, error) {
+	for _, v := range c.classes {
+		if v.ID == id {
+			return v, nil
+		}
+	}
+	return native.Class{}, fmt.Errorf("неизвестный класс GGG %d", id)
+}
+func (c *Calculator) OriginalCatalog(ctx context.Context, kind, query string, offset, limit int) (json.RawMessage, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	rows := c.entries(kind)
+	query = strings.ToLower(strings.TrimSpace(query))
+	if query != "" {
+		rows = slices.DeleteFunc(rows, func(v row) bool {
+			return !strings.Contains(strings.ToLower(fmt.Sprint(v["id"], " ", v["name"], " ", v["ru"])), query)
+		})
+	}
+	if limit <= 0 {
+		limit = 100
+	}
+	offset = min(max(0, offset), len(rows))
+	return json.Marshal(row{"source": source, "kind": kind, "entries": rows[offset : offset+min(limit, len(rows)-offset)], "total": len(rows), "offset": offset, "limit": limit, "client": len(c.Gems) > 0})
+}
+
+func (c *Calculator) entries(kind string) []row {
+	out := []row{}
+	switch kind {
+	case "config":
+		return conditions()
+	case "slots":
+		for _, slot := range slots {
+			out = append(out, row{"id": slot, "name": slot})
+		}
+	case "classes":
+		return c.classEntries()
+	case "nodes", "passives":
+		return c.nodeEntries()
+	case "gems", "supports", "skills":
+		return c.gemEntries(kind)
+	case "items", "bases":
+		for _, v := range c.Items {
+			out = append(out, row{"id": v.Name, "name": v.Name, "ru": v.RU, "type": v.Slots[0], "slots": v.Slots, "armour": v.Defence[0], "evasion": v.Defence[1], "energyShield": v.Defence[2]})
+		}
+	}
+	return out
+}
+
+func (c *Calculator) classEntries() []row {
+	out := []row{}
+	for _, v := range c.classes {
+		asc := []row{{"id": 0, "name": "None"}}
+		for i, s := range v.Ascensions {
+			asc = append(asc, row{"id": i + 1, "name": s})
+		}
+		out = append(out, row{"id": v.ID, "name": v.Name, "start": v.Start, "ascendancies": asc})
+	}
+	return out
+}
+
+func (c *Calculator) nodeEntries() []row {
+	out := []row{}
+	for _, n := range c.data.Nodes() {
+		entry := row{"id": n.ID, "name": n.Name, "stats": n.Stats, "attribute": n.AttributeChoice}
+		if n.AttributeChoice {
+			entry["attributeOptions"] = []row{{"id": 1, "name": "Strength"}, {"id": 2, "name": "Dexterity"}, {"id": 3, "name": "Intelligence"}}
+		}
+		out = append(out, entry)
+	}
+	return out
+}
+
+func (c *Calculator) gemEntries(kind string) []row {
+	out := []row{}
+	for _, v := range c.Gems {
+		if (kind == "supports" && !v.Support) || (kind == "skills" && v.Support) {
+			continue
+		}
+		out = append(out, row{"id": v.ID, "name": v.Name, "ru": v.RU, "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support})
+	}
+	return out
+}

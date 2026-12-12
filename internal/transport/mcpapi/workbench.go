@@ -6,14 +6,14 @@ import (
 	"errors"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/buildinfo"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
+	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 	"github.com/Hecatoncheir/pob2_engine/internal/workbench"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func NewWorkbench(service *workbench.Service) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "pob2_engine", Version: buildinfo.Version}, &mcp.ServerOptions{
-		Instructions: "Рабочая копия сборки использует расчёты исходного Lua PoB.",
+		Instructions: "Рабочая копия сборки использует расчёты Go по данным GGG.",
 	})
 	for _, tool := range service.Tools() {
 		server.AddTool(&mcp.Tool{Name: tool.Name, Description: tool.Description, InputSchema: tool.Input}, func(ctx context.Context, request *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -43,8 +43,8 @@ func workbenchReply(response workbench.Response, err error) *mcp.CallToolResult 
 }
 
 func workbenchFailure(code string, err error) *mcp.CallToolResult {
-	failure := &pob.WorkbenchError{Code: code, Message: err.Error()}
-	var original *pob.WorkbenchError
+	failure := &engine.WorkbenchError{Code: code, Message: err.Error()}
+	var original *engine.WorkbenchError
 	if errors.As(err, &original) {
 		failure = original
 	}

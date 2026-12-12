@@ -30,7 +30,7 @@ func (e SkillChoiceEdit) validate() error {
 	}
 }
 
-// WithResolvedSkillChoice сохраняет подтверждённый Lua выбор в исходном XML.
+// WithResolvedSkillChoice сохраняет подтверждённый движком выбор в исходном XML.
 func (d *Document) WithResolvedSkillChoice(edit SkillChoiceEdit, change SkillChoiceChange) (*Document, error) {
 	updated, err := d.copyForEdit()
 	if err != nil {

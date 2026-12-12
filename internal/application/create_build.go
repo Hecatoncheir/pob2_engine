@@ -40,7 +40,7 @@ func (s *Service) SupportsOriginalCatalog() bool {
 func (s *Service) OriginalCatalog(ctx context.Context, kind, query string, offset, limit int) (json.RawMessage, error) {
 	reader, ok := s.calculator.(originalCatalogReader)
 	if !ok {
-		return nil, failure(InvalidArgument, "каталог требует исходного Lua PoB")
+		return nil, failure(InvalidArgument, "каталог пока не поддерживается движком")
 	}
 	if offset < 0 || offset > 100000 || limit < 1 || limit > 200 || len(query) > 800 {
 		return nil, failure(InvalidArgument, "некорректная страница каталога")
@@ -131,7 +131,7 @@ func (s *Service) createGenerated(ctx context.Context, cmd CreateSession, kind s
 func (s *Service) generateXML(ctx context.Context, prepare func(buildGenerator) (string, error)) (string, error) {
 	generator, ok := s.calculator.(buildGenerator)
 	if !ok {
-		return "", failure(InvalidArgument, "операция требует исходного Lua PoB")
+		return "", failure(InvalidArgument, "операция пока не поддерживается движком")
 	}
 	release, err := s.acquire(ctx)
 	if err != nil {

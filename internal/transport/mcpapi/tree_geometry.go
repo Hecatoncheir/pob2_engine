@@ -10,7 +10,7 @@ import (
 
 type treeGeometryInput struct {
 	ExpectedRevision uint64 `json:"expected_revision,omitempty" jsonschema:"Ноль читает последний снимок сессии"`
-	IncludeScene     bool   `json:"include_scene,omitempty" jsonschema:"Включить команды отрисовки PoB"`
+	IncludeScene     bool   `json:"include_scene,omitempty" jsonschema:"Включить команды отрисовки дерева"`
 }
 
 func addTreeGeometryTool(server *mcp.Server, reader application.TreeGeometryCommands, id string) {

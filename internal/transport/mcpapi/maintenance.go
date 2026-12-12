@@ -10,7 +10,7 @@ import (
 
 type updateInput struct {
 	Apply  bool   `json:"apply,omitempty" jsonschema:"Явно разрешить обновление или откат. По умолчанию только проверка"`
-	Target string `json:"target,omitempty" jsonschema:"Цель all, engine, pob, pob@vX.Y.Z или pob-rollback. По умолчанию all"`
+	Target string `json:"target,omitempty" jsonschema:"Цель all или engine. По умолчанию all"`
 }
 
 func addMaintenanceTools(server *mcp.Server, target any, timeout time.Duration) {
@@ -20,7 +20,7 @@ func addMaintenanceTools(server *mcp.Server, target any, timeout time.Duration) 
 	}
 	openWorld, destructive := true, true
 	mcp.AddTool(server, &mcp.Tool{
-		Name: "update", Description: "Проверить обновление или возможность отката PoB. При apply=true установить проверенный пакет либо выбрать предыдущую установку для следующего запуска.",
+		Name: "update", Description: "Проверить обновление движка. При apply=true установить проверенный пакет.",
 		Annotations: &mcp.ToolAnnotations{OpenWorldHint: &openWorld, DestructiveHint: &destructive},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input updateInput) (*mcp.CallToolResult, maintenance.UpdateResult, error) {
 		ctx, cancel := context.WithTimeout(ctx, max(timeout, maintenance.UpdateTimeout))
@@ -29,7 +29,7 @@ func addMaintenanceTools(server *mcp.Server, target any, timeout time.Duration) 
 		return nil, result, err
 	})
 	mcp.AddTool(server, &mcp.Tool{
-		Name: "doctor", Description: "Проверить состояние процесса, установленные версии и доступные обновления PoB2Engine и Path of Building",
+		Name: "doctor", Description: "Проверить состояние процесса, версию движка и локальные игровые данные",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, maintenance.Report, error) {
 		ctx, cancel := context.WithTimeout(ctx, timeout)

@@ -10,7 +10,7 @@ func (r runner) treeGeometry(ctx context.Context, args []string) error {
 	connection := connectFlagsWithTimeout(fs, buildTimeout)
 	id := fs.String("session", "", "явно выбранный session_id")
 	revision := fs.Uint64("revision", 0, "ожидаемая ревизия сессии")
-	scene := fs.Bool("scene", false, "включить команды отрисовки PoB")
+	scene := fs.Bool("scene", false, "включить команды отрисовки дерева")
 	if err := parse(fs, args); err != nil {
 		return err
 	}

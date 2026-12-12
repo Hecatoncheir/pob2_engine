@@ -44,7 +44,7 @@ func (s *Service) CompatibleSupports(ctx context.Context, query CompatibleSuppor
 	}
 	reader, ok := s.calculator.(supportCompatibilityReader)
 	if !ok {
-		return CompatibleSupportsView{}, failure(InvalidArgument, "проверка совместимости требует исходного Lua PoB")
+		return CompatibleSupportsView{}, failure(InvalidArgument, "проверка совместимости пока не поддерживается движком")
 	}
 	release, err := s.acquire(ctx)
 	if err != nil {

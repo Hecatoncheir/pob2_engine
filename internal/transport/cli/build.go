@@ -16,7 +16,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 )
 
-// Первый вызов на сервере может загружать Lua PoB и данные дерева.
+// Первый вызов на сервере может загружать дерево и таблицы клиента.
 const buildTimeout = 30 * time.Second
 
 type ResultStatusError struct{ Status string }

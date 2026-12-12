@@ -11,13 +11,14 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain"
 	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata/files"
 	"github.com/Hecatoncheir/pob2_engine/internal/lifecycle"
 	"github.com/Hecatoncheir/pob2_engine/internal/testreference"
 	"github.com/Hecatoncheir/pob2_engine/internal/transport/grpcapi"
 )
 
 func TestFullBuildCommandsAndEvents(t *testing.T) {
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}

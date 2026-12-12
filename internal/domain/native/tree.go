@@ -21,6 +21,7 @@ import (
 var packed []byte
 
 type passive struct {
+	Lines   []string           `json:"lines,omitempty"`
 	ID      string             `json:"id"`
 	Name    string             `json:"name"`
 	Stats   map[string]float64 `json:"stats"`
@@ -29,11 +30,15 @@ type passive struct {
 
 type vertex struct {
 	passive
+	X, Y  float64
+	Kind  string
 	Edges []int
 }
 
 type character struct {
-	Start int
+	ID         int
+	Ascensions []string
+	Start      int
 	Attributes
 	Overrides map[int]passive
 }

@@ -22,7 +22,7 @@ func (s *Service) editProgression(ctx context.Context, source *build.Document, e
 	}
 	normalizer, supported := s.calculator.(progressionNormalizer)
 	if !supported {
-		return nil, fmt.Errorf("для применения этапа требуется исходный Lua PoB")
+		return nil, fmt.Errorf("для применения этапа требуется поддержка этой операции движком")
 	}
 	candidate, err := build.Parse([]byte(edit.Progression.CandidateXML))
 	if err != nil {

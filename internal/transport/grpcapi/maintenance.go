@@ -6,7 +6,7 @@ import (
 
 	pb "github.com/Hecatoncheir/pob2_engine/gen/go/pob2/v1"
 	"github.com/Hecatoncheir/pob2_engine/internal/maintenance"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -85,7 +85,7 @@ func (c *Client) Doctor(ctx context.Context) (maintenance.Report, error) {
 	return report, nil
 }
 
-func encodeComponent(state *pob.State) *pb.ComponentVersion {
+func encodeComponent(state *maintenance.State) *pb.ComponentVersion {
 	if state == nil {
 		return nil
 	}
@@ -96,11 +96,11 @@ func encodeComponent(state *pob.State) *pb.ComponentVersion {
 		PreviousVersion: state.PreviousVersion, PreviousCommit: state.PreviousCommit}
 }
 
-func decodeComponent(state *pb.ComponentVersion) *pob.State {
+func decodeComponent(state *pb.ComponentVersion) *maintenance.State {
 	if state == nil {
 		return nil
 	}
-	return &pob.State{Status: state.GetStatus(), InstalledVersion: state.GetInstalledVersion(),
+	return &maintenance.State{Status: state.GetStatus(), InstalledVersion: state.GetInstalledVersion(),
 		LatestVersion: state.GetLatestVersion(), ReleaseURL: state.GetReleaseUrl(),
 		RestartRequired: state.GetRestartRequired(), Message: state.GetMessage(),
 		InstalledCommit: state.GetInstalledCommit(), RunningVersion: state.GetRunningVersion(), RunningCommit: state.GetRunningCommit(),

@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"maps"
 	"regexp"
 	"slices"
@@ -24,8 +25,8 @@ type imageRow struct {
 type imageData struct {
 	Report  map[string]any `json:"report"`
 	Tooltip map[string]any `json:"tooltip"`
-	Scene   imageScene     `json:"scene"`
-	Tree    imageTree      `json:"tree"`
+
+	Tree build.TreeGeometry `json:"tree"`
 }
 
 func (d imageData) info() map[string]any {

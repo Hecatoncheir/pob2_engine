@@ -21,7 +21,7 @@ type originalCatalog interface {
 func (s *Server) GetOriginalCatalog(ctx context.Context, req *pb.GetOriginalCatalogRequest) (*pb.GetOriginalCatalogResponse, error) {
 	reader, ok := s.commands.(originalCatalog)
 	if !ok || !reader.SupportsOriginalCatalog() {
-		return nil, status.Error(codes.Unimplemented, "каталог требует исходного Lua PoB")
+		return nil, status.Error(codes.Unimplemented, "каталог пока не поддерживается движком")
 	}
 	kind, limit := req.GetKind(), req.GetLimit()
 	if kind == "" {
@@ -54,7 +54,7 @@ var previewToolNames = sync.OnceValue(func() []string {
 func (s *Server) CreateBuild(ctx context.Context, req *pb.CreateBuildRequest) (*pb.CreateBuildResponse, error) {
 	factory := s.buildFactory()
 	if factory == nil {
-		return nil, status.Error(codes.Unimplemented, "создание сборки требует исходного Lua PoB")
+		return nil, status.Error(codes.Unimplemented, "создание сборки пока не поддерживается движком")
 	}
 	cmd := application.CreateSession{SessionID: req.GetSessionId(), BuildName: req.GetBuildName(), RequestID: req.GetRequestId()}
 	message, err := createdBuild(factory.CreateBuild(ctx, cmd, application.BuildSeed{ClassID: req.ClassId, Level: req.GetLevel()}))
@@ -67,7 +67,7 @@ func (s *Server) CreateBuild(ctx context.Context, req *pb.CreateBuildRequest) (*
 func (s *Server) ImportCharacter(ctx context.Context, req *pb.ImportCharacterRequest) (*pb.ImportCharacterResponse, error) {
 	factory := s.buildFactory()
 	if factory == nil {
-		return nil, status.Error(codes.Unimplemented, "импорт персонажа требует исходного Lua PoB")
+		return nil, status.Error(codes.Unimplemented, "импорт персонажа пока не поддерживается движком")
 	}
 	cmd := application.CreateSession{SessionID: req.GetSessionId(), BuildName: req.GetBuildName(), RequestID: req.GetRequestId()}
 	message, err := createdBuild(factory.ImportCharacter(ctx, cmd, req.GetCharacterJson()))

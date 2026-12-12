@@ -47,7 +47,7 @@ func (s *Service) CompareSupports(ctx context.Context, query CompareSupportsQuer
 	}
 	reader, ok := s.calculator.(supportComparer)
 	if !ok {
-		return SupportComparisonView{}, failure(InvalidArgument, "сравнение поддержек требует исходного Lua PoB")
+		return SupportComparisonView{}, failure(InvalidArgument, "сравнение поддержек пока не поддерживается движком")
 	}
 	release, err := s.acquire(ctx)
 	if err != nil {

@@ -9,7 +9,6 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain"
-	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
 type ApplyBuild struct {
@@ -73,7 +72,11 @@ func fingerprint(kind string, command any) (string, error) {
 
 func (s *Service) loadData() error {
 	s.dataOnce.Do(func() {
-		s.data, s.dataError = gamedata.Embedded()
+		if provider, ok := s.calculator.(catalogDataSource); ok {
+			s.data, s.dataError = provider.CatalogData(context.Background())
+			return
+		}
+		s.dataError = fmt.Errorf("движок не предоставил каталог игровых данных")
 	})
 	if s.dataError != nil {
 		return failure(CalculationFailure, fmt.Sprintf("не удалось загрузить набор данных: %v", s.dataError))

@@ -31,7 +31,7 @@ func (s *Service) TreeNodeTooltip(ctx context.Context, id string, expected uint6
 	}
 	reader, ok := s.calculator.(treeTooltipReader)
 	if !ok {
-		return TreeNodeTooltipView{}, failure(InvalidArgument, "подсказки дерева доступны с исходным Lua PoB")
+		return TreeNodeTooltipView{}, failure(InvalidArgument, "подсказки дерева доступны при наличии соответствующей функции движка")
 	}
 	tip, err := reader.ReadTreeNodeTooltip(ctx, doc, node, compare, scene)
 	if err != nil {

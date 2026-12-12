@@ -4,8 +4,6 @@ go 1.27.4
 
 require (
 	github.com/google/jsonschema-go v0.4.3
-	github.com/kaiser-chris/dds-go v1.0.0
-	github.com/klauspost/compress v1.20.5
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	go.etcd.io/bbolt v1.5.0
 	golang.org/x/image v0.22.0

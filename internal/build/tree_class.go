@@ -29,7 +29,7 @@ func (e TreeClassEdit) validate() error {
 	}
 }
 
-// WithResolvedTreeClass переносит из Lua только поля текущей спецификации.
+// WithResolvedTreeClass переносит из результата только поля текущей спецификации.
 func (d *Document) WithResolvedTreeClass(change TreeClassChange) (*Document, error) {
 	updated, err := d.copyForEdit()
 	if err != nil {

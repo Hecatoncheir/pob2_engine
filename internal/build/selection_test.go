@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata/files"
 )
 
 func TestSelectingSmallerSkillSetRequiresExistingMainGroup(t *testing.T) {
@@ -17,7 +18,7 @@ func TestSelectingSmallerSkillSetRequiresExistingMainGroup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := gamedata.Embedded()
+	data, err := gamedata.Load(files.Fixture)
 	if err != nil {
 		t.Fatal(err)
 	}

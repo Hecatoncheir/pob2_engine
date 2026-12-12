@@ -8,7 +8,7 @@ import (
 	pb "github.com/Hecatoncheir/pob2_engine/gen/go/pob2/v1"
 	"github.com/Hecatoncheir/pob2_engine/internal/lifecycle"
 	"github.com/Hecatoncheir/pob2_engine/internal/maintenance"
-	"github.com/Hecatoncheir/pob2_engine/internal/pob"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -22,10 +22,10 @@ type testMaintenance struct{}
 func (testMaintenance) Update(_ context.Context, apply bool, targets ...string) (maintenance.UpdateResult, error) {
 	result := maintenance.UpdateResult{Status: "available", LatestVersion: "v1.2.3"}
 	if targets[0] != "engine" {
-		result.PoB = &pob.State{Status: "available", InstalledVersion: "v0.23.1", LatestVersion: "v0.23.2"}
+		result.PoB = &maintenance.State{Status: "available", InstalledVersion: "v0.23.1", LatestVersion: "v0.23.2"}
 	}
 	if targets[0] == "" || targets[0] == "all" {
-		result.Engine = &pob.State{Status: "available", InstalledVersion: "v1.2.2", LatestVersion: "v1.2.3"}
+		result.Engine = &maintenance.State{Status: "available", InstalledVersion: "v1.2.2", LatestVersion: "v1.2.3"}
 	}
 	if apply {
 		result.Status, result.RestartRequired = "updated", true
@@ -34,7 +34,7 @@ func (testMaintenance) Update(_ context.Context, apply bool, targets ...string) 
 }
 
 func (testMaintenance) Doctor(context.Context) (maintenance.Report, error) {
-	return maintenance.Report{Status: "ok", DataID: "test", PoB: &pob.State{InstalledVersion: "v0.23.1"}}, nil
+	return maintenance.Report{Status: "ok", DataID: "test", PoB: &maintenance.State{InstalledVersion: "v0.23.1"}}, nil
 }
 
 func TestMaintenanceRPC(t *testing.T) {

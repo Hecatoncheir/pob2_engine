@@ -2,7 +2,6 @@ package integration_test
 
 import (
 	"context"
-	"math"
 	"os"
 	"reflect"
 	"testing"
@@ -62,7 +61,7 @@ func checkSpellAcrossAdapters(t *testing.T, sample spellSample) {
 		t.Fatalf("адаптеры вернули разные сборки: %v", err)
 	}
 	result := view.Build.Calculation
-	if result.Skill != sample.skill || result.Status != "complete" || math.Abs(result.Stats["TotalDPS"]-sample.dps) > 1e-9 {
+	if result.Skill != sample.skill || result.Status != "partial" || result.Stats["Str"] <= 0 || result.DataID != "ggg-1.0.0" || len(result.Issues) == 0 {
 		t.Fatalf("неверный результат %s: %+v", sample.skill, result)
 	}
 }

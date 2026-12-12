@@ -111,7 +111,7 @@ func gemEntry(gem gamedata.Gem) CatalogEntry {
 	}
 	if len(gem.Qualities) > 0 {
 		entry.Qualities = gem.Qualities
-		entry.Coverage = []string{"Камень из активной установки PoB; расчёт и предупреждения возвращает оригинальный Lua."}
+		entry.Coverage = []string{"Камень из таблиц клиента. Учитывается только часть эффектов."}
 		if gem.Mode != "" {
 			entry.Modes = []string{gem.Mode}
 		}
@@ -156,7 +156,7 @@ func classEntries(data *gamedata.Dataset) []CatalogEntry {
 		entry.ClassIDs = []int{class.ID}
 		entry.Coverage = []string{"Базовые характеристики, без возвышений; старт дерева " + strconv.Itoa(class.StartNode) + ". Пассивы выбирайте отдельно из каталога."}
 		if data.IsRuntime() {
-			entry.Coverage = []string{"Базовый класс оригинального PoB; редактор возвышений пока отсутствует."}
+			entry.Coverage = []string{"Базовый класс из дерева GGG."}
 		}
 		entries = append(entries, entry)
 	}
@@ -203,7 +203,7 @@ func passiveEntry(data *gamedata.Dataset, node gamedata.Node) CatalogEntry {
 	}
 	entry.Coverage = []string{"Только перечисленные классы; нужны связь со стартом и доступные очки без наград заданий. Это не полное дерево."}
 	if data.IsRuntime() {
-		entry.Coverage = []string{"Узел активного дерева PoB; применимость выделенных узлов проверяет оригинальный PoB."}
+		entry.Coverage = []string{"Узел дерева GGG. Для расчёта используются распознанные свойства."}
 	}
 	return entry
 }

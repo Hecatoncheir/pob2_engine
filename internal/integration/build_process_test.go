@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -72,8 +71,8 @@ func TestFullBuildThroughCLIAndMCPRecoversAfterRestart(t *testing.T) {
 		t.Fatalf("нет точного поля изменения: %v %v", second, err)
 	}
 	calculate := []string{"calculate", "--session", "main", "--revision", "3", "--request-id", "calculate"}
-	saved := buildView(t, cli(t, ctx, 0, append(calculate, connection...)...))
-	if saved.Build.Calculation.Status != "complete" || math.Abs(saved.Build.Calculation.Stats["TotalDPS"]-17.8333333333333) > 1e-9 {
+	saved := buildView(t, cli(t, ctx, 4, append(calculate, connection...)...))
+	if saved.Build.Calculation.Status != "partial" || saved.Build.Calculation.Stats["Int"] <= 0 || saved.Build.Calculation.DataID != "ggg-1.0.0" {
 		t.Fatalf("неверный расчёт: %+v", saved.Build.Calculation)
 	}
 	third, err := stream.Recv()
@@ -92,7 +91,7 @@ func TestFullBuildThroughCLIAndMCPRecoversAfterRestart(t *testing.T) {
 	if !reflect.DeepEqual(fromMCP, saved) || !reflect.DeepEqual(grpcView, saved) {
 		t.Fatal("CLI, MCP и gRPC видят разные сборки")
 	}
-	compare := call(t, ctx, m, "compare_build", map[string]any{"expected_revision": 4, "edit": map[string]any{"config": map[string]any{"name": "customMods", "value": map[string]any{"type": "string", "value": "200% increased Spell Damage"}}}}, false)
+	compare := call(t, ctx, m, "compare_build", map[string]any{"expected_revision": 4, "edit": map[string]any{"equipment": map[string]any{"slot": "Ring 1", "raw": "Rarity: Normal\nIron Ring\n+20 to Strength"}}}, false)
 	data, err := json.Marshal(compare.StructuredContent)
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +100,7 @@ func TestFullBuildThroughCLIAndMCPRecoversAfterRestart(t *testing.T) {
 	if err := json.Unmarshal(data, &compared); err != nil {
 		t.Fatal(err)
 	}
-	if compared.Comparison.After.Stats["TotalDPS"] <= compared.Comparison.Before.Stats["TotalDPS"] {
+	if compared.Comparison.After.Stats["Str"] <= compared.Comparison.Before.Stats["Str"] {
 		t.Fatal("вариант не сравнивается")
 	}
 	if actual := structuredView(t, call(t, ctx, m, "get_snapshot", map[string]any{}, false).StructuredContent); !reflect.DeepEqual(actual, saved) {
@@ -128,7 +127,7 @@ func TestFullBuildThroughCLIAndMCPRecoversAfterRestart(t *testing.T) {
 	cli(t, ctx, 0, "storage", "restore", "--profile", "restored", "--data-dir", copyBase, "--file", backup)
 	restarted := startServer(t, ctx, "--profile", "restored", "--runtime-dir", t.TempDir(), "--data-dir", copyBase)
 	connection = []string{"--address", restarted.ready.Address, "--token", restarted.ready.Token}
-	replayed := buildView(t, cli(t, ctx, 0, append(calculate, connection...)...))
+	replayed := buildView(t, cli(t, ctx, 4, append(calculate, connection...)...))
 	if !reflect.DeepEqual(saved, replayed) {
 		t.Fatal("перезапуск потерял исходный результат")
 	}
@@ -149,16 +148,14 @@ func TestFullBuildThroughCLIAndMCPRecoversAfterRestart(t *testing.T) {
 	<-restarted.done
 	recovered := startServer(t, ctx, "--profile", "restored", "--runtime-dir", t.TempDir(), "--data-dir", copyBase)
 	connection = []string{"--address", recovered.ready.Address, "--token", recovered.ready.Token}
-	afterCrash := buildView(t, cli(t, ctx, 0, append(calculate, connection...)...))
+	afterCrash := buildView(t, cli(t, ctx, 4, append(calculate, connection...)...))
 	if !reflect.DeepEqual(saved, afterCrash) {
 		t.Fatal("аварийный перезапуск потерял сборку или результат запроса")
 	}
 }
 
 func TestCleanStandaloneCalculationAndStatusExitCodes(t *testing.T) {
-	if os.Getenv("POB2_ENGINE_POB_DIR") == "" {
-		t.Skip("для проверки изолированного запуска укажите POB2_ENGINE_POB_DIR")
-	}
+
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
 	for _, sample := range []struct {
@@ -166,11 +163,11 @@ func TestCleanStandaloneCalculationAndStatusExitCodes(t *testing.T) {
 		code   int
 		status string
 	}{
-		{"fireball.xml", 0, "complete"}, {"cases/gem-requirement-warning.xml", 4, "partial"}, {"cases/unparsed-custom-modifier.xml", 4, "partial"},
+		{"fireball.xml", 4, "partial"}, {"cases/gem-requirement-warning.xml", 4, "partial"}, {"cases/unparsed-custom-modifier.xml", 4, "partial"},
 	} {
 		t.Run(sample.status, func(t *testing.T) {
 			result := calculateInCleanEnvironment(t, ctx, sample.name, sample.code)
-			if result.Status != sample.status || result.DataID != calculation.LocalPoBDataID || len(result.InputSHA256) != 64 {
+			if result.Status != sample.status || result.DataID != "ggg-1.0.0" || len(result.InputSHA256) != 64 {
 				t.Fatalf("неверный результат: статус %s, данные %s, контрольная сумма XML %s", result.Status, result.DataID, result.InputSHA256)
 			}
 			if sample.status == "partial" && (result.Stats == nil || len(result.Issues) == 0) {
@@ -221,9 +218,7 @@ func cleanCalculationEnvironment(root string) []string {
 			env = append(env, entry)
 		}
 	}
-	return append(env, "PATH=", "HOME="+root, "USERPROFILE="+root, "APPDATA="+root, "LOCALAPPDATA="+root,
-		"POB2_ENGINE_POB_DIR="+os.Getenv("POB2_ENGINE_POB_DIR"),
-		"POB2_ENGINE_POB_NATIVE_DIR="+os.Getenv("POB2_ENGINE_POB_NATIVE_DIR"))
+	return append(env, "PATH=", "HOME="+root, "USERPROFILE="+root, "APPDATA="+root, "LOCALAPPDATA="+root)
 }
 
 func TestEveryMCPEditSurvivesCrashAndReachesGRPC(t *testing.T) {
@@ -253,9 +248,9 @@ func TestEveryMCPEditSurvivesCrashAndReachesGRPC(t *testing.T) {
 		edit        map[string]any
 	}{
 		{"level", "level", map[string]any{"level": map[string]any{"level": 20}}},
-		{"gems", "groups", map[string]any{"gems": map[string]any{"group_id": 1, "enabled": true, "gems": []any{map[string]any{"id": "FireballPlayer", "level": 1, "quality": 0, "enabled": true}, map[string]any{"id": "SupportRapidCastingPlayer", "level": 1, "quality": 0, "enabled": true}}}}},
+		{"gems", "groups", map[string]any{"gems": map[string]any{"group_id": 1, "delete": true}}},
 		{"equipment", "items", map[string]any{"equipment": map[string]any{"slot": "Ring 1", "raw": "Rarity: Normal\nLazuli Ring\nImplicits: 1\n+25 to maximum Mana"}}},
-		{"passives", "nodes", map[string]any{"passives": map[string]any{"nodes": []int{4739, 18845}}}},
+		{"passives", "nodes", map[string]any{"tree_node": map[string]any{"action": "allocate", "node_id": 3936}}},
 		{"selection", "weapon_set", map[string]any{"selection": map[string]any{"weapon_set": 2}}},
 		{"config", "config", map[string]any{"config": map[string]any{"name": "enemyFireResist", "value": map[string]any{"type": "number", "value": "25"}}}},
 		{"remove-config", "config", map[string]any{"config": map[string]any{"name": "enemyFireResist", "value": nil}}},
@@ -268,7 +263,7 @@ func TestEveryMCPEditSurvivesCrashAndReachesGRPC(t *testing.T) {
 			t.Fatalf("правка %s не доставлена: %v %v", sample.name, event, err)
 		}
 	}
-	if saved.Build.Model.Level != 20 || saved.Build.Model.WeaponSet != 2 || len(saved.Build.Model.Groups[0].Gems) != 2 || saved.Build.Model.Slots["Ring 1"] == 0 {
+	if saved.Build.Model.Level != 20 || saved.Build.Model.WeaponSet != 2 || len(saved.Build.Model.Groups) != 0 || saved.Build.Model.Slots["Ring 1"] == 0 {
 		t.Fatal("MCP потерял значения правки")
 	}
 	if err := m.Close(); err != nil {

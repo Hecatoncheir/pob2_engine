@@ -1,0 +1,75 @@
+package engine
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+)
+
+func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, name string) (json.RawMessage, error) {
+	m, err := d.Model()
+	if err != nil {
+		return nil, err
+	}
+	r, err := c.Calculate(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	groups, selector := c.groups(m)
+	info := row{"name": name, "level": m.Level, "class": m.Class, "ascendancy": m.Ascendancy, "groups": selector, "skills": row{"selected": 1, "entries": []row{{"id": 1, "label": r.Skill}}}}
+	items := []row{}
+	for _, it := range m.Items {
+		items = append(items, c.parseItem(it.Raw).summary(it))
+	}
+	equipment := []row{}
+	for _, s := range slots {
+		equipment = append(equipment, row{"name": s, "itemId": m.Slots[s]})
+	}
+	for _, node := range m.Nodes {
+		if c.sockets[node] {
+			equipment = append(equipment, row{"name": fmt.Sprint("Socket ", node), "nodeId": node, "itemId": m.PassiveJewels[strconv.Itoa(node)]})
+		}
+	}
+	config := row{}
+	for k, v := range m.Config {
+		config[k] = configValue(v)
+	}
+	return json.Marshal(row{"source": source, "status": r.Status, "stats": r.Stats, "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
+		"pointDisplay": fmt.Sprintf("%.0f", r.Stats["PassivePoints"]), "allocatedNodes": m.Nodes,
+		"weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
+		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})
+}
+
+func configValue(v build.ConfigValue) any {
+	switch v.Type {
+	case "boolean":
+		return v.Value == "true"
+	case "number":
+		n, _ := strconv.ParseFloat(v.Value, 64)
+		return n
+	default:
+		return v.Value
+	}
+}
+
+func (c *Calculator) groups(m build.Model) ([]row, row) {
+	groups := []row{}
+	options := []row{}
+	for _, group := range m.Groups {
+		label := group.Label
+		gems := []row{}
+		for i, g := range group.Gems {
+			if label == "" {
+				label = g.Name
+			}
+			entry, _ := c.data.Gem(g.ID)
+			gems = append(gems, row{"id": g.ID, "name": g.Name, "level": g.Level, "quality": g.Quality, "enabled": g.Enabled, "support": entry.Support, "sourceIndex": i + 1, "skillId": g.SkillID})
+		}
+		options = append(options, row{"id": group.ID, "label": label})
+		groups = append(groups, row{"id": group.ID, "label": label, "enabled": group.Enabled, "gems": gems, "mainSkill": group.MainSkill})
+	}
+	return groups, row{"entries": options, "selected": m.MainGroup}
+}

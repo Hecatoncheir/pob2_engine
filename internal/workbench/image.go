@@ -75,7 +75,7 @@ func (s *Service) paintImage(ctx context.Context, canvas *workbenchCanvas, optio
 	pages := 1
 	var err error
 	if options.view == "tree" {
-		tree, err = s.assets.paintTree(ctx, canvas, options, data)
+		tree, err = paintTree(ctx, canvas, options, data)
 	} else {
 		pages, err = canvas.paintRows(options, data)
 	}
@@ -84,7 +84,7 @@ func (s *Service) paintImage(ctx context.Context, canvas *workbenchCanvas, optio
 	}
 	warnings := len(data.warnings())
 	canvas.box(image.Rect(28, options.height-44, options.width-28, options.height-43), imagePanel)
-	canvas.text(32, options.height-18, fmt.Sprintf("Расчёт PoB · Предупреждений: %d · Страница %d/%d", warnings, options.page, pages), 14, imageMuted)
+	canvas.text(32, options.height-18, fmt.Sprintf("Расчёт Go · Предупреждений: %d · Страница %d/%d", warnings, options.page, pages), 14, imageMuted)
 	if tree == nil {
 		tree = map[string]any{}
 	}
