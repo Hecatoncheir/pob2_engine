@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "class": "Warrior",
+  "targets": [5710, 1913],
+  "base": {"armour": 100},
+  "hit": {
+    "kind": "melee",
+    "element": "physical",
+    "min": 80,
+    "max": 120,
+    "seconds": 1,
+    "increasedDamage": 14,
+    "increasedSpeed": 25,
+    "moreDamage": [20, -10],
+    "critChance": 10,
+    "critBonus": 100
+  }
+}

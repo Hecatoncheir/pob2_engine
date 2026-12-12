@@ -1,0 +1,213 @@
+// Package native рассчитывает автономный план по данным дерева GGG.
+package native
+
+import (
+	"bytes"
+	"compress/gzip"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"io"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+)
+
+// Данные получены только из публичного дерева GGG. См. tool/native_tree.py.
+//
+//go:embed tree.json.gz
+var packed []byte
+
+type passive struct {
+	ID      string             `json:"id"`
+	Name    string             `json:"name"`
+	Stats   map[string]float64 `json:"stats"`
+	Unknown int                `json:"unknown"`
+}
+
+type vertex struct {
+	passive
+	Edges []int
+}
+
+type character struct {
+	Start int
+	Attributes
+	Overrides map[int]passive
+}
+
+type tree struct {
+	Version string
+	Classes map[string]character
+	Nodes   map[int]vertex
+	starts  map[int]bool
+}
+
+var official = sync.OnceValues(loadTree)
+
+func loadTree() (*tree, error) {
+	r, err := gzip.NewReader(bytes.NewReader(packed))
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	var t tree
+	if err = json.Unmarshal(data, &t); err != nil {
+		return nil, err
+	}
+	t.starts = map[int]bool{}
+	for _, c := range t.Classes {
+		t.starts[c.Start] = true
+	}
+	return &t, nil
+}
+
+func (t *tree) skill(c character, pos int) passive {
+	if skill, ok := c.Overrides[pos]; ok {
+		return skill
+	}
+	return t.Nodes[pos].passive
+}
+
+type trail struct {
+	parent   int
+	distance int
+	choices  int
+}
+
+// Все вершины одного слоя обрабатываются до следующего слоя.
+// Среди равных по длине путей предпочтителен путь с меньшим числом выборов.
+func (t *tree) paths(c character, allocated []int) map[int]trail {
+	seen := make(map[int]trail, len(t.Nodes))
+	for _, pos := range allocated {
+		seen[pos] = trail{}
+	}
+	queue := slices.Clone(allocated)
+	for i := 0; i < len(queue); i++ {
+		here := queue[i]
+		for _, next := range t.Nodes[here].Edges {
+			if t.visit(c, seen, here, next) {
+				queue = append(queue, next)
+			}
+		}
+	}
+	return seen
+}
+
+// Повторное улучшение пути не требует заново ставить вершину в очередь.
+func (t *tree) visit(c character, seen map[int]trail, here, next int) bool {
+	if t.starts[next] {
+		return false
+	}
+	step := trail{here, seen[here].distance + 1, seen[here].choices}
+	if t.skill(c, next).Stats["choice"] != 0 {
+		step.choices++
+	}
+	prev, found := seen[next]
+	if found && (prev.distance < step.distance || prev.choices <= step.choices) {
+		return false
+	}
+	seen[next] = step
+	return !found
+}
+
+func (t *tree) allocate(c character, targets []int) ([]int, error) {
+	allocated := []int{c.Start}
+	for _, target := range targets {
+		paths := t.paths(c, allocated)
+		if _, ok := paths[target]; !ok || t.starts[target] {
+			return nil, fmt.Errorf("позиция %d недоступна на основном дереве", target)
+		}
+		from := len(allocated)
+		for pos := target; paths[pos].distance != 0; pos = paths[pos].parent {
+			allocated = append(allocated, pos)
+		}
+		slices.Reverse(allocated[from:])
+	}
+	return allocated, nil
+}
+
+type Match struct {
+	Position int    `json:"position"`
+	Name     string `json:"name"`
+	Cost     int    `json:"cost"`
+}
+
+func (t *tree) search(c character, allocated []int, query string) []Match {
+	query = strings.ToLower(strings.TrimSpace(query))
+	matches := []Match{}
+	for pos, p := range t.paths(c, allocated) {
+		if p.distance == 0 {
+			continue
+		}
+		s := t.skill(c, pos)
+		if query != strconv.Itoa(pos) && !strings.Contains(strings.ToLower(s.Name+" "+s.ID), query) {
+			continue
+		}
+		matches = append(matches, Match{pos, s.Name, p.distance})
+	}
+	slices.SortFunc(matches, func(a, b Match) int {
+		if a.Cost != b.Cost {
+			return a.Cost - b.Cost
+		}
+		return a.Position - b.Position
+	})
+	return matches[:min(20, len(matches))]
+}
+
+type Node struct {
+	Position int `json:"position"`
+	passive
+	Attribute string `json:"attribute,omitempty"`
+}
+
+func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Result) error {
+	left := maps.Clone(choices)
+	for _, pos := range allocated[1:] {
+		p := t.skill(c, pos)
+		p.Stats = maps.Clone(p.Stats)
+		node := Node{Position: pos, passive: p}
+		if n := p.Stats["choice"]; n > 0 {
+			node.Attribute = choices[pos]
+			if err := r.choose(node, n); err != nil {
+				return err
+			}
+			delete(left, pos)
+		}
+		r.addNode(node)
+	}
+	if len(left) > 0 {
+		return fmt.Errorf("характеристика указана вне выбранных узлов выбора")
+	}
+	return nil
+}
+
+func (r *Result) choose(node Node, amount float64) error {
+	switch node.Attribute {
+	case "":
+		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d — выберите характеристику", node.Position))
+	case "strength", "dexterity", "intelligence":
+		r.Stats[node.Attribute] += amount
+	default:
+		return fmt.Errorf("неизвестная характеристика для позиции %d", node.Position)
+	}
+	return nil
+}
+
+func (r *Result) addNode(n Node) {
+	r.Nodes = append(r.Nodes, n)
+	if n.Unknown > 0 {
+		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d (%s) — не учтено свойств: %d", n.Position, n.Name, n.Unknown))
+	}
+	for key, value := range n.Stats {
+		if key != "choice" {
+			r.Stats[key] += value
+		}
+	}
+}

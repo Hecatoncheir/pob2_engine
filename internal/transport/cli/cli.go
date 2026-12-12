@@ -41,6 +41,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   tree-node-tooltip          Прочитать подсказку и путь узла дерева
   tree-power                 Найти влияние узлов на показатели сборки
   tree-texture               Прочитать текстуру дерева в формате PNG
+  native                    Автономный расчёт Go по плану JSON без PoB и сети
   calculate                 Рассчитать --file XML либо выбранную --session
   catalog                   Поиск данных текущего набора: --kind gems|classes|items|passives
   preview-support           Сравнить поддержку в --session без записи
@@ -59,7 +60,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
 Токен также читается из POB2_ENGINE_TOKEN. Справка команды: КОМАНДА --help.
 Сессии профиля сохраняются на диск. --ephemeral и MCP --standalone используют память.
 Каталог и расчёты по умолчанию предоставляет оригинальный PoB на LuaJIT.
-Прежний режим Go ограничен Fireball/Frostbolt/Spark. Проверяйте status, issues и coverage.
+Команда native работает отдельно. Проверяйте status и issues.
 `
 
 type UsageError struct{ Err error }
@@ -122,6 +123,8 @@ func (r runner) run(ctx context.Context, args []string) error {
 		return r.treePower(ctx, args[1:])
 	case "tree-texture":
 		return r.treeTexture(ctx, args[1:])
+	case "native":
+		return r.native(ctx, args[1:])
 	case "calculate":
 		return r.calculate(ctx, args[1:])
 	case "catalog":
