@@ -57,7 +57,7 @@ def passive(node):
             continue
         for key in PATTERNS[pattern].split():
             total[key] += float(match[0])
-    return dict(id=node["id"], name=node["name"], stats=total, lines=node['stats'],
+    return dict(id=node["id"], name=node["name"], icon=node.get("icon", ""), stats=total, lines=node['stats'],
                 unknown=unknown or int(not node["stats"]))
 
 

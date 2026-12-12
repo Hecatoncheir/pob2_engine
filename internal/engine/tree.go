@@ -27,7 +27,7 @@ func (c *Calculator) ReadTreeGeometry(ctx context.Context, d *build.Document, _ 
 		if p.Kind != "Normal" {
 			size = 70
 		}
-		t.Nodes = append(t.Nodes, build.TreeGeometryNode{ID: p.ID, X: p.X, Y: p.Y, Name: p.Name, Kind: p.Kind, Allocated: slices.Contains(m.Nodes, p.ID), Attribute: p.Choice, AllocationMode: mode, DrawSize: size})
+		t.Nodes = append(t.Nodes, build.TreeGeometryNode{ID: p.ID, X: p.X, Y: p.Y, Name: p.Name, Kind: p.Kind, Icon: p.Icon, Allocated: slices.Contains(m.Nodes, p.ID), Attribute: p.Choice, AllocationMode: mode, DrawSize: size})
 		for _, next := range p.Edges {
 			if p.ID < next {
 				t.Edges = append(t.Edges, build.TreeGeometryEdge{FromNode: p.ID, ToNode: next})

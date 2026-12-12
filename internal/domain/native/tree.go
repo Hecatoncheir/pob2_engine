@@ -21,6 +21,7 @@ import (
 var packed []byte
 
 type passive struct {
+	Icon    string             `json:"icon"`
 	Lines   []string           `json:"lines,omitempty"`
 	ID      string             `json:"id"`
 	Name    string             `json:"name"`

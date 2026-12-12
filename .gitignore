@@ -6,3 +6,6 @@
 **/.dart_tool/
 client-data.json
 source.zip
+client-art.zip
+*.dds
+*.datc64

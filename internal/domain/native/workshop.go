@@ -16,12 +16,12 @@ type Class struct {
 	Ascensions []string
 }
 type Position struct {
-	ID         int
-	X, Y       float64
-	Name, Kind string
-	Choice     bool
-	Lines      []string
-	Edges      []int
+	ID               int
+	X, Y             float64
+	Name, Kind, Icon string
+	Choice           bool
+	Lines            []string
+	Edges            []int
 }
 
 func Classes() ([]Class, error) {
@@ -50,7 +50,7 @@ func Positions(name string) ([]Position, error) {
 	for _, id := range slices.Sorted(maps.Keys(t.Nodes)) {
 		v := t.Nodes[id]
 		p := t.skill(c, id)
-		out = append(out, Position{id, v.X, v.Y, p.Name, v.Kind, p.Stats["choice"] > 0, slices.Clone(p.Lines), slices.Clone(v.Edges)})
+		out = append(out, Position{id, v.X, v.Y, p.Name, v.Kind, p.Icon, p.Stats["choice"] > 0, slices.Clone(p.Lines), slices.Clone(v.Edges)})
 	}
 	return out, nil
 }

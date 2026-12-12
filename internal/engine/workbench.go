@@ -72,7 +72,9 @@ func (w *Workbench) execute(ctx context.Context, method string, a row) (any, err
 	switch method {
 	case "getCatalog":
 		return w.OriginalCatalog(ctx, str(a, "kind"), str(a, "query"), num(a, "offset"), num(a, "limit"))
-	case "getGemIconAssets", "getTreeIconAssets":
+	case "getGemIconAssets":
+		return gemImages(ctx, a)
+	case "getTreeIconAssets":
 		return row{"icons": []row{}, "source": source}, nil
 	case "getGemTooltip":
 		return w.gemTip(a)
@@ -267,7 +269,7 @@ func (w *Workbench) tree(ctx context.Context) (row, error) {
 	nodes := []row{}
 	edges := [][2]int{}
 	for _, n := range tree.Nodes {
-		nodes = append(nodes, row{"id": n.ID, "x": n.X, "y": n.Y, "name": n.Name, "type": n.Kind, "isAttribute": n.Attribute, "allocated": n.Allocated, "allocMode": n.AllocationMode, "drawSize": n.DrawSize})
+		nodes = append(nodes, row{"id": n.ID, "x": n.X, "y": n.Y, "name": n.Name, "type": n.Kind, "icon": n.Icon, "isAttribute": n.Attribute, "allocated": n.Allocated, "allocMode": n.AllocationMode, "drawSize": n.DrawSize})
 	}
 	for _, edge := range tree.Edges {
 		edges = append(edges, [2]int{edge.FromNode, edge.ToNode})
