@@ -38,9 +38,17 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 		config[k] = configValue(v)
 	}
 	return json.Marshal(row{"source": source, "status": r.Status, "stats": r.Stats, "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
-		"pointDisplay": fmt.Sprintf("%.0f", r.Stats["PassivePoints"]), "allocatedNodes": m.Nodes,
-		"weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
+		"pointDisplay": pointDisplay(m, r.Stats), "allocatedNodes": m.Nodes,
+		"ascendancyId": m.AscendancyID, "weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
 		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})
+}
+
+func pointDisplay(m build.Model, stats map[string]float64) string {
+	text := fmt.Sprintf("%.0f", stats["PassivePoints"])
+	if m.AscendancyID > 0 {
+		text += fmt.Sprintf("  ·  Восхождение %.0f", stats["AscendancyPoints"])
+	}
+	return text
 }
 
 func configValue(v build.ConfigValue) any {

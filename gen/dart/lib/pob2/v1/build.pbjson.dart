@@ -729,6 +729,10 @@ const TreeGeometryNode$json = {
     {'1': 'attribute', '3': 8, '4': 1, '5': 8, '10': 'attribute'},
     {'1': 'allocation_mode', '3': 9, '4': 1, '5': 13, '10': 'allocationMode'},
     {'1': 'draw_size', '3': 10, '4': 1, '5': 1, '10': 'drawSize'},
+    {'1': 'portrait', '3': 11, '4': 1, '5': 9, '10': 'portrait'},
+    {'1': 'background', '3': 12, '4': 1, '5': 9, '10': 'background'},
+    {'1': 'preview', '3': 13, '4': 1, '5': 8, '10': 'preview'},
+    {'1': 'source_id', '3': 14, '4': 1, '5': 13, '10': 'sourceId'},
   ],
 };
 
@@ -738,7 +742,9 @@ final $typed_data.Uint8List treeGeometryNodeDescriptor = $convert.base64Decode(
     'ABKAFSAXkSEgoEbmFtZRgEIAEoCVIEbmFtZRISCgRraW5kGAUgASgJUgRraW5kEhIKBGljb24Y'
     'BiABKAlSBGljb24SHAoJYWxsb2NhdGVkGAcgASgIUglhbGxvY2F0ZWQSHAoJYXR0cmlidXRlGA'
     'ggASgIUglhdHRyaWJ1dGUSJwoPYWxsb2NhdGlvbl9tb2RlGAkgASgNUg5hbGxvY2F0aW9uTW9k'
-    'ZRIbCglkcmF3X3NpemUYCiABKAFSCGRyYXdTaXpl');
+    'ZRIbCglkcmF3X3NpemUYCiABKAFSCGRyYXdTaXplEhoKCHBvcnRyYWl0GAsgASgJUghwb3J0cm'
+    'FpdBIeCgpiYWNrZ3JvdW5kGAwgASgJUgpiYWNrZ3JvdW5kEhgKB3ByZXZpZXcYDSABKAhSB3By'
+    'ZXZpZXcSGwoJc291cmNlX2lkGA4gASgNUghzb3VyY2VJZA==');
 
 @$core.Deprecated('Use treeGeometryEdgeDescriptor instead')
 const TreeGeometryEdge$json = {
@@ -807,6 +813,7 @@ const GetTreeNodeTooltipResponse$json = {
       '6': '.pob2.v1.TreeScene',
       '10': 'scene'
     },
+    {'1': 'origin', '3': 9, '4': 1, '5': 13, '10': 'origin'},
   ],
 };
 
@@ -816,7 +823,8 @@ final $typed_data.Uint8List getTreeNodeTooltipResponseDescriptor = $convert.base
     '4SFwoHbm9kZV9pZBgCIAEoDVIGbm9kZUlkEi4KBWxpbmVzGAMgAygLMhgucG9iMi52MS5UcmVl'
     'VG9vbHRpcExpbmVSBWxpbmVzEhIKBHBhdGgYBCADKA1SBHBhdGgSFgoGcG9pbnRzGAUgASgNUg'
     'Zwb2ludHMSEgoEbm90ZRgGIAEoCVIEbm90ZRIWCgZyZWNpcGUYByADKAlSBnJlY2lwZRIoCgVz'
-    'Y2VuZRgIIAEoCzISLnBvYjIudjEuVHJlZVNjZW5lUgVzY2VuZQ==');
+    'Y2VuZRgIIAEoCzISLnBvYjIudjEuVHJlZVNjZW5lUgVzY2VuZRIWCgZvcmlnaW4YCSABKA1SBm'
+    '9yaWdpbg==');
 
 @$core.Deprecated('Use treeTooltipLineDescriptor instead')
 const TreeTooltipLine$json = {

@@ -1,0 +1,93 @@
+package native
+
+import (
+	"fmt"
+	"slices"
+)
+
+type branch struct {
+	ID, Name, Intro, Portrait string
+	CX, CY, X, Y, Scale       float64
+	Start                     int
+	Overrides                 map[int]passive
+}
+
+// Индексы соответствуют GGG. У некоторых классов между ветвями есть пустые места.
+func (t *tree) character(name string, asc int) (character, error) {
+	c, ok := t.Classes[name]
+	if !ok {
+		return c, fmt.Errorf("неизвестный класс %q", name)
+	}
+	if asc == 0 {
+		return c, nil
+	}
+	if asc < 1 || asc > len(c.Branches) || c.Branches[asc-1].Start == 0 {
+		return c, fmt.Errorf("у класса %s нет восхождения %d", name, asc)
+	}
+	c.selected = c.Branches[asc-1]
+	return c, nil
+}
+
+func (c character) available(v vertex) bool {
+	return v.Branch == "" || v.Branch == c.selected.ID
+}
+
+func (c character) roots() []int {
+	if c.selected.Start == 0 {
+		return []int{c.Start}
+	}
+	return []int{c.Start, c.selected.Start}
+}
+
+func (t *tree) origins(c character, nodes []int) []int {
+	origins := c.roots()
+	for _, id := range nodes {
+		v, ok := t.Nodes[id]
+		if ok && c.available(v) && !t.starts[id] {
+			origins = append(origins, id)
+		}
+	}
+	return origins
+}
+
+func (t *tree) checkChoices(ids []int) error {
+	chosen := map[int]int{}
+	for _, id := range ids {
+		parent := t.Nodes[id].Parent
+		if parent == 0 {
+			continue
+		}
+		if old := chosen[parent]; old != 0 && old != id {
+			return fmt.Errorf("сначала верните очко из варианта %d", old)
+		}
+		chosen[parent] = id
+	}
+	return nil
+}
+
+func (t *tree) position(c character, id int) Position {
+	v := t.Nodes[id]
+	p := t.skill(c, id)
+	if id == c.selected.Start && id != 0 {
+		p.Name = c.selected.Name
+		p.Lines = []string{c.selected.Intro}
+	}
+	return Position{ID: id, X: v.X, Y: v.Y, Name: p.Name, Kind: v.Kind, Icon: p.Icon, Background: v.Background, Choice: p.Stats["choice"] > 0,
+		Lines: slices.Clone(p.Lines), Edges: slices.Clone(v.Edges), Branch: v.Branch, Locked: v.Locked}
+}
+
+func Lookup(name string, asc, id int) (Position, error) {
+	t, err := official()
+	if err != nil {
+		return Position{}, err
+	}
+	c, err := t.character(name, asc)
+	if err != nil {
+		return Position{}, err
+	}
+	v, ok := t.Nodes[id]
+	if !ok || !c.available(v) {
+		return Position{}, fmt.Errorf("узел %d недоступен этому персонажу", id)
+	}
+	return t.position(c, id), nil
+}

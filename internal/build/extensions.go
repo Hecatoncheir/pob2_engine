@@ -183,7 +183,7 @@ func inspectModRange(node *element, path string, model *Model) {
 }
 
 func inspectSpecOptions(node *element, path string, model *Model) {
-	if node.attr("ascendancyInternalId", "") != "" {
+	if id := node.attr("ascendancyInternalId", ""); id != "" && id != node.attr("ascendClassId", "0") {
 		model.issue(path, "внутренний идентификатор возвышения пока не поддерживается")
 	}
 	if node.attr("masteryEffects", "") != "" {

@@ -13,15 +13,20 @@ type Class struct {
 	ID, Start int
 	Name      string
 	Attributes
-	Ascensions []string
+	Ascensions   []string
+	AscendStarts []int
 }
 type Position struct {
-	ID               int
-	X, Y             float64
-	Name, Kind, Icon string
-	Choice           bool
-	Lines            []string
-	Edges            []int
+	ID                           int
+	X, Y                         float64
+	Name, Kind, Icon             string
+	Choice                       bool
+	Lines                        []string
+	Edges                        []int
+	Branch, Portrait, Background string
+	Preview                      bool
+	SourceID                     int
+	Locked                       bool
 }
 
 func Classes() ([]Class, error) {
@@ -31,79 +36,114 @@ func Classes() ([]Class, error) {
 	}
 	var out []Class
 	for name, c := range t.Classes {
-		out = append(out, Class{c.ID, c.Start, name, c.Attributes, slices.Clone(c.Ascensions)})
+		class := Class{ID: c.ID, Start: c.Start, Name: name, Attributes: c.Attributes}
+		for _, a := range c.Branches {
+			class.Ascensions = append(class.Ascensions, a.Name)
+			class.AscendStarts = append(class.AscendStarts, a.Start)
+		}
+		out = append(out, class)
 	}
 	slices.SortFunc(out, func(a, b Class) int { return a.ID - b.ID })
 	return out, nil
 }
 
-func Positions(name string) ([]Position, error) {
+func Positions(name string, asc int) ([]Position, error) {
+	return positions(name, asc, false)
+}
+func CatalogPositions() ([]Position, error) {
+	return positions("", 0, true)
+}
+func positions(name string, asc int, all bool) ([]Position, error) {
 	t, err := official()
 	if err != nil {
 		return nil, err
 	}
-	c, ok := t.Classes[name]
-	if !ok {
-		return nil, fmt.Errorf("неизвестный класс %q", name)
+	var c character
+	if !all {
+		c, err = t.character(name, asc)
+		if err != nil {
+			return nil, err
+		}
 	}
 	out := make([]Position, 0, len(t.Nodes))
 	for _, id := range slices.Sorted(maps.Keys(t.Nodes)) {
-		v := t.Nodes[id]
-		p := t.skill(c, id)
-		out = append(out, Position{id, v.X, v.Y, p.Name, v.Kind, p.Icon, p.Stats["choice"] > 0, slices.Clone(p.Lines), slices.Clone(v.Edges)})
+		if all || c.available(t.Nodes[id]) {
+			out = append(out, t.position(c, id))
+		}
 	}
 	return out, nil
 }
 
-func Path(name string, nodes []int, target int) ([]int, error) {
+func Path(name string, asc int, nodes []int, target int) ([]int, error) {
 	t, err := official()
 	if err != nil {
 		return nil, err
 	}
-	c, ok := t.Classes[name]
-	if !ok {
-		return nil, fmt.Errorf("неизвестный класс %q", name)
+	c, err := t.character(name, asc)
+	if err != nil {
+		return nil, err
 	}
-	paths := t.paths(c, append([]int{c.Start}, nodes...))
+	route, err := t.route(c, nodes, target)
+	return route.Nodes, err
+}
+
+type Route struct {
+	Origin, Points int
+	Nodes          []int
+}
+
+func (t *tree) route(c character, nodes []int, target int) (Route, error) {
+	paths := t.paths(c, t.origins(c, nodes))
 	if _, ok := paths[target]; !ok {
-		return nil, fmt.Errorf("нет пути к узлу %d", target)
+		return Route{}, fmt.Errorf("нет пути к узлу %d", target)
 	}
-	path := []int{}
-	for n := target; paths[n].distance > 0; n = paths[n].parent {
-		path = append(path, n)
+	r := Route{Origin: target}
+	for paths[r.Origin].distance > 0 {
+		r.Nodes = append(r.Nodes, r.Origin)
+		if !t.Nodes[r.Origin].Free {
+			r.Points++
+		}
+		r.Origin = paths[r.Origin].parent
 	}
-	slices.Reverse(path)
-	return path, nil
+	slices.Reverse(r.Nodes)
+	return r, t.checkChoices(append(slices.Clone(nodes), r.Nodes...))
 }
 
 // Для открытой сборки учитываем ровно выделенные узлы, включая выбор атрибутов.
-func Allocated(name string, nodes []int, choices map[int]string, base Base) (*Result, error) {
+func Allocated(name string, asc int, nodes []int, choices map[int]string, base Base) (*Result, error) {
 	t, err := official()
 	if err != nil {
 		return nil, err
 	}
-	c, ok := t.Classes[name]
-	if !ok {
-		return nil, fmt.Errorf("неизвестный класс %q", name)
+	c, err := t.character(name, asc)
+	if err != nil {
+		return nil, err
 	}
 	r := &Result{Tree: t.Version, Stats: map[string]float64{}, Class: name, Start: c.Start}
-	ids := []int{c.Start}
-	for _, n := range nodes {
-		if n == c.Start {
-			continue
-		}
-		if _, ok := t.Nodes[n]; !ok || t.starts[n] {
-			r.Issues = append(r.Issues, fmt.Sprintf("Узел %d вне основного дерева", n))
-			continue
-		}
-		ids = append(ids, n)
+	ids := t.validNodes(c, nodes, r)
+	if err := t.checkChoices(ids); err != nil {
+		return nil, err
 	}
 	if err := t.apply(c, ids, choices, r); err != nil {
 		return nil, err
 	}
-	r.Points = len(ids) - 1
 	r.Totals = totals(c.Attributes, base, r.Stats)
 	return r, nil
+}
+
+func (t *tree) validNodes(c character, nodes []int, r *Result) []int {
+	ids := []int{c.Start}
+	for _, n := range nodes {
+		if n == c.Start || n == c.selected.Start {
+			continue
+		}
+		if v, ok := t.Nodes[n]; !ok || t.starts[n] || !c.available(v) || v.Locked {
+			r.Issues = append(r.Issues, fmt.Sprintf("Узел %d недоступен на выбранном дереве", n))
+			continue
+		}
+		ids = append(ids, n)
+	}
+	return ids
 }
 
 // Impact показывает вклад свойства самого узла и всего кратчайшего пути.
@@ -115,16 +155,16 @@ type Impact struct {
 	Value, Total float64
 }
 
-func Impacts(name string, nodes []int, choices map[int]string, stat string, limit int) ([]Impact, error) {
+func Impacts(name string, asc int, nodes []int, choices map[int]string, stat string, limit int) ([]Impact, error) {
 	t, err := official()
 	if err != nil {
 		return nil, err
 	}
-	c, ok := t.Classes[name]
-	if !ok {
-		return nil, fmt.Errorf("неизвестный класс %q", name)
+	c, err := t.character(name, asc)
+	if err != nil {
+		return nil, err
 	}
-	paths := t.paths(c, append([]int{c.Start}, nodes...))
+	paths := t.paths(c, t.origins(c, nodes))
 	return t.impacts(c, paths, choices, stat, limit), nil
 }
 

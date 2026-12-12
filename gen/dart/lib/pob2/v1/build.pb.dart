@@ -2280,6 +2280,10 @@ class TreeGeometryNode extends $pb.GeneratedMessage {
     $core.bool? attribute,
     $core.int? allocationMode,
     $core.double? drawSize,
+    $core.String? portrait,
+    $core.String? background,
+    $core.bool? preview,
+    $core.int? sourceId,
   }) {
     final result = TreeGeometryNode._();
     if (id != null) result.id = id;
@@ -2292,6 +2296,10 @@ class TreeGeometryNode extends $pb.GeneratedMessage {
     if (attribute != null) result.attribute = attribute;
     if (allocationMode != null) result.allocationMode = allocationMode;
     if (drawSize != null) result.drawSize = drawSize;
+    if (portrait != null) result.portrait = portrait;
+    if (background != null) result.background = background;
+    if (preview != null) result.preview = preview;
+    if (sourceId != null) result.sourceId = sourceId;
     return result;
   }
 
@@ -2319,6 +2327,10 @@ class TreeGeometryNode extends $pb.GeneratedMessage {
     ..aI(9, _omitFieldNames ? '' : 'allocationMode',
         fieldType: $pb.PbFieldType.OU3)
     ..aD(10, _omitFieldNames ? '' : 'drawSize')
+    ..aOS(11, _omitFieldNames ? '' : 'portrait')
+    ..aOS(12, _omitFieldNames ? '' : 'background')
+    ..aOB(13, _omitFieldNames ? '' : 'preview')
+    ..aI(14, _omitFieldNames ? '' : 'sourceId', fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2432,6 +2444,42 @@ class TreeGeometryNode extends $pb.GeneratedMessage {
   $core.bool hasDrawSize() => $_has(9);
   @$pb.TagNumber(10)
   void clearDrawSize() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.String get portrait => $_getSZ(10);
+  @$pb.TagNumber(11)
+  set portrait($core.String value) => $_setString(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasPortrait() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearPortrait() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.String get background => $_getSZ(11);
+  @$pb.TagNumber(12)
+  set background($core.String value) => $_setString(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasBackground() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearBackground() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get preview => $_getBF(12);
+  @$pb.TagNumber(13)
+  set preview($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasPreview() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearPreview() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $core.int get sourceId => $_getIZ(13);
+  @$pb.TagNumber(14)
+  set sourceId($core.int value) => $_setUnsignedInt32(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasSourceId() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearSourceId() => $_clearField(14);
 }
 
 class TreeGeometryEdge extends $pb.GeneratedMessage {
@@ -2636,6 +2684,7 @@ class GetTreeNodeTooltipResponse extends $pb.GeneratedMessage {
     $core.String? note,
     $core.Iterable<$core.String>? recipe,
     TreeScene? scene,
+    $core.int? origin,
   }) {
     final result = GetTreeNodeTooltipResponse._();
     if (revision != null) result.revision = revision;
@@ -2646,6 +2695,7 @@ class GetTreeNodeTooltipResponse extends $pb.GeneratedMessage {
     if (note != null) result.note = note;
     if (recipe != null) result.recipe.addAll(recipe);
     if (scene != null) result.scene = scene;
+    if (origin != null) result.origin = origin;
     return result;
   }
 
@@ -2674,6 +2724,7 @@ class GetTreeNodeTooltipResponse extends $pb.GeneratedMessage {
     ..pPS(7, _omitFieldNames ? '' : 'recipe')
     ..aOM<TreeScene>(8, _omitFieldNames ? '' : 'scene',
         subBuilder: TreeScene.$_createMessage)
+    ..aI(9, _omitFieldNames ? '' : 'origin', fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2758,6 +2809,15 @@ class GetTreeNodeTooltipResponse extends $pb.GeneratedMessage {
   void clearScene() => $_clearField(8);
   @$pb.TagNumber(8)
   TreeScene ensureScene() => $_ensure(7);
+
+  @$pb.TagNumber(9)
+  $core.int get origin => $_getIZ(8);
+  @$pb.TagNumber(9)
+  set origin($core.int value) => $_setUnsignedInt32(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasOrigin() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearOrigin() => $_clearField(9);
 }
 
 class TreeTooltipLine extends $pb.GeneratedMessage {

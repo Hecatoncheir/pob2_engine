@@ -96,7 +96,10 @@ func (w *Workbench) execute(ctx context.Context, method string, a row) (any, err
 		return w.powerRequest(ctx, a)
 	case "getTreeGeometry":
 		return w.tree(ctx)
-	case "getNodeTooltip", "getTreeHover":
+	case "getTreeHover":
+		tip, err := w.ReadTreeNodeTooltip(ctx, w.doc, uint32(num(a, "id")), a["compare"] == true, false)
+		return row{"tooltip": tip}, err
+	case "getNodeTooltip":
 		return w.ReadTreeNodeTooltip(ctx, w.doc, uint32(num(a, "id")), a["compare"] == true, false)
 	case "inspectItem", "compareItem":
 		return w.details(ctx, a, method == "compareItem")
@@ -269,7 +272,18 @@ func (w *Workbench) tree(ctx context.Context) (row, error) {
 	nodes := []row{}
 	edges := [][2]int{}
 	for _, n := range tree.Nodes {
-		nodes = append(nodes, row{"id": n.ID, "x": n.X, "y": n.Y, "name": n.Name, "type": n.Kind, "icon": n.Icon, "isAttribute": n.Attribute, "allocated": n.Allocated, "allocMode": n.AllocationMode, "drawSize": n.DrawSize})
+		node := row{"id": n.ID, "x": n.X, "y": n.Y, "name": n.Name, "type": n.Kind, "icon": n.Icon, "isAttribute": n.Attribute, "allocated": n.Allocated, "allocMode": n.AllocationMode, "drawSize": n.DrawSize}
+		if n.Portrait != "" {
+			node["portrait"] = n.Portrait
+			node["preview"] = n.Preview
+		}
+		if n.SourceID != 0 {
+			node["sourceId"] = n.SourceID
+		}
+		if n.Background != "" {
+			node["background"] = n.Background
+		}
+		nodes = append(nodes, node)
 	}
 	for _, edge := range tree.Edges {
 		edges = append(edges, [2]int{edge.FromNode, edge.ToNode})

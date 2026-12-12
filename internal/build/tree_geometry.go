@@ -18,6 +18,10 @@ type TreeGeometryNode struct {
 	Allocated      bool    `json:"allocated"`
 	Attribute      bool    `json:"attribute"`
 	AllocationMode int     `json:"allocation_mode"`
+	Portrait       string  `json:"portrait,omitempty"`
+	Background     string  `json:"background,omitempty"`
+	Preview        bool    `json:"preview,omitempty"`
+	SourceID       int     `json:"sourceId,omitempty"`
 	DrawSize       float64 `json:"draw_size"`
 }
 
@@ -32,6 +36,7 @@ type TreeNodeTooltip struct {
 	NodeID uint32            `json:"node_id"`
 	Lines  []TreeTooltipLine `json:"lines"`
 	Path   []uint32          `json:"path,omitempty"`
+	Origin uint32            `json:"origin,omitempty"`
 	Points uint32            `json:"points,omitempty"`
 	Note   string            `json:"note,omitempty"`
 	Recipe []string          `json:"recipe,omitempty"`

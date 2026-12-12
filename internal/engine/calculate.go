@@ -105,7 +105,7 @@ func (c *Calculator) Calculate(ctx context.Context, d *build.Document) (calculat
 
 func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
 	r.Issues = slices.Clone(m.Issues)
-	warn(&r, "build", "Частичный расчёт. Учитываются характеристики, базовая защита и распознанные свойства. Восхождение, качество камней и полный DPS пока не рассчитаны.")
+	warn(&r, "build", "Частичный расчёт. Учитываются характеристики, базовая защита и распознанные свойства. Особые механики восхождений, качество камней и полный DPS пока не рассчитаны.")
 	if len(c.Gems) == 0 {
 		warn(&r, "catalog", "Для справочника камней и баз предметов подключите локальный client-data.json.")
 	}
@@ -114,7 +114,7 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	nodes, choices := activeNodes(m)
 	s := r.Stats
 	base := native.Base{Attributes: native.Attributes{Strength: s["Str"], Dexterity: s["Dex"], Intelligence: s["Int"]}, Armour: s["Armour"], Evasion: s["Evasion"], EnergyShield: s["EnergyShield"]}
-	tree, err := native.Allocated(m.Class, nodes, choices, base)
+	tree, err := native.Allocated(m.Class, m.AscendancyID, nodes, choices, base)
 	if err != nil {
 		return r, err
 	}
@@ -124,6 +124,7 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	s["Str"], s["Dex"], s["Int"] = tree.Totals.Strength, tree.Totals.Dexterity, tree.Totals.Intelligence
 	s["Armour"], s["Evasion"], s["EnergyShield"] = tree.Totals.Armour, tree.Totals.Evasion, tree.Totals.EnergyShield
 	s["PassivePoints"] = float64(tree.Points)
+	s["AscendancyPoints"] = float64(tree.AscendancyPoints)
 	for key, value := range tree.Stats {
 		if key != "choice" {
 			s["tree."+key] = value

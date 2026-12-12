@@ -31,24 +31,30 @@ type passive struct {
 
 type vertex struct {
 	passive
-	X, Y  float64
-	Kind  string
-	Edges []int
+	X, Y         float64
+	Kind         string
+	Edges        []int
+	Background   string
+	Branch       string
+	Free, Locked bool
+	Parent       int
 }
 
 type character struct {
-	ID         int
-	Ascensions []string
-	Start      int
+	ID       int
+	Branches []branch
+	selected branch
+	Start    int
 	Attributes
 	Overrides map[int]passive
 }
 
 type tree struct {
-	Version string
-	Classes map[string]character
-	Nodes   map[int]vertex
-	starts  map[int]bool
+	Version  string
+	Classes  map[string]character
+	Nodes    map[int]vertex
+	starts   map[int]bool
+	variants map[string][]branch
 }
 
 var official = sync.OnceValues(loadTree)
@@ -68,13 +74,23 @@ func loadTree() (*tree, error) {
 		return nil, err
 	}
 	t.starts = map[int]bool{}
+	t.variants = map[string][]branch{}
 	for _, c := range t.Classes {
 		t.starts[c.Start] = true
+		for _, b := range c.Branches {
+			if b.Start > 0 {
+				t.starts[b.Start] = true
+				t.variants[b.ID] = append(t.variants[b.ID], b)
+			}
+		}
 	}
 	return &t, nil
 }
 
 func (t *tree) skill(c character, pos int) passive {
+	if skill, ok := c.selected.Overrides[pos]; ok {
+		return skill
+	}
 	if skill, ok := c.Overrides[pos]; ok {
 		return skill
 	}
@@ -108,7 +124,7 @@ func (t *tree) paths(c character, allocated []int) map[int]trail {
 
 // Повторное улучшение пути не требует заново ставить вершину в очередь.
 func (t *tree) visit(c character, seen map[int]trail, here, next int) bool {
-	if t.starts[next] {
+	if t.starts[next] || t.Nodes[next].Locked || !c.available(t.Nodes[next]) {
 		return false
 	}
 	step := trail{here, seen[here].distance + 1, seen[here].choices}
@@ -124,11 +140,11 @@ func (t *tree) visit(c character, seen map[int]trail, here, next int) bool {
 }
 
 func (t *tree) allocate(c character, targets []int) ([]int, error) {
-	allocated := []int{c.Start}
+	allocated := c.roots()
 	for _, target := range targets {
 		paths := t.paths(c, allocated)
 		if _, ok := paths[target]; !ok || t.starts[target] {
-			return nil, fmt.Errorf("позиция %d недоступна на основном дереве", target)
+			return nil, fmt.Errorf("позиция %d недоступна на выбранном дереве", target)
 		}
 		from := len(allocated)
 		for pos := target; paths[pos].distance != 0; pos = paths[pos].parent {
@@ -136,7 +152,7 @@ func (t *tree) allocate(c character, targets []int) ([]int, error) {
 		}
 		slices.Reverse(allocated[from:])
 	}
-	return allocated, nil
+	return allocated, t.checkChoices(allocated)
 }
 
 type Match struct {
@@ -176,6 +192,10 @@ type Node struct {
 func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Result) error {
 	left := maps.Clone(choices)
 	for _, pos := range allocated[1:] {
+		if t.starts[pos] {
+			continue
+		}
+		r.count(t.Nodes[pos])
 		p := t.skill(c, pos)
 		p.Stats = maps.Clone(p.Stats)
 		node := Node{Position: pos, passive: p}

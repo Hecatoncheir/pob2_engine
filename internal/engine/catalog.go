@@ -19,15 +19,16 @@ import (
 
 const source = "ggg-native"
 const dataID = "ggg-1.0.0"
-const clientHash = "dc8092b9a9f3855aa5f41cb8f3d34c746d1420addaacac0bd8df6f72cae608d0"
+const clientHash = "a48c4d61c518f2b6c8b7cc0f318632961c13cbe73d75c9008b4bdd809f8dcff6"
 
 type row = map[string]any
 type gem struct {
-	ID, Name, RU string
-	Support      bool
-	Levels       []int
-	CastSpeed    float64
-	Damage       map[int][]any
+	ID, Name, RU               string
+	Description, DescriptionRu string
+	Support                    bool
+	Levels                     []int
+	CastSpeed                  float64
+	Damage                     map[int][]any
 }
 type baseItem struct {
 	Name, RU string
@@ -91,7 +92,7 @@ func load() (*Calculator, error) {
 	for _, v := range classes {
 		catalog.Classes = append(catalog.Classes, gamedata.Class{ID: v.ID, Name: v.Name, StartNode: v.Start, Strength: int(v.Strength), Dexterity: int(v.Dexterity), Intelligence: int(v.Intelligence)})
 	}
-	positions, err := native.Positions(classes[0].Name)
+	positions, err := native.CatalogPositions()
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +189,10 @@ func (c *Calculator) classEntries() []row {
 	for _, v := range c.classes {
 		asc := []row{{"id": 0, "name": "None"}}
 		for i, s := range v.Ascensions {
-			asc = append(asc, row{"id": i + 1, "name": s})
+			if s == "" {
+				continue
+			}
+			asc = append(asc, row{"id": i + 1, "name": s, "start": v.AscendStarts[i]})
 		}
 		out = append(out, row{"id": v.ID, "name": v.Name, "start": v.Start, "ascendancies": asc})
 	}
@@ -213,7 +217,7 @@ func (c *Calculator) gemEntries(kind string) []row {
 		if (kind == "supports" && !v.Support) || (kind == "skills" && v.Support) {
 			continue
 		}
-		out = append(out, row{"id": v.ID, "name": v.Name, "ru": v.RU, "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support})
+		out = append(out, row{"id": v.ID, "name": v.Name, "ru": v.RU, "description": v.Description, "descriptionRu": v.DescriptionRu, "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support})
 	}
 	return out
 }

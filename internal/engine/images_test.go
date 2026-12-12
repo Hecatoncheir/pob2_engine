@@ -65,7 +65,7 @@ func TestOfficialNodeArt(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, class := range classes {
-		nodes, err := native.Positions(class.Name)
+		nodes, err := native.Positions(class.Name, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

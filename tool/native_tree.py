@@ -3,6 +3,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import math
 import re
 from collections import Counter
 from pathlib import Path
@@ -46,6 +47,20 @@ EXCLUDE = {"isMastery", "isBlighted", "unlockConstraint", "ascendancyId",
            "isMultipleChoiceVariant", "multipleChoiceParent"}
 
 
+def plain(text):
+    return re.sub(r"\[([^\[\]]+)\]", lambda m: m[1].split("|")[-1], text).strip()
+
+
+def descriptions(node):
+    lines = list(node["stats"])
+    for variant in node.get("variantEffects", []):
+        lines.append(" • " + " / ".join(variant["stats"]))
+    granted = node.get("grantedSkill", {})
+    if granted.get("secDescrText"):
+        lines.append(granted["secDescrText"])
+    return [plain(s) for s in lines if s.strip()]
+
+
 def passive(node):
     total = Counter()
     unknown = 0
@@ -57,13 +72,53 @@ def passive(node):
             continue
         for key in PATTERNS[pattern].split():
             total[key] += float(match[0])
-    return dict(id=node["id"], name=node["name"], icon=node.get("icon", ""), stats=total, lines=node['stats'],
+    return dict(id=node["id"], name=node["name"], icon=node.get("icon", ""), stats=total, lines=descriptions(node),
                 unknown=unknown or int(not node["stats"]))
+
+
+# По часовой стрелке, начиная с верхнего края. В файле GGG группы
+# разных классов частично перекрываются.
+RING = """Sorceress1 Sorceress2 Sorceress3 Shadow1 Shadow2 Monk1 Monk2 Monk3
+Ranger1 Ranger3 Huntress1 Huntress2 Huntress3 Duelist1 Duelist2 Mercenary1
+Mercenary2 Mercenary3 Warrior1 Warrior2 Warrior3 Druid1 Druid2 Witch1 Witch2
+Witch3 Witch3b""".split()
+
+
+def placement(nodes, key, variant):
+    points = [(n["x"], n["y"]) for n in nodes.values() if n.get("ascendancyId") == key and n.get("id")]
+    x, y = zip(*points)
+    cx, cy = (max(x) + min(x)) / 2, (max(y) + min(y)) / 2
+    radius = max(math.hypot(u-cx, v-cy) for u, v in points)
+    angle = math.tau * RING.index(variant) / len(RING)
+    return dict(cx=cx, cy=cy, scale=min(1.25, 1370/radius),
+                x=17100*math.sin(angle), y=-17100*math.cos(angle))
+
+
+def branch(tree, asc, starts, portrait):
+    if not asc.get("name"):
+        return {}
+    # Отдельный вариант Лича заменяет эффекты на тех же позициях.
+    key = "Witch3" if asc["id"] == "Witch3b" else asc["id"]
+    overrides = {k: passive(tree["skillOverrides"][str(v)])
+                 for k, v in (asc.get("overridePairs") or {}).items()}
+    return dict(id=key, start=starts[key], name=asc["name"], overrides=overrides,
+                intro=asc.get("flavourText", ""), portrait=portrait,
+                **placement(tree["nodes"], key, asc["id"]))
+
+
+def ascendant(n):
+    if n.get("isAscendancyStart"):
+        return "AscendClassStart"
+    if n.get("isJewelSocket"):
+        return "Socket"
+    return "AscendNotable" if n.get("isNotable") else "AscendNormal"
 
 
 def build(tree):
     nodes = tree["nodes"]
     allowed = {k for k, v in nodes.items() if v.get("id") and not EXCLUDE.intersection(v)}
+    allowed.update(k for k, v in nodes.items() if v.get("ascendancyId") and v["id"])
+    asc_starts = {v["ascendancyId"]: int(k) for k, v in nodes.items() if v.get("isAscendancyStart")}
     starts = {i: int(k) for k, v in nodes.items() for i in v.get("classStartIndex", [])}
     classes = {}
     for i, item in enumerate(tree["classes"]):
@@ -73,9 +128,13 @@ def build(tree):
         overrides = {k: passive(tree["skillOverrides"][str(v)])
                      for k, v in pairs.items() if k in allowed}
         classes[item["name"]] = dict(start=starts[i], overrides=overrides, id=i,
-                                     ascensions=[a['name'] for a in item['ascendancies']],
+                                     branches=[branch(tree, a, asc_starts, f"class{item['name']}:Class{j}")
+                                               for j, a in enumerate(item["ascendancies"], 1)],
                                      strength=item["base_str"], dexterity=item["base_dex"],
                                      intelligence=item["base_int"])
+    backgrounds = {key: n["activeEffectImage"] for n in nodes.values()
+                   if n.get("isMastery") and not n.get("unlockConstraint")
+                   for key in n["in"] + n["out"]}
     graph = {}
     for k in allowed:
         n = nodes[k]
@@ -83,7 +142,15 @@ def build(tree):
         kind = next((name for key, name in (('isKeystone', 'Keystone'), ('isNotable', 'Notable'),
                                              ('isJewelSocket', 'Socket'), ('classStartIndex', 'ClassStart'))
                      if n.get(key)), 'Normal')
-        graph[k] = dict(edges=edges, x=n['x'], y=n['y'], kind=kind, **passive(n))
+        group = n.get("ascendancyId")
+        edges = [i for i in edges if nodes[str(i)].get("ascendancyId") == group]
+        vertex = dict(edges=edges, x=n['x'], y=n['y'], kind=kind, **passive(n))
+        if k in backgrounds:
+            vertex["background"] = backgrounds[k]
+        if group:
+            vertex.update(branch=group, kind=ascendant(n), free=bool(n.get("isFree")),
+                          parent=n.get("multipleChoiceParent", 0), locked=bool(n.get("unlockConstraint")))
+        graph[k] = vertex
     return dict(version="1.0.0", classes=classes, nodes=graph)
 
 

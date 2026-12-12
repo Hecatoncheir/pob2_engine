@@ -1812,6 +1812,10 @@ type TreeGeometryNode struct {
 	Attribute      bool                   `protobuf:"varint,8,opt,name=attribute,proto3" json:"attribute,omitempty"`
 	AllocationMode uint32                 `protobuf:"varint,9,opt,name=allocation_mode,json=allocationMode,proto3" json:"allocation_mode,omitempty"`
 	DrawSize       float64                `protobuf:"fixed64,10,opt,name=draw_size,json=drawSize,proto3" json:"draw_size,omitempty"`
+	Portrait       string                 `protobuf:"bytes,11,opt,name=portrait,proto3" json:"portrait,omitempty"`
+	Background     string                 `protobuf:"bytes,12,opt,name=background,proto3" json:"background,omitempty"`
+	Preview        bool                   `protobuf:"varint,13,opt,name=preview,proto3" json:"preview,omitempty"`
+	SourceId       uint32                 `protobuf:"varint,14,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1912,6 +1916,34 @@ func (x *TreeGeometryNode) GetAllocationMode() uint32 {
 func (x *TreeGeometryNode) GetDrawSize() float64 {
 	if x != nil {
 		return x.DrawSize
+	}
+	return 0
+}
+
+func (x *TreeGeometryNode) GetPortrait() string {
+	if x != nil {
+		return x.Portrait
+	}
+	return ""
+}
+
+func (x *TreeGeometryNode) GetBackground() string {
+	if x != nil {
+		return x.Background
+	}
+	return ""
+}
+
+func (x *TreeGeometryNode) GetPreview() bool {
+	if x != nil {
+		return x.Preview
+	}
+	return false
+}
+
+func (x *TreeGeometryNode) GetSourceId() uint32 {
+	if x != nil {
+		return x.SourceId
 	}
 	return 0
 }
@@ -2062,6 +2094,7 @@ type GetTreeNodeTooltipResponse struct {
 	Note          string                 `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
 	Recipe        []string               `protobuf:"bytes,7,rep,name=recipe,proto3" json:"recipe,omitempty"`
 	Scene         *TreeScene             `protobuf:"bytes,8,opt,name=scene,proto3" json:"scene,omitempty"`
+	Origin        uint32                 `protobuf:"varint,9,opt,name=origin,proto3" json:"origin,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2150,6 +2183,13 @@ func (x *GetTreeNodeTooltipResponse) GetScene() *TreeScene {
 		return x.Scene
 	}
 	return nil
+}
+
+func (x *GetTreeNodeTooltipResponse) GetOrigin() uint32 {
+	if x != nil {
+		return x.Origin
+	}
+	return 0
 }
 
 type TreeTooltipLine struct {
@@ -4582,7 +4622,7 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12/\n" +
 	"\x05nodes\x18\x03 \x03(\v2\x19.pob2.v1.TreeGeometryNodeR\x05nodes\x12/\n" +
 	"\x05edges\x18\x04 \x03(\v2\x19.pob2.v1.TreeGeometryEdgeR\x05edges\x12(\n" +
-	"\x05scene\x18\x05 \x01(\v2\x12.pob2.v1.TreeSceneR\x05scene\"\xfc\x01\n" +
+	"\x05scene\x18\x05 \x01(\v2\x12.pob2.v1.TreeSceneR\x05scene\"\xef\x02\n" +
 	"\x10TreeGeometryNode\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\f\n" +
 	"\x01x\x18\x02 \x01(\x01R\x01x\x12\f\n" +
@@ -4594,7 +4634,13 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"\tattribute\x18\b \x01(\bR\tattribute\x12'\n" +
 	"\x0fallocation_mode\x18\t \x01(\rR\x0eallocationMode\x12\x1b\n" +
 	"\tdraw_size\x18\n" +
-	" \x01(\x01R\bdrawSize\"p\n" +
+	" \x01(\x01R\bdrawSize\x12\x1a\n" +
+	"\bportrait\x18\v \x01(\tR\bportrait\x12\x1e\n" +
+	"\n" +
+	"background\x18\f \x01(\tR\n" +
+	"background\x12\x18\n" +
+	"\apreview\x18\r \x01(\bR\apreview\x12\x1b\n" +
+	"\tsource_id\x18\x0e \x01(\rR\bsourceId\"p\n" +
 	"\x10TreeGeometryEdge\x12\x1b\n" +
 	"\tfrom_node\x18\x01 \x01(\rR\bfromNode\x12\x17\n" +
 	"\ato_node\x18\x02 \x01(\rR\x06toNode\x12&\n" +
@@ -4605,7 +4651,7 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"\x11expected_revision\x18\x02 \x01(\x04R\x10expectedRevision\x12\x17\n" +
 	"\anode_id\x18\x03 \x01(\rR\x06nodeId\x12\x18\n" +
 	"\acompare\x18\x04 \x01(\bR\acompare\x12#\n" +
-	"\rinclude_scene\x18\x05 \x01(\bR\fincludeScene\"\x83\x02\n" +
+	"\rinclude_scene\x18\x05 \x01(\bR\fincludeScene\"\x9b\x02\n" +
 	"\x1aGetTreeNodeTooltipResponse\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\x04R\brevision\x12\x17\n" +
 	"\anode_id\x18\x02 \x01(\rR\x06nodeId\x12.\n" +
@@ -4614,7 +4660,8 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"\x06points\x18\x05 \x01(\rR\x06points\x12\x12\n" +
 	"\x04note\x18\x06 \x01(\tR\x04note\x12\x16\n" +
 	"\x06recipe\x18\a \x03(\tR\x06recipe\x12(\n" +
-	"\x05scene\x18\b \x01(\v2\x12.pob2.v1.TreeSceneR\x05scene\"W\n" +
+	"\x05scene\x18\b \x01(\v2\x12.pob2.v1.TreeSceneR\x05scene\x12\x16\n" +
+	"\x06origin\x18\t \x01(\rR\x06origin\"W\n" +
 	"\x0fTreeTooltipLine\x12\x12\n" +
 	"\x04size\x18\x01 \x01(\x01R\x04size\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1c\n" +

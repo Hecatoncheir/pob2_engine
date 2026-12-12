@@ -106,10 +106,10 @@ func checkSlotVisibility(t *testing.T, w *Workbench, second bool) {
 
 func TestGemTooltipTitle(t *testing.T) {
 	w := newSession(t)
-	w.Gems = []gem{{ID: "spell", Name: "Frost", RU: "Мороз", Damage: map[int][]any{1: {"cold", 10.0, 12.0}}}}
+	w.Gems = []gem{{ID: "spell", Name: "Frost", RU: "Мороз", Description: "Freezes", DescriptionRu: "Замораживает", Damage: map[int][]any{1: {"cold", 10.0, 12.0}}}}
 	tip := call(t, w, "getGemTooltip", row{"id": "spell", "level": 1})
 	lines := tip["lines"].([]any)
-	if tip["ru"] != "Мороз" || len(lines) != 3 || lines[0].(map[string]any)["text"] != "Frost" || lines[2].(map[string]any)["text"] != "Урон холодом 10–12" {
+	if tip["ru"] != "Мороз" || len(lines) != 4 || lines[0].(map[string]any)["text"] != "Frost" || lines[2].(map[string]any)["ru"] != "Замораживает" || lines[3].(map[string]any)["text"] != "Урон холодом 10–12" {
 		t.Fatalf("неверное описание камня: %v", tip)
 	}
 }

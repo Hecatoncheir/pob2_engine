@@ -32,7 +32,7 @@ func (c *Calculator) ReadTreePower(ctx context.Context, d *build.Document, q bui
 		return nil, err
 	}
 	nodes, choices := activeNodes(m)
-	values, err := native.Impacts(m.Class, nodes, choices, q.Metric, int(q.MaxDistance))
+	values, err := native.Impacts(m.Class, m.AscendancyID, nodes, choices, q.Metric, int(q.MaxDistance))
 	if err != nil {
 		return nil, err
 	}

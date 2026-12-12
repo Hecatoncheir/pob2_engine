@@ -21,27 +21,40 @@ type Base struct {
 }
 
 type Plan struct {
-	Version int            `json:"version"`
-	Class   string         `json:"class"`
-	Targets []int          `json:"targets"`
-	Choices map[int]string `json:"choices"`
-	Base    Base           `json:"base"`
-	Hit     *Hit           `json:"hit,omitempty"`
+	Version      int            `json:"version"`
+	Class        string         `json:"class"`
+	AscendancyID int            `json:"ascendancyId,omitempty"`
+	Targets      []int          `json:"targets"`
+	Choices      map[int]string `json:"choices"`
+	Base         Base           `json:"base"`
+	Hit          *Hit           `json:"hit,omitempty"`
 }
 
 type Result struct {
-	Status  string             `json:"status"`
-	Tree    string             `json:"tree"`
-	Classes []string           `json:"classes"`
-	Class   string             `json:"class"`
-	Start   int                `json:"start"`
-	Points  int                `json:"points"`
-	Nodes   []Node             `json:"nodes"`
-	Stats   map[string]float64 `json:"stats"`
-	Totals  Base               `json:"totals"`
-	Hit     *Damage            `json:"hit,omitempty"`
-	Issues  []string           `json:"issues"`
-	Matches []Match            `json:"matches"`
+	Status           string             `json:"status"`
+	Tree             string             `json:"tree"`
+	Classes          []string           `json:"classes"`
+	Class            string             `json:"class"`
+	Start            int                `json:"start"`
+	AscendancyPoints int                `json:"ascendancyPoints,omitempty"`
+	Points           int                `json:"points"`
+	Nodes            []Node             `json:"nodes"`
+	Stats            map[string]float64 `json:"stats"`
+	Totals           Base               `json:"totals"`
+	Hit              *Damage            `json:"hit,omitempty"`
+	Issues           []string           `json:"issues"`
+	Matches          []Match            `json:"matches"`
+}
+
+func (r *Result) count(v vertex) {
+	if v.Free {
+		return
+	}
+	if v.Branch != "" {
+		r.AscendancyPoints++
+	} else {
+		r.Points++
+	}
 }
 
 func inRange(low, high float64, nums ...float64) bool {
@@ -91,9 +104,9 @@ func Calculate(p Plan, query string) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	c, ok := t.Classes[p.Class]
-	if !ok {
-		return nil, fmt.Errorf("неизвестный класс %q", p.Class)
+	c, err := t.character(p.Class, p.AscendancyID)
+	if err != nil {
+		return nil, err
 	}
 	allocated, err := t.allocate(c, p.Targets)
 	if err != nil {
@@ -101,7 +114,7 @@ func Calculate(p Plan, query string) (*Result, error) {
 	}
 	r := &Result{
 		Status: "complete", Tree: t.Version, Classes: slices.Sorted(maps.Keys(t.Classes)),
-		Class: p.Class, Start: c.Start, Points: len(allocated) - 1, Nodes: []Node{},
+		Class: p.Class, Start: c.Start, Nodes: []Node{},
 		Stats: map[string]float64{}, Issues: []string{},
 	}
 	if err := t.apply(c, allocated, p.Choices, r); err != nil {

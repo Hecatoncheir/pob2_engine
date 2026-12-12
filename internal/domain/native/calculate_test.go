@@ -20,7 +20,7 @@ func TestAllClasses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(data.Classes) != 10 || len(data.Nodes) != 4267 {
+	if len(data.Classes) != 10 || len(data.Nodes) != 4773 {
 		t.Fatal("неожиданный объём дерева")
 	}
 	for name, c := range data.Classes {

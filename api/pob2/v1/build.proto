@@ -217,6 +217,10 @@ message TreeGeometryNode {
   bool attribute = 8;
   uint32 allocation_mode = 9;
   double draw_size = 10;
+  string portrait = 11;
+  string background = 12;
+  bool preview = 13;
+  uint32 source_id = 14;
 }
 
 message TreeGeometryEdge {
@@ -242,6 +246,7 @@ message GetTreeNodeTooltipResponse {
   string note = 6;
   repeated string recipe = 7;
   TreeScene scene = 8;
+  uint32 origin = 9;
 }
 
 message TreeTooltipLine {

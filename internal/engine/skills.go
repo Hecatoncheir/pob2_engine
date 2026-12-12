@@ -55,6 +55,13 @@ func (w *Workbench) gemTip(a row) (row, error) {
 	return w.describeGem(id, level)
 }
 
+func gemDescription(g gem) row {
+	if g.Description == "" {
+		return row{"text": "В этой версии клиента нет описания камня.", "size": 14}
+	}
+	return row{"text": g.Description, "ru": g.DescriptionRu, "size": 14}
+}
+
 func damageLabel(kind any) string {
 	switch kind {
 	case "fire":
@@ -78,6 +85,10 @@ func (w *Workbench) describeGem(id string, level int) (row, error) {
 			continue
 		}
 		lines := []row{{"text": g.Name, "size": 20}, {"text": fmt.Sprintf("Уровень %d", level), "size": 14}}
+		lines = append(lines, gemDescription(g))
+		if g.CastSpeed != 0 {
+			lines = append(lines, row{"text": fmt.Sprintf("Скорость сотворения чар %+g%%", g.CastSpeed), "size": 14})
+		}
 		if d := g.Damage[level]; len(d) == 3 {
 			lines = append(lines, row{"text": fmt.Sprintf("%s %v–%v", damageLabel(d[0]), d[1], d[2]), "size": 14})
 		}

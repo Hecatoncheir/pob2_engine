@@ -1,5 +1,4 @@
 """Подготовить локальный пакет из зафиксированного снимка GGG и таблиц Steam."""
-import argparse
 import hashlib
 import json
 import struct
@@ -134,16 +133,3 @@ def items(t):
         if where and base.text(index, 32):
             yield dict(name=base.text(index, 32), ru=ru.text(tr[key], 32),
                        slots=where, defence=defence.get(index, [0, 0, 0]))
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    if args.archive.resolve() == args.output.resolve():
-        parser.error("Выберите отдельный выходной файл")
-    _, tables = sources(args.archive)
-    data = dict(build=27340507, gems=list(gems(tables)), items=list(items(tables)))
-    args.output.write_bytes(json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode())
-    print("Камней", len(data["gems"]), "баз предметов", len(data["items"]))

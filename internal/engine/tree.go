@@ -17,17 +17,12 @@ func (c *Calculator) ReadTreeGeometry(ctx context.Context, d *build.Document, _ 
 	if err != nil {
 		return t, err
 	}
-	positions, err := native.Positions(m.Class)
+	positions, err := native.Overview(m.Class, m.AscendancyID)
 	if err != nil {
 		return t, err
 	}
 	for _, p := range positions {
-		mode := map[build.TreeAllocationMode]int{build.AllocationWeaponSet1: 1, build.AllocationWeaponSet2: 2}[m.PassiveAllocations[strconv.Itoa(p.ID)]]
-		size := 44.0
-		if p.Kind != "Normal" {
-			size = 70
-		}
-		t.Nodes = append(t.Nodes, build.TreeGeometryNode{ID: p.ID, X: p.X, Y: p.Y, Name: p.Name, Kind: p.Kind, Icon: p.Icon, Allocated: slices.Contains(m.Nodes, p.ID), Attribute: p.Choice, AllocationMode: mode, DrawSize: size})
+		t.Nodes = append(t.Nodes, geometryNode(m, p))
 		for _, next := range p.Edges {
 			if p.ID < next {
 				t.Edges = append(t.Edges, build.TreeGeometryEdge{FromNode: p.ID, ToNode: next})
@@ -36,43 +31,67 @@ func (c *Calculator) ReadTreeGeometry(ctx context.Context, d *build.Document, _ 
 	}
 	return t, ctx.Err()
 }
+func geometryNode(m build.Model, p native.Position) build.TreeGeometryNode {
+	mode := map[build.TreeAllocationMode]int{build.AllocationWeaponSet1: 1, build.AllocationWeaponSet2: 2}[m.PassiveAllocations[strconv.Itoa(p.ID)]]
+	size := 44.0
+	if p.Kind != "Normal" {
+		size = 70
+	}
+	return build.TreeGeometryNode{ID: p.ID, X: p.X, Y: p.Y, Name: p.Name, Kind: p.Kind, Icon: p.Icon,
+		Portrait: p.Portrait, Preview: p.Preview, Background: p.Background, SourceID: p.SourceID,
+		Allocated: !p.Preview && (p.Kind == "AscendClassStart" || slices.Contains(m.Nodes, p.ID)), Attribute: p.Choice, AllocationMode: mode, DrawSize: size}
+}
 
 func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document, id uint32, compare, _ bool) (*build.TreeNodeTooltip, error) {
 	m, err := d.Model()
 	if err != nil {
 		return nil, err
 	}
-	positions, err := native.Positions(m.Class)
+	p, err := native.Inspect(m.Class, m.AscendancyID, int(id))
 	if err != nil {
 		return nil, err
 	}
-	i := slices.IndexFunc(positions, func(n native.Position) bool { return n.ID == int(id) })
-	if i < 0 {
-		return nil, fmt.Errorf("неизвестный узел %d", id)
-	}
-	p := positions[i]
 	t := &build.TreeNodeTooltip{NodeID: id}
-	for _, line := range append([]string{p.Name}, p.Lines...) {
-		t.Lines = append(t.Lines, build.TreeTooltipLine{Size: 14, Text: line})
+	t.Lines = tooltipLines(p)
+	if p.Preview {
+		t.Lines = append(t.Lines, build.TreeTooltipLine{Size: 14, Text: "Для распределения очков выберите это восхождение."})
 	}
-	path, err := native.Path(m.Class, m.Nodes, int(id))
+	route, err := native.HoverRoute(m.Class, m.AscendancyID, m.Nodes, p)
 	if err != nil {
 		t.Note = err.Error()
 		return t, nil
 	}
-	for _, v := range path {
+	if len(route.Nodes) > 0 {
+		t.Origin = uint32(route.Origin)
+	}
+	slices.Reverse(route.Nodes)
+	for _, v := range route.Nodes {
 		t.Path = append(t.Path, uint32(v))
 	}
-	t.Points = uint32(len(path))
+	t.Points = uint32(route.Points)
 	if compare && t.Points > 0 {
 		t.Note = fmt.Sprintf("До узла — %d очк.", t.Points)
 	}
 	return t, ctx.Err()
 }
 
+func tooltipLines(p native.Position) []build.TreeTooltipLine {
+	lines := []build.TreeTooltipLine{{Size: 20, Text: p.Name}}
+	for _, line := range p.Lines {
+		lines = append(lines, build.TreeTooltipLine{Size: 14, Text: line})
+	}
+	if p.Locked {
+		lines = append(lines, build.TreeTooltipLine{Size: 14, Text: "Требуется особое условие разблокировки. Узел доступен для просмотра."})
+	}
+	if p.Kind == "Socket" {
+		lines = append(lines, build.TreeTooltipLine{Size: 14, Text: "Гнездо для самоцвета"})
+	}
+	return lines
+}
+
 func allocatePath(m build.Model, e build.TreeNodeEdit) (build.PassiveChange, error) {
 	var change build.PassiveChange
-	path, err := native.Path(m.Class, m.Nodes, e.NodeID)
+	path, err := native.Path(m.Class, m.AscendancyID, m.Nodes, e.NodeID)
 	if err != nil {
 		return change, err
 	}
@@ -97,16 +116,26 @@ func (c *Calculator) ResolveTreeEdit(ctx context.Context, d *build.Document, e b
 	if err != nil {
 		return change, err
 	}
-	n, ok := c.data.Node(e.NodeID)
-	if !ok || n.ID == class.Start {
+	n, err := native.Lookup(m.Class, m.AscendancyID, e.NodeID)
+	if err != nil {
+		return change, err
+	}
+	return c.editPosition(ctx, m, e, class.Start, n)
+}
+func (c *Calculator) editPosition(ctx context.Context, m build.Model, e build.TreeNodeEdit, start int, n native.Position) (build.PassiveChange, error) {
+	var change build.PassiveChange
+	if n.Kind == "ClassStart" || n.Kind == "AscendClassStart" {
 		return change, fmt.Errorf("недоступный узел %d", e.NodeID)
 	}
-	change, err = c.changePath(m, e, class.Start)
+	if n.Branch != "" && e.AllocationMode != "" && e.AllocationMode != build.AllocationCommon {
+		return change, fmt.Errorf("для восхождения выберите общие очки")
+	}
+	change, err := c.changePath(m, e, start)
 	if err != nil {
 		return change, err
 	}
 	if e.Attribute != "" && e.Action != "refund" {
-		if !n.AttributeChoice {
+		if !n.Choice {
 			return change, fmt.Errorf("для узла %d не предусмотрен выбор характеристики", n.ID)
 		}
 		change.Attributes = []build.PassiveAttributeChange{{NodeID: n.ID, Before: m.PassiveAttributes[strconv.Itoa(n.ID)], After: e.Attribute}}
@@ -143,6 +172,10 @@ func (c *Calculator) changePath(m build.Model, e build.TreeNodeEdit, start int) 
 func (c *Calculator) reachable(m build.Model, start, remove int) map[int]bool {
 	seen := map[int]bool{start: true}
 	queue := []int{start}
+	if id := c.ascendStart(m); id != 0 {
+		seen[id] = true
+		queue = append(queue, id)
+	}
 	for i := 0; i < len(queue); i++ {
 		n, _ := c.data.Node(queue[i])
 		for _, id := range n.Neighbors {
@@ -173,12 +206,20 @@ func (c *Calculator) refund(m build.Model, start, remove int) build.PassiveChang
 	return change
 }
 
+func (c *Calculator) ascendStart(m build.Model) int {
+	class, err := c.class(m.ClassID)
+	if err != nil || m.AscendancyID < 1 || m.AscendancyID > len(class.AscendStarts) {
+		return 0
+	}
+	return class.AscendStarts[m.AscendancyID-1]
+}
+
 func (c *Calculator) identity(id, asc int) (build.TreeIdentity, error) {
 	v, err := c.class(id)
 	if err != nil {
 		return build.TreeIdentity{}, err
 	}
-	if asc < 0 || asc > len(v.Ascensions) {
+	if asc < 0 || asc > len(v.Ascensions) || (asc > 0 && v.Ascensions[asc-1] == "") {
 		return build.TreeIdentity{}, fmt.Errorf("неизвестное восхождение")
 	}
 	name := "None"
@@ -209,23 +250,31 @@ func (c *Calculator) ResolveTreeClass(ctx context.Context, d *build.Document, e 
 	if err != nil {
 		return result, err
 	}
+	return c.rebuildSpec(ctx, m, e, result)
+}
+
+func (c *Calculator) rebuildSpec(ctx context.Context, m build.Model, e build.TreeClassEdit, result build.TreeClassChange) (build.TreeClassChange, error) {
 	class, _ := c.class(e.ClassID)
 	nodes := []string{strconv.Itoa(class.Start)}
+	if e.AscendancyID != 0 {
+		nodes = append(nodes, strconv.Itoa(class.AscendStarts[e.AscendancyID-1]))
+	}
 	result.Attributes = map[string]string{}
 	if e.Mode != "reset" && e.ClassID != m.ClassID && len(m.Nodes) > 1 {
-		return result, fmt.Errorf("для смены стартового узла выберите сброс дерева")
+		return result, fmt.Errorf("Смена класса требует соединения или сброса дерева")
 	}
 	if e.Mode != "reset" && e.ClassID == m.ClassID {
-		nodes = preserveNodes(&result, m, class.Start, nodes)
+		nodes = preserveNodes(&result, m, e.AscendancyID, nodes)
 	}
 	id, asc := strconv.Itoa(e.ClassID), strconv.Itoa(e.AscendancyID)
 	result.Spec = map[string]string{"classId": id, "ascendClassId": asc, "classInternalId": id, "ascendancyInternalId": asc, "secondaryAscendClassId": "0", "nodes": strings.Join(nodes, ","), "masteryEffects": ""}
 	return result, ctx.Err()
 }
 
-func preserveNodes(result *build.TreeClassChange, m build.Model, start int, nodes []string) []string {
+func preserveNodes(result *build.TreeClassChange, m build.Model, asc int, nodes []string) []string {
 	for _, id := range m.Nodes {
-		if id == start {
+		v, err := native.Lookup(m.Class, asc, id)
+		if err != nil || v.Kind == "ClassStart" || v.Kind == "AscendClassStart" {
 			continue
 		}
 		key := strconv.Itoa(id)

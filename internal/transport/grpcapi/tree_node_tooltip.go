@@ -20,7 +20,7 @@ func (s *Server) GetTreeNodeTooltip(ctx context.Context, req *pb.GetTreeNodeTool
 		return nil, rpcError(err)
 	}
 	result := &pb.GetTreeNodeTooltipResponse{
-		Revision: tip.Revision, NodeId: tip.NodeID, Path: tip.Path, Points: tip.Points, Note: tip.Note, Recipe: tip.Recipe, Scene: wireTreeScene(tip.Scene),
+		Revision: tip.Revision, NodeId: tip.NodeID, Path: tip.Path, Origin: tip.Origin, Points: tip.Points, Note: tip.Note, Recipe: tip.Recipe, Scene: wireTreeScene(tip.Scene),
 	}
 	for _, line := range tip.Lines {
 		result.Lines = append(result.Lines, &pb.TreeTooltipLine{Size: line.Size, Text: line.Text, Separator: line.Separator})
@@ -38,7 +38,7 @@ func (c *Client) TreeNodeTooltip(ctx context.Context, id string, expected uint64
 	tip := application.TreeNodeTooltipView{
 		Revision: reply.GetRevision(),
 		TreeNodeTooltip: build.TreeNodeTooltip{
-			NodeID: reply.GetNodeId(), Path: reply.GetPath(), Points: reply.GetPoints(), Note: reply.GetNote(), Recipe: reply.GetRecipe(),
+			NodeID: reply.GetNodeId(), Path: reply.GetPath(), Origin: reply.GetOrigin(), Points: reply.GetPoints(), Note: reply.GetNote(), Recipe: reply.GetRecipe(),
 			Lines: make([]build.TreeTooltipLine, 0, len(reply.GetLines())), Scene: localTreeScene(reply.GetScene()),
 		},
 	}
