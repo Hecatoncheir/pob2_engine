@@ -43,7 +43,7 @@ func (t *tree) origins(c character, nodes []int) []int {
 	origins := c.roots()
 	for _, id := range nodes {
 		v, ok := t.Nodes[id]
-		if ok && c.available(v) && !t.starts[id] {
+		if ok && c.available(v) && !t.starts[id] && !c.blocked[id] {
 			origins = append(origins, id)
 		}
 	}

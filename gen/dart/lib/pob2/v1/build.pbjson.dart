@@ -777,6 +777,7 @@ const GetTreeNodeTooltipRequest$json = {
     {'1': 'node_id', '3': 3, '4': 1, '5': 13, '10': 'nodeId'},
     {'1': 'compare', '3': 4, '4': 1, '5': 8, '10': 'compare'},
     {'1': 'include_scene', '3': 5, '4': 1, '5': 8, '10': 'includeScene'},
+    {'1': 'allocation_mode', '3': 6, '4': 1, '5': 9, '10': 'allocationMode'},
   ],
 };
 
@@ -785,7 +786,8 @@ final $typed_data.Uint8List getTreeNodeTooltipRequestDescriptor = $convert.base6
     'ChlHZXRUcmVlTm9kZVRvb2x0aXBSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3Npb2'
     '5JZBIrChFleHBlY3RlZF9yZXZpc2lvbhgCIAEoBFIQZXhwZWN0ZWRSZXZpc2lvbhIXCgdub2Rl'
     'X2lkGAMgASgNUgZub2RlSWQSGAoHY29tcGFyZRgEIAEoCFIHY29tcGFyZRIjCg1pbmNsdWRlX3'
-    'NjZW5lGAUgASgIUgxpbmNsdWRlU2NlbmU=');
+    'NjZW5lGAUgASgIUgxpbmNsdWRlU2NlbmUSJwoPYWxsb2NhdGlvbl9tb2RlGAYgASgJUg5hbGxv'
+    'Y2F0aW9uTW9kZQ==');
 
 @$core.Deprecated('Use getTreeNodeTooltipResponseDescriptor instead')
 const GetTreeNodeTooltipResponse$json = {

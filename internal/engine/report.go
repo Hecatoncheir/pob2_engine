@@ -38,7 +38,7 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 		config[k] = configValue(v)
 	}
 	return json.Marshal(row{"source": source, "status": r.Status, "stats": r.Stats, "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
-		"pointDisplay": pointDisplay(m, r.Stats), "allocatedNodes": m.Nodes,
+		"pointDisplay": pointDisplay(m, r.Stats), "pointCounts": pointCounts(m, r.Stats), "allocatedNodes": m.Nodes,
 		"ascendancyId": m.AscendancyID, "weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
 		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})
 }

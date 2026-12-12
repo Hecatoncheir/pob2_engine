@@ -43,6 +43,7 @@ type vertex struct {
 type character struct {
 	ID       int
 	Branches []branch
+	blocked  map[int]bool
 	selected branch
 	Start    int
 	Attributes
@@ -124,7 +125,7 @@ func (t *tree) paths(c character, allocated []int) map[int]trail {
 
 // Повторное улучшение пути не требует заново ставить вершину в очередь.
 func (t *tree) visit(c character, seen map[int]trail, here, next int) bool {
-	if t.starts[next] || t.Nodes[next].Locked || !c.available(t.Nodes[next]) {
+	if t.starts[next] || t.Nodes[next].Locked || !c.available(t.Nodes[next]) || c.blocked[next] {
 		return false
 	}
 	step := trail{here, seen[here].distance + 1, seen[here].choices}

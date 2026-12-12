@@ -2570,6 +2570,7 @@ class GetTreeNodeTooltipRequest extends $pb.GeneratedMessage {
     $core.int? nodeId,
     $core.bool? compare,
     $core.bool? includeScene,
+    $core.String? allocationMode,
   }) {
     final result = GetTreeNodeTooltipRequest._();
     if (sessionId != null) result.sessionId = sessionId;
@@ -2577,6 +2578,7 @@ class GetTreeNodeTooltipRequest extends $pb.GeneratedMessage {
     if (nodeId != null) result.nodeId = nodeId;
     if (compare != null) result.compare = compare;
     if (includeScene != null) result.includeScene = includeScene;
+    if (allocationMode != null) result.allocationMode = allocationMode;
     return result;
   }
 
@@ -2600,6 +2602,7 @@ class GetTreeNodeTooltipRequest extends $pb.GeneratedMessage {
     ..aI(3, _omitFieldNames ? '' : 'nodeId', fieldType: $pb.PbFieldType.OU3)
     ..aOB(4, _omitFieldNames ? '' : 'compare')
     ..aOB(5, _omitFieldNames ? '' : 'includeScene')
+    ..aOS(6, _omitFieldNames ? '' : 'allocationMode')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2672,6 +2675,15 @@ class GetTreeNodeTooltipRequest extends $pb.GeneratedMessage {
   $core.bool hasIncludeScene() => $_has(4);
   @$pb.TagNumber(5)
   void clearIncludeScene() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get allocationMode => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set allocationMode($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasAllocationMode() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearAllocationMode() => $_clearField(6);
 }
 
 class GetTreeNodeTooltipResponse extends $pb.GeneratedMessage {

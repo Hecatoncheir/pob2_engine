@@ -235,6 +235,7 @@ message GetTreeNodeTooltipRequest {
   uint32 node_id = 3;
   bool compare = 4;
   bool include_scene = 5;
+  string allocation_mode = 6;
 }
 
 message GetTreeNodeTooltipResponse {

@@ -2015,6 +2015,7 @@ type GetTreeNodeTooltipRequest struct {
 	NodeId           uint32                 `protobuf:"varint,3,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
 	Compare          bool                   `protobuf:"varint,4,opt,name=compare,proto3" json:"compare,omitempty"`
 	IncludeScene     bool                   `protobuf:"varint,5,opt,name=include_scene,json=includeScene,proto3" json:"include_scene,omitempty"`
+	AllocationMode   string                 `protobuf:"bytes,6,opt,name=allocation_mode,json=allocationMode,proto3" json:"allocation_mode,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -2082,6 +2083,13 @@ func (x *GetTreeNodeTooltipRequest) GetIncludeScene() bool {
 		return x.IncludeScene
 	}
 	return false
+}
+
+func (x *GetTreeNodeTooltipRequest) GetAllocationMode() string {
+	if x != nil {
+		return x.AllocationMode
+	}
+	return ""
 }
 
 type GetTreeNodeTooltipResponse struct {
@@ -4644,14 +4652,15 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"\x10TreeGeometryEdge\x12\x1b\n" +
 	"\tfrom_node\x18\x01 \x01(\rR\bfromNode\x12\x17\n" +
 	"\ato_node\x18\x02 \x01(\rR\x06toNode\x12&\n" +
-	"\x0fhidden_in_scene\x18\x03 \x01(\bR\rhiddenInScene\"\xbf\x01\n" +
+	"\x0fhidden_in_scene\x18\x03 \x01(\bR\rhiddenInScene\"\xe8\x01\n" +
 	"\x19GetTreeNodeTooltipRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12+\n" +
 	"\x11expected_revision\x18\x02 \x01(\x04R\x10expectedRevision\x12\x17\n" +
 	"\anode_id\x18\x03 \x01(\rR\x06nodeId\x12\x18\n" +
 	"\acompare\x18\x04 \x01(\bR\acompare\x12#\n" +
-	"\rinclude_scene\x18\x05 \x01(\bR\fincludeScene\"\x9b\x02\n" +
+	"\rinclude_scene\x18\x05 \x01(\bR\fincludeScene\x12'\n" +
+	"\x0fallocation_mode\x18\x06 \x01(\tR\x0eallocationMode\"\x9b\x02\n" +
 	"\x1aGetTreeNodeTooltipResponse\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\x04R\brevision\x12\x17\n" +
 	"\anode_id\x18\x02 \x01(\rR\x06nodeId\x12.\n" +

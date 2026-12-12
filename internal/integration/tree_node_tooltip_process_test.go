@@ -36,14 +36,14 @@ func TestLuaTreeNodeTooltipAcrossProcesses(t *testing.T) {
 	if tip.Scene == nil || tip.Scene.AssetID == "" || len(tip.Scene.Commands) == 0 || len(tip.Scene.Commands) > 100 {
 		t.Fatal("Lua не вернул отдельную подсветку пути")
 	}
-	plain, err := s.client.TreeNodeTooltip(s.ctx, "main", s.revision, node, false, false)
+	plain, err := s.client.TreeNodeTooltip(s.ctx, "main", s.revision, node, false, false, "")
 	if err != nil || plain.Scene != nil || hasTooltipText(plain, "Full DPS") || !slices.Equal(tip.Path, plain.Path) {
 		t.Fatal("отключение сравнения изменило путь или оставило показатели", err)
 	}
-	if _, err := s.client.TreeNodeTooltip(s.ctx, "main", s.revision-1, node, true, true); status.Code(err) != codes.Aborted {
+	if _, err := s.client.TreeNodeTooltip(s.ctx, "main", s.revision-1, node, true, true, ""); status.Code(err) != codes.Aborted {
 		t.Fatal("принята старая ревизия дерева", err)
 	}
-	if _, err := s.client.TreeNodeTooltip(s.ctx, "main", s.revision, 9999999, false, true); status.Code(err) != codes.InvalidArgument {
+	if _, err := s.client.TreeNodeTooltip(s.ctx, "main", s.revision, 9999999, false, true, ""); status.Code(err) != codes.InvalidArgument {
 		t.Fatal("принят неизвестный узел", err)
 	}
 	if !reflect.DeepEqual(supportSnapshot(t, s), before) {
@@ -53,7 +53,7 @@ func TestLuaTreeNodeTooltipAcrossProcesses(t *testing.T) {
 
 func compareTooltipTransports(t *testing.T, s *groupScenario, node uint32) application.TreeNodeTooltipView {
 	t.Helper()
-	tip, err := s.client.TreeNodeTooltip(s.ctx, "main", s.revision, node, true, true)
+	tip, err := s.client.TreeNodeTooltip(s.ctx, "main", s.revision, node, true, true, "")
 	if err != nil {
 		t.Fatal(err)
 	}

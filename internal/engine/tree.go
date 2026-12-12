@@ -42,7 +42,7 @@ func geometryNode(m build.Model, p native.Position) build.TreeGeometryNode {
 		Allocated: !p.Preview && (p.Kind == "AscendClassStart" || slices.Contains(m.Nodes, p.ID)), Attribute: p.Choice, AllocationMode: mode, DrawSize: size}
 }
 
-func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document, id uint32, compare, _ bool) (*build.TreeNodeTooltip, error) {
+func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document, id uint32, compare, _ bool, mode build.TreeAllocationMode) (*build.TreeNodeTooltip, error) {
 	m, err := d.Model()
 	if err != nil {
 		return nil, err
@@ -56,7 +56,7 @@ func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document,
 	if p.Preview {
 		t.Lines = append(t.Lines, build.TreeTooltipLine{Size: 14, Text: "Для распределения очков выберите это восхождение."})
 	}
-	route, err := native.HoverRoute(m.Class, m.AscendancyID, m.Nodes, p)
+	route, err := allocationRoute(m, p, mode)
 	if err != nil {
 		t.Note = err.Error()
 		return t, nil
@@ -89,18 +89,18 @@ func tooltipLines(p native.Position) []build.TreeTooltipLine {
 	return lines
 }
 
-func allocatePath(m build.Model, e build.TreeNodeEdit) (build.PassiveChange, error) {
+func allocatePath(m build.Model, e build.TreeNodeEdit, p native.Position) (build.PassiveChange, error) {
 	var change build.PassiveChange
-	path, err := native.Path(m.Class, m.AscendancyID, m.Nodes, e.NodeID)
+	route, err := allocationRoute(m, p, e.AllocationMode)
 	if err != nil {
 		return change, err
 	}
-	change.Added = path
+	change.Added = route.Nodes
 	mode := e.AllocationMode
 	if mode == "" {
 		mode = build.AllocationCommon
 	}
-	for _, id := range path {
+	for _, id := range route.Nodes {
 		change.Allocations = append(change.Allocations, build.PassiveAllocationChange{NodeID: id, After: mode})
 	}
 	return change, nil
@@ -127,10 +127,10 @@ func (c *Calculator) editPosition(ctx context.Context, m build.Model, e build.Tr
 	if n.Kind == "ClassStart" || n.Kind == "AscendClassStart" {
 		return change, fmt.Errorf("недоступный узел %d", e.NodeID)
 	}
-	if n.Branch != "" && e.AllocationMode != "" && e.AllocationMode != build.AllocationCommon {
-		return change, fmt.Errorf("для восхождения выберите общие очки")
+	if n.Branch != "" || n.Kind == "Socket" {
+		e.AllocationMode = build.AllocationCommon
 	}
-	change, err := c.changePath(m, e, start)
+	change, err := c.changePath(m, e, start, n)
 	if err != nil {
 		return change, err
 	}
@@ -143,14 +143,14 @@ func (c *Calculator) editPosition(ctx context.Context, m build.Model, e build.Tr
 	return change, ctx.Err()
 }
 
-func (c *Calculator) changePath(m build.Model, e build.TreeNodeEdit, start int) (build.PassiveChange, error) {
+func (c *Calculator) changePath(m build.Model, e build.TreeNodeEdit, start int, n native.Position) (build.PassiveChange, error) {
 	var empty build.PassiveChange
 	exists := slices.Contains(m.Nodes, e.NodeID)
 	if e.Action == "allocate" {
 		if exists {
 			return empty, fmt.Errorf("узел уже выбран")
 		}
-		return allocatePath(m, e)
+		return allocatePath(m, e, n)
 	}
 	if !exists {
 		return empty, fmt.Errorf("узел не выбран")
@@ -179,7 +179,7 @@ func (c *Calculator) reachable(m build.Model, start, remove int) map[int]bool {
 	for i := 0; i < len(queue); i++ {
 		n, _ := c.data.Node(queue[i])
 		for _, id := range n.Neighbors {
-			if seen[id] || id == remove || !slices.Contains(m.Nodes, id) {
+			if seen[id] || id == remove || !slices.Contains(m.Nodes, id) || !canContinue(m, queue[i], id) {
 				continue
 			}
 			seen[id] = true

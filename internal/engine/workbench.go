@@ -29,6 +29,7 @@ type Workbench struct {
 	name     string
 	revision int
 	power    *build.TreePower
+	mode     build.TreeAllocationMode
 	job      int
 }
 
@@ -97,10 +98,10 @@ func (w *Workbench) execute(ctx context.Context, method string, a row) (any, err
 	case "getTreeGeometry":
 		return w.tree(ctx)
 	case "getTreeHover":
-		tip, err := w.ReadTreeNodeTooltip(ctx, w.doc, uint32(num(a, "id")), a["compare"] == true, false)
+		tip, err := w.ReadTreeNodeTooltip(ctx, w.doc, uint32(num(a, "id")), a["compare"] == true, false, w.mode)
 		return row{"tooltip": tip}, err
 	case "getNodeTooltip":
-		return w.ReadTreeNodeTooltip(ctx, w.doc, uint32(num(a, "id")), a["compare"] == true, false)
+		return w.ReadTreeNodeTooltip(ctx, w.doc, uint32(num(a, "id")), a["compare"] == true, false, w.mode)
 	case "inspectItem", "compareItem":
 		return w.details(ctx, a, method == "compareItem")
 	case "getCompatibleSupports", "previewSupport", "compareSupports":
@@ -141,7 +142,11 @@ func (w *Workbench) open(ctx context.Context, method string, a row) (any, error)
 	if name == "" {
 		name = "Сборка"
 	}
-	return w.commit(ctx, doc, name)
+	result, err := w.commit(ctx, doc, name)
+	if err == nil {
+		w.mode = build.AllocationCommon
+	}
+	return result, err
 }
 
 func (w *Workbench) commit(ctx context.Context, d *build.Document, name string) (any, error) {
@@ -239,7 +244,7 @@ func (w *Workbench) treeEdit(ctx context.Context, a row) (*build.Document, error
 	if attr != "" && (action == "right" || action == "allocate" && exists) {
 		action = "set_attribute"
 	}
-	change, err := w.ResolveTreeEdit(ctx, w.doc, build.TreeNodeEdit{Action: action, NodeID: id, Attribute: attr})
+	change, err := w.ResolveTreeEdit(ctx, w.doc, build.TreeNodeEdit{Action: action, NodeID: id, Attribute: attr, AllocationMode: w.mode})
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +256,16 @@ func (w *Workbench) treeOptions(ctx context.Context, a row) (*build.Document, er
 		return w.selectSpec(ctx, id)
 	}
 	if a["class"] == nil && a["ascendancy"] == nil {
-		return nil, fmt.Errorf("укажите класс или восхождение")
+		if a["mode"] == nil {
+			return nil, fmt.Errorf("укажите класс, восхождение или режим")
+		}
+		index := num(a, "mode")
+		modes := []build.TreeAllocationMode{build.AllocationCommon, build.AllocationWeaponSet1, build.AllocationWeaponSet2}
+		if index < 0 || index >= len(modes) {
+			return nil, fmt.Errorf("неверный режим распределения")
+		}
+		w.mode = modes[index]
+		return w.doc, nil
 	}
 	mode := ""
 	if a["reset"] == true {
@@ -301,7 +315,7 @@ func (w *Workbench) imageData(ctx context.Context, a row) (row, error) {
 	case "tree":
 		data["tree"], err = w.ReadTreeGeometry(ctx, w.doc, false)
 	case "node":
-		data["tooltip"], err = w.ReadTreeNodeTooltip(ctx, w.doc, uint32(num(a, "id")), false, false)
+		data["tooltip"], err = w.ReadTreeNodeTooltip(ctx, w.doc, uint32(num(a, "id")), false, false, w.mode)
 	}
 	return data, err
 }

@@ -15,7 +15,7 @@ func (s *Server) GetTreeNodeTooltip(ctx context.Context, req *pb.GetTreeNodeTool
 	if !ok {
 		return nil, status.Error(codes.Unimplemented, "сервис не поддерживает подсказки дерева")
 	}
-	tip, err := reader.TreeNodeTooltip(ctx, req.GetSessionId(), req.GetExpectedRevision(), req.GetNodeId(), req.GetCompare(), req.GetIncludeScene())
+	tip, err := reader.TreeNodeTooltip(ctx, req.GetSessionId(), req.GetExpectedRevision(), req.GetNodeId(), req.GetCompare(), req.GetIncludeScene(), build.TreeAllocationMode(req.GetAllocationMode()))
 	if err != nil {
 		return nil, rpcError(err)
 	}
@@ -28,9 +28,9 @@ func (s *Server) GetTreeNodeTooltip(ctx context.Context, req *pb.GetTreeNodeTool
 	return result, nil
 }
 
-func (c *Client) TreeNodeTooltip(ctx context.Context, id string, expected uint64, node uint32, compare, scene bool) (application.TreeNodeTooltipView, error) {
+func (c *Client) TreeNodeTooltip(ctx context.Context, id string, expected uint64, node uint32, compare, scene bool, mode build.TreeAllocationMode) (application.TreeNodeTooltipView, error) {
 	reply, err := c.rpc.GetTreeNodeTooltip(ctx, &pb.GetTreeNodeTooltipRequest{
-		SessionId: id, ExpectedRevision: expected, NodeId: node, Compare: compare, IncludeScene: scene,
+		SessionId: id, ExpectedRevision: expected, NodeId: node, Compare: compare, IncludeScene: scene, AllocationMode: string(mode),
 	})
 	if err != nil {
 		return application.TreeNodeTooltipView{}, err

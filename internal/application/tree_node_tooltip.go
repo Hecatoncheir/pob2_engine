@@ -12,11 +12,11 @@ type TreeNodeTooltipView struct {
 }
 
 type TreeTooltipCommands interface {
-	TreeNodeTooltip(ctx context.Context, id string, expected uint64, node uint32, compare, scene bool) (TreeNodeTooltipView, error)
+	TreeNodeTooltip(ctx context.Context, id string, expected uint64, node uint32, compare, scene bool, mode build.TreeAllocationMode) (TreeNodeTooltipView, error)
 }
 
 type treeTooltipReader interface {
-	ReadTreeNodeTooltip(ctx context.Context, doc *build.Document, node uint32, compare, scene bool) (*build.TreeNodeTooltip, error)
+	ReadTreeNodeTooltip(ctx context.Context, doc *build.Document, node uint32, compare, scene bool, mode build.TreeAllocationMode) (*build.TreeNodeTooltip, error)
 }
 
 func (s *Service) SupportsTreeTooltip() bool {
@@ -24,7 +24,7 @@ func (s *Service) SupportsTreeTooltip() bool {
 	return ok
 }
 
-func (s *Service) TreeNodeTooltip(ctx context.Context, id string, expected uint64, node uint32, compare, scene bool) (TreeNodeTooltipView, error) {
+func (s *Service) TreeNodeTooltip(ctx context.Context, id string, expected uint64, node uint32, compare, scene bool, mode build.TreeAllocationMode) (TreeNodeTooltipView, error) {
 	doc, snapshot, err := s.buildDocumentAtRevision(ctx, id, expected)
 	if err != nil {
 		return TreeNodeTooltipView{}, err
@@ -33,7 +33,7 @@ func (s *Service) TreeNodeTooltip(ctx context.Context, id string, expected uint6
 	if !ok {
 		return TreeNodeTooltipView{}, failure(InvalidArgument, "подсказки дерева доступны при наличии соответствующей функции движка")
 	}
-	tip, err := reader.ReadTreeNodeTooltip(ctx, doc, node, compare, scene)
+	tip, err := reader.ReadTreeNodeTooltip(ctx, doc, node, compare, scene, mode)
 	if err != nil {
 		return TreeNodeTooltipView{}, failure(CalculationFailure, err.Error())
 	}

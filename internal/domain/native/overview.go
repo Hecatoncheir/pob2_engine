@@ -84,7 +84,7 @@ func Inspect(name string, asc, id int) (Position, error) {
 }
 
 // Для чужой ветви показываем отдельный путь от её старта без изменения сборки.
-func HoverRoute(name string, asc int, nodes []int, p Position) (Route, error) {
+func HoverRoute(name string, asc int, nodes []int, p Position, blocked map[int]bool) (Route, error) {
 	t, err := official()
 	if err != nil {
 		return Route{}, err
@@ -94,6 +94,7 @@ func HoverRoute(name string, asc int, nodes []int, p Position) (Route, error) {
 		return Route{}, err
 	}
 	if !p.Preview {
+		c.blocked = blocked
 		return t.route(c, nodes, p.ID)
 	}
 	offset := p.ID - p.ID%alternateView

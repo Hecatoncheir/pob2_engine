@@ -5,14 +5,16 @@ import (
 	"time"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type treeNodeTooltipInput struct {
-	ExpectedRevision uint64 `json:"expected_revision,omitempty" jsonschema:"Ноль читает последний снимок сессии"`
-	NodeID           uint32 `json:"node_id" jsonschema:"ID узла активной спецификации"`
-	Compare          bool   `json:"compare,omitempty" jsonschema:"Показать изменение расчёта от узла"`
-	IncludeScene     bool   `json:"include_scene,omitempty" jsonschema:"Вернуть штатную подсветку пути"`
+	AllocationMode   build.TreeAllocationMode `json:"allocation_mode,omitempty" jsonschema:"common, weapon_set_1 или weapon_set_2"`
+	ExpectedRevision uint64                   `json:"expected_revision,omitempty" jsonschema:"Ноль читает последний снимок сессии"`
+	NodeID           uint32                   `json:"node_id" jsonschema:"ID узла активной спецификации"`
+	Compare          bool                     `json:"compare,omitempty" jsonschema:"Показать изменение расчёта от узла"`
+	IncludeScene     bool                     `json:"include_scene,omitempty" jsonschema:"Вернуть штатную подсветку пути"`
 }
 
 func addTreeTooltipTool(server *mcp.Server, reader application.TreeTooltipCommands, id string) {
@@ -24,7 +26,7 @@ func addTreeTooltipTool(server *mcp.Server, reader application.TreeTooltipComman
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input treeNodeTooltipInput) (*mcp.CallToolResult, application.TreeNodeTooltipView, error) {
 		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
-		tip, err := reader.TreeNodeTooltip(ctx, id, input.ExpectedRevision, input.NodeID, input.Compare, input.IncludeScene)
+		tip, err := reader.TreeNodeTooltip(ctx, id, input.ExpectedRevision, input.NodeID, input.Compare, input.IncludeScene, input.AllocationMode)
 		return nil, tip, err
 	})
 }
