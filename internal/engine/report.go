@@ -26,7 +26,7 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 	}
 	equipment := []row{}
 	for _, s := range slots {
-		equipment = append(equipment, row{"name": s, "itemId": m.Slots[s]})
+		equipment = append(equipment, row{"name": s, "itemId": m.Slots[s], "visible": slotVisible(s, m.WeaponSet)})
 	}
 	for _, node := range m.Nodes {
 		if c.sockets[node] {

@@ -55,16 +55,33 @@ func (w *Workbench) gemTip(a row) (row, error) {
 	return w.describeGem(id, level)
 }
 
+func damageLabel(kind any) string {
+	switch kind {
+	case "fire":
+		return "Урон огнём"
+	case "cold":
+		return "Урон холодом"
+	case "physical":
+		return "Физический урон"
+	case "chaos":
+		return "Урон хаосом"
+	case "lightning":
+		return "Урон молнией"
+	default:
+		return "Базовый урон"
+	}
+}
+
 func (w *Workbench) describeGem(id string, level int) (row, error) {
 	for _, g := range w.Gems {
 		if id != g.ID {
 			continue
 		}
-		lines := []row{{"text": g.Name, "size": 16}, {"text": g.RU, "size": 15}, {"text": fmt.Sprintf("Уровень %d", level), "size": 14}}
+		lines := []row{{"text": g.Name, "size": 20}, {"text": fmt.Sprintf("Уровень %d", level), "size": 14}}
 		if d := g.Damage[level]; len(d) == 3 {
-			lines = append(lines, row{"text": fmt.Sprintf("Базовый урон (%v) %v–%v", d[0], d[1], d[2]), "size": 14})
+			lines = append(lines, row{"text": fmt.Sprintf("%s %v–%v", damageLabel(d[0]), d[1], d[2]), "size": 14})
 		}
-		return row{"source": source, "lines": lines}, nil
+		return row{"source": source, "name": g.Name, "ru": g.RU, "lines": lines}, nil
 	}
 	return nil, fmt.Errorf("камня нет в локальном каталоге")
 }

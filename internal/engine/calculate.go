@@ -162,6 +162,13 @@ func (c *Calculator) addGear(m build.Model, r *calculation.Result) {
 	}
 }
 
+func slotVisible(slot string, weaponSet int) bool {
+	if !strings.HasPrefix(slot, "Weapon ") {
+		return true
+	}
+	return strings.HasSuffix(slot, " Swap") == (weaponSet == 2)
+}
+
 func (c *Calculator) equipped(m build.Model) map[string]int {
 	equipped := maps.Clone(m.Slots)
 	nodes, _ := activeNodes(m)
@@ -171,8 +178,7 @@ func (c *Calculator) equipped(m build.Model) map[string]int {
 		}
 	}
 	for slot, id := range equipped {
-		secondary := strings.HasSuffix(slot, " Swap")
-		if id == 0 || (strings.HasPrefix(slot, "Weapon ") && secondary != (m.WeaponSet == 2)) {
+		if id == 0 || !slotVisible(slot, m.WeaponSet) {
 			delete(equipped, slot)
 		}
 	}

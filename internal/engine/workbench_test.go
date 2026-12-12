@@ -83,8 +83,35 @@ func TestSlotAndWeaponSets(t *testing.T) {
 	call(t, w, "equipItem", row{"slot": "Weapon 1", "raw": "First\n+4 to Strength"})
 	call(t, w, "equipItem", row{"slot": "Weapon 1 Swap", "raw": "Second\n+7 to Strength"})
 	checkStat(t, w, "Str", 19)
+	checkSlotVisibility(t, w, false)
 	call(t, w, "selectWeaponSet", row{"index": 2})
 	checkStat(t, w, "Str", 22)
+	checkSlotVisibility(t, w, true)
+}
+
+func checkSlotVisibility(t *testing.T, w *Workbench, second bool) {
+	t.Helper()
+	report := call(t, w, "getBuildReport", nil)
+	visible := map[string]any{}
+	for _, v := range report["slots"].([]any) {
+		slot := v.(map[string]any)
+		visible[slot["name"].(string)] = slot["visible"]
+	}
+	for slot, want := range map[string]bool{"Weapon 1": !second, "Weapon 2": !second, "Weapon 1 Swap": second, "Weapon 2 Swap": second, "Helmet": true} {
+		if visible[slot] != want {
+			t.Errorf("ячейка %s: видимость %v вместо %v", slot, visible[slot], want)
+		}
+	}
+}
+
+func TestGemTooltipTitle(t *testing.T) {
+	w := newSession(t)
+	w.Gems = []gem{{ID: "spell", Name: "Frost", RU: "Мороз", Damage: map[int][]any{1: {"cold", 10.0, 12.0}}}}
+	tip := call(t, w, "getGemTooltip", row{"id": "spell", "level": 1})
+	lines := tip["lines"].([]any)
+	if tip["ru"] != "Мороз" || len(lines) != 3 || lines[0].(map[string]any)["text"] != "Frost" || lines[2].(map[string]any)["text"] != "Урон холодом 10–12" {
+		t.Fatalf("неверное описание камня: %v", tip)
+	}
 }
 
 func TestSpellPreview(t *testing.T) {
