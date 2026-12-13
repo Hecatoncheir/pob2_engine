@@ -14,7 +14,7 @@ const unverified = "Совместимость не проверена. Спис
 func (c *Calculator) supportIDs() []string {
 	ids := []string{}
 	for _, g := range c.Gems {
-		if g.Support {
+		if g.Support && !hiddenName(g.Name, g.RU) {
 			ids = append(ids, g.ID)
 		}
 	}

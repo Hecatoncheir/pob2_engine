@@ -21,8 +21,11 @@ func (c *Calculator) ReadTreeGeometry(ctx context.Context, d *build.Document, _ 
 	if err != nil {
 		return t, err
 	}
+	_, detached := c.connected(m)
 	for _, p := range positions {
-		t.Nodes = append(t.Nodes, geometryNode(m, p))
+		node := geometryNode(m, p)
+		node.Disconnected = slices.Contains(detached, p.ID)
+		t.Nodes = append(t.Nodes, node)
 		for _, next := range p.Edges {
 			if p.ID < next {
 				t.Edges = append(t.Edges, build.TreeGeometryEdge{FromNode: p.ID, ToNode: next})
@@ -56,7 +59,11 @@ func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document,
 	if p.Preview {
 		t.Lines = append(t.Lines, build.TreeTooltipLine{Size: 14, Text: "Для распределения очков выберите это восхождение."})
 	}
-	route, err := allocationRoute(m, p, mode)
+	connected, detached := c.connected(m)
+	if slices.Contains(detached, p.ID) {
+		t.Lines = append(t.Lines, build.TreeTooltipLine{Size: 14, Text: "Узел недоступен или отсоединён. Бонус отключён. Верните очко и постройте путь заново."})
+	}
+	route, err := allocationRoute(connected, p, mode)
 	if err != nil {
 		t.Note = err.Error()
 		return t, nil
@@ -69,8 +76,8 @@ func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document,
 		t.Path = append(t.Path, uint32(v))
 	}
 	t.Points = uint32(route.Points)
-	if compare && t.Points > 0 {
-		t.Note = fmt.Sprintf("До узла — %d очк.", t.Points)
+	if compare && !p.Preview && len(route.Nodes) > 0 {
+		c.comparePath(ctx, t, connected, routeMode(p, mode))
 	}
 	return t, ctx.Err()
 }
@@ -140,7 +147,42 @@ func (c *Calculator) editPosition(ctx context.Context, m build.Model, e build.Tr
 		}
 		change.Attributes = []build.PassiveAttributeChange{{NodeID: n.ID, Before: m.PassiveAttributes[strconv.Itoa(n.ID)], After: e.Attribute}}
 	}
+	change.Points = c.previewPoints(m, change)
 	return change, ctx.Err()
+}
+
+func (c *Calculator) previewPoints(m build.Model, change build.PassiveChange) *build.PassivePointsChange {
+	connected, _ := c.connected(m)
+	points := build.PassivePointsChange{}
+	for _, id := range connected.Nodes {
+		spendPassive(&points.Before, m, id, m.PassiveAllocations[strconv.Itoa(id)])
+	}
+	for _, id := range connected.Nodes {
+		if !slices.Contains(change.Removed, id) {
+			spendPassive(&points.After, m, id, m.PassiveAllocations[strconv.Itoa(id)])
+		}
+	}
+	for _, entry := range change.Allocations {
+		if entry.After != "" {
+			spendPassive(&points.After, m, entry.NodeID, entry.After)
+		}
+	}
+	return &points
+}
+
+func spendPassive(points *build.PassivePoints, m build.Model, id int, mode build.TreeAllocationMode) {
+	p, err := native.Lookup(m.Class, m.AscendancyID, id)
+	if err != nil || p.Branch != "" || p.Kind == "ClassStart" || p.Free {
+		return
+	}
+	switch mode {
+	case build.AllocationWeaponSet1:
+		points.WeaponSet1++
+	case build.AllocationWeaponSet2:
+		points.WeaponSet2++
+	default:
+		points.Passives++
+	}
 }
 
 func (c *Calculator) changePath(m build.Model, e build.TreeNodeEdit, start int, n native.Position) (build.PassiveChange, error) {
@@ -150,7 +192,11 @@ func (c *Calculator) changePath(m build.Model, e build.TreeNodeEdit, start int, 
 		if exists {
 			return empty, fmt.Errorf("узел уже выбран")
 		}
-		return allocatePath(m, e, n)
+		connected, detached := c.connected(m)
+		if len(detached) != 0 {
+			return empty, fmt.Errorf("сначала верните отсоединённые узлы %v", detached)
+		}
+		return allocatePath(connected, e, n)
 	}
 	if !exists {
 		return empty, fmt.Errorf("узел не выбран")
@@ -171,6 +217,7 @@ func (c *Calculator) changePath(m build.Model, e build.TreeNodeEdit, start int, 
 // Снимаем и ту часть ветви, которая теряет связь с началом дерева.
 func (c *Calculator) reachable(m build.Model, start, remove int) map[int]bool {
 	seen := map[int]bool{start: true}
+	allowed := eligibleNodes(m)
 	queue := []int{start}
 	if id := c.ascendStart(m); id != 0 {
 		seen[id] = true
@@ -179,7 +226,7 @@ func (c *Calculator) reachable(m build.Model, start, remove int) map[int]bool {
 	for i := 0; i < len(queue); i++ {
 		n, _ := c.data.Node(queue[i])
 		for _, id := range n.Neighbors {
-			if seen[id] || id == remove || !slices.Contains(m.Nodes, id) || !canContinue(m, queue[i], id) {
+			if seen[id] || id == remove || !allowed[id] || !canContinue(m, queue[i], id) {
 				continue
 			}
 			seen[id] = true
@@ -190,10 +237,11 @@ func (c *Calculator) reachable(m build.Model, start, remove int) map[int]bool {
 }
 
 func (c *Calculator) refund(m build.Model, start, remove int) build.PassiveChange {
+	beforeRemoval := c.reachable(m, start, 0)
 	seen := c.reachable(m, start, remove)
 	var change build.PassiveChange
 	for _, id := range m.Nodes {
-		if seen[id] {
+		if seen[id] || id != remove && !beforeRemoval[id] {
 			continue
 		}
 		before := m.PassiveAllocations[strconv.Itoa(id)]

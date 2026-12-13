@@ -221,6 +221,7 @@ message TreeGeometryNode {
   string background = 12;
   bool preview = 13;
   uint32 source_id = 14;
+  bool disconnected = 15;
 }
 
 message TreeGeometryEdge {

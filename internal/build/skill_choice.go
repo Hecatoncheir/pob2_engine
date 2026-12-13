@@ -45,23 +45,31 @@ func (d *Document) WithResolvedSkillChoice(edit SkillChoiceEdit, change SkillCho
 
 func (d *Document) applySkillChoice(edit SkillChoiceEdit, change SkillChoiceChange) error {
 	if edit.Control == "groups" {
-		if change.Group != edit.OptionID {
-			return fmt.Errorf("PoB не подтвердил выбранную группу")
-		}
-		if change.XML != "" {
-			resolved, err := Parse([]byte(change.XML))
-			if err != nil {
-				return err
-			}
-			return d.replaceActiveSkills(resolved)
-		}
-		info, err := d.root.child("Build")
-		if err != nil || info == nil {
-			return fmt.Errorf("в XML нет раздела Build")
-		}
-		setMainGroup(info, change.Group)
-		return nil
+		return d.chooseGroup(edit, change)
 	}
+	return d.chooseSkill(edit, change)
+}
+
+func (d *Document) chooseGroup(edit SkillChoiceEdit, change SkillChoiceChange) error {
+	if change.Group != edit.OptionID {
+		return fmt.Errorf("движок не подтвердил выбранную группу")
+	}
+	if change.XML != "" {
+		resolved, err := Parse([]byte(change.XML))
+		if err != nil {
+			return err
+		}
+		return d.replaceActiveSkills(resolved)
+	}
+	info, err := d.root.child("Build")
+	if err != nil || info == nil {
+		return fmt.Errorf("в XML нет раздела Build")
+	}
+	setMainGroup(info, change.Group)
+	return nil
+}
+
+func (d *Document) chooseSkill(edit SkillChoiceEdit, change SkillChoiceChange) error {
 	set, err := d.active("Skills", "SkillSet", "activeSkillSet")
 	if err != nil {
 		return err
@@ -96,8 +104,9 @@ func applyGemChoice(gem *element, edit SkillChoiceEdit, change SkillChoiceChange
 		return nil
 	}
 	if change.Effect == "" {
-		return fmt.Errorf("PoB не вернул эффект выбранного варианта")
+		return fmt.Errorf("движок не вернул эффект выбранного варианта")
 	}
+	gem.set("statSetIndex", value)
 	for _, child := range gem.children("StatSetIndex") {
 		if child.attr("grantedEffect", "") == change.Effect {
 			child.set("index", value)

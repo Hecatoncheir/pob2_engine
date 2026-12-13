@@ -286,7 +286,7 @@ func (w *Workbench) tree(ctx context.Context) (row, error) {
 	nodes := []row{}
 	edges := [][2]int{}
 	for _, n := range tree.Nodes {
-		node := row{"id": n.ID, "x": n.X, "y": n.Y, "name": n.Name, "type": n.Kind, "icon": n.Icon, "isAttribute": n.Attribute, "allocated": n.Allocated, "allocMode": n.AllocationMode, "drawSize": n.DrawSize}
+		node := row{"id": n.ID, "x": n.X, "y": n.Y, "name": n.Name, "type": n.Kind, "icon": n.Icon, "isAttribute": n.Attribute, "allocated": n.Allocated, "allocMode": n.AllocationMode, "drawSize": n.DrawSize, "disconnected": n.Disconnected}
 		if n.Portrait != "" {
 			node["portrait"] = n.Portrait
 			node["preview"] = n.Preview

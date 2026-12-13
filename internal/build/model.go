@@ -70,6 +70,7 @@ type Model struct {
 	PassiveAttributes  map[string]PassiveAttribute   `json:"passive_attributes,omitempty"`
 	PassiveAllocations map[string]TreeAllocationMode `json:"passive_allocations,omitempty"`
 	PassiveJewels      map[string]int                `json:"passive_jewels,omitempty"`
+	PartyAura          string                        `json:"party_aura,omitempty"`
 	Config             map[string]ConfigValue        `json:"config"`
 	Issues             []Issue                       `json:"issues"`
 }
@@ -103,6 +104,18 @@ func mainGroup(info *element) (int, error) {
 	return integer(info.attr("mainSocketGroup", "1"), "Build/mainSocketGroup", 1, 100)
 }
 
+func (d *Document) readParty(m *Model) {
+	for _, party := range d.root.children("Party") {
+		for _, entry := range party.children("ImportedBuffs") {
+			if entry.attr("name", "") == "Aura" {
+				m.PartyAura = entry.content()
+			} else {
+				m.issue("Party", "Этот вид эффекта группы пока не поддерживается.")
+			}
+		}
+	}
+}
+
 func (d *Document) Model() (Model, error) {
 	m := Model{WeaponSet: 1, Slots: make(map[string]int), Config: make(map[string]ConfigValue),
 		Groups: []Group{}, Items: []Item{}, Nodes: []int{}, Issues: []Issue{}}
@@ -128,6 +141,7 @@ func (d *Document) Model() (Model, error) {
 	if err := d.readModelSections(&m); err != nil {
 		return m, err
 	}
+	d.readParty(&m)
 	d.findExtensions(&m)
 	return m, nil
 }
@@ -273,6 +287,13 @@ func (m *Model) readItems(items *element) error {
 		m.WeaponSet = 2
 	}
 	seen := make(map[int]bool)
+	if err := m.readItemList(items, seen); err != nil {
+		return err
+	}
+	return m.readSlots(set, seen)
+}
+
+func (m *Model) readItemList(items *element, seen map[int]bool) error {
 	for _, node := range items.children("Item") {
 		id, err := integer(node.attr("id", ""), "Item/id", 1, 1000000)
 		if err != nil {
@@ -285,6 +306,10 @@ func (m *Model) readItems(items *element) error {
 		m.Items = append(m.Items, Item{ID: id, Raw: strings.TrimSpace(node.content())})
 	}
 	sort.Slice(m.Items, func(i, j int) bool { return m.Items[i].ID < m.Items[j].ID })
+	return nil
+}
+
+func (m *Model) readSlots(set *element, seen map[int]bool) error {
 	for _, node := range set.children("Slot") {
 		name := node.attr("name", "")
 		if _, exists := m.Slots[name]; exists || name == "" {
@@ -374,17 +399,19 @@ func readGem(node *element) (Gem, error) {
 
 func configValue(node *element) (ConfigValue, error) {
 	result := ConfigValue{}
-	for _, kind := range []string{"boolean", "number", "string"} {
-		for _, attr := range node.attrs {
-			if attr.Name.Local != kind {
-				continue
-			}
+	for _, attr := range node.attrs {
+		switch attr.Name.Local {
+		case "boolean", "number", "string":
 			if result.Type != "" {
 				return result, fmt.Errorf("несколько типов значения Config/Input")
 			}
-			result = ConfigValue{Type: kind, Value: attr.Value}
+			result = ConfigValue{Type: attr.Name.Local, Value: attr.Value}
 		}
 	}
+	return validConfigValue(result)
+}
+
+func validConfigValue(result ConfigValue) (ConfigValue, error) {
 	if result.Type == "" {
 		return result, fmt.Errorf("не указан тип Config/Input")
 	}

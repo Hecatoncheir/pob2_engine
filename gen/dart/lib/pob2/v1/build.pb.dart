@@ -2284,6 +2284,7 @@ class TreeGeometryNode extends $pb.GeneratedMessage {
     $core.String? background,
     $core.bool? preview,
     $core.int? sourceId,
+    $core.bool? disconnected,
   }) {
     final result = TreeGeometryNode._();
     if (id != null) result.id = id;
@@ -2300,6 +2301,7 @@ class TreeGeometryNode extends $pb.GeneratedMessage {
     if (background != null) result.background = background;
     if (preview != null) result.preview = preview;
     if (sourceId != null) result.sourceId = sourceId;
+    if (disconnected != null) result.disconnected = disconnected;
     return result;
   }
 
@@ -2331,6 +2333,7 @@ class TreeGeometryNode extends $pb.GeneratedMessage {
     ..aOS(12, _omitFieldNames ? '' : 'background')
     ..aOB(13, _omitFieldNames ? '' : 'preview')
     ..aI(14, _omitFieldNames ? '' : 'sourceId', fieldType: $pb.PbFieldType.OU3)
+    ..aOB(15, _omitFieldNames ? '' : 'disconnected')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2480,6 +2483,15 @@ class TreeGeometryNode extends $pb.GeneratedMessage {
   $core.bool hasSourceId() => $_has(13);
   @$pb.TagNumber(14)
   void clearSourceId() => $_clearField(14);
+
+  @$pb.TagNumber(15)
+  $core.bool get disconnected => $_getBF(14);
+  @$pb.TagNumber(15)
+  set disconnected($core.bool value) => $_setBool(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasDisconnected() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearDisconnected() => $_clearField(15);
 }
 
 class TreeGeometryEdge extends $pb.GeneratedMessage {

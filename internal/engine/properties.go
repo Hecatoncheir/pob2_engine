@@ -79,6 +79,9 @@ func parseProperty(line, source string, custom bool) modifier.List {
 		return flatProperty(defences[p[1]], p[2], source)
 	}
 	if p := bonus.FindStringSubmatch(line); p != nil {
+		if stat := localStats[strings.TrimSpace(p[2])]; custom && stat != "" {
+			return flatProperty(stat, p[1], source)
+		}
 		if strings.HasPrefix(p[2], "%") {
 			value, ok := parseNumber(p[1])
 			if !ok {

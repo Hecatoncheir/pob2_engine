@@ -61,12 +61,14 @@ func TestModifierReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkValues(t, r, map[string]float64{"Armour": 121.2, "Evasion": 20, "Int": 7, "tree.melee": 20, "Speed": 1.15, "HitDPS": 78.8049})
+	checkValues(t, r, map[string]float64{"Armour": 121.2, "Evasion": 27, "Int": 7, "tree.melee": 20, "Speed": 1.15, "HitDPS": 78.8049})
 	zero := modifier.Modifier{Stat: "Int", Kind: modifier.Base, Source: "item.3.Helmet.line.3", Value: 0}
 	if !slices.Contains(r.Modifiers, zero) || hasSource(r, "tree.38646") || hasSource(r, "item.2.Weapon 1 Swap.line.2") {
 		t.Fatal(r.Modifiers)
 	}
-	checkWarning(t, r, "item.3.Helmet.line.4")
+	if hasSource(r, "item.3.Helmet.line.4") {
+		t.Fatal("локальный процент брони применён дважды")
+	}
 	checkWarning(t, r, "config.customMods.5")
 	raw, err := w.ReadBuildReport(t.Context(), w.doc, "")
 	if err != nil {
@@ -159,8 +161,8 @@ func TestUnknownConditionAndMissingTime(t *testing.T) {
 	m.Config["unknown"] = build.ConfigValue{Value: "0"}
 	r := modelResult(t, w, m)
 	checkWarning(t, r, "config.unknown")
-	if _, ok := r.Stats["HitDPS"]; ok || hasSource(r, "config.castSeconds") {
-		t.Fatal("указано время или урон без времени применения")
+	if _, ok := r.Stats["HitDPS"]; !ok || hasSource(r, "config.castSeconds") || r.Stats["CastSeconds"] != 0.8 {
+		t.Fatal("ожидалось базовое время из клиента")
 	}
 	checkValues(t, r, map[string]float64{"base.cold.min": 38, "base.cold.max": 56})
 }

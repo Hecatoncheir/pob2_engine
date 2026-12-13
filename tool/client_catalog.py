@@ -116,7 +116,7 @@ def gems(t):
                    damage=damage, castSpeed=cast_speed)
 
 
-def items(t):
+def items(t, *, include_id=False):
     base, ru = t["baseitemtypes"], t["ru-baseitemtypes"]
     tr = ru.index()
     armour = t["armourtypes"]
@@ -132,4 +132,5 @@ def items(t):
         where = next((slots[p] for p in key.split("/") if p in slots), None)
         if where and base.text(index, 32):
             yield dict(name=base.text(index, 32), ru=ru.text(tr[key], 32),
-                       slots=where, defence=defence.get(index, [0, 0, 0]))
+                       slots=where, defence=defence.get(index, [0, 0, 0]),
+                       **({"id": key} if include_id else {}))

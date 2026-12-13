@@ -18,8 +18,10 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 	if err != nil {
 		return nil, err
 	}
+	connected, detached := c.connected(m)
 	groups, selector := c.groups(m)
 	info := row{"name": name, "level": m.Level, "class": m.Class, "ascendancy": m.Ascendancy, "groups": selector, "skills": row{"selected": 1, "entries": []row{{"id": 1, "label": r.Skill}}}}
+	addVariants(info, primaryGem(m))
 	items := []row{}
 	for _, it := range m.Items {
 		items = append(items, c.parseItem(it.Raw).summary(it))
@@ -38,7 +40,7 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 		config[k] = configValue(v)
 	}
 	return json.Marshal(row{"source": source, "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
-		"pointDisplay": pointDisplay(m, r.Stats), "pointCounts": pointCounts(m, r.Stats), "allocatedNodes": m.Nodes,
+		"pointDisplay": pointDisplay(m, r.Stats), "pointCounts": pointCounts(connected, r.Stats), "disconnectedNodes": detached, "allocatedNodes": m.Nodes,
 		"ascendancyId": m.AscendancyID, "weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
 		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})
 }

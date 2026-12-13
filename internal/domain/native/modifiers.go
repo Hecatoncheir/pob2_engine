@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
@@ -18,6 +19,10 @@ var treeEffects = map[string]struct{ stat, kind string }{
 	"lightningResistMax":  {"LightningResistMax", modifier.Base},
 	"chaosResistMax":      {"ChaosResistMax", modifier.Base},
 	"chaosResistMore":     {"ChaosResist", modifier.More},
+	"armourMore":          {"Armour", modifier.More},
+	"evasionMore":         {"Evasion", modifier.More},
+	"passiveBonus":        {"PassiveBonus", modifier.Base},
+	"weaponConverted":     {"WeaponConverted", modifier.Base},
 	"heraldEfficiency":    {"SpiritEfficiency.Herald", modifier.Increase},
 	"minionEfficiency":    {"SpiritEfficiency.Minion", modifier.Increase},
 	"otherEfficiency":     {"SpiritEfficiency.NonMinion", modifier.Increase},
@@ -104,6 +109,11 @@ func (b Base) modifiers() modifier.List {
 
 func (r *Result) totals(extra modifier.List) {
 	r.Modifiers = append(r.Modifiers, extra...)
+	r.Modifiers.Add("Evasion", modifier.Base, clientmeta.Evasion(), "client.character")
+	r.DefenceBase = map[string]float64{}
+	for _, name := range []string{"Armour", "Evasion", "EnergyShield"} {
+		r.DefenceBase[name] = r.Modifiers.Resolve(name, nil).Base
+	}
 	value := func(stat string) float64 { return r.Modifiers.Resolve(stat, nil).Apply(0, modifier.Exact) }
 	r.Totals = Base{
 		Attributes: Attributes{Strength: value("Str"), Dexterity: value("Dex"), Intelligence: value("Int")},

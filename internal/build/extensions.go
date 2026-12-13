@@ -39,7 +39,8 @@ var layouts = map[string]layout{
 	"ConfigSet":          {"id title", "Input Placeholder CustomModifierBlock"},
 	"Input":              {"name boolean number string", ""},
 	"Placeholder":        {"name number", ""},
-	"Party":              {"ShowAdvanceTools append destination", ""},
+	"Party":              {"ShowAdvanceTools append destination", "ImportedBuffs"},
+	"ImportedBuffs":      {"name", ""},
 
 	"CustomModifierBlock": {"title enabled", ""},
 }

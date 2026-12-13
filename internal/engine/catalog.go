@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
@@ -33,6 +34,7 @@ type gem struct {
 	Damage                     map[int][]any
 }
 type baseItem struct {
+	clientmeta.Item
 	Name, RU string
 	Slots    []string
 	Defence  [3]float64
@@ -71,8 +73,17 @@ func readClient() (clientData, error) {
 	if fmt.Sprintf("%x", sha256.Sum256(b)) != clientHash {
 		return data, fmt.Errorf("неизвестная версия client-data.json, ожидается снимок 27340507")
 	}
-	err = json.Unmarshal(b, &data)
-	return data, err
+	if err = json.Unmarshal(b, &data); err != nil {
+		return data, err
+	}
+	items, err := clientmeta.Items(clientHash, len(data.Items))
+	if err != nil {
+		return data, err
+	}
+	for i, item := range items {
+		data.Items[i].Item = item
+	}
+	return data, nil
 }
 
 var New = sync.OnceValues(load)
@@ -87,7 +98,7 @@ func load() (*Calculator, error) {
 		return nil, err
 	}
 	c := &Calculator{speed: map[string]float64{}, sockets: map[int]bool{}, clientData: data, classes: classes}
-	inputs := native.SourceSHA256 + resource.SHA256() + resistance.SHA256()
+	inputs := clientmeta.SHA256() + native.SourceSHA256 + resource.SHA256() + resistance.SHA256()
 	if len(data.Gems) > 0 {
 		inputs += clientHash
 	}
@@ -182,10 +193,26 @@ func (c *Calculator) entries(kind string) []row {
 		return c.gemEntries(kind)
 	case "items", "bases":
 		for _, v := range c.Items {
-			out = append(out, row{"id": v.Name, "name": v.Name, "ru": v.RU, "type": v.Slots[0], "slots": v.Slots, "armour": v.Defence[0], "evasion": v.Defence[1], "energyShield": v.Defence[2]})
+			if !hiddenName(v.Name, v.RU) {
+				out = append(out, v.entry())
+			}
 		}
 	}
 	return out
+}
+
+func hiddenName(name, ru string) bool {
+	return strings.Contains(strings.ToUpper(name+" "+ru), "[DNT")
+}
+
+func (v baseItem) entry() row {
+	r := row{"id": v.ID, "name": v.Name, "ru": v.RU, "type": v.Slots[0], "slots": v.Slots, "armour": v.Defence[0], "evasion": v.Defence[1], "energyShield": v.Defence[2], "requirements": v.Requires}
+	if v.Weapon[2] > 0 {
+		r["physicalMin"], r["physicalMax"] = v.Weapon[0], v.Weapon[1]
+		r["attacksPerSecond"] = 1000 / float64(v.Weapon[2])
+		r["critChance"] = float64(v.Weapon[3]) / 100
+	}
+	return r
 }
 
 func (c *Calculator) classEntries() []row {
@@ -218,10 +245,13 @@ func (c *Calculator) nodeEntries() []row {
 func (c *Calculator) gemEntries(kind string) []row {
 	out := []row{}
 	for _, v := range c.Gems {
+		if hiddenName(v.Name, v.RU) {
+			continue
+		}
 		if (kind == "supports" && !v.Support) || (kind == "skills" && v.Support) {
 			continue
 		}
-		out = append(out, row{"id": v.ID, "name": v.Name, "ru": v.RU, "description": v.Description, "descriptionRu": v.DescriptionRu, "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support})
+		out = append(out, row{"id": v.ID, "name": v.Name, "ru": v.RU, "description": v.Description, "descriptionRu": v.DescriptionRu, "castSeconds": clientmeta.CastSeconds(v.ID), "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support})
 	}
 	return out
 }

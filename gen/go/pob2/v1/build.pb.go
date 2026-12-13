@@ -1816,6 +1816,7 @@ type TreeGeometryNode struct {
 	Background     string                 `protobuf:"bytes,12,opt,name=background,proto3" json:"background,omitempty"`
 	Preview        bool                   `protobuf:"varint,13,opt,name=preview,proto3" json:"preview,omitempty"`
 	SourceId       uint32                 `protobuf:"varint,14,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
+	Disconnected   bool                   `protobuf:"varint,15,opt,name=disconnected,proto3" json:"disconnected,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1946,6 +1947,13 @@ func (x *TreeGeometryNode) GetSourceId() uint32 {
 		return x.SourceId
 	}
 	return 0
+}
+
+func (x *TreeGeometryNode) GetDisconnected() bool {
+	if x != nil {
+		return x.Disconnected
+	}
+	return false
 }
 
 type TreeGeometryEdge struct {
@@ -4630,7 +4638,7 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12/\n" +
 	"\x05nodes\x18\x03 \x03(\v2\x19.pob2.v1.TreeGeometryNodeR\x05nodes\x12/\n" +
 	"\x05edges\x18\x04 \x03(\v2\x19.pob2.v1.TreeGeometryEdgeR\x05edges\x12(\n" +
-	"\x05scene\x18\x05 \x01(\v2\x12.pob2.v1.TreeSceneR\x05scene\"\xef\x02\n" +
+	"\x05scene\x18\x05 \x01(\v2\x12.pob2.v1.TreeSceneR\x05scene\"\x93\x03\n" +
 	"\x10TreeGeometryNode\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\f\n" +
 	"\x01x\x18\x02 \x01(\x01R\x01x\x12\f\n" +
@@ -4648,7 +4656,8 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"background\x18\f \x01(\tR\n" +
 	"background\x12\x18\n" +
 	"\apreview\x18\r \x01(\bR\apreview\x12\x1b\n" +
-	"\tsource_id\x18\x0e \x01(\rR\bsourceId\"p\n" +
+	"\tsource_id\x18\x0e \x01(\rR\bsourceId\x12\"\n" +
+	"\fdisconnected\x18\x0f \x01(\bR\fdisconnected\"p\n" +
 	"\x10TreeGeometryEdge\x12\x1b\n" +
 	"\tfrom_node\x18\x01 \x01(\rR\bfromNode\x12\x17\n" +
 	"\ato_node\x18\x02 \x01(\rR\x06toNode\x12&\n" +

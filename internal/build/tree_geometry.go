@@ -21,6 +21,7 @@ type TreeGeometryNode struct {
 	Portrait       string  `json:"portrait,omitempty"`
 	Background     string  `json:"background,omitempty"`
 	Preview        bool    `json:"preview,omitempty"`
+	Disconnected   bool    `json:"disconnected,omitempty"`
 	SourceID       int     `json:"sourceId,omitempty"`
 	DrawSize       float64 `json:"draw_size"`
 }

@@ -26,6 +26,7 @@ type Base struct {
 }
 
 type Plan struct {
+	Rewards        Rewards           `json:"rewards,omitempty"`
 	AreaLevel      int               `json:"areaLevel,omitempty"`
 	Resistances    resistance.Values `json:"resistances,omitempty"`
 	MaxResistances resistance.Values `json:"maxResistances,omitempty"`
@@ -41,6 +42,8 @@ type Plan struct {
 }
 
 type Result struct {
+	Budget           Budget             `json:"pointBudget"`
+	DefenceBase      map[string]float64 `json:"defenceBase"`
 	Resistances      map[string]float64 `json:"resistances"`
 	Level            int                `json:"level"`
 	Reserved         resource.Values    `json:"reserved"`
@@ -159,7 +162,11 @@ func (r *Result) calculateCharacter(p Plan) error {
 		level = 1
 	}
 	values, err := resistance.Calculate(level, &r.Modifiers)
+	if err != nil {
+		return err
+	}
 	r.Resistances = values
+	r.Budget, err = PointBudget(r.Level, p.Rewards, [4]int{r.Points, 0, 0, r.AscendancyPoints}, r.Modifiers)
 	return err
 }
 

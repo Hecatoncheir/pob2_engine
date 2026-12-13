@@ -31,7 +31,14 @@ type unsupportedLine struct {
 }
 
 type equipment struct {
+	level              int
 	name, base, rarity string
+	category, baseID   string
+	definition         baseItem
+	candidates         []row
+	unverified         bool
+	quality            float64
+	local              modifier.List
 	mods               modifier.List
 	spiritHeader       bool
 	allowed            []string
@@ -47,7 +54,17 @@ func (e *equipment) metadata(line string) bool {
 	switch prefix {
 	case "rarity", "редкость":
 		e.rarity = strings.ToUpper(strings.TrimSpace(value))
-	case "item class", "класс предмета", "item level", "уровень предмета", "quality", "качество", "requirements", "требования", "level", "уровень", "sockets", "гнёзда":
+	case "item class", "класс предмета":
+		e.category = strings.TrimSpace(value)
+	case "base id", "код базы":
+		e.baseID = strings.TrimSpace(value)
+	case "quality", "качество":
+		if p := qualityLine.FindStringSubmatch(strings.TrimSpace(value)); p != nil {
+			e.quality, _ = parseNumber(p[1])
+		}
+	case "level", "уровень":
+		e.level, _ = strconv.Atoi(strings.TrimSpace(value))
+	case "item level", "уровень предмета", "requirements", "требования", "sockets", "гнёзда":
 	default:
 		return false
 	}
@@ -63,22 +80,23 @@ func (c *Calculator) parseItem(raw string) equipment {
 		}
 		e.lines = append(e.lines, row{"text": line, "size": 14})
 		normalized := strings.ToLower(line)
-		if e.metadata(normalized) {
-			continue
-		}
-		src := fmt.Sprintf("line.%d", i+1)
-		if e.readSpirit(normalized, src) {
-			continue
-		}
-		if mods := parseProperty(normalized, src, false); len(mods) > 0 {
-			e.addProperties(line, mods)
-			continue
-		}
-		e.describe(line, src)
+		e.readLine(line, normalized, fmt.Sprintf("line.%d", i+1))
 	}
 	c.identify(&e)
+	e.applyDefence()
 	e.addSpirit()
 	return e
+}
+
+func (e *equipment) readLine(line, normalized, source string) {
+	if e.metadata(normalized) || e.readSpirit(normalized, source) || e.localProperty(normalized, source) {
+		return
+	}
+	if mods := parseProperty(normalized, source, false); len(mods) > 0 {
+		e.addProperties(line, mods)
+		return
+	}
+	e.describe(line, source)
 }
 
 func (e *equipment) addProperties(line string, mods modifier.List) {
@@ -104,27 +122,15 @@ func (e *equipment) describe(line, source string) {
 	e.unknown = append(e.unknown, unsupportedLine{Line: line, Source: source})
 }
 
-func (c *Calculator) identify(e *equipment) {
-	i := slices.IndexFunc(c.Items, func(v baseItem) bool { return v.Name == e.base || v.RU == e.base })
-	if i < 0 {
-		return
-	}
-	item := c.Items[i]
-	e.allowed = slices.Clone(item.Slots)
-	for _, slot := range item.Slots {
-		if strings.HasPrefix(slot, "Weapon ") {
-			e.allowed = append(e.allowed, slot+" Swap")
-		}
-	}
-	for i, k := range []string{"Armour", "Evasion", "EnergyShield"} {
-		if item.Defence[i] != 0 && !e.mods.Resolve(k, nil).Known {
-			e.mods.Add(k, modifier.Base, item.Defence[i], "base")
-		}
-	}
-}
-
 func (e equipment) summary(item build.Item) row {
 	r := row{"name": e.name, "base": e.base, "rarity": e.rarity, "raw": item.Raw, "unsupported": e.unknown}
+	r["baseId"], r["verified"], r["quality"] = e.baseID, !e.unverified, e.quality
+	if len(e.candidates) > 1 {
+		r["candidates"] = e.candidates
+	}
+	if e.definition.ID != "" {
+		r["definition"] = e.definition.entry()
+	}
 	if item.ID > 0 {
 		r["id"] = item.ID
 	}
@@ -157,8 +163,8 @@ func (c *Calculator) ValidateEquipment(ctx context.Context, doc *build.Document,
 		return err
 	}
 	parsed := c.parseItem(item.Raw)
-	if parsed.name == "" || !slices.Contains(parsed.allowed, slot) {
-		return fmt.Errorf("проверьте название и слот предмета %s", slot)
+	if err := c.checkSlot(ctx, m, slot, parsed); err != nil {
+		return err
 	}
 	for k, v := range m.Slots {
 		if k != slot && v == id {
@@ -199,7 +205,7 @@ func (c *Calculator) describeItem(ctx context.Context, doc *build.Document, q bu
 	if e.name == "" {
 		return nil, fmt.Errorf("вставьте полный текст предмета из игры")
 	}
-	valid := q.Slot == "" || slices.Contains(e.allowed, q.Slot)
+	valid := c.checkPreview(ctx, doc, q.Slot, &e)
 	result := row{"source": source, "item": e.summary(item), "lines": e.lines, "slots": e.allowed, "compatible": valid}
 	if q.Compare && valid {
 		comparison, err := c.compareItem(ctx, doc, q)

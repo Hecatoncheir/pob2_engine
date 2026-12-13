@@ -73,7 +73,7 @@ func (t *tree) position(c character, id int) Position {
 		p.Lines = []string{c.selected.Intro}
 	}
 	return Position{ID: id, X: v.X, Y: v.Y, Name: p.Name, Kind: v.Kind, Icon: p.Icon, Background: v.Background, Choice: p.Stats["choice"] > 0,
-		Lines: slices.Clone(p.Lines), Edges: slices.Clone(v.Edges), Branch: v.Branch, Locked: v.Locked}
+		Lines: slices.Clone(p.Lines), Edges: slices.Clone(v.Edges), Branch: v.Branch, Locked: v.Locked, Free: v.Free}
 }
 
 func Lookup(name string, asc, id int) (Position, error) {

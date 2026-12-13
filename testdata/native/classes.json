@@ -1,0 +1,161 @@
+{
+  "tree": "1.0.0",
+  "client": "27353744",
+  "main": {
+    "none": 2981,
+    "all": 909,
+    "some": 377
+  },
+  "ascendancies": {
+    "none": 409,
+    "all": 87,
+    "some": 10
+  },
+  "overrides": {
+    "all": 104,
+    "none": 89,
+    "some": 28
+  },
+  "examples": [
+    {
+      "name": "Druid",
+      "level": 1,
+      "life": 50,
+      "mana": 56,
+      "points": 0
+    },
+    {
+      "name": "Druid",
+      "level": 100,
+      "life": 1238,
+      "mana": 452,
+      "points": 99
+    },
+    {
+      "name": "Duelist",
+      "level": 1,
+      "life": 50,
+      "mana": 48,
+      "points": 0
+    },
+    {
+      "name": "Duelist",
+      "level": 100,
+      "life": 1238,
+      "mana": 444,
+      "points": 99
+    },
+    {
+      "name": "Huntress",
+      "level": 1,
+      "life": 42,
+      "mana": 48,
+      "points": 0
+    },
+    {
+      "name": "Huntress",
+      "level": 100,
+      "life": 1230,
+      "mana": 444,
+      "points": 99
+    },
+    {
+      "name": "Mercenary",
+      "level": 1,
+      "life": 50,
+      "mana": 48,
+      "points": 0
+    },
+    {
+      "name": "Mercenary",
+      "level": 100,
+      "life": 1238,
+      "mana": 444,
+      "points": 99
+    },
+    {
+      "name": "Monk",
+      "level": 1,
+      "life": 42,
+      "mana": 56,
+      "points": 0
+    },
+    {
+      "name": "Monk",
+      "level": 100,
+      "life": 1230,
+      "mana": 452,
+      "points": 99
+    },
+    {
+      "name": "Ranger",
+      "level": 1,
+      "life": 42,
+      "mana": 48,
+      "points": 0
+    },
+    {
+      "name": "Ranger",
+      "level": 100,
+      "life": 1230,
+      "mana": 444,
+      "points": 99
+    },
+    {
+      "name": "Shadow",
+      "level": 1,
+      "life": 42,
+      "mana": 56,
+      "points": 0
+    },
+    {
+      "name": "Shadow",
+      "level": 100,
+      "life": 1230,
+      "mana": 452,
+      "points": 99
+    },
+    {
+      "name": "Sorceress",
+      "level": 1,
+      "life": 42,
+      "mana": 64,
+      "points": 0
+    },
+    {
+      "name": "Sorceress",
+      "level": 100,
+      "life": 1230,
+      "mana": 460,
+      "points": 99
+    },
+    {
+      "name": "Warrior",
+      "level": 1,
+      "life": 58,
+      "mana": 48,
+      "points": 0
+    },
+    {
+      "name": "Warrior",
+      "level": 100,
+      "life": 1246,
+      "mana": 444,
+      "points": 99
+    },
+    {
+      "name": "Witch",
+      "level": 1,
+      "life": 42,
+      "mana": 64,
+      "points": 0
+    },
+    {
+      "name": "Witch",
+      "level": 100,
+      "life": 1230,
+      "mana": 460,
+      "points": 99
+    }
+  ]
+}

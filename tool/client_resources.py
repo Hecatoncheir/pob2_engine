@@ -10,6 +10,8 @@ from client_catalog import ROOT, Table, checked
 
 OUTPUT = ROOT.parent / "internal/domain/resource/client.json"
 SHA256 = {
+    "grantedeffectstatsetsperlevel.datc64": "f2c29dc7e84ab5fcc0b5ef56d277e1bdfc8a31553f4bcda85ea8efb56294f9c9",
+    "weapontypes.datc64": "1d348783047a24b26c1264c3c7abc19ec9af543ddf3e5714da153e3dcb9e6a5b",
     "resistancepenaltyperarealevel.datc64": "1c5a86767cc2e35b8ae35d188ed902bc6daa352c5217fe44f2d45980250dc5b5",
     "stat_descriptions.csd": "281224b2d0404192545660995f2413b09ba69ca7d31ecf87f147be46251fb76d",
     "activeskills.datc64": "281de63fda3fbb482423caa4ca0feb6d9eea0089d103eb43e0ddc15a64e05f13",

@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"math"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
@@ -30,45 +30,6 @@ func (c *Calculator) GenerateBuild(ctx context.Context, id *uint32, level uint32
 		return "", err
 	}
 	return fmt.Sprintf(`<PathOfBuilding2><Build level="%d" className="%s" ascendClassName="None" mainSocketGroup="1"/><Tree activeSpec="1"><Spec classId="%d" ascendClassId="0" treeVersion="1.0.0" nodes="%d"/></Tree><Skills activeSkillSet="1"><SkillSet id="1"/></Skills><Items activeItemSet="1"><ItemSet id="1"/></Items><Config activeConfigSet="1"><ConfigSet id="1"/></Config><Notes/></PathOfBuilding2>`, level, class.Name, class.ID, class.Start), ctx.Err()
-}
-
-func (c *Calculator) GenerateCharacter(ctx context.Context, raw json.RawMessage) (string, error) {
-	var input struct {
-		Class                   string
-		Level                   uint32
-		Equipment               []struct{ Slot, Raw string }
-		Skills, Passives, Items json.RawMessage
-	}
-	if err := json.Unmarshal(raw, &input); err != nil {
-		return "", err
-	}
-	if len(input.Skills)+len(input.Passives)+len(input.Items) > 0 {
-		return "", fmt.Errorf("пока поддерживаются только базовый класс, уровень и текстовые предметы в equipment")
-	}
-	index := slices.IndexFunc(c.classes, func(v native.Class) bool { return strings.EqualFold(input.Class, v.Name) })
-	if index < 0 {
-		return "", fmt.Errorf("укажите базовый класс персонажа из дерева GGG")
-	}
-	id := uint32(c.classes[index].ID)
-	xml, err := c.GenerateBuild(ctx, &id, input.Level)
-	if err != nil {
-		return "", err
-	}
-	d, err := build.Parse([]byte(xml))
-	if err != nil {
-		return "", err
-	}
-	for _, it := range input.Equipment {
-		if strings.TrimSpace(it.Raw) == "" {
-			return "", fmt.Errorf("для импорта предмета требуется его текст из игры")
-		}
-		d, err = c.equip(ctx, d, build.EquipmentEdit{Slot: it.Slot, Raw: it.Raw})
-		if err != nil {
-			return "", err
-		}
-	}
-	out, err := d.Export()
-	return string(out), err
 }
 
 func (c *Calculator) equip(ctx context.Context, d *build.Document, change build.EquipmentEdit) (*build.Document, error) {
@@ -112,6 +73,15 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	if len(c.Gems) == 0 {
 		warn(&r, "catalog", "Для справочника камней и баз предметов подключите локальный client-data.json.")
 	}
+	m, detached := c.connected(m)
+	for _, id := range detached {
+		warn(&r, fmt.Sprintf("tree.%d", id), fmt.Sprintf("Узел %d отсоединён или недоступен. Его свойства и самоцвет исключены.", id))
+	}
+	return c.evaluate(ctx, m, r)
+}
+
+// evaluate получает уже проверенную часть дерева или отдельную копию для подсказки.
+func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
 	c.addGear(m, &r)
 	kind := hitConditions(m, &r)
 	element := c.addMainSkill(m, &r)
@@ -124,7 +94,8 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	addCharacterStats(&r, tree)
 	addResources(m, &r)
 	addResistances(m, &r)
-	if kind != "" && element != "" {
+	addPointBudget(m, &r)
+	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
 		estimateSpell(&r, kind, element)
 	}
 	return r, ctx.Err()
@@ -136,6 +107,9 @@ func addCharacterStats(r *calculation.Result, tree *native.Result) {
 		warn(r, "tree", line)
 	}
 	s["Str"], s["Dex"], s["Int"] = tree.Totals.Strength, tree.Totals.Dexterity, tree.Totals.Intelligence
+	for key, base := range tree.DefenceBase {
+		s[key+"Base"] = base
+	}
 	addDefence(r, "Armour", tree.Totals.Armour)
 	addDefence(r, "Evasion", tree.Totals.Evasion)
 	addDefence(r, "EnergyShield", tree.Totals.EnergyShield)
@@ -222,6 +196,13 @@ func (c *Calculator) equipped(m build.Model) map[string]int {
 	return equipped
 }
 
+func compatible(e equipment, slot string) bool {
+	if strings.HasPrefix(slot, "Socket ") {
+		slot = "Jewel"
+	}
+	return slices.Contains(e.allowed, slot)
+}
+
 func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string, id int) {
 	source := fmt.Sprintf("item.%d.%s", id, slot)
 	it, err := findItem(m, id)
@@ -230,6 +211,13 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		return
 	}
 	e := c.parseItem(it.Raw)
+	if !compatible(e, slot) {
+		warn(r, source, "База неоднозначна или не соответствует слоту. Предмет не учтён.")
+		return
+	}
+	if e.unverified {
+		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
+	}
 	for _, mod := range e.mods {
 		mod.Source = source + "." + mod.Source
 		r.Modifiers = append(r.Modifiers, mod)
@@ -260,12 +248,32 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		return ""
 	}
 	damage := c.Gems[i].Damage[skill.Level]
+	if skill.StatSet > 1 {
+		damage = clientmeta.Variants(skill.ID)[skill.StatSet].Damage[skill.Level]
+		warn(r, source, "Для выбранного варианта рассчитано одно попадание за применение. Условия срабатывания и повторы не учтены.")
+	}
 	if len(damage) != 3 {
 		warn(r, source, "Для основного камня нет поддерживаемого диапазона базового урона.")
 		return ""
 	}
+	addCastTime(r, skill.ID, source)
 	c.addSupports(r, m.MainGroup, group.Gems[1:])
 	return addGemDamage(r, damage, source)
+}
+
+func addCastTime(r *calculation.Result, id, source string) {
+	seconds := r.Modifiers.Resolve("Seconds", nil)
+	if seconds.Known {
+		r.Stats["CastSeconds"] = seconds.Base
+		return
+	}
+	value := clientmeta.CastSeconds(id)
+	if value == 0 {
+		warn(r, source, "Неизвестно базовое время применения. Укажите его в условиях.")
+		return
+	}
+	r.Modifiers.Add("Seconds", modifier.Base, value, source+".castTime")
+	r.Stats["CastSeconds"] = value
 }
 
 func (c *Calculator) ResolveSkillGroup(ctx context.Context, d *build.Document, e build.SkillGroupEdit) (*build.Document, error) {

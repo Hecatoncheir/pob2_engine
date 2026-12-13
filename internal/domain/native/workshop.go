@@ -28,7 +28,7 @@ type Position struct {
 	Branch, Portrait, Background string
 	Preview                      bool
 	SourceID                     int
-	Locked                       bool
+	Locked, Free                 bool
 }
 
 func Classes() ([]Class, error) {

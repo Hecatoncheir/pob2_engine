@@ -733,6 +733,7 @@ const TreeGeometryNode$json = {
     {'1': 'background', '3': 12, '4': 1, '5': 9, '10': 'background'},
     {'1': 'preview', '3': 13, '4': 1, '5': 8, '10': 'preview'},
     {'1': 'source_id', '3': 14, '4': 1, '5': 13, '10': 'sourceId'},
+    {'1': 'disconnected', '3': 15, '4': 1, '5': 8, '10': 'disconnected'},
   ],
 };
 
@@ -744,7 +745,8 @@ final $typed_data.Uint8List treeGeometryNodeDescriptor = $convert.base64Decode(
     'ggASgIUglhdHRyaWJ1dGUSJwoPYWxsb2NhdGlvbl9tb2RlGAkgASgNUg5hbGxvY2F0aW9uTW9k'
     'ZRIbCglkcmF3X3NpemUYCiABKAFSCGRyYXdTaXplEhoKCHBvcnRyYWl0GAsgASgJUghwb3J0cm'
     'FpdBIeCgpiYWNrZ3JvdW5kGAwgASgJUgpiYWNrZ3JvdW5kEhgKB3ByZXZpZXcYDSABKAhSB3By'
-    'ZXZpZXcSGwoJc291cmNlX2lkGA4gASgNUghzb3VyY2VJZA==');
+    'ZXZpZXcSGwoJc291cmNlX2lkGA4gASgNUghzb3VyY2VJZBIiCgxkaXNjb25uZWN0ZWQYDyABKA'
+    'hSDGRpc2Nvbm5lY3RlZA==');
 
 @$core.Deprecated('Use treeGeometryEdgeDescriptor instead')
 const TreeGeometryEdge$json = {

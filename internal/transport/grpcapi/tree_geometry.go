@@ -2,12 +2,12 @@ package grpcapi
 
 import (
 	"context"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	pb "github.com/Hecatoncheir/pob2_engine/gen/go/pob2/v1"
 	"github.com/Hecatoncheir/pob2_engine/internal/application"
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func (s *Server) GetTreeGeometry(ctx context.Context, req *pb.GetTreeGeometryRequest) (*pb.GetTreeGeometryResponse, error) {
@@ -24,7 +24,7 @@ func (s *Server) GetTreeGeometry(ctx context.Context, req *pb.GetTreeGeometryReq
 		result.Nodes = append(result.Nodes, &pb.TreeGeometryNode{
 			Id: uint32(node.ID), X: node.X, Y: node.Y, Name: node.Name, Kind: node.Kind, Icon: node.Icon,
 			Allocated: node.Allocated, Attribute: node.Attribute, AllocationMode: uint32(node.AllocationMode), DrawSize: node.DrawSize,
-			Portrait: node.Portrait, Background: node.Background, Preview: node.Preview, SourceId: uint32(node.SourceID),
+			Portrait: node.Portrait, Background: node.Background, Preview: node.Preview, SourceId: uint32(node.SourceID), Disconnected: node.Disconnected,
 		})
 	}
 	for _, edge := range tree.Edges {
@@ -49,7 +49,7 @@ func (c *Client) TreeGeometry(ctx context.Context, id string, expected uint64, s
 		tree.Nodes = append(tree.Nodes, build.TreeGeometryNode{
 			ID: int(node.GetId()), X: node.GetX(), Y: node.GetY(), Name: node.GetName(), Kind: node.GetKind(), Icon: node.GetIcon(),
 			Allocated: node.GetAllocated(), Attribute: node.GetAttribute(), AllocationMode: int(node.GetAllocationMode()), DrawSize: node.GetDrawSize(),
-			Portrait: node.GetPortrait(), Background: node.GetBackground(), Preview: node.GetPreview(), SourceID: int(node.GetSourceId()),
+			Portrait: node.GetPortrait(), Background: node.GetBackground(), Preview: node.GetPreview(), SourceID: int(node.GetSourceId()), Disconnected: node.GetDisconnected(),
 		})
 	}
 	tree.Edges = make([]build.TreeGeometryEdge, 0, len(reply.GetEdges()))

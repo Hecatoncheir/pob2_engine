@@ -27,6 +27,9 @@ var hitParams = []hitParam{
 
 func conditions() []row {
 	options := []row{{"id": "areaLevel", "name": "Уровень области для штрафа сопротивлений (1–100)", "type": "integer"}}
+	for _, param := range pointConditions {
+		options = append(options, row{"id": param.id, "name": param.label, "type": "integer"})
+	}
 	for _, p := range resourceParams {
 		options = append(options, row{"id": p.key, "name": p.label, "type": "integer"})
 	}
@@ -39,13 +42,13 @@ func conditions() []row {
 	)
 }
 
-func customValues(m build.Model, r *calculation.Result) {
-	for i, line := range strings.Split(m.Config["customMods"].Value, "\n") {
+func addTextModifiers(text, prefix string, r *calculation.Result) {
+	for i, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
 		}
-		source := fmt.Sprintf("config.customMods.%d", i+1)
+		source := fmt.Sprintf("%s.%d", prefix, i+1)
 		mods := parseProperty(strings.ToLower(line), source, true)
 		if len(mods) == 0 {
 			warn(r, source, "Не учтено свойство «"+line+"»")
@@ -55,7 +58,8 @@ func customValues(m build.Model, r *calculation.Result) {
 }
 
 func hitConditions(m build.Model, r *calculation.Result) string {
-	customValues(m, r)
+	addTextModifiers(m.Config["customMods"].Value, "config.customMods", r)
+	addTextModifiers(m.PartyAura, "party.aura", r)
 	valid := true
 	for _, key := range slices.Sorted(maps.Keys(m.Config)) {
 		if key == "customMods" || key == "projectileSpell" {
@@ -65,7 +69,7 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 			valid = false
 		}
 	}
-	if !valid || m.Config["castSeconds"].Value == "" {
+	if !valid {
 		return ""
 	}
 	switch m.Config["projectileSpell"].Value {
@@ -80,7 +84,7 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 }
 
 func addCondition(r *calculation.Result, key, text string) bool {
-	if key == "areaLevel" || resourceCondition(r, key, text) {
+	if key == "areaLevel" || isPointCondition(key) || resourceCondition(r, key, text) {
 		return true
 	}
 	source := "config." + key
