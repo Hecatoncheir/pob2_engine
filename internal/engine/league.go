@@ -45,6 +45,9 @@ func (c *Calculator) CompareLeague(ctx context.Context, old Baseline, xml []byte
 
 func (c *Calculator) review(ctx context.Context, old Baseline, target league.Catalog, xml []byte) (LeagueReport, error) {
 	r := LeagueReport{From: old.Catalog.Version, To: target.Version, Changes: league.Compare(old.Catalog, target)}
+	if r.From.Client == r.To.Client && r.From.Revision != r.To.Revision {
+		r.Warnings = append(r.Warnings, "Версия клиента совпадает. В отчёте показаны изменения расчёта и распознанных свойств.")
+	}
 	if r.From.Client == "" {
 		r.Warnings = append(r.Warnings, "Архив содержит только дерево GGG. Старые свойства камней, предметов и правила расчёта неизвестны.")
 	}
@@ -151,7 +154,7 @@ func (m *migration) gem(g build.Gem) {
 	}
 	old := m.old.Catalog.Gems[g.ID]
 	effect := current.Parts[g.StatSet]
-	if effect == "" || (m.From.Client != "" && (old.Kind != current.Kind || old.Parts[g.StatSet] != effect)) {
+	if effect == "" || !m.sameAction(g, old, current) {
 		m.block(fmt.Sprintf("Проверьте вариант %d камня %s", g.StatSet, g.Name))
 		return
 	}
@@ -203,4 +206,19 @@ func (m *migration) calculate(ctx context.Context, c *Calculator, doc *build.Doc
 	m.Copy = data
 	m.Preview = league.Hash([]any{m.old, m.To, data, m.Before, m.After, m.Affected, m.Warnings})
 	return nil
+}
+
+// Первый формат каталога использовал ID камня как заглушку, пока не было
+// расчёта атак. Раскрывать её можно только для того же снимка клиента.
+func (m *migration) sameAction(g build.Gem, old, current league.Entry) bool {
+	if m.From.Client == "" {
+		return true
+	}
+	if old.Kind != current.Kind || !slices.Contains(old.Levels, g.Level) {
+		return false
+	}
+	if old.Parts[g.StatSet] == current.Parts[g.StatSet] {
+		return true
+	}
+	return m.From.Client == m.To.Client && old.Format == 0 && current.Format == 2 && g.StatSet == 1 && len(old.Parts) == 1 && old.Parts[1] == g.ID
 }

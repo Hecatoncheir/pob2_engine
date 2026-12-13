@@ -98,6 +98,7 @@ func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.
 	addResources(m, &r)
 	addResistances(m, &r)
 	addPointBudget(m, &r)
+	estimateOngoing(&r, primaryGem(m))
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
 		estimateHit(&r, kind, element)
 	}
@@ -251,21 +252,27 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		return ""
 	}
 	addSkillCosts(r, skill, source)
+	c.addSupports(r, m.MainGroup, group.Gems)
 	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
-		return c.addAttack(m, r, source, skill, attacks, group.Gems[1:])
+		return c.addAttack(m, r, source, skill, attacks)
 	}
-	damage := c.Gems[i].Damage[skill.Level]
+	return addSpell(r, skill, source, c.Gems[i].Damage[skill.Level])
+}
+func addSpell(r *calculation.Result, skill build.Gem, source string, damage []any) string {
+	ongoing := addOngoing(r, skill, source)
 	if skill.StatSet > 1 {
 		damage = clientmeta.Variants(skill.ID)[skill.StatSet].Damage[skill.Level]
 		warn(r, source, "Для выбранного варианта рассчитано одно попадание за применение. Условия срабатывания и повторы не учтены.")
 	}
 	if len(damage) != 3 {
+		if ongoing {
+			return ""
+		}
 		warn(r, source, "Для основного камня нет поддерживаемого диапазона базового урона.")
 		return ""
 	}
 	addCastTime(r, skill.ID, source)
 	addCritical(r, clientmeta.CritChance(skill.ID, skill.Level), source)
-	c.addSupports(r, m.MainGroup, group.Gems[1:])
 	return addGemDamage(r, damage, source)
 }
 

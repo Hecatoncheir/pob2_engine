@@ -50,7 +50,7 @@ type Calculator struct {
 	classes []native.Class
 	data    *gamedata.Dataset
 	hash    string
-	speed   map[string]float64
+	rules   map[string]clientmeta.Support
 	sockets map[int]bool
 }
 
@@ -102,7 +102,7 @@ func load() (*Calculator, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Calculator{speed: map[string]float64{}, sockets: map[int]bool{}, clientData: data, classes: classes}
+	c := &Calculator{rules: clientmeta.Supports(), sockets: map[int]bool{}, clientData: data, classes: classes}
 	inputs := revision() + native.SourceSHA256
 	if len(data.Gems) > 0 {
 		inputs += clientHash
@@ -129,9 +129,6 @@ func load() (*Calculator, error) {
 
 func (c *Calculator) addClientData(catalog *gamedata.RuntimeCatalog) {
 	for _, v := range c.Gems {
-		if v.CastSpeed != 0 {
-			c.speed[v.ID] = v.CastSpeed
-		}
 		catalog.Gems = append(catalog.Gems, v.entry())
 	}
 	for _, v := range c.Items {

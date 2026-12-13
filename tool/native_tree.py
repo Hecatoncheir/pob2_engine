@@ -111,10 +111,29 @@ LIMITS = {"Maximum Life is 1": ("lifeOverride", 1),
           "You have no [Spirit]": ("spiritOverride", 0)}
 
 
+ATTRIBUTES = ("Strength", "Dexterity", "Intelligence")
+
+
+def granted_attributes(node):
+    return {key.lower(): node["granted" + key] for key in ATTRIBUTES if "granted" + key in node}
+
+
+def described_grant(line, grants):
+    match = re.fullmatch(r"\+(\d+) to (all Attributes|(?:Strength|Dexterity|Intelligence)(?: and (?:Strength|Dexterity|Intelligence))?)", plain(line))
+    if not match:
+        return False
+    names = ATTRIBUTES if match[2] == "all Attributes" else match[2].split(" and ")
+    return all(grants.get(name.lower()) == int(match[1]) for name in names)
+
+
 def passive(node):
-    total = Counter()
+    # Числовые поля GGG уже включают общие прибавки ко всем характеристикам.
+    grants = granted_attributes(node)
+    total = Counter(grants)
     unknown = 0
     for line in node["stats"]:
+        if grants and described_grant(line, grants):
+            continue
         first = line.split("\n", 1)[0]
         if line == "[Chaos] Resistance is doubled":
             total["chaosResistMore"] = 100
@@ -133,6 +152,9 @@ def passive(node):
             unknown += 1
             continue
         for key in PATTERNS[pattern].split():
+            if key in grants:
+                unknown += 1
+                continue
             total[key.lstrip("-")] += float(match[0]) * (-1 if key.startswith("-") else 1)
     return dict(id=node["id"], name=node["name"], icon=node.get("icon", ""), stats=total, lines=descriptions(node),
                 unknown=unknown or int(not node["stats"]))

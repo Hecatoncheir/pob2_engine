@@ -62,11 +62,15 @@ func addTextModifiers(text, prefix string, r *calculation.Result) {
 func hitConditions(m build.Model, r *calculation.Result) string {
 	addTextModifiers(m.Config["customMods"].Value, "config.customMods", r)
 	addTextModifiers(m.PartyAura, "party.aura", r)
-	attack := len(clientmeta.Attacks(primaryGem(m).ID)) > 0
+	attacks := clientmeta.Attacks(primaryGem(m).ID)
+	attack := len(attacks) > 0
 	if !validConditions(m, r, attack) {
 		return ""
 	}
 	if attack {
+		if attacks[0].Weapon == "bow" {
+			return "projectileAttack"
+		}
 		return "melee"
 	}
 	return spellKind(m, r)
@@ -135,27 +139,6 @@ func warnQuality(r *calculation.Result, g build.Gem, source string) {
 	}
 }
 
-func (c *Calculator) addSupports(r *calculation.Result, index int, supports []build.Gem) {
-	used := false
-	for i, g := range supports {
-		if !g.Enabled {
-			continue
-		}
-		source := gemSource(index, i+2, g)
-		warnQuality(r, g, source)
-		speed, ok := c.speed[g.ID]
-		switch {
-		case !ok:
-			warn(r, source, "В оценке урона не учтён эффект поддержки "+g.ID+".")
-		case used:
-			warn(r, source, "Повторная поддержка скорости сотворения чар не учтена.")
-		default:
-			r.Modifiers.Add("Speed.spell", modifier.Increase, speed, source)
-			used = true
-		}
-	}
-}
-
 func addGemDamage(r *calculation.Result, damage []any, source string) string {
 	element := damage[0].(string)
 	lo, hi := damage[1].(float64), damage[2].(float64)
@@ -167,7 +150,7 @@ func addGemDamage(r *calculation.Result, damage []any, source string) string {
 }
 
 func estimateHit(r *calculation.Result, kind, element string) {
-	result, err := native.Estimate(kind, element, r.Modifiers)
+	result, err := combinedHit(r, kind, element)
 	if err != nil {
 		warn(r, "HitDPS", err.Error())
 		return
@@ -180,7 +163,7 @@ func estimateHit(r *calculation.Result, kind, element string) {
 		rate = min(rate, 1/cooldown)
 	}
 	chance := 100.0
-	if kind == "melee" {
+	if kind == "melee" || kind == "projectileAttack" {
 		if hit := r.Modifiers.Resolve("HitChance", nil); hit.Known {
 			chance = hit.Base
 		} else {
@@ -190,4 +173,33 @@ func estimateHit(r *calculation.Result, kind, element string) {
 	}
 	r.Stats["HitDPS"] = result.Average * rate * (chance / 100)
 	warn(r, "HitDPS", "Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается базовая перезарядка без запаса зарядов.")
+}
+
+// Преобразованная часть получает модификаторы конечного типа урона.
+// Скорость, вероятность попадания и перезарядка общие для всего удара.
+func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, error) {
+	result, err := native.Estimate(kind, element, r.Modifiers)
+	if err != nil || r.Stats["ConversionPct"] == 0 {
+		return result, err
+	}
+	r.Stats["PhysicalAverage"] = result.Average
+	for _, part := range []string{"cold", "lightning"} {
+		if !r.Modifiers.Resolve("DamageMin", modifier.Scope{part: true}).Known {
+			continue
+		}
+		extra, err := native.Estimate(kind, part, r.Modifiers)
+		if err != nil {
+			return nil, err
+		}
+		r.Stats[damageMetric(part)] = extra.Average
+		result.Average += extra.Average
+	}
+	return result, nil
+}
+
+func damageMetric(part string) string {
+	if part == "cold" {
+		return "ColdAverage"
+	}
+	return "LightningAverage"
 }

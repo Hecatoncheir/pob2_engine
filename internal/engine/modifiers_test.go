@@ -10,6 +10,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
@@ -23,7 +24,6 @@ func modifierBuild(t *testing.T) *Workbench {
 	w := newSession(t)
 	w.Items = []baseItem{{Name: "Brimmed Helm", Slots: []string{"Helmet"}, Defence: [3]float64{26, 20, 0}}}
 	w.Gems = []gem{{ID: frostboltID, Damage: map[int][]any{10: {"cold", 38.0, 56.0}}}}
-	w.speed[rapidID] = 15
 	data, err := os.ReadFile("../../testdata/native/modifiers.xml")
 	if err != nil {
 		t.Fatal(err)
@@ -186,7 +186,7 @@ func TestSupportedZeroPreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.Groups[0].Gems = m.Groups[0].Gems[:1]
-	w.speed["zero"] = 0
+	w.rules["zero"] = clientmeta.Support{Effects: map[string]float64{"cast": 0}, Costs: map[int]int{1: 100}}
 	before, err := w.hitDPS(t.Context(), m)
 	if err != nil || before == nil {
 		t.Fatal(err)

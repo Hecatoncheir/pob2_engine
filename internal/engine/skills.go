@@ -192,8 +192,8 @@ func gemLines(g gem, level int) []row {
 	if s := clientmeta.CastSeconds(g.ID); s > 0 {
 		lines = append(lines, row{"text": fmt.Sprintf("Базовое время применения %g с", s), "size": 14})
 	}
-	if g.CastSpeed != 0 {
-		lines = append(lines, row{"text": fmt.Sprintf("Скорость сотворения чар %+g%%", g.CastSpeed), "size": 14})
+	for _, line := range append(supportLines(g.ID, level), ongoingLines(g.ID, level)...) {
+		lines = append(lines, row{"text": line, "size": 14})
 	}
 	if d := g.Damage[level]; len(d) == 3 {
 		lines = append(lines, row{"text": fmt.Sprintf("%s %v–%v", damageLabel(d[0]), d[1], d[2]), "size": 14})

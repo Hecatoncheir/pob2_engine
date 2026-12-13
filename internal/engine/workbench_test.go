@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 )
 
 func newSession(t *testing.T) *Workbench {
@@ -117,7 +118,7 @@ func TestGemTooltipTitle(t *testing.T) {
 func TestSpellPreview(t *testing.T) {
 	w := newSession(t)
 	w.Gems = []gem{{ID: "spell", Damage: map[int][]any{1: {"cold", 10.0, 30.0}}}}
-	w.speed["speed"] = 15
+	w.rules["speed"] = clientmeta.Support{Effects: map[string]float64{"cast": 15}, Costs: map[int]int{1: 100}}
 	m := build.Model{Class: w.classes[0].Name, MainGroup: 1, Groups: []build.Group{{Enabled: true, Gems: []build.Gem{{ID: "spell", Enabled: true, Level: 1}}}}, Config: map[string]build.ConfigValue{"castSeconds": {Value: "1"}}}
 	before, err := w.hitDPS(t.Context(), m)
 	if err != nil || before == nil || *before != 20 {

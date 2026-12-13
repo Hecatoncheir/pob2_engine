@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -38,12 +39,21 @@ func skillDetails(id string, level int) []row {
 	if crit := clientmeta.CritChance(id, level); crit > 0 {
 		add(fmt.Sprintf("Базовый шанс критического удара — %g%%", crit))
 	}
+	if v.Speed != 0 {
+		add(fmt.Sprintf("Множитель скорости атаки — %g%%", 100+v.Speed))
+	}
+	attackDetails(add, id, level)
+	return lines
+}
+func attackDetails(add func(string), id string, level int) {
 	for _, a := range clientmeta.Attacks(id) {
 		if damage := a.Damage[level]; damage > 0 {
-			add(fmt.Sprintf("%s — %g%% урона оружия", a.Label, float64(damage)/100))
+			add(fmt.Sprintf("%s — %g%% урона атаки. Требуется %s", a.Label, float64(damage)/100, weaponNames[a.Weapon]))
+			if a.Conversion > 0 {
+				add(fmt.Sprintf("Преобразование физического урона — %g%% · %s", a.Conversion, damageLabel(a.Element)))
+			}
 		}
 	}
-	return lines
 }
 
 func addCritical(r *calculation.Result, chance float64, source string) {
@@ -68,54 +78,98 @@ func (c *Calculator) held(m build.Model, slot string) equipment {
 	return e
 }
 
-func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source string, g build.Gem, attacks []clientmeta.Attack, supports []build.Gem) string {
+func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source string, g build.Gem, attacks []clientmeta.Attack) string {
 	index := max(1, g.StatSet) - 1
 	if index >= len(attacks) || attacks[index].Damage[g.Level] <= 0 {
 		warn(r, source, "Для выбранного удара нет данных этого уровня.")
 		return ""
 	}
-	e := c.held(m, "Weapon 1")
-	if !e.mace() {
-		warn(r, source, "Для расчёта атаки нужна распознанная булава в основной руке активного набора.")
+	action := attacks[index]
+	main, off := c.held(m, "Weapon 1"), c.held(m, "Weapon 2")
+	if action.Weapon == "shield" {
+		return shieldHit(r, main, off, source, g, action)
+	}
+	if !main.matchesWeapon(action.Weapon) || !main.acceptsOffHand(off, action.Weapon) {
+		warn(r, source, "Проверьте предметы в руках активного набора. Для этого умения требуется "+weaponNames[action.Weapon]+".")
 		return ""
 	}
-	other := c.held(m, "Weapon 2")
-	if !e.acceptsOffHand(other) {
-		warn(r, source, "Для этого сочетания предметов в руках урон атаки пока не рассчитан.")
-		return ""
-	}
-	for _, s := range supports {
-		if s.Enabled {
-			warn(r, source, "Не учтена поддержка атаки "+s.Name+".")
-		}
-	}
-	attackHit(r, e, source, g, attacks[index])
+	item := "weapon." + main.definition.ID
+	w := main.weapon
+	r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"] = w.Min, w.Max
+	r.Stats["WeaponSpeed"] = w.Speed
+	attackHit(r, *w, source, item, g, action)
 	return "physical"
 }
 
-func (e equipment) mace() bool {
-	return e.weapon != nil && !e.unverified && (strings.Contains(e.definition.ID, "/OneHandMaces/") || strings.Contains(e.definition.ID, "/TwoHandMaces/"))
+var weaponNames = map[string]string{"mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
+
+func (e equipment) matchesWeapon(kind string) bool {
+	if e.weapon == nil || e.unverified {
+		return false
+	}
+	id := e.definition.ID
+	switch kind {
+	case "mace":
+		return strings.Contains(id, "/OneHandMaces/") || strings.Contains(id, "/TwoHandMaces/")
+	case "staff":
+		return strings.Contains(id, "/Staves/FourQuarterstaff")
+	case "bow":
+		return strings.Contains(id, "/Bows/")
+	}
+	return false
 }
 
-func (e equipment) acceptsOffHand(other equipment) bool {
+func (e equipment) acceptsOffHand(other equipment, kind string) bool {
 	if other.name == "" {
 		return true
 	}
-	return !other.unverified && other.weapon == nil && !strings.Contains(e.definition.ID, "/TwoHandMaces/") && strings.Contains(other.definition.ID, "/Shields/")
+	if other.unverified || other.weapon != nil {
+		return false
+	}
+	if kind == "bow" {
+		return strings.Contains(other.definition.ID, "/Quivers/")
+	}
+	return strings.Contains(e.definition.ID, "/OneHandMaces/") && strings.Contains(other.definition.ID, "/Shields/")
 }
 
-func attackHit(r *calculation.Result, e equipment, source string, g build.Gem, action clientmeta.Attack) {
-	w := e.weapon
-	item := "weapon." + e.definition.ID
-	r.Modifiers.Add("DamageMin.physical", modifier.Base, w.Min, item)
-	r.Modifiers.Add("DamageMax.physical", modifier.Base, w.Max, item)
+func shieldHit(r *calculation.Result, main, off equipment, source string, g build.Gem, a clientmeta.Attack) string {
+	base := clientmeta.Level(g.ID, g.Level).BaseTime
+	stats, ok := a.Shield[g.Level]
+	if !ok || base <= 0 || off.unverified || !strings.Contains(off.definition.ID, "/Shields/") || strings.Contains(main.definition.ID, "/TwoHandWeapons/") {
+		warn(r, source, "Для расчёта удара щитом нужен распознанный щит во второй руке активного набора.")
+		return ""
+	}
+	armour := off.mods.Resolve("Armour", nil).Base
+	steps := math.Floor(armour / 15)
+	weapon := weaponStats{Min: float64(stats[0]) + steps*float64(stats[2]), Max: float64(stats[1]) + steps*float64(stats[3]), Crit: float64(stats[4]) / 100, Speed: 1 / base}
+	r.Stats["ShieldArmour"] = armour
+	attackHit(r, weapon, source, "shield."+off.definition.ID, g, a)
+	warn(r, source, "Учтён один взрыв стены без усиления мощным ударом и без штрафа за раннее разрушение.")
+	return "physical"
+}
+
+func attackHit(r *calculation.Result, w weaponStats, source, item string, g build.Gem, a clientmeta.Attack) {
+	level := clientmeta.Level(g.ID, g.Level)
 	r.Modifiers.Add("Seconds", modifier.Base, 1/w.Speed, item)
-	r.Modifiers.Add("Seconds", modifier.Base, clientmeta.Level(g.ID, g.Level).AddedTime, source+".attackTime")
-	multiplier := float64(action.Damage[g.Level]) / 100
-	r.Modifiers.Add("Damage.attack", modifier.More, multiplier-100, source+"."+action.Effect)
+	r.Modifiers.Add("Seconds", modifier.Base, level.AddedTime, source+".attackTime")
+	r.Modifiers.Add("Speed.attack", modifier.More, level.Speed, source+".speed")
+	if a.Speed != 0 {
+		r.Modifiers.Add("Speed.attack", modifier.More, a.Speed, source+"."+a.Effect)
+	}
+	multiplier := float64(a.Damage[g.Level]) / 100
+	r.Modifiers.Add("Damage.attack", modifier.More, multiplier-100, source+"."+a.Effect)
 	addCritical(r, w.Crit, item)
-	r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"] = w.Min, w.Max
-	r.Stats["WeaponSpeed"], r.Stats["AttackDamagePct"] = w.Speed, multiplier
+	r.Stats["AttackDamagePct"] = multiplier
 	r.Stats["AttackSeconds"] = r.Modifiers.Resolve("Seconds", nil).Base
-	warn(r, source, action.Label+" — учтён физический урон одной булавы. Для вторичного эффекта принято одно срабатывание за применение.")
+	addRange(r, "physical", w, 1-a.Conversion/100, item)
+	if a.Conversion > 0 {
+		r.Stats["ConversionPct"] = a.Conversion
+		addRange(r, a.Element, w, a.Conversion/100, source+".conversion")
+	}
+	warn(r, source, a.Label+" — учтено одно попадание выбранной части умения за применение.")
+}
+
+func addRange(r *calculation.Result, kind string, w weaponStats, factor float64, source string) {
+	r.Modifiers.Add("DamageMin."+kind, modifier.Base, w.Min*factor, source)
+	r.Modifiers.Add("DamageMax."+kind, modifier.Base, w.Max*factor, source)
 }

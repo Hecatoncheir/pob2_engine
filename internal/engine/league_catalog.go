@@ -16,7 +16,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "1"
+const formulaVersion = "2"
 
 var revision = sync.OnceValue(func() string {
 	return league.Hash([]string{formulaVersion, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256()})
@@ -68,7 +68,7 @@ func (c *Calculator) catalogEntries(out *league.Catalog) error {
 }
 
 func gemRecord(g gem) league.Entry {
-	e := league.Entry{Name: g.Name, Kind: "skill", Levels: g.Levels, Parts: map[int]string{1: g.ID}}
+	e := league.Entry{Format: 2, Name: g.Name, Kind: "skill", Levels: g.Levels, Parts: map[int]string{1: g.ID}}
 	if g.Support {
 		e.Kind = "support"
 	}
@@ -152,8 +152,8 @@ func gemDescriptionLines(g gem) []string {
 	if g.DescriptionRu != "" {
 		lines = append(lines, g.DescriptionRu)
 	}
-	if g.CastSpeed != 0 {
-		lines = append(lines, fmt.Sprintf("Скорость сотворения %+g%%", g.CastSpeed))
+	if rule, ok := clientmeta.SupportFor(g.ID); ok && (rule.Costs[1] != 100 || len(rule.Effects) > 0) {
+		lines = append(lines, supportLines(g.ID, 1)...)
 	}
 	if time := clientmeta.CastSeconds(g.ID); time > 0 {
 		lines = append(lines, fmt.Sprintf("Время применения %g с", time))
@@ -181,9 +181,17 @@ func gemLevelLine(g gem, lvl int) string {
 	if info.Cooldown > 0 {
 		parts = append(parts, fmt.Sprintf("перезарядка %g с", info.Cooldown))
 	}
+	parts = append(parts, ongoingLines(g.ID, lvl)...)
+	parts = append(parts, attackDescriptions(g.ID, lvl)...)
 	return strings.Join(parts, " · ")
 }
 
 func LeagueVersion() league.Version {
 	return league.Version{League: clientmeta.League(), Tree: native.CurrentVersion(), Client: clientmeta.ClientBuild(), Revision: revision()}
+}
+
+func attackDescriptions(id string, level int) []string {
+	var result []string
+	attackDetails(func(text string) { result = append(result, text) }, id, level)
+	return result
 }

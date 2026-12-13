@@ -9,41 +9,21 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 )
 
-const unverified = "Совместимость не проверена. Список для ручного выбора. Оценка одного попадания доступна только для Rapid Casting I."
-
-func (c *Calculator) supportIDs() []string {
-	ids := []string{}
-	for _, g := range c.Gems {
-		if g.Support && !hiddenName(g.Name, g.RU) {
-			ids = append(ids, g.ID)
-		}
-	}
-	return ids
-}
-
 func (w *Workbench) supports(ctx context.Context, method string, a row) (row, error) {
-	r := row{"source": source, "warnings": []string{unverified}}
+	r := row{"source": source, "warnings": []string{supportScope}}
 	if method == "getCompatibleSupports" {
-		r["supportIds"] = w.supportIDs()
-		r["scope"] = "unverified"
-		return r, nil
+		return w.supportOptions(ctx, a)
 	}
-	ids := []string{str(a, "supportId")}
-	if method == "compareSupports" {
-		ids = nil
-		values, _ := a["supportIds"].([]any)
-		for _, v := range values {
-			if s, ok := v.(string); ok {
-				ids = append(ids, s)
-			}
-		}
-	}
+	ids := supportIDs(method, a)
 	result, err := w.compareDraft(ctx, w.doc, num(a, "groupId"), num(a, "targetIndex"), ids)
 	if err != nil {
 		return nil, err
 	}
 	r["before"], r["effectId"] = result.Before, result.EffectID
 	if method == "previewSupport" {
+		if problem := result.Results[0].Error; problem != nil {
+			r["warnings"] = []string{problem.Message}
+		}
 		r["after"] = result.Results[0].After
 	} else {
 		r["results"] = result.Results
@@ -103,12 +83,16 @@ func (c *Calculator) hitDPS(ctx context.Context, m build.Model) (*float64, error
 }
 
 func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64, id string) (build.SupportComparisonResult, error) {
-	r := build.SupportComparisonResult{SupportID: id, Warnings: []string{unverified}}
+	r := build.SupportComparisonResult{SupportID: id, Warnings: []string{supportScope}}
 	index := m.MainGroup - 1
 	gems := m.Groups[index].Gems
-	_, known := c.speed[id]
-	if before == nil || !known || slices.ContainsFunc(gems, func(g build.Gem) bool { return g.ID == id }) {
-		r.Error = &build.SupportComparisonError{Code: "UNSUPPORTED", Message: "Нужны время применения, базовый урон камня и поддержка с известным эффектом, которой ещё нет в группе."}
+	rule, reason := c.supportRule(gems[0].ID, id, c.usedFamilies(gems[1:]))
+	if reason != "" {
+		r.Error = &build.SupportComparisonError{Code: "INCOMPATIBLE", Message: reason}
+		return r, nil
+	}
+	if before == nil || len(rule.Effects) == 0 {
+		r.Error = &build.SupportComparisonError{Code: "UNSUPPORTED", Message: "Нет расчёта попадания или эффекта этой поддержки."}
 		return r, nil
 	}
 	m.Groups = slices.Clone(m.Groups)
@@ -120,4 +104,17 @@ func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64
 	delta := *after - *before
 	r.After, r.Delta = after, &delta
 	return r, nil
+}
+func supportIDs(method string, a row) []string {
+	if method != "compareSupports" {
+		return []string{str(a, "supportId")}
+	}
+	var ids []string
+	values, _ := a["supportIds"].([]any)
+	for _, value := range values {
+		if id, ok := value.(string); ok {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }

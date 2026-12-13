@@ -130,3 +130,23 @@ func TestRejectStaleFormulas(t *testing.T) {
 		t.Fatal(err, r.Affected)
 	}
 }
+
+func TestNewAttackInSameClient(t *testing.T) {
+	const id = "Metadata/Items/Gems/SkillGemLightningArrow"
+	old := league.Entry{Kind: "skill", Levels: []int{1}, Parts: map[int]string{1: id}}
+	next := league.Entry{Format: 2, Kind: "skill", Levels: []int{1}, Parts: map[int]string{1: "LightningArrowPlayer"}}
+	g := build.Gem{ID: id, Level: 1, StatSet: 1}
+	m := migration{LeagueReport: &LeagueReport{From: LeagueVersion(), To: LeagueVersion()}}
+	if !m.sameAction(g, old, next) {
+		t.Fatal("не удалось раскрыть основной удар")
+	}
+	old.Parts[1] = "different"
+	if m.sameAction(g, old, next) {
+		t.Fatal("подмена действия")
+	}
+	old.Parts[1] = id
+	m.From.Client = "other"
+	if m.sameAction(g, old, next) {
+		t.Fatal("подмена снимка клиента")
+	}
+}

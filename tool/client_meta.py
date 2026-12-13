@@ -7,6 +7,7 @@ from pathlib import Path
 
 from client_catalog import ROOT, Table, items
 from client_resources import gem_links, read
+from client_combat import attack_levels, support_rules, ongoing_effects
 
 OUTPUT = ROOT.parent / "internal/domain/clientmeta/client.json"
 CATALOG = "f42acc521625ab9ad9d026c011b83bde338aebc9212124ac0a0db26de60b4ef1"
@@ -70,14 +71,6 @@ def variants(table, effects, links):
     return result
 
 
-# Для удара и вторичного эффекта клиент задаёт разные множители.
-ATTACKS = {
-    "EarthshatterPlayer": ("Разлом", "Взрыв шипа"),
-    "BoneshatterPlayer": ("Удар", "Ударная волна"),
-    "RollingSlamPlayer": ("Первый удар", "Второй удар"),
-}
-
-
 def skill_levels(table, effects, links):
     costs = table("costtypes", 37)
     levels = table("grantedeffectsperlevel", 120)
@@ -92,34 +85,11 @@ def skill_levels(table, effects, links):
         mana = values[0] if kinds == ["Mana"] and len(values) == 1 else -1
         cooldown = levels.get(i, 28)
         added = levels.get(i, 116, "i")
-        if mana >= 0 or cooldown or added:
-            result.setdefault(owners[effect], {})[levels.get(i, 16)] = [mana, cooldown, added]
+        speed = levels.get(i, 56, "i")
+        base_time = levels.get(i, 80, "i")
+        if mana >= 0 or cooldown or added or speed or base_time:
+            result.setdefault(owners[effect], {})[levels.get(i, 16)] = [mana, cooldown, added, speed, base_time]
     return result
-
-
-def hits(table, effects, links, spells):
-    groups = table("grantedeffectstatsets", 125)
-    per = table("grantedeffectstatsetsperlevel", 180)
-    crit, attacks, selected = {}, {}, {}
-    main = {effects.get(links[key], 169): key for key in spells}
-    for key, row in links.items():
-        group = effects.get(row, 169)
-        if group >= groups.count or groups.text(group) not in ATTACKS:
-            continue
-        names = ATTACKS[groups.text(group)]
-        ids = [group, *effects.array(row, 185)][-2:]
-        attacks[key] = []
-        for label, index in zip(names, ids, strict=True):
-            action = dict(label=label, effect=groups.text(index), damage={})
-            selected[index] = action
-            attacks[key].append(action)
-    for i in range(per.count):
-        group, level = per.get(i, 0), per.get(i, 16)
-        if group in main and per.get(i, 20, "i") > 0:
-            crit.setdefault(main[group], {})[level] = per.get(i, 20)
-        if group in selected:
-            selected[group]["damage"][level] = 10000 + per.get(i, 176, "i")
-    return crit, attacks
 
 
 def build(root, catalog):
@@ -137,9 +107,10 @@ def build(root, catalog):
     effects = table("grantedeffects", 298)
     wanted = {g["id"] for g in reference["gems"] if g.get("damage") and not g["support"]}
     active = {g["id"] for g in reference["gems"] if not g["support"]}
-    all_links = {k: i for k, i in gem_links(table, base) if k in active and i < effects.count}
+    gem_rows = {k: i for k, i in gem_links(table, base) if i < effects.count}
+    all_links = {k: i for k, i in gem_rows.items() if k in active}
     links = {k: i for k, i in all_links.items() if k in wanted}
-    crit, attacks = hits(table, effects, all_links, links)
+    crit, attacks = attack_levels(table, effects, all_links, links)
     bonus = re.search(r"base_critical_hit_damage_bonus = (\d+)", template)
     if "gain 1% more [Physical] damage per Quality" not in keywords:
         raise ValueError("Изменилось действие качества оружия")
@@ -148,7 +119,9 @@ def build(root, catalog):
     return dict(build="27353744", league="Conquerors of Wraeclast", catalog=CATALOG, crit=crit, attacks=attacks,
                 critBonus=int(bonus[1]), levels=skill_levels(table, effects, all_links), casts=casts, variants=variants(table, effects, links), trials=int(trials[1]),
                 perTrial=int(trials[2]), evasion=int(re.search(r"base_evasion_rating = (\d+)", template)[1]),
-                items=list(equipment(table, base, reference["items"])))
+                items=list(equipment(table, base, reference["items"])),
+                ongoing=ongoing_effects(table, effects, all_links),
+                **support_rules(table, effects, gem_rows, reference["gems"]))
 
 
 if __name__ == "__main__":

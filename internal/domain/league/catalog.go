@@ -18,6 +18,7 @@ type Version struct {
 
 // Номер позиции нужен для XML. Перенос выполняется по ключу карты, то есть ID GGG.
 type Entry struct {
+	Format      int            `json:"format,omitempty"`
 	Name        string         `json:"name"`
 	Index       int            `json:"index,omitempty"`
 	Kind        string         `json:"kind,omitempty"`
@@ -84,7 +85,9 @@ func differences(a, b Entry) []string {
 	if a.Kind != b.Kind {
 		fields = append(fields, "тип")
 	}
-	if a.Effects != b.Effects || !slices.Equal(a.Description, b.Description) {
+	// Контрольные суммы разных форматов несопоставимы. Название, параметры
+	// уровней, варианты и видимые свойства проверяем при любом формате.
+	if (a.Format == b.Format && a.Effects != b.Effects) || !slices.Equal(a.Description, b.Description) {
 		fields = append(fields, "свойства")
 	}
 	if a.Links != b.Links {

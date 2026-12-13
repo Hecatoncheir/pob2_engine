@@ -2,9 +2,9 @@
   "tree": "1.0.0",
   "client": "27353744",
   "main": {
-    "none": 2922,
-    "all": 959,
-    "some": 386
+    "none": 2908,
+    "all": 972,
+    "some": 387
   },
   "ascendancies": {
     "none": 403,
@@ -12,8 +12,8 @@
     "some": 10
   },
   "overrides": {
-    "all": 112,
-    "none": 80,
+    "all": 114,
+    "none": 78,
     "some": 29
   },
   "examples": [

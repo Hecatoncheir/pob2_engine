@@ -92,6 +92,9 @@ func hitScope(kind, element string) modifier.Scope {
 
 // Итоговое значение из условий уже включает прибавки дерева.
 func critical(mods modifier.List, stat string, scope modifier.Scope) float64 {
+	if stat == "CritChance" && mods.Resolve("CannotCrit", scope).Base > 0 {
+		return 0
+	}
 	if final := mods.Resolve(stat+"Final", nil); final.Known {
 		return final.Base
 	}
