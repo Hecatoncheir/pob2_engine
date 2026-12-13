@@ -15,6 +15,7 @@ func NewWorkbench(service *workbench.Service) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "pob2_engine", Version: buildinfo.Version}, &mcp.ServerOptions{
 		Instructions: "Рабочая копия сборки использует расчёты Go по данным GGG.",
 	})
+	addLeagueTools(server, "")
 	for _, tool := range service.Tools() {
 		server.AddTool(&mcp.Tool{Name: tool.Name, Description: tool.Description, InputSchema: tool.Input}, func(ctx context.Context, request *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			result, err := service.Invoke(ctx, tool.Name, request.Params.Arguments)

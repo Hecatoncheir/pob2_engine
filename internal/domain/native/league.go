@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/league"
 )
@@ -44,14 +45,16 @@ func LeagueTree(archive bool) (league.Catalog, error) {
 
 func (t *tree) classEntries(c league.Catalog) {
 	for name, ch := range t.Classes {
-		c.Classes[name] = league.Entry{Name: name, Index: ch.ID, Effects: league.Hash(ch.Attributes), Links: t.Nodes[ch.Start].ID}
+		start := t.Nodes[ch.Start].ID
+		stats := fmt.Sprintf("Сила %g, ловкость %g, интеллект %g", ch.Strength, ch.Dexterity, ch.Intelligence)
+		c.Classes[name] = league.Entry{Name: name, Index: ch.ID, Effects: league.Hash(ch.Attributes), Links: start, Details: []string{stats, "Старт — " + start}}
 		t.overrides(c.Overrides, name, ch.Overrides)
 		for i, b := range ch.Branches {
 			if b.Start == 0 {
 				continue
 			}
 			key := name + "/" + b.Name
-			c.Ascendancies[key] = league.Entry{Name: b.Name, Index: i + 1, Kind: b.ID, Links: t.Nodes[b.Start].ID}
+			c.Ascendancies[key] = league.Entry{Name: b.Name, Index: i + 1, Kind: b.ID, Links: t.Nodes[b.Start].ID, Details: []string{"Старт — " + t.Nodes[b.Start].ID}}
 			t.overrides(c.Overrides, key, b.Overrides)
 		}
 	}
@@ -64,7 +67,7 @@ func (t *tree) entry(k int, n vertex) league.Entry {
 	}
 	slices.Sort(links)
 	effects := league.Hash([]any{n.Stats, n.Lines, n.Unknown, n.Free, n.Locked, t.Nodes[n.Parent].ID})
-	return league.Entry{Index: k, Name: n.Name, Description: n.Lines, Kind: n.Kind + "/" + n.Branch, Effects: effects, Links: league.Hash(links)}
+	return league.Entry{Index: k, Name: n.Name, Description: n.Lines, Kind: n.Kind + "/" + n.Branch, Effects: effects, Links: league.Hash(links), Details: []string{"Связи — " + strings.Join(links, ", ")}}
 }
 
 func (t *tree) overrides(out league.Entries, scope string, values map[int]passive) {

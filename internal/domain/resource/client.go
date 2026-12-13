@@ -57,3 +57,17 @@ func Reservation(id string, level int) (int, error) {
 
 func ClientBuild() string          { return client.Build }
 func Reservations(id string) []int { return client.Reservation[id] }
+
+// LeagueParameters не включает номер клиента в отпечаток правил.
+func LeagueParameters() (string, []string) {
+	c := client
+	c.Build = ""
+	data, err := json.Marshal(c)
+	if err != nil {
+		panic(err)
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(data)), []string{
+		fmt.Sprintf("За уровень — %g здоровья, %g маны", c.LifePerLevel, c.ManaPerLevel),
+		fmt.Sprintf("За силу — %g здоровья, за интеллект — %g маны", c.LifePerStrength, c.ManaPerIntelligence),
+	}
+}

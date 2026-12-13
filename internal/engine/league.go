@@ -12,6 +12,7 @@ import (
 )
 
 type LeagueReport struct {
+	Page      *league.Page           `json:"page,omitempty"`
 	From      league.Version         `json:"from"`
 	To        league.Version         `json:"to"`
 	Changes   map[string]league.Diff `json:"changes"`
@@ -36,7 +37,7 @@ func (c *Calculator) CompareLeague(ctx context.Context, old Baseline, xml []byte
 	if _, err := old.Catalog.Positions(); err != nil {
 		return LeagueReport{}, err
 	}
-	target, err := currentCatalog(c)
+	target, err := c.LeagueCatalog()
 	if err != nil {
 		return LeagueReport{}, err
 	}
@@ -44,13 +45,7 @@ func (c *Calculator) CompareLeague(ctx context.Context, old Baseline, xml []byte
 }
 
 func (c *Calculator) review(ctx context.Context, old Baseline, target league.Catalog, xml []byte) (LeagueReport, error) {
-	r := LeagueReport{From: old.Catalog.Version, To: target.Version, Changes: league.Compare(old.Catalog, target)}
-	if r.From.Client == r.To.Client && r.From.Revision != r.To.Revision {
-		r.Warnings = append(r.Warnings, "Версия клиента совпадает. В отчёте показаны изменения расчёта и распознанных свойств.")
-	}
-	if r.From.Client == "" {
-		r.Warnings = append(r.Warnings, "Архив содержит только дерево GGG. Старые свойства камней, предметов и правила расчёта неизвестны.")
-	}
+	r := CompareCatalogs(old.Catalog, target)
 	if len(xml) > 0 && old.XML != "" {
 		return r, fmt.Errorf("снимок уже содержит сборку. Выберите снимок без сборки для другого XML")
 	}
@@ -213,4 +208,28 @@ func (m *migration) sameAction(g build.Gem, old, current league.Entry) bool {
 		return true
 	}
 	return old.Kind == current.Kind && slices.Contains(old.Levels, g.Level) && old.Parts[g.StatSet] == current.Parts[g.StatSet]
+}
+
+// CompareCatalogs сравнивает только данные двух лиг. Формулы установленного
+// движка нельзя применять к произвольному целевому снимку.
+func CompareCatalogs(source, target league.Catalog) LeagueReport {
+	r := LeagueReport{From: source.Version, To: target.Version, Changes: league.Compare(source, target)}
+	if r.From.Client == r.To.Client && r.From.Revision != r.To.Revision {
+		r.Warnings = append(r.Warnings, "Версия клиента совпадает. В отчёте показаны изменения расчёта и распознанных свойств.")
+	}
+	if r.From.Client == "" || r.To.Client == "" {
+		r.Warnings = append(r.Warnings, "Архив содержит только дерево GGG. Камни, предметы и правила расчёта не сравнивались.")
+	}
+
+	return r
+}
+
+func (r LeagueReport) Select(q league.Query) (LeagueReport, error) {
+	diffs, page, err := q.Select(r.Changes)
+	if err != nil {
+		return LeagueReport{}, err
+	}
+	r.Changes = diffs
+	r.Page = &page
+	return r, nil
 }

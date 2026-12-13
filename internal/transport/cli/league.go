@@ -2,50 +2,49 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
-	"os"
 	"strings"
 
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/league"
 	"github.com/Hecatoncheir/pob2_engine/internal/engine"
+	"github.com/Hecatoncheir/pob2_engine/internal/leaguefiles"
 )
 
-type leagueArgs struct{ file, from, out, expect string }
+const leagueHelp = `league version
+league list
+league snapshot --out СНИМОК.json [--file СБОРКА.xml]
+league compare [--from ИСТОЧНИК] [--to ЦЕЛЬ] [--summary] [--category РАЗДЕЛ] [--kind added|removed|changed] [--query ТЕКСТ] [--offset N --limit N]
+league compare --from ИСТОЧНИК [--file СБОРКА.xml] [--out КОПИЯ.xml --expect ХЕШ]
+
+Источники и цели — current, 0.5.5, путь к JSON или @имя.json в папке снимков.
+Если указан один снимок, другая сторона — current. При явном --to сравниваются только данные.
+Для сохранения в папке снимков используйте league snapshot --out @имя.json.`
+
+type leagueArgs struct {
+	file, from, to, out, expect string
+	query                       league.Query
+}
 
 func (r runner) league(ctx context.Context, args []string) error {
 	if len(args) == 0 || args[0] == "--help" {
-		_, err := fmt.Fprintln(r.out, "league version\nleague snapshot --out СНИМОК.json [--file СБОРКА.xml]\nleague compare --from СНИМОК.json|0.5.5 [--file СБОРКА.xml] [--out КОПИЯ.xml --expect ХЕШ]")
-		return err
-	}
-	var a leagueArgs
-	fs := r.flags("league " + args[0])
-	fs.StringVar(&a.file, "file", "", "сборка XML")
-	fs.StringVar(&a.from, "from", "", "снимок предыдущей лиги или 0.5.5")
-	fs.StringVar(&a.out, "out", "", "новый файл без замены существующего")
-	fs.StringVar(&a.expect, "expect", "", "хеш предварительного просмотра копии")
-	if err := parse(fs, args[1:]); err != nil {
-		return err
-	}
-	if args[0] == "version" {
-		return r.write(engine.LeagueVersion())
-	}
-	c, err := engine.New()
-	if err != nil {
-		return err
-	}
-	xml, err := r.leagueXML(ctx, a.file)
-	if err != nil {
+		_, err := fmt.Fprintln(r.out, leagueHelp)
 		return err
 	}
 	switch args[0] {
-	case "snapshot":
-		return r.snapshotLeague(ctx, c, a, xml)
-	case "compare":
-		return r.compareLeague(ctx, c, a, xml)
+	case "version", "list":
+		return r.leagueInfo(args)
+	case "compare", "snapshot":
 	default:
-		return &UsageError{Err: fmt.Errorf("ожидается league snapshot или league compare")}
+		return &UsageError{Err: fmt.Errorf("см. league --help")}
 	}
+	var a leagueArgs
+	if err := r.parseLeague(args, &a); err != nil {
+		return err
+	}
+	if args[0] == "snapshot" {
+		return r.snapshotLeague(ctx, a)
+	}
+	return r.compareLeague(ctx, a)
 }
 
 func (r runner) leagueXML(ctx context.Context, path string) ([]byte, error) {
@@ -53,35 +52,66 @@ func (r runner) leagueXML(ctx context.Context, path string) ([]byte, error) {
 		return nil, nil
 	}
 	xml, err := r.readInput(ctx, path)
-	if err != nil {
-		return nil, err
-	}
-	if len(xml) == 0 {
+	if err == nil && len(xml) == 0 {
 		return nil, fmt.Errorf("пустая сборка XML")
 	}
-	return xml, nil
+	return xml, err
 }
 
-func (r runner) snapshotLeague(ctx context.Context, c *engine.Calculator, a leagueArgs, xml []byte) error {
-	if a.out == "" || a.from != "" || a.expect != "" {
-		return fmt.Errorf("для снимка укажите --out и при необходимости --file")
+func (r runner) snapshotLeague(ctx context.Context, a leagueArgs) error {
+	if a.out == "" {
+		return fmt.Errorf("укажите --out для снимка лиги")
 	}
-	snapshot, err := c.LeagueSnapshot(ctx, xml)
+	xml, err := r.leagueXML(ctx, a.file)
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(snapshot)
+	var version league.Version
+	if name, ok := strings.CutPrefix(a.out, "@"); ok {
+		version, err = leaguefiles.ProfileArchive("").Save(ctx, name, xml)
+	} else {
+		version, err = leaguefiles.SavePath(ctx, a.out, xml)
+	}
 	if err != nil {
 		return err
 	}
-	if err = writeNew(a.out, data); err != nil {
-		return err
-	}
-	return r.write(snapshot.Baseline.Catalog.Version)
+	return r.write(version)
 }
 
-func (r runner) compareLeague(ctx context.Context, c *engine.Calculator, a leagueArgs, xml []byte) error {
-	old, err := readBaseline(a.from)
+func (r runner) compareLeague(ctx context.Context, a leagueArgs) error {
+	if a.to != "" {
+		if a.out != "" || a.expect != "" || a.file != "" {
+			return fmt.Errorf("с --to сравниваются только каталоги. Для переноса XML используйте --from без --to")
+		}
+		return r.compareCatalogs(ctx, a)
+	}
+	if a.from == leaguefiles.Previous && a.file == "" && a.out == "" && a.expect == "" {
+		return r.compareCatalogs(ctx, a)
+	}
+	if (a.out == "") != (a.expect == "") {
+		return fmt.Errorf("для переноса укажите --out и --expect вместе")
+	}
+	old, err := leaguefiles.Reader(leaguefiles.ReadPath).Load(a.from)
+	if err != nil {
+		return err
+	}
+	xml, err := r.leagueXML(ctx, a.file)
+	if err != nil {
+		return err
+	}
+	return r.reviewBuild(ctx, old, xml, a)
+}
+
+func (r runner) compareCatalogs(ctx context.Context, a leagueArgs) error {
+	report, err := leaguefiles.Reader(leaguefiles.ReadPath).Compare(ctx, a.from, a.to, a.query)
+	if err != nil {
+		return err
+	}
+	return r.write(report)
+}
+
+func (r runner) reviewBuild(ctx context.Context, old engine.Baseline, xml []byte, a leagueArgs) error {
+	c, err := engine.New()
 	if err != nil {
 		return err
 	}
@@ -89,64 +119,49 @@ func (r runner) compareLeague(ctx context.Context, c *engine.Calculator, a leagu
 	if err != nil {
 		return err
 	}
+	report, err = report.Select(a.query)
+	if err != nil {
+		return err
+	}
 	if a.out != "" {
 		if report.Preview == "" || a.expect != report.Preview {
 			return fmt.Errorf("копия недоступна или проверка устарела. Повторите сравнение")
 		}
-		if err = writeNew(a.out, report.Copy); err != nil {
+		if err = leaguefiles.WritePath(a.out, report.Copy); err != nil {
 			return err
 		}
 	}
 	return r.write(report)
 }
 
-func readBaseline(path string) (engine.Baseline, error) {
-	if path == "0.5.5" {
-		return engine.PreviousTree()
+func (r runner) parseLeague(args []string, a *leagueArgs) error {
+	fs := r.flags("league " + args[0])
+	fs.StringVar(&a.file, "file", "", "сборка XML")
+	fs.StringVar(&a.out, "out", "", "новый файл без замены существующего")
+	if args[0] == "compare" {
+		fs.StringVar(&a.from, "from", "", "исходный снимок")
+		fs.StringVar(&a.to, "to", "", "целевой снимок для сравнения данных")
+		fs.StringVar(&a.expect, "expect", "", "хеш предварительного просмотра копии")
+		fs.StringVar(&a.query.Category, "category", "", "nodes, classes, ascendancies, overrides, gems, items или rules")
+		fs.StringVar(&a.query.Kind, "kind", "", "added, removed или changed")
+		fs.StringVar(&a.query.Text, "query", "", "искать в ID, названии и свойствах")
+		fs.BoolVar(&a.query.Summary, "summary", false, "только счётчики")
+		fs.IntVar(&a.query.Limit, "limit", 0, "размер страницы до 100, по умолчанию весь отчёт")
+		fs.IntVar(&a.query.Offset, "offset", 0, "пропустить совпадения")
 	}
-	if strings.TrimSpace(path) == "" {
-		return engine.Baseline{}, fmt.Errorf("укажите исходный снимок через --from")
-	}
-	const limit = 32 << 20
-	info, err := os.Stat(path)
-	if err != nil {
-		return engine.Baseline{}, err
-	}
-	if !info.Mode().IsRegular() || info.Size() > limit {
-		return engine.Baseline{}, fmt.Errorf("требуется файл снимка до 32 МиБ")
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return engine.Baseline{}, err
-	}
-	defer f.Close()
-	raw, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil {
-		return engine.Baseline{}, err
-	}
-	if len(raw) > limit {
-		return engine.Baseline{}, fmt.Errorf("снимок больше 32 МиБ")
-	}
-	return engine.ReadLeagueSnapshot(raw)
+	return parse(fs, args[1:])
 }
 
-func writeNew(path string, data []byte) error {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if os.IsExist(err) {
-		return fmt.Errorf("файл уже существует. Выберите новое имя")
+func (r runner) leagueInfo(args []string) error {
+	if len(args) != 1 {
+		return &UsageError{Err: fmt.Errorf("league %s не принимает аргументы", args[0])}
 	}
+	if args[0] == "version" {
+		return r.write(engine.LeagueVersion())
+	}
+	list, err := leaguefiles.ProfileArchive("").List()
 	if err != nil {
 		return err
 	}
-	_, err = f.Write(data)
-	if err == nil {
-		err = f.Sync()
-	}
-	if e := f.Close(); err == nil {
-		err = e
-	}
-	if err != nil {
-		os.Remove(path)
-	}
-	return err
+	return r.write(list)
 }

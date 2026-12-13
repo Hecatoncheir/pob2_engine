@@ -31,7 +31,7 @@ func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error 
 	return nil
 }
 
-func currentCatalog(c *Calculator) (league.Catalog, error) {
+func (c *Calculator) LeagueCatalog() (league.Catalog, error) {
 	out, err := native.LeagueTree(false)
 	if err != nil {
 		return out, err
@@ -40,13 +40,7 @@ func currentCatalog(c *Calculator) (league.Catalog, error) {
 		return out, fmt.Errorf("для сравнения нужен проверенный client-data.json из комплекта движка")
 	}
 	out.Version = LeagueVersion()
-	out.Rules = league.Entries{
-		"resources":   {Name: "Ресурсы и резерв", Effects: resource.SHA256()},
-		"resistances": {Name: "Сопротивления и штрафы", Effects: resistance.SHA256()},
-		"combat":      {Name: "Критический урон и уклонение", Effects: league.Hash([]float64{clientmeta.CritBonus(), clientmeta.Evasion()})},
-		"trials":      {Name: "Очки восхождения", Effects: league.Hash([]int{clientmeta.Trials(), clientmeta.PerTrial()})},
-		"formulas":    {Name: "Формулы движка", Effects: formulaVersion},
-	}
+	out.Rules = leagueRules()
 	err = c.catalogEntries(&out)
 	return out, err
 }
@@ -64,9 +58,23 @@ func (c *Calculator) catalogEntries(out *league.Catalog) error {
 		if item.ID == "" || out.Items[item.ID].Effects != "" {
 			return fmt.Errorf("неоднозначный ID базы %q", item.ID)
 		}
-		out.Items[item.ID] = league.Entry{Name: item.Name, Effects: league.Hash(item)}
+		out.Items[item.ID] = league.Entry{Name: item.Name, Effects: league.Hash(item), Details: itemDetails(item)}
 	}
 	return nil
+}
+
+func itemDetails(item baseItem) []string {
+	lines := []string{item.RU, strings.Join(item.Slots, ", ")}
+	if req := item.Requires; req != [3]int{} {
+		lines = append(lines, fmt.Sprintf("Требования — %d силы, %d ловкости, %d интеллекта", req[0], req[1], req[2]))
+	}
+	if d := item.Defence; d != [3]float64{} {
+		lines = append(lines, fmt.Sprintf("Броня %g, уклонение %g, энергетический щит %g", d[0], d[1], d[2]))
+	}
+	if w := item.Weapon; w[2] > 0 {
+		lines = append(lines, fmt.Sprintf("Физический урон %d–%d, время атаки %d мс, шанс крита %g%%", w[0], w[1], w[2], float64(w[3])/100))
+	}
+	return lines
 }
 
 func gemRecord(g gem) league.Entry {
@@ -81,6 +89,9 @@ func gemRecord(g gem) league.Entry {
 		e.Parts[i] = v.Effect
 	}
 	e.Description = gemDescriptionLines(g)
+	if g.RU != "" {
+		e.Details = []string{g.RU}
+	}
 	e.Effects = league.Hash([]any{g, clientmeta.SkillParameters(g.ID), resource.Skill(g.ID), resource.Reservations(g.ID)})
 	return e
 }
@@ -99,7 +110,7 @@ type Snapshot struct {
 }
 
 func (c *Calculator) LeagueSnapshot(ctx context.Context, xml []byte) (Snapshot, error) {
-	cat, err := currentCatalog(c)
+	cat, err := c.LeagueCatalog()
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -204,4 +215,18 @@ func attackDescriptions(id string, level int) []string {
 	var result []string
 	attackDetails(func(text string) { result = append(result, text) }, id, level)
 	return result
+}
+
+func leagueRules() league.Entries {
+	pools, poolLines := resource.LeagueParameters()
+	res, resLines := resistance.LeagueParameters()
+	crit, evasion := clientmeta.CritBonus(), clientmeta.Evasion()
+	trials, perTrial := clientmeta.Trials(), clientmeta.PerTrial()
+	return league.Entries{
+		"resources":   {Name: "Ресурсы и резерв", Effects: resource.SHA256(), Parameters: pools, Details: poolLines},
+		"resistances": {Name: "Сопротивления и штрафы", Effects: resistance.SHA256(), Parameters: res, Details: resLines},
+		"combat":      {Name: "Критический урон и уклонение", Effects: league.Hash([]float64{crit, evasion}), Details: []string{fmt.Sprintf("Бонус критического удара %g%%, базовое уклонение %g", crit, evasion)}},
+		"trials":      {Name: "Очки восхождения", Effects: league.Hash([]int{trials, perTrial}), Details: []string{fmt.Sprintf("Испытаний %d, очков за испытание %d", trials, perTrial)}},
+		"formulas":    {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
+	}
 }

@@ -40,6 +40,7 @@ func NewLocalEditor(endpoint string, engine EditorEngine) (*mcp.Server, error) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "pob2mcp", Version: buildinfo.Version}, &mcp.ServerOptions{
 		Instructions: "Инструменты движка и окна работают с активной сборкой разрешённого окна PoB II. После копирования окно выбирает копию. Для правок движка получите её ревизию через get_snapshot, для правок редактора используйте pob_editor_status.",
 	})
+	addLeagueTools(server, endpoint)
 	editor := &localEditor{endpoint: endpoint, client: localEditorHTTP(), gate: make(chan struct{}, 1)}
 	addSessionTools(server, engine.Commands, "", 60*time.Second)
 	for _, tool := range tools {

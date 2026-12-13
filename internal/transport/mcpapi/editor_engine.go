@@ -32,7 +32,7 @@ func (e *localEditor) routeEngineCommand(connect connectEditorEngine) mcp.Middle
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 			call, ok := request.(*mcp.CallToolRequest)
-			if method != "tools/call" || !ok || call.Params == nil || editorSupports(call.Params.Name) {
+			if method != "tools/call" || !ok || call.Params == nil || editorSupports(call.Params.Name) || leagueTool(call.Params.Name) {
 				return next(ctx, method, request)
 			}
 			return e.invokeEngine(ctx, connect, next, method, call)

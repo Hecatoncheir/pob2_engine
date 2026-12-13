@@ -89,3 +89,20 @@ func Calculate(areaLevel int, mods *modifier.List) (map[string]float64, error) {
 	}
 	return stats, nil
 }
+
+// LeagueParameters показывает только те уровни области, где меняется штраф.
+func LeagueParameters() (string, []string) {
+	c := client
+	c.Build = ""
+	data, err := json.Marshal(c)
+	if err != nil {
+		panic(err)
+	}
+	lines := []string{fmt.Sprintf("Базовый максимум %g%%, предел %g%%", c.Base, c.Limit)}
+	for i, value := range c.Penalties {
+		if i == 0 || value != c.Penalties[i-1] {
+			lines = append(lines, fmt.Sprintf("С уровня области %d — штраф к сопротивлениям стихиям %g%%", i+1, value))
+		}
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(data)), lines
+}

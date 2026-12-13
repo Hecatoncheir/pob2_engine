@@ -18,8 +18,9 @@ type renameInput struct {
 
 func New(commands application.Commands, sessionID string, timeout time.Duration) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "pob2_engine", Version: buildinfo.Version}, &mcp.ServerOptions{
-		Instructions: fmt.Sprintf("Выбрана сессия %q. Для правок указывайте текущую ревизию и request_id. По умолчанию XML рассчитывает PoB. Поиск и допустимые правки зависят от встроенного каталога. Проверяйте status и issues в результате.", sessionID),
+		Instructions: fmt.Sprintf("Выбрана сессия %q. Для правок указывайте текущую ревизию и request_id. Для расчёта используется локальный движок Go. Поиск и допустимые правки зависят от встроенного каталога. Проверяйте status и issues в результате.", sessionID),
 	})
+	addLeagueTools(server, "")
 	addSessionTools(server, commands, sessionID, timeout)
 	addEditorTools(server, commands, sessionID)
 	return server

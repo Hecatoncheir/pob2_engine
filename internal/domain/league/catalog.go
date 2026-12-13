@@ -18,6 +18,10 @@ type Version struct {
 
 // Номер позиции нужен для XML. Перенос выполняется по ключу карты, то есть ID GGG.
 type Entry struct {
+	Parameters string `json:"parameters,omitempty"`
+
+	// Справочные строки для отчёта. Изменение оформления само по себе не меняет свойства.
+	Details     []string       `json:"details,omitempty"`
 	Format      int            `json:"format,omitempty"`
 	Name        string         `json:"name"`
 	Index       int            `json:"index,omitempty"`
@@ -61,6 +65,7 @@ func (c Catalog) Positions() (map[int]string, error) {
 }
 
 type Change struct {
+	Kind   string   `json:"kind"`
 	ID     string   `json:"id"`
 	Name   string   `json:"name"`
 	Fields []string `json:"fields"`
@@ -74,6 +79,15 @@ type Diff struct {
 	Entries []Change `json:"entries,omitempty"`
 }
 
+// Для правил с отдельным отпечатком параметров изменение номера сборки
+// клиента или оформления файла не считается изменением механики.
+func effectsChanged(a, b Entry) bool {
+	if a.Parameters != "" && b.Parameters != "" {
+		return a.Parameters != b.Parameters
+	}
+	return a.Effects != b.Effects
+}
+
 func differences(a, b Entry) []string {
 	var fields []string
 	if a.Name != b.Name {
@@ -85,7 +99,7 @@ func differences(a, b Entry) []string {
 	if a.Kind != b.Kind {
 		fields = append(fields, "тип")
 	}
-	if a.Effects != b.Effects || !slices.Equal(a.Description, b.Description) {
+	if effectsChanged(a, b) || !slices.Equal(a.Description, b.Description) {
 		fields = append(fields, "свойства")
 	}
 	if a.Links != b.Links {
@@ -106,22 +120,24 @@ func compare(before, after Entries) Diff {
 		a := before[id]
 		b, ok := after[id]
 		if !ok {
-			d.Removed++
-			d.Entries = append(d.Entries, Change{ID: id, Name: a.Name, Fields: []string{"удалено"}, Before: a.Description})
+			d.add(Change{Kind: "removed", ID: id, Name: a.Name, Fields: []string{"удалено"}, Before: slices.Concat(a.Description, a.Details)})
 			continue
 		}
 		if fields := differences(a, b); len(fields) > 0 {
-			d.Changed++
-			d.Entries = append(d.Entries, change(id, a, b, fields))
+			d.add(change(id, a, b, fields))
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(after)) {
 		if _, ok := before[id]; !ok {
-			d.Added++
-			d.Entries = append(d.Entries, Change{ID: id, Name: after[id].Name, Fields: []string{"добавлено"}, After: after[id].Description})
+			d.add(Change{Kind: "added", ID: id, Name: after[id].Name, Fields: []string{"добавлено"}, After: slices.Concat(after[id].Description, after[id].Details)})
 		}
 	}
 	return d
+}
+
+func (d *Diff) add(c Change) {
+	d.count(c.Kind)
+	d.Entries = append(d.Entries, c)
 }
 
 func Compare(a, b Catalog) map[string]Diff {
@@ -137,7 +153,7 @@ func Compare(a, b Catalog) map[string]Diff {
 }
 
 func change(id string, a, b Entry, fields []string) Change {
-	out := Change{ID: id, Name: b.Name, Fields: fields}
+	out := Change{Kind: "changed", ID: id, Name: b.Name, Fields: fields}
 	if a.Name != b.Name {
 		out.Before = append(out.Before, a.Name)
 		out.After = append(out.After, b.Name)
@@ -146,9 +162,33 @@ func change(id string, a, b Entry, fields []string) Change {
 		out.Before = append(out.Before, fmt.Sprint(a.Index))
 		out.After = append(out.After, fmt.Sprint(b.Index))
 	}
+	if a.Kind != b.Kind {
+		out.Before = append(out.Before, a.Kind)
+		out.After = append(out.After, b.Kind)
+	}
+	if !slices.Equal(a.Levels, b.Levels) {
+		out.Before = append(out.Before, fmt.Sprint("Уровни ", a.Levels))
+		out.After = append(out.After, fmt.Sprint("Уровни ", b.Levels))
+	}
+	if !maps.Equal(a.Parts, b.Parts) {
+		out.Before = append(out.Before, partNames(a.Parts)...)
+		out.After = append(out.After, partNames(b.Parts)...)
+	}
 	if !slices.Equal(a.Description, b.Description) {
 		out.Before = append(out.Before, a.Description...)
 		out.After = append(out.After, b.Description...)
 	}
+	if effectsChanged(a, b) || a.Links != b.Links {
+		out.Before = append(out.Before, a.Details...)
+		out.After = append(out.After, b.Details...)
+	}
 	return out
+}
+
+func partNames(parts map[int]string) []string {
+	var names []string
+	for _, i := range slices.Sorted(maps.Keys(parts)) {
+		names = append(names, fmt.Sprintf("Вариант %d — %s", i, parts[i]))
+	}
+	return names
 }
