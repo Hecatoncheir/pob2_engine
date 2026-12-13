@@ -76,6 +76,12 @@ PATTERNS = {
     "#% increased [Chaos] Damage": "chaos",
     "#% increased [ElementalDamage|Elemental Damage]": "elemental",
     "#% increased [Attack] Speed": "attackSpeed",
+    "#% increased [CriticalDamageBonus|Critical Damage Bonus]": "critBonus",
+    "#% increased [CriticalDamageBonus|Critical Spell Damage Bonus]": "spellCritBonus",
+    "#% increased [CriticalDamageBonus|Critical Damage Bonus] for [Attack] Damage": "attackCritBonus",
+    "#% increased [Critical|Critical Hit Chance]": "critChance",
+    "#% increased [Critical|Critical Hit Chance] for [Spell|Spells]": "spellCritChance",
+    "#% reduced [Critical|Critical Hit Chance]": "-critChance",
     "#% increased Cast Speed": "castSpeed",
     "#% increased [SkillSpeed|Skill Speed]": "skillSpeed",
 }

@@ -14,6 +14,28 @@ type Item struct {
 	Weapon   [4]int
 }
 
+type Attack struct {
+	Label, Effect string
+	Damage        map[int]int
+}
+
+func Attacks(id string) []Attack              { return data.Attacks[id] }
+func CritChance(id string, level int) float64 { return float64(data.Crit[id][level]) / 100 }
+func CritBonus() float64                      { return data.CritBonus }
+
+type SkillLevel struct {
+	Mana                int
+	Cooldown, AddedTime float64
+}
+
+func Level(id string, level int) SkillLevel {
+	raw, ok := data.Levels[id][level]
+	if !ok {
+		return SkillLevel{Mana: -1}
+	}
+	return SkillLevel{Mana: raw[0], Cooldown: float64(raw[1]) / 1000, AddedTime: float64(raw[2]) / 1000}
+}
+
 type Variant struct {
 	Label, Effect string
 	Damage        map[int][]any
@@ -25,6 +47,11 @@ func Variants(id string) map[int]Variant { return data.Variants[id] }
 var packed []byte
 
 var data struct {
+	Build, League    string
+	Levels           map[string]map[int][3]int
+	Crit             map[string]map[int]int
+	CritBonus        float64
+	Attacks          map[string][]Attack
 	Variants         map[string]map[int]Variant
 	Catalog          string
 	Items            []Item
@@ -39,6 +66,8 @@ func init() {
 	}
 }
 
+func ClientBuild() string           { return data.Build }
+func League() string                { return data.League }
 func SHA256() string                { return fmt.Sprintf("%x", sha256.Sum256(packed)) }
 func Evasion() float64              { return data.Evasion }
 func Trials() int                   { return data.Trials }

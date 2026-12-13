@@ -102,15 +102,15 @@ func TestAlternateHit(t *testing.T) {
 	choose := func(id int) { call(t, w, "selectMainSkill", row{"control": "statSets", "id": id}) }
 	choose(2)
 	// Взрыв на уровне 10 имеет границы 62 и 93. Одинаковые множители для обоих вариантов.
-	checkStat(t, w, "HitDPS", 78.8049*77.5/47)
+	checkStat(t, w, "HitDPS", 88.261488*77.5/47)
 	xml := call(t, w, "exportBuild", nil)
 	call(t, w, "loadBuild", xml)
-	checkStat(t, w, "HitDPS", 78.8049*77.5/47)
+	checkStat(t, w, "HitDPS", 88.261488*77.5/47)
 	if _, err := w.Call(t.Context(), "selectMainSkill", row{"control": "statSets", "id": 3}); err == nil {
 		t.Error("выбран неподдерживаемый вариант")
 	}
 	choose(1)
-	checkStat(t, w, "HitDPS", 78.8049)
+	checkStat(t, w, "HitDPS", 88.261488)
 }
 
 func TestCharacterTreeImport(t *testing.T) {

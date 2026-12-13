@@ -8,6 +8,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
@@ -18,11 +19,12 @@ type hitParam struct {
 }
 
 var hitParams = []hitParam{
+	{"hitChance", "Итоговая вероятность попадания атакой, %", "HitChance", modifier.Base, 0, 100},
 	{"castSeconds", "Базовое время применения чар, с", "Seconds", modifier.Base, 0.001, 1e4},
 	{"increasedDamage", "Дополнительное увеличение урона, %", "Damage", modifier.Increase, -100, 1e5},
 	{"increasedSpeed", "Дополнительное увеличение скорости, %", "Speed", modifier.Increase, -99.99, 1e5},
-	{"critChance", "Итоговый шанс критического удара, %", "CritChance", modifier.Base, 0, 100},
-	{"critBonus", "Дополнительный критический урон, %", "CritBonus", modifier.Base, 0, 1e5},
+	{"critChance", "Итоговый шанс критического удара, %", "CritChanceFinal", modifier.Base, 0, 100},
+	{"critBonus", "Дополнительный критический урон, %", "CritBonusFinal", modifier.Base, 0, 1e5},
 }
 
 func conditions() []row {
@@ -60,18 +62,35 @@ func addTextModifiers(text, prefix string, r *calculation.Result) {
 func hitConditions(m build.Model, r *calculation.Result) string {
 	addTextModifiers(m.Config["customMods"].Value, "config.customMods", r)
 	addTextModifiers(m.PartyAura, "party.aura", r)
+	attack := len(clientmeta.Attacks(primaryGem(m).ID)) > 0
+	if !validConditions(m, r, attack) {
+		return ""
+	}
+	if attack {
+		return "melee"
+	}
+	return spellKind(m, r)
+}
+
+func validConditions(m build.Model, r *calculation.Result, attack bool) bool {
+	skip := "hitChance"
+	if attack {
+		skip = "castSeconds"
+	}
 	valid := true
 	for _, key := range slices.Sorted(maps.Keys(m.Config)) {
-		if key == "customMods" || key == "projectileSpell" {
+		switch key {
+		case "customMods", "projectileSpell", skip:
 			continue
 		}
 		if !addCondition(r, key, m.Config[key].Value) {
 			valid = false
 		}
 	}
-	if !valid {
-		return ""
-	}
+	return valid
+}
+
+func spellKind(m build.Model, r *calculation.Result) string {
 	switch m.Config["projectileSpell"].Value {
 	case "", "false":
 		return "spell"
@@ -147,14 +166,28 @@ func addGemDamage(r *calculation.Result, damage []any, source string) string {
 	return element
 }
 
-func estimateSpell(r *calculation.Result, kind, element string) {
+func estimateHit(r *calculation.Result, kind, element string) {
 	result, err := native.Estimate(kind, element, r.Modifiers)
 	if err != nil {
 		warn(r, "HitDPS", err.Error())
 		return
 	}
+	r.Stats["CritChance"], r.Stats["CritBonus"] = result.CritChance, result.CritBonus
 	r.Stats["AverageDamage"] = result.Average
 	r.Stats["Speed"] = result.Rate
-	r.Stats["HitDPS"] = result.DPS
-	warn(r, "HitDPS", fmt.Sprintf("Оценка для одного попадания без сопротивлений цели. Базовое время %.3g с. Из поддержек учитывается только Rapid Casting I.", r.Modifiers.Resolve("Seconds", nil).Base))
+	rate := result.Rate
+	if cooldown := r.Stats["BaseCooldown"]; cooldown > 0 {
+		rate = min(rate, 1/cooldown)
+	}
+	chance := 100.0
+	if kind == "melee" {
+		if hit := r.Modifiers.Resolve("HitChance", nil); hit.Known {
+			chance = hit.Base
+		} else {
+			warn(r, "HitChance", "Для атаки принято 100% попаданий. Укажите итоговую вероятность в условиях.")
+		}
+		r.Stats["HitChance"] = chance
+	}
+	r.Stats["HitDPS"] = result.Average * rate * (chance / 100)
+	warn(r, "HitDPS", "Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается базовая перезарядка без запаса зарядов.")
 }

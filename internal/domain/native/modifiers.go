@@ -67,6 +67,11 @@ var treeEffects = map[string]struct{ stat, kind string }{
 	"elemental":           {"Damage.elemental", modifier.Increase},
 	"skillSpeed":          {"Speed", modifier.Increase},
 	"attackSpeed":         {"Speed.attack", modifier.Increase},
+	"critBonus":           {"CritBonus", modifier.Increase},
+	"spellCritBonus":      {"CritBonus.spell", modifier.Increase},
+	"attackCritBonus":     {"CritBonus.attack", modifier.Increase},
+	"critChance":          {"CritChance", modifier.Increase},
+	"spellCritChance":     {"CritChance.spell", modifier.Increase},
 	"castSpeed":           {"Speed.spell", modifier.Increase},
 }
 

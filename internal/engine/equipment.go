@@ -35,6 +35,7 @@ type equipment struct {
 	name, base, rarity string
 	category, baseID   string
 	definition         baseItem
+	weapon             *weaponStats
 	candidates         []row
 	unverified         bool
 	quality            float64
@@ -84,6 +85,7 @@ func (c *Calculator) parseItem(raw string) equipment {
 	}
 	c.identify(&e)
 	e.applyDefence()
+	e.applyWeapon()
 	e.addSpirit()
 	return e
 }
@@ -127,6 +129,9 @@ func (e equipment) summary(item build.Item) row {
 	r["baseId"], r["verified"], r["quality"] = e.baseID, !e.unverified, e.quality
 	if len(e.candidates) > 1 {
 		r["candidates"] = e.candidates
+	}
+	if e.weapon != nil {
+		r["weapon"] = e.weapon
 	}
 	if e.definition.ID != "" {
 		r["definition"] = e.definition.entry()

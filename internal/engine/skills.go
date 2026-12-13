@@ -131,6 +131,12 @@ func primaryGem(m build.Model) build.Gem {
 
 func chooseVariant(m build.Model, option int) (build.SkillChoiceChange, error) {
 	skill := primaryGem(m)
+	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
+		if option < 1 || option > len(attacks) || attacks[option-1].Damage[skill.Level] <= 0 {
+			return build.SkillChoiceChange{}, fmt.Errorf("удар недоступен на этом уровне")
+		}
+		return build.SkillChoiceChange{Group: m.MainGroup, Gem: 1, Effect: skill.ID}, nil
+	}
 	variants := clientmeta.Variants(skill.ID)
 	if len(variants) == 0 || (option != 1 && len(variants[option].Damage[skill.Level]) != 3) {
 		return build.SkillChoiceChange{}, fmt.Errorf("вариант умения недоступен на этом уровне")
@@ -139,6 +145,14 @@ func chooseVariant(m build.Model, option int) (build.SkillChoiceChange, error) {
 }
 
 func addVariants(info row, skill build.Gem) {
+	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
+		entries := []row{}
+		for i, a := range attacks {
+			entries = append(entries, row{"id": i + 1, "label": a.Label, "effect": a.Effect})
+		}
+		info["statSets"] = row{"enabled": true, "selected": max(1, skill.StatSet), "entries": entries}
+		return
+	}
 	entries := []row{{"id": 1, "label": "Основное попадание"}}
 	variants := clientmeta.Variants(skill.ID)
 	for _, id := range slices.Sorted(maps.Keys(variants)) {
@@ -148,7 +162,7 @@ func addVariants(info row, skill build.Gem) {
 		}
 	}
 	if len(entries) > 1 || skill.StatSet > 1 {
-		info["statSets"] = row{"selected": max(1, skill.StatSet), "entries": entries}
+		info["statSets"] = row{"enabled": len(entries) > 1, "selected": max(1, skill.StatSet), "entries": entries}
 	}
 }
 
@@ -171,6 +185,7 @@ func (w *Workbench) selectSkill(ctx context.Context, a row) (*build.Document, er
 func gemLines(g gem, level int) []row {
 	lines := []row{{"text": g.Name, "size": 20}, {"text": fmt.Sprintf("Уровень %d", level), "size": 14}}
 	lines = append(lines, gemDescription(g))
+	lines = append(lines, skillDetails(g.ID, level)...)
 	if line := reservationLine(g, level); line != "" {
 		lines = append(lines, row{"text": line, "size": 14})
 	}

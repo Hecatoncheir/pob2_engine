@@ -23,6 +23,8 @@ type Hit struct {
 }
 
 type Damage struct {
+	CritChance      float64 `json:"critChance"`
+	CritBonus       float64 `json:"critBonus"`
 	Min             float64 `json:"min"`
 	Max             float64 `json:"max"`
 	Average         float64 `json:"average"`
@@ -88,6 +90,14 @@ func hitScope(kind, element string) modifier.Scope {
 	}
 }
 
+// Итоговое значение из условий уже включает прибавки дерева.
+func critical(mods modifier.List, stat string, scope modifier.Scope) float64 {
+	if final := mods.Resolve(stat+"Final", nil); final.Known {
+		return final.Base
+	}
+	return max(0, mods.Resolve(stat, scope).Apply(0, modifier.Exact))
+}
+
 // Estimate использует одинаковый набор правил для плана, мастерской и примерки.
 func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 	scope := hitScope(kind, element)
@@ -102,8 +112,8 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 		Kind: kind, Element: element,
 		Min: lo.Apply(0, modifier.Exact), Max: hi.Apply(0, modifier.Exact),
 		Seconds:         mods.Resolve("Seconds", scope).Apply(0, modifier.Exact),
-		CritChance:      mods.Resolve("CritChance", scope).Apply(0, modifier.Exact),
-		CritBonus:       mods.Resolve("CritBonus", scope).Apply(0, modifier.Exact),
+		CritChance:      min(100, critical(mods, "CritChance", scope)),
+		CritBonus:       critical(mods, "CritBonus", scope),
 		IncreasedDamage: damage.Increased, IncreasedSpeed: speed.Increased,
 	}
 	if err := h.validate(); err != nil {
@@ -115,7 +125,7 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 	if !inRange(0, math.MaxFloat64, multiplier, avg, rate, avg*rate, h.Max*multiplier) {
 		return nil, fmt.Errorf("недопустимый результат расчёта попадания")
 	}
-	return &Damage{
+	return &Damage{CritChance: h.CritChance, CritBonus: h.CritBonus,
 		IncreasedDamage: damage.Increased, IncreasedSpeed: speed.Increased, Multiplier: multiplier,
 		Min: h.Min * multiplier, Max: h.Max * multiplier,
 		Average: avg, Rate: rate, DPS: avg * rate,

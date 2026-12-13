@@ -39,7 +39,7 @@ func TestAllEnabledGroupsReserveOnce(t *testing.T) {
 	}})
 	m.Config["campaignSpirit"] = build.ConfigValue{Value: "30"}
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"Spirit": 30, "SpiritReserved": 40, "SpiritUnreserved": 0, "SpiritReservationDeficit": 10, "HitDPS": 78.8049})
+	checkValues(t, r, map[string]float64{"Spirit": 30, "SpiritReserved": 40, "SpiritUnreserved": 0, "SpiritReservationDeficit": 10, "HitDPS": 88.261488})
 	checkWarning(t, r, "resources")
 	if !hasSource(r, "gem.2.1."+herald) || !hasSource(r, "gem.2.2."+clarity) {
 		t.Fatal(r.Modifiers)
@@ -65,7 +65,7 @@ func TestInvalidReservationDoesNotDisableHit(t *testing.T) {
 	r := modelResult(t, w, m)
 	checkWarning(t, r, "config.manaReserved")
 	checkWarning(t, r, "config.campaignSpirit")
-	checkValues(t, r, map[string]float64{"HitDPS": 78.8049, "ManaReserved": 0, "Spirit": 0})
+	checkValues(t, r, map[string]float64{"HitDPS": 88.261488, "ManaReserved": 0, "Spirit": 0})
 }
 
 func TestSpecialReservations(t *testing.T) {

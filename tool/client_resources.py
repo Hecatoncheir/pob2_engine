@@ -10,13 +10,12 @@ from client_catalog import ROOT, Table, checked
 
 OUTPUT = ROOT.parent / "internal/domain/resource/client.json"
 SHA256 = {
-    "grantedeffectstatsetsperlevel.datc64": "f2c29dc7e84ab5fcc0b5ef56d277e1bdfc8a31553f4bcda85ea8efb56294f9c9",
+    "costtypes.datc64": "a69ce9b7de98a20024093834222ee11d4587c99bb205eae4078f0ebdd9bad044",
     "weapontypes.datc64": "1d348783047a24b26c1264c3c7abc19ec9af543ddf3e5714da153e3dcb9e6a5b",
     "resistancepenaltyperarealevel.datc64": "1c5a86767cc2e35b8ae35d188ed902bc6daa352c5217fe44f2d45980250dc5b5",
     "stat_descriptions.csd": "281224b2d0404192545660995f2413b09ba69ca7d31ecf87f147be46251fb76d",
     "activeskills.datc64": "281de63fda3fbb482423caa4ca0feb6d9eea0089d103eb43e0ddc15a64e05f13",
     "activeskilltype.datc64": "f7c207a1138c18657ee7ada1a4307bc438030408199fb79bcf558ffb176c5a64",
-    "grantedeffectstatsets.datc64": "742c5f4a607357b496754941eb4bbd1dc2ec28b40731258ab3d31b1829773bc4",
     "character.ot": "00b034ffba1097335eaa0ee370c0aeec4b2f7acea91f8c55ab313788dc30a40b",
     "characters.datc64": "0602b415ea144830f2a829ded34225542ec9c7c4ff45380b0237067b1f6a2d10",
     "keywordpopups.datc64": "0e77c9e3020cf6f19261076325eba9dbe3f244b0e38ddf8dbb9e9a0682ce467a",

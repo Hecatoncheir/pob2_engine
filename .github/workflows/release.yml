@@ -35,10 +35,9 @@ jobs:
         run: |
           set -euo pipefail
           go test ./internal/domain/... ./internal/engine
-          version=2.0.0-dev.1
+          version=2.0.0-rc.1
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^v2\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$ ]]
-            version="${GITHUB_REF_NAME#v}"
+            [[ "$GITHUB_REF_NAME" == "v$version" ]]
           fi
           mkdir package
           go build -trimpath -ldflags "-s -w -X github.com/Hecatoncheir/pob2_engine/internal/buildinfo.Version=$version" -o "package/pob2-engine$SUFFIX" ./cmd/pob2-engine

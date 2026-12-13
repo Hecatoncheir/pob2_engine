@@ -22,7 +22,7 @@ import (
 
 const source = "ggg-native"
 const dataID = "ggg-1.0.0"
-const clientHash = "a48c4d61c518f2b6c8b7cc0f318632961c13cbe73d75c9008b4bdd809f8dcff6"
+const clientHash = "f42acc521625ab9ad9d026c011b83bde338aebc9212124ac0a0db26de60b4ef1"
 
 type row = map[string]any
 type gem struct {
@@ -71,7 +71,7 @@ func readClient() (clientData, error) {
 		return data, err
 	}
 	if fmt.Sprintf("%x", sha256.Sum256(b)) != clientHash {
-		return data, fmt.Errorf("неизвестная версия client-data.json, ожидается снимок 27340507")
+		return data, fmt.Errorf("неизвестная версия client-data.json, ожидается снимок %s", clientmeta.ClientBuild())
 	}
 	if err = json.Unmarshal(b, &data); err != nil {
 		return data, err

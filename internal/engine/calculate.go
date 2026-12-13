@@ -96,7 +96,7 @@ func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.
 	addResistances(m, &r)
 	addPointBudget(m, &r)
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
-		estimateSpell(&r, kind, element)
+		estimateHit(&r, kind, element)
 	}
 	return r, ctx.Err()
 }
@@ -247,6 +247,10 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		warn(r, source, "Основного камня нет в локальном каталоге.")
 		return ""
 	}
+	addSkillCosts(r, skill, source)
+	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
+		return c.addAttack(m, r, source, skill, attacks, group.Gems[1:])
+	}
 	damage := c.Gems[i].Damage[skill.Level]
 	if skill.StatSet > 1 {
 		damage = clientmeta.Variants(skill.ID)[skill.StatSet].Damage[skill.Level]
@@ -257,6 +261,7 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		return ""
 	}
 	addCastTime(r, skill.ID, source)
+	addCritical(r, clientmeta.CritChance(skill.ID, skill.Level), source)
 	c.addSupports(r, m.MainGroup, group.Gems[1:])
 	return addGemDamage(r, damage, source)
 }

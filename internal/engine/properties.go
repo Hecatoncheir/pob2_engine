@@ -26,13 +26,17 @@ var percentages = map[string]string{
 	"fire damage": "Damage.fire", "урона от огня": "Damage.fire",
 	"lightning damage": "Damage.lightning", "урона от молнии": "Damage.lightning",
 	"chaos damage": "Damage.chaos", "урона хаосом": "Damage.chaos",
-	"cast speed": "Speed.spell", "скорости сотворения чар": "Speed.spell",
+	"critical damage bonus": "CritBonus", "бонуса критического урона": "CritBonus",
+	"critical hit chance for spells": "CritChance.spell", "шанса критического удара чарами": "CritChance.spell",
+	"global critical hit chance": "CritChance",
+	"cast speed":                 "Speed.spell", "скорости сотворения чар": "Speed.spell",
 	"skill speed": "Speed", "скорости умений": "Speed",
 }
 
 // На предмете эти строки могут менять только сам предмет.
 // Вручную их можно задать как общие свойства в условиях расчёта.
 var customPercentages = map[string]string{
+	"critical hit chance": "CritChance", "шанса критического удара": "CritChance",
 	"physical damage": "Damage.physical", "физического урона": "Damage.physical",
 	"attack speed": "Speed.attack", "скорости атаки": "Speed.attack",
 	"armour": "Armour", "брони": "Armour",

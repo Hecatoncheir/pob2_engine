@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 )
 
 func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, name string) (json.RawMessage, error) {
@@ -39,7 +40,7 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 	for k, v := range m.Config {
 		config[k] = configValue(v)
 	}
-	return json.Marshal(row{"source": source, "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
+	return json.Marshal(row{"source": source, "clientBuild": clientmeta.ClientBuild(), "dataLeague": clientmeta.League(), "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
 		"pointDisplay": pointDisplay(m, r.Stats), "pointCounts": pointCounts(connected, r.Stats), "disconnectedNodes": detached, "allocatedNodes": m.Nodes,
 		"ascendancyId": m.AscendancyID, "weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
 		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})
@@ -81,5 +82,5 @@ func (c *Calculator) groups(m build.Model) ([]row, row) {
 		options = append(options, row{"id": group.ID, "label": label})
 		groups = append(groups, row{"id": group.ID, "label": label, "enabled": group.Enabled, "gems": gems, "mainSkill": group.MainSkill})
 	}
-	return groups, row{"entries": options, "selected": m.MainGroup}
+	return groups, row{"enabled": len(options) > 1, "entries": options, "selected": m.MainGroup}
 }
