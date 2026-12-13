@@ -99,7 +99,7 @@ def descriptions(node):
     for variant in node.get("variantEffects", []):
         lines.append(" • " + " / ".join(variant["stats"]))
     granted = node.get("grantedSkill", {})
-    if granted.get("secDescrText"):
+    if isinstance(granted, dict) and granted.get("secDescrText"):
         lines.append(granted["secDescrText"])
     return [plain(s) for s in lines if s.strip()]
 
@@ -176,7 +176,7 @@ def ascendant(n):
     return "AscendNotable" if n.get("isNotable") else "AscendNormal"
 
 
-def build(tree):
+def build(tree, version="1.0.0"):
     nodes = tree["nodes"]
     allowed = {k for k, v in nodes.items() if v.get("id") and not EXCLUDE.intersection(v)}
     allowed.update(k for k, v in nodes.items() if v.get("ascendancyId") and v["id"])
@@ -213,19 +213,23 @@ def build(tree):
             vertex.update(branch=group, kind=ascendant(n), free=bool(n.get("isFree")),
                           parent=n.get("multipleChoiceParent", 0), locked=bool(n.get("unlockConstraint")))
         graph[k] = vertex
-    return dict(version="1.0.0", classes=classes, nodes=graph)
+    return dict(version=version, classes=classes, nodes=graph)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
+    parser.add_argument("--previous", action="store_true", help="Собрать архив дерева GGG 0.5.5")
     args = parser.parse_args()
+    version = "0.5.5" if args.previous else "1.0.0"
+    digest = "b52be9c4f17e4114064255ef1b8c58292e9db0e395d95af235a8d3fef0d44642" if args.previous else SHA256
+    output = OUTPUT.with_name("previous.json.gz") if args.previous else OUTPUT
     source = args.file.read_bytes()
-    if hashlib.sha256(source).hexdigest() != SHA256:
-        raise SystemExit("Требуется исходный data.json GGG 1.0.0 с известной контрольной суммой")
-    data = build(json.loads(source))
+    if hashlib.sha256(source).hexdigest() != digest:
+        raise SystemExit(f"Требуется исходный data.json GGG {version} с известной контрольной суммой")
+    data = build(json.loads(source), version)
     raw = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
-    OUTPUT.write_bytes(gzip.compress(raw, compresslevel=9, mtime=0))
+    output.write_bytes(gzip.compress(raw, compresslevel=9, mtime=0))
     print("Классов", len(data["classes"]), "вершин", len(data["nodes"]))
 
 

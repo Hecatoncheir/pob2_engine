@@ -1,0 +1,206 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/league"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type LeagueReport struct {
+	From      league.Version         `json:"from"`
+	To        league.Version         `json:"to"`
+	Changes   map[string]league.Diff `json:"changes"`
+	Affected  []string               `json:"affected,omitempty"`
+	Conflicts []string               `json:"conflicts,omitempty"`
+	Warnings  []string               `json:"warnings,omitempty"`
+	Before    map[string]float64     `json:"before,omitempty"`
+	After     map[string]float64     `json:"after,omitempty"`
+	Status    string                 `json:"status,omitempty"`
+	Preview   string                 `json:"preview,omitempty"`
+	Copy      []byte                 `json:"-"`
+}
+
+type migration struct {
+	*LeagueReport
+	old     Baseline
+	current league.Catalog
+	edit    build.LeagueEdit
+}
+
+func (c *Calculator) CompareLeague(ctx context.Context, old Baseline, xml []byte) (LeagueReport, error) {
+	if _, err := old.Catalog.Positions(); err != nil {
+		return LeagueReport{}, err
+	}
+	target, err := currentCatalog(c)
+	if err != nil {
+		return LeagueReport{}, err
+	}
+	return c.review(ctx, old, target, xml)
+}
+
+func (c *Calculator) review(ctx context.Context, old Baseline, target league.Catalog, xml []byte) (LeagueReport, error) {
+	r := LeagueReport{From: old.Catalog.Version, To: target.Version, Changes: league.Compare(old.Catalog, target)}
+	if r.From.Client == "" {
+		r.Warnings = append(r.Warnings, "Архив содержит только дерево GGG. Старые свойства камней, предметов и правила расчёта неизвестны.")
+	}
+	if len(xml) > 0 && old.XML != "" {
+		return r, fmt.Errorf("снимок уже содержит сборку. Выберите снимок без сборки для другого XML")
+	}
+	if old.XML != "" {
+		xml = []byte(old.XML)
+		r.Before = old.Stats
+	}
+	if len(xml) == 0 {
+		return r, nil
+	}
+	doc, err := build.Parse(xml)
+	if err != nil {
+		return r, err
+	}
+	model, _ := doc.Model()
+	if err = checkVersion(doc, model.TreeVersion, r.From.Tree, r.From.Revision); err != nil {
+		return r, err
+	}
+	m := migration{&r, old, target, build.LeagueEdit{Tree: r.To.Tree, Revision: r.To.Revision, Nodes: map[int]int{}, Names: map[string]string{}}}
+	m.plan(c, model)
+	if len(r.Conflicts) > 0 {
+		return r, nil
+	}
+	err = m.calculate(ctx, c, doc)
+	return r, err
+}
+
+func (m *migration) plan(c *Calculator, model build.Model) {
+	m.identity(model)
+	ids, _ := m.old.Catalog.Positions()
+	for _, pos := range model.Nodes {
+		m.node(model, pos, ids[pos])
+	}
+	for _, group := range model.Groups {
+		for _, gem := range group.Gems {
+			m.gem(gem)
+		}
+	}
+	for _, item := range model.Items {
+		m.item(c, item)
+	}
+	for _, change := range m.Changes["rules"].Entries {
+		m.Affected = append(m.Affected, change.Name)
+	}
+}
+
+func (m *migration) block(s string) { m.Conflicts = append(m.Conflicts, s) }
+
+func (m *migration) identity(model build.Model) {
+	name := model.Class
+	m.edit.Class = m.identityIndex("classes", name, model.ClassID, m.old.Catalog.Classes, m.current.Classes)
+	if model.AscendancyID == 0 && (model.Ascendancy == "" || model.Ascendancy == "None") {
+		return
+	}
+	key := name + "/" + model.Ascendancy
+	m.edit.Ascendancy = m.identityIndex("ascendancies", key, model.AscendancyID, m.old.Catalog.Ascendancies, m.current.Ascendancies)
+}
+
+func (m *migration) identityIndex(section, id string, old int, a, b league.Entries) int {
+	if old == 0 || a[id].Index != old || b[id].Index == 0 || a[id].Kind != b[id].Kind {
+		m.block("Не удалось однозначно определить класс или восхождение " + id)
+		return 0
+	}
+	m.note(section, id)
+	return b[id].Index
+}
+
+func (m *migration) note(section, id string) {
+	for _, d := range m.Changes[section].Entries {
+		if d.ID == id {
+			m.Affected = append(m.Affected, fmt.Sprintf("%s (%s) — %s", d.Name, id, strings.Join(d.Fields, ", ")))
+			return
+		}
+	}
+}
+
+func (m *migration) node(model build.Model, pos int, id string) {
+	before := m.old.Catalog.Nodes[id]
+	after, ok := m.current.Nodes[id]
+	if !ok || before.Kind != after.Kind {
+		m.block(fmt.Sprintf("Позиция %d — %s (%s). Узел отсутствует или изменил тип", pos, before.Name, id))
+		return
+	}
+	if model.PassiveAttributes[fmt.Sprint(pos)] != "" {
+		if p, err := native.Lookup(model.Class, m.edit.Ascendancy, after.Index); err != nil || !p.Choice {
+			m.block(fmt.Sprintf("Позиция %d больше не поддерживает выбор характеристики", pos))
+			return
+		}
+	}
+	m.edit.Nodes[pos] = after.Index
+	m.note("nodes", id)
+	m.note("overrides", model.Class+"/"+id)
+	m.note("overrides", model.Class+"/"+model.Ascendancy+"/"+id)
+}
+
+func (m *migration) gem(g build.Gem) {
+	current, ok := m.current.Gems[g.ID]
+	if !ok || !slices.Contains(current.Levels, g.Level) || hiddenName(current.Name, "") {
+		m.block(fmt.Sprintf("Недоступен камень %s (%s) уровня %d", g.Name, g.ID, g.Level))
+		return
+	}
+	old := m.old.Catalog.Gems[g.ID]
+	effect := current.Parts[g.StatSet]
+	if effect == "" || (m.From.Client != "" && (old.Kind != current.Kind || old.Parts[g.StatSet] != effect)) {
+		m.block(fmt.Sprintf("Проверьте вариант %d камня %s", g.StatSet, g.Name))
+		return
+	}
+	m.edit.Names[g.ID] = current.Name
+	m.note("gems", g.ID)
+}
+
+func (m *migration) item(c *Calculator, it build.Item) {
+	item := c.parseItem(it.Raw)
+	old, known := m.old.Items[it.ID]
+	if item.unverified || item.baseID == "" || (known && item.baseID != old) {
+		m.block(fmt.Sprintf("Проверьте базу предмета %d — %s", it.ID, item.base))
+		return
+	}
+	if m.From.Client != "" && m.old.Catalog.Items[item.baseID].Effects == "" {
+		m.block(fmt.Sprintf("База предмета %d не найдена в старом каталоге", it.ID))
+		return
+	}
+	m.note("items", item.baseID)
+}
+
+func (m *migration) calculate(ctx context.Context, c *Calculator, doc *build.Document) error {
+	dst, err := doc.WithLeague(m.edit)
+	if err != nil {
+		m.block(err.Error())
+		return nil
+	}
+	updated, err := dst.Model()
+	if err != nil {
+		return err
+	}
+	_, detached := c.connected(updated)
+	for _, id := range detached {
+		m.block(fmt.Sprintf("Узел %d потерял путь от старта. Выберите маршрут вручную", id))
+	}
+	if len(detached) != 0 {
+		return nil
+	}
+	result, err := c.Calculate(ctx, dst)
+	if err != nil {
+		return err
+	}
+	data, err := dst.Export()
+	if err != nil {
+		return err
+	}
+	m.After, m.Status = result.Stats, result.Status
+	m.Warnings = append(m.Warnings, messages(result.Issues)...)
+	m.Copy = data
+	m.Preview = league.Hash([]any{m.old, m.To, data, m.Before, m.After, m.Affected, m.Warnings})
+	return nil
+}

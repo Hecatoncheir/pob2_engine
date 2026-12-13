@@ -54,3 +54,6 @@ func Reservation(id string, level int) (int, error) {
 	}
 	return values[level-1], nil
 }
+
+func ClientBuild() string          { return client.Build }
+func Reservations(id string) []int { return client.Reservation[id] }

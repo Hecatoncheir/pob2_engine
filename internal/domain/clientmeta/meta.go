@@ -79,3 +79,8 @@ func Items(hash string, count int) ([]Item, error) {
 	}
 	return data.Items, nil
 }
+
+// SkillParameters включает все уровни, включая не выбранные в текущей сборке.
+func SkillParameters(id string) []any {
+	return []any{data.Levels[id], data.Crit[id], data.Casts[id], data.Attacks[id], data.Variants[id]}
+}

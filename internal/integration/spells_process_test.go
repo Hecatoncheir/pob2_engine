@@ -30,7 +30,7 @@ func checkSpellAcrossAdapters(t *testing.T, sample spellSample) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	path := "../../testdata/reference/0.0.2/cases/" + sample.file + "-minimal.xml"
+	path := "../../testdata/native/sessions/" + sample.file + ".xml"
 	xml, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

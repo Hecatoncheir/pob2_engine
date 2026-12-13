@@ -60,7 +60,9 @@ type tree struct {
 
 var official = sync.OnceValues(loadTree)
 
-func loadTree() (*tree, error) {
+func loadTree() (*tree, error) { return unpackTree(packed) }
+
+func unpackTree(packed []byte) (*tree, error) {
 	r, err := gzip.NewReader(bytes.NewReader(packed))
 	if err != nil {
 		return nil, err

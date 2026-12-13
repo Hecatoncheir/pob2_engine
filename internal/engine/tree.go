@@ -12,7 +12,7 @@ import (
 )
 
 func (c *Calculator) ReadTreeGeometry(ctx context.Context, d *build.Document, _ bool) (build.TreeGeometry, error) {
-	t := build.TreeGeometry{Version: "1.0.0"}
+	t := build.TreeGeometry{Version: native.CurrentVersion()}
 	m, err := d.Model()
 	if err != nil {
 		return t, err

@@ -29,7 +29,7 @@ func (c *Calculator) GenerateBuild(ctx context.Context, id *uint32, level uint32
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf(`<PathOfBuilding2><Build level="%d" className="%s" ascendClassName="None" mainSocketGroup="1"/><Tree activeSpec="1"><Spec classId="%d" ascendClassId="0" treeVersion="1.0.0" nodes="%d"/></Tree><Skills activeSkillSet="1"><SkillSet id="1"/></Skills><Items activeItemSet="1"><ItemSet id="1"/></Items><Config activeConfigSet="1"><ConfigSet id="1"/></Config><Notes/></PathOfBuilding2>`, level, class.Name, class.ID, class.Start), ctx.Err()
+	return fmt.Sprintf(`<PathOfBuilding2><Build dataRevision="%s" level="%d" className="%s" ascendClassName="None" mainSocketGroup="1"/><Tree activeSpec="1"><Spec classId="%d" ascendClassId="0" treeVersion="%s" nodes="%d"/></Tree><Skills activeSkillSet="1"><SkillSet id="1"/></Skills><Items activeItemSet="1"><ItemSet id="1"/></Items><Config activeConfigSet="1"><ConfigSet id="1"/></Config><Notes/></PathOfBuilding2>`, revision(), level, class.Name, class.ID, native.CurrentVersion(), class.Start), ctx.Err()
 }
 
 func (c *Calculator) equip(ctx context.Context, d *build.Document, change build.EquipmentEdit) (*build.Document, error) {
@@ -58,6 +58,9 @@ func (c *Calculator) Calculate(ctx context.Context, d *build.Document) (calculat
 	r := calculation.Result{DataID: dataID, DataSHA256: c.hash, Mode: source, Status: "partial", Stats: map[string]float64{}}
 	m, err := d.Model()
 	if err != nil {
+		return r, err
+	}
+	if err = checkVersion(d, m.TreeVersion, native.CurrentVersion(), revision()); err != nil {
 		return r, err
 	}
 	r.InputSHA256, err = d.InputSHA256()

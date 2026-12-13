@@ -52,7 +52,7 @@ func TestFullBuildThroughCLIAndMCPRecoversAfterRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	imported := buildView(t, cli(t, ctx, 0, append([]string{"build", "import", "--session", "main", "--revision", "1", "--request-id", "import", "--file", "../../testdata/reference/fireball.xml"}, connection...)...))
+	imported := buildView(t, cli(t, ctx, 0, append([]string{"build", "import", "--session", "main", "--revision", "1", "--request-id", "import", "--file", "../../testdata/native/sessions/fireball.xml"}, connection...)...))
 	if imported.Build == nil || imported.Build.Model.Class != "Sorceress" {
 		t.Fatal("CLI не импортировал полную сборку")
 	}
@@ -163,7 +163,7 @@ func TestCleanStandaloneCalculationAndStatusExitCodes(t *testing.T) {
 		code   int
 		status string
 	}{
-		{"fireball.xml", 4, "partial"}, {"cases/gem-requirement-warning.xml", 4, "partial"}, {"cases/unparsed-custom-modifier.xml", 4, "partial"},
+		{"fireball.xml", 4, "partial"}, {"gem-requirement-warning.xml", 4, "partial"}, {"unparsed-custom-modifier.xml", 4, "partial"},
 	} {
 		t.Run(sample.status, func(t *testing.T) {
 			result := calculateInCleanEnvironment(t, ctx, sample.name, sample.code)
@@ -180,7 +180,7 @@ func TestCleanStandaloneCalculationAndStatusExitCodes(t *testing.T) {
 func calculateInCleanEnvironment(t *testing.T, ctx context.Context, fixture string, code int) calculation.Result {
 	t.Helper()
 	root := t.TempDir()
-	data, err := os.ReadFile(filepath.Join("../../testdata/reference", fixture))
+	data, err := os.ReadFile(filepath.Join("../../testdata/native/sessions", fixture))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -80,8 +80,10 @@ func validateCalculationStats(result calculation.Result) error {
 	return nil
 }
 
+var gggVersion = regexp.MustCompile(`^ggg-[0-9]+\.[0-9]+\.[0-9]+$`)
+
 func hasCalculationSource(result calculation.Result) bool {
-	if result.DataID == "ggg-1.0.0" {
+	if gggVersion.MatchString(result.DataID) {
 		return result.PoBCommit == "" && inputHash.MatchString(result.DataSHA256)
 	}
 	if result.DataID == calculation.LocalPoBDataID {

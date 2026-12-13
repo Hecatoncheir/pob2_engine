@@ -1,10 +1,8 @@
 package integration_test
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -38,7 +36,7 @@ type groupScenario struct {
 
 func newGroupScenario(t *testing.T) *groupScenario {
 	t.Helper()
-	return newBuildScenario(t, "0.0.2/groups/cases/druid-group-1.xml")
+	return newBuildScenario(t, "groups.xml")
 }
 
 func newBuildScenario(t *testing.T, fixture string) *groupScenario {
@@ -60,15 +58,8 @@ func newBuildScenarioWithTimeout(t *testing.T, fixture string, timeout time.Dura
 		t.Fatal(err)
 	}
 	file := filepath.Join("..", "..", "testdata", "reference", fixture)
-	if fixture == "0.0.2/groups/cases/druid-group-1.xml" {
-		raw, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		file = filepath.Join(t.TempDir(), "groups.xml")
-		if err = os.WriteFile(file, bytes.ReplaceAll(raw, []byte(`enabled="false"`), []byte(`enabled="true"`)), 0600); err != nil {
-			t.Fatal(err)
-		}
+	if fixture == "groups.xml" {
+		file = filepath.Join("..", "..", "testdata", "native", "sessions", fixture)
 	}
 	cli(t, ctx, 0, append([]string{"build", "import", "--session", "main", "--revision", "1", "--request-id", "import", "--file", file}, scenario.connection...)...)
 	scenario.expectEvent(2, "build.model.groups")

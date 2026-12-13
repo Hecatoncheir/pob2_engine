@@ -1,0 +1,189 @@
+package engine
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"sync"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/league"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
+)
+
+// Меняется при изменении формул Go независимо от версии таблиц клиента.
+const formulaVersion = "1"
+
+var revision = sync.OnceValue(func() string {
+	return league.Hash([]string{formulaVersion, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256()})
+})
+
+func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
+	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision) {
+		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
+	}
+	return nil
+}
+
+func currentCatalog(c *Calculator) (league.Catalog, error) {
+	out, err := native.LeagueTree(false)
+	if err != nil {
+		return out, err
+	}
+	if len(c.Gems) == 0 || len(c.Items) == 0 {
+		return out, fmt.Errorf("для сравнения нужен проверенный client-data.json из комплекта движка")
+	}
+	out.Version = LeagueVersion()
+	out.Rules = league.Entries{
+		"resources":   {Name: "Ресурсы и резерв", Effects: resource.SHA256()},
+		"resistances": {Name: "Сопротивления и штрафы", Effects: resistance.SHA256()},
+		"combat":      {Name: "Критический урон и уклонение", Effects: league.Hash([]float64{clientmeta.CritBonus(), clientmeta.Evasion()})},
+		"trials":      {Name: "Очки восхождения", Effects: league.Hash([]int{clientmeta.Trials(), clientmeta.PerTrial()})},
+		"formulas":    {Name: "Формулы движка", Effects: formulaVersion},
+	}
+	err = c.catalogEntries(&out)
+	return out, err
+}
+
+func (c *Calculator) catalogEntries(out *league.Catalog) error {
+	out.Gems = league.Entries{}
+	for _, g := range c.Gems {
+		if g.ID == "" || out.Gems[g.ID].Kind != "" {
+			return fmt.Errorf("неоднозначный ID камня %q", g.ID)
+		}
+		out.Gems[g.ID] = gemRecord(g)
+	}
+	out.Items = league.Entries{}
+	for _, item := range c.Items {
+		if item.ID == "" || out.Items[item.ID].Effects != "" {
+			return fmt.Errorf("неоднозначный ID базы %q", item.ID)
+		}
+		out.Items[item.ID] = league.Entry{Name: item.Name, Effects: league.Hash(item)}
+	}
+	return nil
+}
+
+func gemRecord(g gem) league.Entry {
+	e := league.Entry{Name: g.Name, Kind: "skill", Levels: g.Levels, Parts: map[int]string{1: g.ID}}
+	if g.Support {
+		e.Kind = "support"
+	}
+	for i, a := range clientmeta.Attacks(g.ID) {
+		e.Parts[i+1] = a.Effect
+	}
+	for i, v := range clientmeta.Variants(g.ID) {
+		e.Parts[i] = v.Effect
+	}
+	e.Description = gemDescriptionLines(g)
+	e.Effects = league.Hash([]any{g, clientmeta.SkillParameters(g.ID), resource.Skill(g.ID), resource.Reservations(g.ID)})
+	return e
+}
+
+type Baseline struct {
+	Catalog league.Catalog     `json:"catalog"`
+	XML     string             `json:"xml,omitempty"`
+	Stats   map[string]float64 `json:"stats,omitempty"`
+	Items   map[int]string     `json:"items,omitempty"`
+}
+
+type Snapshot struct {
+	Schema   int      `json:"schema"`
+	Digest   string   `json:"digest"`
+	Baseline Baseline `json:"baseline"`
+}
+
+func (c *Calculator) LeagueSnapshot(ctx context.Context, xml []byte) (Snapshot, error) {
+	cat, err := currentCatalog(c)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	b := Baseline{Catalog: cat}
+	if len(xml) > 0 {
+		if err = b.attach(ctx, c, xml); err != nil {
+			return Snapshot{}, err
+		}
+	}
+	return Snapshot{Schema: 1, Digest: league.Hash(b), Baseline: b}, nil
+}
+
+func (b *Baseline) attach(ctx context.Context, c *Calculator, xml []byte) error {
+	doc, err := build.Parse(xml)
+	if err != nil {
+		return err
+	}
+	r, err := c.Calculate(ctx, doc)
+	if err != nil {
+		return err
+	}
+	b.Stats, b.XML = r.Stats, string(xml)
+	m, _ := doc.Model()
+	b.Items = map[int]string{}
+	for _, it := range m.Items {
+		b.Items[it.ID] = c.parseItem(it.Raw).baseID
+	}
+	return nil
+}
+
+func ReadLeagueSnapshot(raw []byte) (Baseline, error) {
+	var s Snapshot
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return Baseline{}, fmt.Errorf("не удалось прочитать снимок лиги: %w", err)
+	}
+	c := s.Baseline.Catalog
+	if s.Schema != 1 || s.Digest != league.Hash(s.Baseline) || c.Version.Client == "" || c.Version.Tree == "" || len(c.Nodes) == 0 || len(c.Gems) == 0 || len(c.Items) == 0 {
+		return Baseline{}, fmt.Errorf("повреждённый или несовместимый снимок лиги")
+	}
+	_, err := c.Positions()
+	return s.Baseline, err
+}
+
+func PreviousTree() (Baseline, error) {
+	tree, err := native.LeagueTree(true)
+	tree.Version.League = "Forbidden Rites"
+	return Baseline{Catalog: tree}, err
+}
+
+func gemDescriptionLines(g gem) []string {
+	var lines []string
+	if g.DescriptionRu != "" {
+		lines = append(lines, g.DescriptionRu)
+	}
+	if g.CastSpeed != 0 {
+		lines = append(lines, fmt.Sprintf("Скорость сотворения %+g%%", g.CastSpeed))
+	}
+	if time := clientmeta.CastSeconds(g.ID); time > 0 {
+		lines = append(lines, fmt.Sprintf("Время применения %g с", time))
+	}
+	for _, lvl := range g.Levels {
+		if line := gemLevelLine(g, lvl); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
+}
+
+func gemLevelLine(g gem, lvl int) string {
+	info := clientmeta.Level(g.ID, lvl)
+	if info.Mana < 0 && len(g.Damage[lvl]) == 0 {
+		return ""
+	}
+	parts := []string{fmt.Sprintf("Ур. %d", lvl)}
+	if info.Mana >= 0 {
+		parts = append(parts, fmt.Sprintf("мана %d", info.Mana))
+	}
+	if damage := g.Damage[lvl]; len(damage) == 3 {
+		parts = append(parts, fmt.Sprintf("%v %v–%v", damage[0], damage[1], damage[2]))
+	}
+	if info.Cooldown > 0 {
+		parts = append(parts, fmt.Sprintf("перезарядка %g с", info.Cooldown))
+	}
+	return strings.Join(parts, " · ")
+}
+
+func LeagueVersion() league.Version {
+	return league.Version{League: clientmeta.League(), Tree: native.CurrentVersion(), Client: clientmeta.ClientBuild(), Revision: revision()}
+}

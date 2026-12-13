@@ -16,6 +16,7 @@ import (
 var packed []byte
 
 var client struct {
+	Build       string
 	Base, Limit float64
 	Penalties   []float64
 	Properties  map[string][]string
@@ -26,6 +27,8 @@ func init() {
 		panic(err)
 	}
 }
+
+func ClientBuild() string { return client.Build }
 
 func SHA256() string { return fmt.Sprintf("%x", sha256.Sum256(packed)) }
 

@@ -21,7 +21,9 @@ import (
 )
 
 const source = "ggg-native"
-const dataID = "ggg-1.0.0"
+
+var dataID = "ggg-" + native.CurrentVersion()
+
 const clientHash = "f42acc521625ab9ad9d026c011b83bde338aebc9212124ac0a0db26de60b4ef1"
 
 type row = map[string]any
@@ -89,6 +91,9 @@ func readClient() (clientData, error) {
 var New = sync.OnceValues(load)
 
 func load() (*Calculator, error) {
+	if resource.ClientBuild() != clientmeta.ClientBuild() || resistance.ClientBuild() != clientmeta.ClientBuild() {
+		return nil, fmt.Errorf("ресурсы, сопротивления и камни взяты из разных выпусков клиента")
+	}
 	data, err := readClient()
 	if err != nil {
 		return nil, err
@@ -98,12 +103,12 @@ func load() (*Calculator, error) {
 		return nil, err
 	}
 	c := &Calculator{speed: map[string]float64{}, sockets: map[int]bool{}, clientData: data, classes: classes}
-	inputs := clientmeta.SHA256() + native.SourceSHA256 + resource.SHA256() + resistance.SHA256()
+	inputs := revision() + native.SourceSHA256
 	if len(data.Gems) > 0 {
 		inputs += clientHash
 	}
 	c.hash = fmt.Sprintf("%x", sha256.Sum256([]byte(inputs)))
-	catalog := gamedata.RuntimeCatalog{TreeVersion: "1.0.0"}
+	catalog := gamedata.RuntimeCatalog{TreeVersion: native.CurrentVersion()}
 	for _, v := range classes {
 		catalog.Classes = append(catalog.Classes, gamedata.Class{ID: v.ID, Name: v.Name, StartNode: v.Start, Strength: int(v.Strength), Dexterity: int(v.Dexterity), Intelligence: int(v.Intelligence)})
 	}

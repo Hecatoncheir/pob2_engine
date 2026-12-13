@@ -28,9 +28,9 @@ type recoverySpell struct {
 
 func recoverySpells() []recoverySpell {
 	return []recoverySpell{
-		{"fireball", "Fireball", "../../testdata/reference/fireball.xml", 8.9166666666667},
-		{"frostbolt", "Frostbolt", "../../testdata/reference/0.0.2/cases/frostbolt-minimal.xml", 9.1},
-		{"spark", "Spark", "../../testdata/reference/0.0.2/cases/spark-minimal.xml", 8.5642857142857},
+		{"fireball", "Fireball", "../../testdata/native/sessions/fireball.xml", 8.9166666666667},
+		{"frostbolt", "Frostbolt", "../../testdata/native/sessions/frostbolt.xml", 9.1},
+		{"spark", "Spark", "../../testdata/native/sessions/spark.xml", 8.5642857142857},
 	}
 }
 
