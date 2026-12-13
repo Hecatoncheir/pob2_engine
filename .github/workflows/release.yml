@@ -2,7 +2,7 @@ name: Проверить автономные комплекты движка v2
 
 on:
   push:
-    branches: [v2.x.x]
+    branches: [main]
     tags: ['v2.*']
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           go test ./internal/domain/... ./internal/engine
-          version=2.0.0-rc.2
+          version=2.0.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" == "v$version" ]]
           fi

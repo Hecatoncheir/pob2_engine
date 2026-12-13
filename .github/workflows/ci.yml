@@ -2,7 +2,7 @@ name: Проверить проект
 
 on:
   push:
-    branches: [main, v2.x.x]
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
