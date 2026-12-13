@@ -3,7 +3,6 @@ package storage
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"os"
@@ -57,7 +56,7 @@ func TestBackupRestoreFullBuildAndOriginalRequestResult(t *testing.T) {
 	}
 }
 
-func legacyFile(t *testing.T, corrupt bool) (string, []byte) {
+func legacyFile(t *testing.T) (string, []byte) {
 	t.Helper()
 	base := t.TempDir()
 	j, service := openService(t, base, "legacy")
@@ -69,24 +68,7 @@ func legacyFile(t *testing.T, corrupt bool) (string, []byte) {
 		if err := meta.Put(schemaKey, []byte("1")); err != nil {
 			return err
 		}
-		if err := meta.Delete(bytesKey); err != nil {
-			return err
-		}
-		if corrupt {
-			bucket := tx.Bucket(changesBucket)
-			key, value := bucket.Cursor().First()
-			change, err := decode(value)
-			if err != nil {
-				return err
-			}
-			change.Result.Revision = 999
-			encoded, err := encode(change)
-			if err != nil {
-				return err
-			}
-			return bucket.Put(key, encoded)
-		}
-		return nil
+		return meta.Delete(bytesKey)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -100,40 +82,28 @@ func legacyFile(t *testing.T, corrupt bool) (string, []byte) {
 	return base, data
 }
 
-func TestLegacyMigrationCreatesVerifiedBackup(t *testing.T) {
-	base, _ := legacyFile(t, false)
-	j, service := openService(t, base, "legacy")
-	if j.MigrationBackupPath() == "" {
-		t.Fatal("миграция выполнена без резервной копии")
-	}
-	backup, err := Verify(t.Context(), j.MigrationBackupPath())
-	if err != nil || backup.Schema != "1" || backup.Records != 1 {
-		t.Fatalf("неверная копия старой схемы: %+v %v", backup, err)
-	}
-	if got, err := service.Snapshot(t.Context(), "main"); err != nil || got.BuildName != "Старая" {
-		t.Fatal("потеряно состояние при миграции")
-	}
-	if _, err := service.Rename(t.Context(), application.RenameBuild{SessionID: "main", BuildName: "Новая", ExpectedRevision: 1, RequestID: "rename"}); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestCorruptLegacyIsNotMigratedOrModified(t *testing.T) {
-	base, before := legacyFile(t, true)
+func TestRejectLegacyJournalWithoutChangingIt(t *testing.T) {
+	base, before := legacyFile(t)
 	j, err := Open(t.Context(), base, "legacy")
 	if err == nil {
 		j.Close()
-		t.Fatal("повреждённая старая база мигрирована")
+		t.Fatal("принят журнал старой версии")
 	}
 	path, err := Path(base, "legacy")
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err = Verify(t.Context(), path); err == nil {
+		t.Fatal("принята резервная копия старой версии")
+	}
+	if _, err = Restore(t.Context(), path, base, "copy"); err == nil {
+		t.Fatal("восстановлена резервная копия старой версии")
+	}
 	after, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sha256.Sum256(before) != sha256.Sum256(after) {
+	if !bytes.Equal(before, after) {
 		t.Fatal("исходная база изменена")
 	}
 	backups, err := filepath.Glob(path + ".v1-*.bak")

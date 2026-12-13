@@ -32,13 +32,12 @@ const maxRecordBytes = 8 << 20
 
 // Journal сохраняет журнал принятых команд транзакциями bbolt с включённым Sync.
 type Journal struct {
-	mu              sync.Mutex
-	db              *bolt.DB
-	path            string
-	fault           error
-	closed          bool
-	closeErr        error
-	migrationBackup string
+	mu       sync.Mutex
+	db       *bolt.DB
+	path     string
+	fault    error
+	closed   bool
+	closeErr error
 }
 
 func Path(base, profile string) (string, error) {
@@ -95,14 +94,7 @@ func (s *Journal) prepare(ctx context.Context, created bool) error {
 			return err
 		}
 	}
-	version, err := s.checkedSchemaVersion(ctx)
-	if err != nil {
-		return err
-	}
-	if version == "1" {
-		return s.migrateLegacy(ctx)
-	}
-	return nil
+	return s.checkSchema(ctx)
 }
 
 func initializeJournal(ctx context.Context, tx *bolt.Tx) error {
@@ -129,9 +121,8 @@ func initializeJournal(ctx context.Context, tx *bolt.Tx) error {
 	return err
 }
 
-func (s *Journal) checkedSchemaVersion(ctx context.Context) (string, error) {
-	var version string
-	err := s.db.View(func(tx *bolt.Tx) error {
+func (s *Journal) checkSchema(ctx context.Context) error {
+	return s.db.View(func(tx *bolt.Tx) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -139,13 +130,12 @@ func (s *Journal) checkedSchemaVersion(ctx context.Context) (string, error) {
 		if meta == nil || tx.Bucket(changesBucket) == nil {
 			return fmt.Errorf("отсутствует схема хранилища сессий")
 		}
-		version = string(meta.Get(schemaKey))
-		if version != "1" && version != "2" {
+		version := meta.Get(schemaKey)
+		if !bytes.Equal(version, schemaVersion) {
 			return fmt.Errorf("неподдерживаемая версия хранилища: %q", version)
 		}
 		return checkPages(tx)
 	})
-	return version, err
 }
 
 func checkPages(tx *bolt.Tx) error {
@@ -192,12 +182,9 @@ func checkJournalTotals(tx *bolt.Tx, sequence, logicalBytes uint64) error {
 	if sequence != tx.Bucket(changesBucket).Sequence() {
 		return fmt.Errorf("не совпадает счётчик команд хранилища")
 	}
-	meta := tx.Bucket(metadataBucket)
-	if string(meta.Get(schemaKey)) == "2" {
-		stored := meta.Get(bytesKey)
-		if len(stored) != 8 || binary.BigEndian.Uint64(stored) != logicalBytes {
-			return fmt.Errorf("не совпадает размер журнала")
-		}
+	stored := tx.Bucket(metadataBucket).Get(bytesKey)
+	if len(stored) != 8 || binary.BigEndian.Uint64(stored) != logicalBytes {
+		return fmt.Errorf("не совпадает размер журнала")
 	}
 	return nil
 }

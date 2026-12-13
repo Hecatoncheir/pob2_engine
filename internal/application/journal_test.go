@@ -173,31 +173,29 @@ func TestProgressionSurvivesBuildEditAndRecovery(t *testing.T) {
 	}
 }
 
-func TestLegacyProgressionImportsStillRestore(t *testing.T) {
+func TestRejectJournalMissingProgression(t *testing.T) {
 	ctx := t.Context()
 	j := &testJournal{}
-	s := openTestJournal(t, j)
+	service := openTestJournal(t, j)
 	xml := `<PathOfBuilding2><Build className="Witch" level="20"/></PathOfBuilding2>`
 	create := CreateSession{SessionID: "main", BuildName: "Сборка", RequestID: "initial", XML: xml}
-	initial, err := s.Create(ctx, create)
-	if err != nil {
+	if _, err := service.Create(ctx, create); err != nil {
 		t.Fatal(err)
 	}
 	apply := ApplyBuild{SessionID: "main", RequestID: "replace", ExpectedRevision: 1, XML: xml}
-	accepted, err := s.Apply(ctx, apply)
-	if err != nil {
+	if _, err := service.Apply(ctx, apply); err != nil {
 		t.Fatal(err)
 	}
-	create.XML += "\n" + progressionXML
 	apply.XML += "\n" + progressionXML
-	j.changes[0].Create, j.changes[1].Apply = &create, &apply
-	// До переноса в журнал попадала исходная команда с планом и снимок без него.
-	recovered := openTestJournal(t, j)
-	if retry, err := recovered.Create(ctx, create); err != nil || retry != initial {
-		t.Fatal("повтор старого создания изменил снимок", err)
+	j.changes[1].Apply = &apply
+	if _, err := OpenServiceWithCalculator(ctx, j, testCalculator(t)); err == nil {
+		t.Fatal("принят импорт с потерянным планом прокачки")
 	}
-	if retry, err := recovered.Apply(ctx, apply); err != nil || retry != accepted {
-		t.Fatal("повтор старого импорта изменил снимок", err)
+	j.changes = j.changes[:1]
+	create.XML += "\n" + progressionXML
+	j.changes[0].Create = &create
+	if _, err := OpenServiceWithCalculator(ctx, j, testCalculator(t)); err == nil {
+		t.Fatal("принято создание с потерянным планом прокачки")
 	}
 }
 

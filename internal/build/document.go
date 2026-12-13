@@ -250,20 +250,11 @@ func (d *Document) canonical() ([]byte, error) {
 }
 
 func (d *Document) Export() ([]byte, error) {
-	return d.export(d.progression)
-}
-
-// ExportWithoutProgression отдаёт XML для расчёта, сохраняя план в снимке сессии.
-func (d *Document) ExportWithoutProgression() ([]byte, error) {
-	return d.export("")
-}
-
-func (d *Document) export(progression string) ([]byte, error) {
 	content, err := d.canonical()
 	if err != nil {
 		return nil, err
 	}
-	content = appendProgression(content, progression)
+	content = appendProgression(content, d.progression)
 	if len(content)+len(xml.Header)+1 > MaxXMLSize {
 		return nil, fmt.Errorf("экспортированный XML превышает 1 МиБ")
 	}

@@ -57,8 +57,7 @@ func (s *Service) OriginalCatalog(ctx context.Context, kind, query string, offse
 	return result, nil
 }
 
-// Комментарий остаётся в исходном XML журнала. Старые версии читают этот
-// журнал и экспортируют тот же XML сборки без служебного комментария.
+// Отпечаток команды хранится только в журнале и не попадает в экспорт сборки.
 const createSourcePrefix = "\n<!-- PoB2Engine creation SHA-256: "
 const createSourceSuffix = " -->"
 

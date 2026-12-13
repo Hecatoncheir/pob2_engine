@@ -85,9 +85,7 @@ func differences(a, b Entry) []string {
 	if a.Kind != b.Kind {
 		fields = append(fields, "тип")
 	}
-	// Контрольные суммы разных форматов несопоставимы. Название, параметры
-	// уровней, варианты и видимые свойства проверяем при любом формате.
-	if (a.Format == b.Format && a.Effects != b.Effects) || !slices.Equal(a.Description, b.Description) {
+	if a.Effects != b.Effects || !slices.Equal(a.Description, b.Description) {
 		fields = append(fields, "свойства")
 	}
 	if a.Links != b.Links {

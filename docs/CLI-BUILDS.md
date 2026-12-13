@@ -252,7 +252,7 @@ pob2-engine storage restore --profile recovered --file backup.db
 
 При использовании другого базового каталога повторяйте `--data-dir DIR`.
 Восстановление создаёт только новый профиль; существующая база не заменяется.
-Подробности миграции и проверки — в [SESSION-STORAGE.md](SESSION-STORAGE.md).
+Подробности восстановления и проверки — в [SESSION-STORAGE.md](SESSION-STORAGE.md).
 
 ## MCP и gRPC
 

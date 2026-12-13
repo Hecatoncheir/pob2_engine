@@ -18,6 +18,8 @@ import (
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
 const formulaVersion = "2"
 
+const gemFormat = 2
+
 var revision = sync.OnceValue(func() string {
 	return league.Hash([]string{formulaVersion, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256()})
 })
@@ -68,7 +70,7 @@ func (c *Calculator) catalogEntries(out *league.Catalog) error {
 }
 
 func gemRecord(g gem) league.Entry {
-	e := league.Entry{Format: 2, Name: g.Name, Kind: "skill", Levels: g.Levels, Parts: map[int]string{1: g.ID}}
+	e := league.Entry{Format: gemFormat, Name: g.Name, Kind: "skill", Levels: g.Levels, Parts: map[int]string{1: g.ID}}
 	if g.Support {
 		e.Kind = "support"
 	}
@@ -136,6 +138,14 @@ func ReadLeagueSnapshot(raw []byte) (Baseline, error) {
 	c := s.Baseline.Catalog
 	if s.Schema != 1 || s.Digest != league.Hash(s.Baseline) || c.Version.Client == "" || c.Version.Tree == "" || len(c.Nodes) == 0 || len(c.Gems) == 0 || len(c.Items) == 0 {
 		return Baseline{}, fmt.Errorf("повреждённый или несовместимый снимок лиги")
+	}
+	if c.Version.Revision == "" {
+		return Baseline{}, fmt.Errorf("в снимке нет редакции данных GGG")
+	}
+	for _, gem := range c.Gems {
+		if gem.Format != gemFormat {
+			return Baseline{}, fmt.Errorf("формат камней в снимке не поддерживается. Выберите снимок текущего формата")
+		}
 	}
 	_, err := c.Positions()
 	return s.Baseline, err

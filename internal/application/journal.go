@@ -93,11 +93,10 @@ func (s *Service) restoreCommand(ctx context.Context, change Change) (domain.Sna
 		if _, exists := s.sessions[change.Create.SessionID]; exists {
 			return domain.Snapshot{}, fmt.Errorf("повтор создания сессии в журнале")
 		}
-		xml, err := storedImportXML(change.Create.XML, change.Result.BuildXML)
-		if err != nil {
+		if err := checkStoredImport(change.Create.XML, change.Result.BuildXML); err != nil {
 			return domain.Snapshot{}, err
 		}
-		return s.create(ctx, *change.Create, xml, "")
+		return s.create(ctx, *change.Create, change.Create.XML, "")
 	case change.Rename != nil:
 		value, exists := s.sessions[change.Rename.SessionID]
 		if !exists {

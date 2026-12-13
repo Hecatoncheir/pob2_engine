@@ -208,17 +208,9 @@ func (m *migration) calculate(ctx context.Context, c *Calculator, doc *build.Doc
 	return nil
 }
 
-// Первый формат каталога использовал ID камня как заглушку, пока не было
-// расчёта атак. Раскрывать её можно только для того же снимка клиента.
 func (m *migration) sameAction(g build.Gem, old, current league.Entry) bool {
 	if m.From.Client == "" {
 		return true
 	}
-	if old.Kind != current.Kind || !slices.Contains(old.Levels, g.Level) {
-		return false
-	}
-	if old.Parts[g.StatSet] == current.Parts[g.StatSet] {
-		return true
-	}
-	return m.From.Client == m.To.Client && old.Format == 0 && current.Format == 2 && g.StatSet == 1 && len(old.Parts) == 1 && old.Parts[1] == g.ID
+	return old.Kind == current.Kind && slices.Contains(old.Levels, g.Level) && old.Parts[g.StatSet] == current.Parts[g.StatSet]
 }

@@ -131,22 +131,33 @@ func TestRejectStaleFormulas(t *testing.T) {
 	}
 }
 
-func TestNewAttackInSameClient(t *testing.T) {
-	const id = "Metadata/Items/Gems/SkillGemLightningArrow"
-	old := league.Entry{Kind: "skill", Levels: []int{1}, Parts: map[int]string{1: id}}
-	next := league.Entry{Format: 2, Kind: "skill", Levels: []int{1}, Parts: map[int]string{1: "LightningArrowPlayer"}}
-	g := build.Gem{ID: id, Level: 1, StatSet: 1}
-	m := migration{LeagueReport: &LeagueReport{From: LeagueVersion(), To: LeagueVersion()}}
-	if !m.sameAction(g, old, next) {
-		t.Fatal("не удалось раскрыть основной удар")
+func TestRejectUnsupportedGemFormat(t *testing.T) {
+	_, b := leagueTest(t)
+	gem := b.Catalog.Gems[frostboltID]
+	for _, format := range []int{0, 1, 3} {
+		gem.Format = format
+		b.Catalog.Gems[frostboltID] = gem
+		raw, err := json.Marshal(Snapshot{Schema: 1, Digest: league.Hash(b), Baseline: b})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = ReadLeagueSnapshot(raw); err == nil || !strings.Contains(err.Error(), "формат камней") {
+			t.Fatalf("формат %d, ошибка %v", format, err)
+		}
 	}
-	old.Parts[1] = "different"
-	if m.sameAction(g, old, next) {
-		t.Fatal("подмена действия")
-	}
-	old.Parts[1] = id
-	m.From.Client = "other"
-	if m.sameAction(g, old, next) {
-		t.Fatal("подмена снимка клиента")
+}
+
+func TestLeagueDoesNotGuessActionFromGemID(t *testing.T) {
+	_, b := leagueTest(t)
+	id := "Metadata/Items/Gems/SkillGemLightningArrow"
+	old := league.Entry{Format: gemFormat, Name: "Lightning Arrow", Kind: "skill", Levels: []int{1}, Parts: map[int]string{1: id}}
+	next := old
+	next.Parts = map[int]string{1: "LightningArrowPlayer"}
+	b.Catalog.Gems[id] = old
+	report := LeagueReport{From: LeagueVersion(), To: LeagueVersion()}
+	m := migration{LeagueReport: &report, old: b, current: league.Catalog{Gems: league.Entries{id: next}}, edit: build.LeagueEdit{Names: map[string]string{}}}
+	m.gem(build.Gem{ID: id, Level: 1, StatSet: 1})
+	if len(report.Conflicts) != 1 || len(m.edit.Names) != 0 {
+		t.Fatal("подмена действия", report.Conflicts)
 	}
 }

@@ -2,19 +2,16 @@ package league
 
 import "testing"
 
-func TestComparisonAcrossFormats(t *testing.T) {
+func TestCompareGemProperties(t *testing.T) {
 	a := Entry{Effects: "a", Description: []string{"урон 100"}}
-	b := Entry{Effects: "b", Description: a.Description, Format: 2}
-	if len(differences(a, b)) != 0 {
-		t.Fatal("несопоставимые контрольные суммы приняты за изменение")
-	}
-	b.Description = []string{"урон 200"}
-	if len(differences(a, b)) != 1 {
-		t.Fatal("потеряно изменение свойств")
-	}
-	b.Description = a.Description
-	a.Format = b.Format
+	b := a
+	b.Effects = "b"
 	if len(differences(a, b)) != 1 {
 		t.Fatal("потеряно изменение таблиц")
+	}
+	b = a
+	b.Description = []string{"урон 200"}
+	if len(differences(a, b)) != 1 {
+		t.Fatal("потеряно изменение описания")
 	}
 }

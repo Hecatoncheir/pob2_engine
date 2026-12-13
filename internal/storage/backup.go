@@ -2,8 +2,6 @@ package storage
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/binary"
 	"fmt"
 	"io"
 	"os"
@@ -21,49 +19,6 @@ type Verification struct {
 	Records      uint64 `json:"records"`
 	LogicalBytes uint64 `json:"logical_bytes"`
 }
-
-type legacyView struct{ *Journal }
-
-func (s legacyView) Load(ctx context.Context, apply func(application.Change) error) error {
-	return s.Journal.Load(ctx, func(change application.Change) error {
-		if change.Apply != nil || change.Calculate != nil {
-			return fmt.Errorf("новая команда в журнале версии 1")
-		}
-		return apply(change)
-	})
-}
-
-func (s *Journal) migrateLegacy(ctx context.Context) error {
-	if _, err := application.OpenService(ctx, legacyView{s}); err != nil {
-		return err
-	}
-	backup := s.path + ".v1-" + rand.Text() + ".bak"
-	if err := s.Backup(ctx, backup); err != nil {
-		return fmt.Errorf("не создана резервная копия перед миграцией: %w", err)
-	}
-	err := s.db.Update(func(tx *bolt.Tx) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		var total uint64
-		if err := tx.Bucket(changesBucket).ForEach(func(_, value []byte) error { total += uint64(len(value)); return nil }); err != nil {
-			return err
-		}
-		counter := make([]byte, 8)
-		binary.BigEndian.PutUint64(counter, total)
-		meta := tx.Bucket(metadataBucket)
-		if err := meta.Put(bytesKey, counter); err != nil {
-			return err
-		}
-		return meta.Put(schemaKey, schemaVersion)
-	})
-	if err == nil {
-		s.migrationBackup = backup
-	}
-	return err
-}
-
-func (s *Journal) MigrationBackupPath() string { return s.migrationBackup }
 
 type contextWriter struct {
 	ctx    context.Context
@@ -150,15 +105,10 @@ func openReadOnly(ctx context.Context, path string) (*Journal, error) {
 }
 
 func (s *Journal) verifyBackup(ctx context.Context) error {
-	version, err := s.checkedSchemaVersion(ctx)
-	if err != nil {
+	if err := s.checkSchema(ctx); err != nil {
 		return err
 	}
-	if version == "1" {
-		_, err = application.OpenService(ctx, legacyView{s})
-	} else {
-		_, err = application.OpenService(ctx, s)
-	}
+	_, err := application.OpenService(ctx, s)
 	return err
 }
 
