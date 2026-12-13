@@ -2,7 +2,7 @@ name: Проверить проект
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2.x.x]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -82,7 +82,9 @@ jobs:
       - name: Проверить код
         run: go vet ./...
       - name: Проверить лицензии поставляемых зависимостей
-        run: python3 tool/notices.py
+        run: |
+          python3 tool/notices.py
+          python3 tool/check_tree.py
       - name: Выполнить тесты
         run: go test ./...
       - name: Проверить гонки
