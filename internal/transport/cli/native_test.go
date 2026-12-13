@@ -42,7 +42,7 @@ func TestNativeStdin(t *testing.T) {
 }
 
 func TestNativeRejectsInvalidDocument(t *testing.T) {
-	for _, doc := range []string{`{"version":1,"class":"Warrior","dps":1}`, `{"version":1,"class":"Warrior"}{}`} {
+	for _, doc := range []string{`{"version":1,"class":"Warrior","areaLevel":0}`, `{"version":1,"class":"Warrior","areaLevel":101}`, `{"version":1,"class":"Warrior","resistances":{"fire":1.5}}`, `{"version":1,"class":"Warrior","dps":1}`, `{"version":1,"class":"Warrior"}{}`} {
 		var usage *UsageError
 		err := Run(context.Background(), []string{"native"}, io.NopCloser(strings.NewReader(doc)), io.Discard, io.Discard)
 		if !errors.As(err, &usage) {
@@ -83,5 +83,26 @@ func TestCalculateJSONDoesNotFallBackToXML(t *testing.T) {
 	var usage *UsageError
 	if !errors.As(err, &usage) || !strings.Contains(err.Error(), "план JSON") {
 		t.Fatalf("ожидалась ошибка плана JSON, получено %v", err)
+	}
+}
+
+func TestNativeRequiresExplicitDamageRange(t *testing.T) {
+	const prefix = `{"version":1,"class":"Warrior","hit":{"kind":"spell","element":"cold","seconds":1,`
+	for _, bounds := range []string{`"min":0`, `"max":0`, `"min":null,"max":0`, `"min":0,"max":0,"unknown":0`} {
+		input := io.NopCloser(strings.NewReader(prefix + bounds + "}}"))
+		err := Run(t.Context(), []string{"native"}, input, io.Discard, io.Discard)
+		var usage *UsageError
+		if !errors.As(err, &usage) {
+			t.Fatalf("приняты неверные поля %s", bounds)
+		}
+	}
+	var out bytes.Buffer
+	input := io.NopCloser(strings.NewReader(prefix + `"min":0,"max":0}}`))
+	if err := Run(t.Context(), []string{"native"}, input, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var result native.Result
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil || result.Hit == nil || result.Hit.DPS != 0 {
+		t.Fatal(err, out.String())
 	}
 }

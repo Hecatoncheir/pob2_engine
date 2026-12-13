@@ -92,7 +92,13 @@ func TestChoicesAndUnsupported(t *testing.T) {
 func TestHitFilters(t *testing.T) {
 	h := Hit{Kind: "projectileSpell", Element: "cold", Min: 100, Max: 100, Seconds: 2, IncreasedSpeed: 10, MoreDamage: []float64{20, -10}}
 	stats := map[string]float64{"attack": 200, "melee": 50, "spell": 10, "cold": 20, "fire": 100, "elemental": 30, "projectile": 40, "castSpeed": 15, "attackSpeed": 80}
-	r := h.calculate(stats)
+	tree := Result{Stats: map[string]float64{}}
+	tree.addProperties(Node{passive: passive{Stats: stats}})
+	h.appendTo(&tree.Modifiers)
+	r, err := Estimate(h.Kind, h.Element, tree.Modifiers)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if r.IncreasedDamage != 100 || r.IncreasedSpeed != 25 || math.Abs(r.DPS-135) > 1e-8 {
 		t.Fatal(r)
 	}

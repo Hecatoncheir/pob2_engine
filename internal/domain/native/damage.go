@@ -1,6 +1,11 @@
 package native
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+)
 
 // Hit моделирует одно гарантированное попадание за применение.
 // Шанс и дополнительный урон критического удара задаются итоговыми числами.
@@ -58,49 +63,61 @@ func (h Hit) validateModifiers() error {
 	return nil
 }
 
-func (h Hit) increases(s map[string]float64) (float64, float64) {
-	damage := h.IncreasedDamage + s["damage"] + s[h.Element]
-	speed := h.IncreasedSpeed + s["skillSpeed"]
-	switch h.Element {
-	case "cold", "fire", "lightning":
-		damage += s["elemental"]
-	}
-	switch h.Kind {
-	case "melee", "projectileAttack":
-		damage += s["attack"]
-		speed += s["attackSpeed"]
-	case "spell", "projectileSpell":
-		damage += s["spell"]
-		speed += s["castSpeed"]
-	}
-	switch h.Kind {
-	case "melee":
-		damage += s["melee"]
-	case "projectileAttack", "projectileSpell":
-		damage += s["projectile"]
-	}
-	return damage, speed
-}
-
-func (h Hit) calculate(s map[string]float64) *Damage {
-	increase, speed := h.increases(s)
-	multiplier := 1 + increase/100
-	for _, more := range h.MoreDamage {
-		multiplier *= 1 + more/100
-	}
-	avg := (h.Min + h.Max) / 2 * multiplier * (1 + h.CritChance*h.CritBonus/10000)
-	rate := (1 + speed/100) / h.Seconds
-	return &Damage{
-		IncreasedDamage: increase, IncreasedSpeed: speed, Multiplier: multiplier,
-		Min: h.Min * multiplier, Max: h.Max * multiplier,
-		Average: avg, Rate: rate, DPS: avg * rate,
+func (h Hit) appendTo(list *modifier.List) {
+	const source = "plan.hit"
+	list.Add("DamageMin", modifier.Base, h.Min, source)
+	list.Add("DamageMax", modifier.Base, h.Max, source)
+	list.Add("Seconds", modifier.Base, h.Seconds, source)
+	list.Add("Damage", modifier.Increase, h.IncreasedDamage, source)
+	list.Add("Speed", modifier.Increase, h.IncreasedSpeed, source)
+	list.Add("CritChance", modifier.Base, h.CritChance, source)
+	list.Add("CritBonus", modifier.Base, h.CritBonus, source)
+	for i, more := range h.MoreDamage {
+		list.Add("Damage", modifier.More, more, fmt.Sprintf("plan.hit.moreDamage.%d", i+1))
 	}
 }
 
-// Estimate рассчитывает одно попадание по уже выбранному дереву.
-func (h Hit) Estimate(stats map[string]float64) (*Damage, error) {
+func hitScope(kind, element string) modifier.Scope {
+	return modifier.Scope{
+		element:      true,
+		"elemental":  element == "fire" || element == "cold" || element == "lightning",
+		"attack":     kind == "melee" || kind == "projectileAttack",
+		"spell":      kind == "spell" || kind == "projectileSpell",
+		"melee":      kind == "melee",
+		"projectile": kind == "projectileAttack" || kind == "projectileSpell",
+	}
+}
+
+// Estimate использует одинаковый набор правил для плана, мастерской и примерки.
+func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
+	scope := hitScope(kind, element)
+	lo := mods.Resolve("DamageMin", scope)
+	hi := mods.Resolve("DamageMax", scope)
+	if !lo.Known || !hi.Known {
+		return nil, fmt.Errorf("неизвестен базовый диапазон урона")
+	}
+	damage := mods.Resolve("Damage", scope)
+	speed := mods.Resolve("Speed", scope)
+	h := Hit{
+		Kind: kind, Element: element,
+		Min: lo.Apply(0, modifier.Exact), Max: hi.Apply(0, modifier.Exact),
+		Seconds:         mods.Resolve("Seconds", scope).Apply(0, modifier.Exact),
+		CritChance:      mods.Resolve("CritChance", scope).Apply(0, modifier.Exact),
+		CritBonus:       mods.Resolve("CritBonus", scope).Apply(0, modifier.Exact),
+		IncreasedDamage: damage.Increased, IncreasedSpeed: speed.Increased,
+	}
 	if err := h.validate(); err != nil {
 		return nil, err
 	}
-	return h.calculate(stats), nil
+	multiplier := damage.Apply(1, modifier.Exact)
+	avg := (h.Min + h.Max) / 2 * multiplier * (1 + h.CritChance*h.CritBonus/10000)
+	rate := speed.Apply(1, modifier.Exact) / h.Seconds
+	if !inRange(0, math.MaxFloat64, multiplier, avg, rate, avg*rate, h.Max*multiplier) {
+		return nil, fmt.Errorf("недопустимый результат расчёта попадания")
+	}
+	return &Damage{
+		IncreasedDamage: damage.Increased, IncreasedSpeed: speed.Increased, Multiplier: multiplier,
+		Min: h.Min * multiplier, Max: h.Max * multiplier,
+		Average: avg, Rate: rate, DPS: avg * rate,
+	}, nil
 }

@@ -106,7 +106,8 @@ func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64
 	r := build.SupportComparisonResult{SupportID: id, Warnings: []string{unverified}}
 	index := m.MainGroup - 1
 	gems := m.Groups[index].Gems
-	if before == nil || c.speed[id] == 0 || slices.ContainsFunc(gems, func(g build.Gem) bool { return g.ID == id }) {
+	_, known := c.speed[id]
+	if before == nil || !known || slices.ContainsFunc(gems, func(g build.Gem) bool { return g.ID == id }) {
 		r.Error = &build.SupportComparisonError{Code: "UNSUPPORTED", Message: "Нужны время применения, базовый урон камня и поддержка с известным эффектом, которой ещё нет в группе."}
 		return r, nil
 	}

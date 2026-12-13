@@ -1,7 +1,10 @@
 // Package calculation определяет результаты и интерфейс расчёта.
 package calculation
 
-import "github.com/Hecatoncheir/pob2_engine/internal/build"
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+)
 
 // LocalPoBDataID обозначает расчёт из явно выбранного каталога PoB.
 const LocalPoBDataID = "pob-lua-local"
@@ -15,6 +18,6 @@ type Result struct {
 	Skill       string             `json:"skill"`
 	Mode        string             `json:"mode"`
 	Stats       map[string]float64 `json:"stats"`
-	Modifiers   []Modifier         `json:"modifiers"`
+	Modifiers   modifier.List      `json:"modifiers"`
 	Issues      []build.Issue      `json:"issues"`
 }

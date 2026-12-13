@@ -10,58 +10,33 @@ import (
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
 )
 
 var slots = []string{"Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Ring 1", "Ring 2", "Amulet", "Belt", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3"}
 var effects = map[string]string{
 	"to strength": "Str", "к силе": "Str", "to dexterity": "Dex", "к ловкости": "Dex", "to intelligence": "Int", "к интеллекту": "Int",
 	"to maximum life": "LifeBonus", "к максимуму здоровья": "LifeBonus", "to maximum mana": "ManaBonus", "к максимуму маны": "ManaBonus",
-	"% to fire resistance": "FireResist", "% к сопротивлению огню": "FireResist", "% to cold resistance": "ColdResist", "% к сопротивлению холоду": "ColdResist",
-	"% to lightning resistance": "LightningResist", "% к сопротивлению молнии": "LightningResist", "% to chaos resistance": "ChaosResist", "% к сопротивлению хаосу": "ChaosResist",
 	"to all attributes": "All", "ко всем характеристикам": "All", "to spirit": "SpiritBonus", "к духу": "SpiritBonus",
 }
 var defences = map[string]string{"armour": "Armour", "броня": "Armour", "evasion rating": "Evasion", "уклонение": "Evasion", "energy shield": "EnergyShield", "энергетический щит": "EnergyShield"}
 var bonus = regexp.MustCompile("^([+-][0-9]+)(%? .+)$")
+var spiritHeader = regexp.MustCompile(`^(?:spirit|дух): \+?([0-9]+)(?: \((?:augmented|увеличено|повышено)\))?$`)
 var defence = regexp.MustCompile("^([^:]+): ([0-9]+)(?: \\((?:augmented|увеличено|повышено)\\))?$")
+
+type unsupportedLine struct {
+	Line   string `json:"line"`
+	Source string `json:"source"`
+}
 
 type equipment struct {
 	name, base, rarity string
-	values             map[string]float64
+	mods               modifier.List
+	spiritHeader       bool
 	allowed            []string
-	lines, unknown     []row
-}
-
-func (e *equipment) parseValue(line string) bool {
-	line = strings.TrimSuffix(strings.TrimSuffix(line, " (implicit)"), " (собственное)")
-	if parts := defence.FindStringSubmatch(line); parts != nil && defences[parts[1]] != "" {
-		v, err := strconv.ParseFloat(parts[2], 64)
-		if err != nil {
-			return false
-		}
-		e.values[defences[parts[1]]] = v
-		return true
-	}
-	parts := bonus.FindStringSubmatch(line)
-	if parts == nil {
-		return false
-	}
-	key := effects[strings.TrimSpace(parts[2])]
-	v, err := strconv.ParseFloat(parts[1], 64)
-	if key == "" || err != nil {
-		return false
-	}
-	e.addBonus(key, v)
-	return true
-}
-
-func (e *equipment) addBonus(key string, v float64) {
-	if key == "All" {
-		for _, k := range []string{"Str", "Dex", "Int"} {
-			e.values[k] += v
-		}
-	} else {
-		e.values[key] += v
-	}
+	lines              []row
+	unknown            []unsupportedLine
 }
 
 func (e *equipment) metadata(line string) bool {
@@ -80,24 +55,43 @@ func (e *equipment) metadata(line string) bool {
 }
 
 func (c *Calculator) parseItem(raw string) equipment {
-	e := equipment{rarity: "NORMAL", values: map[string]float64{}, allowed: slots}
-	for _, v := range strings.Split(raw, "\n") {
+	e := equipment{rarity: "NORMAL", allowed: slots}
+	for i, v := range strings.Split(raw, "\n") {
 		line := strings.TrimSpace(v)
 		if line == "" || strings.Trim(line, "-") == "" {
 			continue
 		}
 		e.lines = append(e.lines, row{"text": line, "size": 14})
 		normalized := strings.ToLower(line)
-		if e.metadata(normalized) || e.parseValue(normalized) {
+		if e.metadata(normalized) {
 			continue
 		}
-		e.describe(line)
+		src := fmt.Sprintf("line.%d", i+1)
+		if e.readSpirit(normalized, src) {
+			continue
+		}
+		if mods := parseProperty(normalized, src, false); len(mods) > 0 {
+			e.addProperties(line, mods)
+			continue
+		}
+		e.describe(line, src)
 	}
 	c.identify(&e)
+	e.addSpirit()
 	return e
 }
 
-func (e *equipment) describe(line string) {
+func (e *equipment) addProperties(line string, mods modifier.List) {
+	// Итоговый показатель в заголовке предмета учитывается ровно один раз.
+	first := mods[0]
+	if strings.Contains(line, ":") && e.mods.Resolve(first.Stat, nil).Known {
+		e.unknown = append(e.unknown, unsupportedLine{Line: line, Source: first.Source})
+		return
+	}
+	e.mods = append(e.mods, mods...)
+}
+
+func (e *equipment) describe(line, source string) {
 	if e.name == "" {
 		e.name = line
 		e.base = line
@@ -107,8 +101,7 @@ func (e *equipment) describe(line string) {
 		e.base = line
 		return
 	}
-	e.unknown = append(e.unknown, row{"line": line})
-
+	e.unknown = append(e.unknown, unsupportedLine{Line: line, Source: source})
 }
 
 func (c *Calculator) identify(e *equipment) {
@@ -124,8 +117,8 @@ func (c *Calculator) identify(e *equipment) {
 		}
 	}
 	for i, k := range []string{"Armour", "Evasion", "EnergyShield"} {
-		if _, ok := e.values[k]; !ok {
-			e.values[k] = item.Defence[i]
+		if item.Defence[i] != 0 && !e.mods.Resolve(k, nil).Known {
+			e.mods.Add(k, modifier.Base, item.Defence[i], "base")
 		}
 	}
 }
@@ -269,4 +262,31 @@ func validateJewelPosition(ctx context.Context, m build.Model, key string, id in
 		}
 	}
 	return ctx.Err()
+}
+
+func (e *equipment) readSpirit(line, source string) bool {
+	p := spiritHeader.FindStringSubmatch(line)
+	if p == nil || e.spiritHeader {
+		return false
+	}
+	n, ok := parseNumber(p[1])
+	if !ok {
+		return false
+	}
+	e.spiritHeader = true
+	e.mods.Add("SpiritBonus", modifier.Base, n, source)
+	return true
+}
+
+func (e *equipment) addSpirit() {
+	base := resource.Sceptre(e.base)
+	if base == 0 && !e.spiritHeader {
+		return
+	}
+	// Местный процент скипетра меняет только его собственный дух.
+	amount := e.mods.Resolve("Spirit", nil)
+	e.mods = slices.DeleteFunc(e.mods, func(m modifier.Modifier) bool { return m.Stat == "Spirit" })
+	if !e.spiritHeader {
+		e.mods.Add("SpiritBonus", modifier.Base, amount.Apply(base, modifier.Floor), "base")
+	}
 }

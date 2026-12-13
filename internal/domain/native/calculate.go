@@ -5,6 +5,10 @@ import (
 	"maps"
 	"math"
 	"slices"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
 )
 
 type Attributes struct {
@@ -15,22 +19,33 @@ type Attributes struct {
 
 type Base struct {
 	Attributes
+	resource.Values
 	Armour       float64 `json:"armour"`
 	Evasion      float64 `json:"evasion"`
 	EnergyShield float64 `json:"energyShield"`
 }
 
 type Plan struct {
-	Version      int            `json:"version"`
-	Class        string         `json:"class"`
-	AscendancyID int            `json:"ascendancyId,omitempty"`
-	Targets      []int          `json:"targets"`
-	Choices      map[int]string `json:"choices"`
-	Base         Base           `json:"base"`
-	Hit          *Hit           `json:"hit,omitempty"`
+	AreaLevel      int               `json:"areaLevel,omitempty"`
+	Resistances    resistance.Values `json:"resistances,omitempty"`
+	MaxResistances resistance.Values `json:"maxResistances,omitempty"`
+	Level          int               `json:"level,omitempty"`
+	Reserved       resource.Values   `json:"reserved,omitempty"`
+	Version        int               `json:"version"`
+	Class          string            `json:"class"`
+	AscendancyID   int               `json:"ascendancyId,omitempty"`
+	Targets        []int             `json:"targets"`
+	Choices        map[int]string    `json:"choices"`
+	Base           Base              `json:"base"`
+	Hit            *Hit              `json:"hit,omitempty"`
 }
 
 type Result struct {
+	Resistances      map[string]float64 `json:"resistances"`
+	Level            int                `json:"level"`
+	Reserved         resource.Values    `json:"reserved"`
+	Available        resource.Values    `json:"available"`
+	Deficit          resource.Values    `json:"deficit"`
 	Status           string             `json:"status"`
 	Tree             string             `json:"tree"`
 	Classes          []string           `json:"classes"`
@@ -39,6 +54,7 @@ type Result struct {
 	AscendancyPoints int                `json:"ascendancyPoints,omitempty"`
 	Points           int                `json:"points"`
 	Nodes            []Node             `json:"nodes"`
+	Modifiers        modifier.List      `json:"modifiers"`
 	Stats            map[string]float64 `json:"stats"`
 	Totals           Base               `json:"totals"`
 	Hit              *Damage            `json:"hit,omitempty"`
@@ -73,6 +89,9 @@ func (p Plan) validate() error {
 	if len(p.Targets) > 32 {
 		return fmt.Errorf("допустимо до 32 целей")
 	}
+	if !p.Base.Values.Valid() || !p.Reserved.Valid() {
+		return fmt.Errorf("прибавки к ресурсам и резерв должны быть целыми числами от 0 до 10⁹")
+	}
 	b := p.Base
 	if !inRange(0, 1e9, b.Strength, b.Dexterity, b.Intelligence, b.Armour, b.Evasion, b.EnergyShield) {
 		return fmt.Errorf("характеристики и базовая защита должны быть от 0 до 10⁹")
@@ -81,18 +100,6 @@ func (p Plan) validate() error {
 		return p.Hit.validate()
 	}
 	return nil
-}
-
-// Сначала суммируем плоские прибавки, затем применяем общий процент.
-// Сохраняем дробные результаты до округления в представлении.
-func totals(initial Attributes, b Base, s map[string]float64) Base {
-	b.Strength += initial.Strength + s["strength"]
-	b.Dexterity += initial.Dexterity + s["dexterity"]
-	b.Intelligence += initial.Intelligence + s["intelligence"]
-	b.Armour = (b.Armour + s["armour"]) * (1 + s["armourPct"]/100)
-	b.Evasion = (b.Evasion + s["evasion"]) * (1 + s["evasionPct"]/100)
-	b.EnergyShield = (b.EnergyShield + s["energyShield"]) * (1 + s["energyShieldPct"]/100)
-	return b
 }
 
 // Calculate работает в памяти. Повторный запуск с тем же планом даёт те же числа.
@@ -120,13 +127,58 @@ func Calculate(p Plan, query string) (*Result, error) {
 	if err := t.apply(c, allocated, p.Choices, r); err != nil {
 		return nil, err
 	}
-	r.Totals = totals(c.Attributes, p.Base, r.Stats)
+	if err := r.calculateCharacter(p); err != nil {
+		return nil, err
+	}
 	if p.Hit != nil {
-		r.Hit = p.Hit.calculate(r.Stats)
+		p.Hit.appendTo(&r.Modifiers)
+		r.Hit, err = Estimate(p.Hit.Kind, p.Hit.Element, r.Modifiers)
+		if err != nil {
+			return nil, err
+		}
 	}
 	r.Matches = t.search(c, allocated, query)
 	if len(r.Issues) > 0 {
 		r.Status = "partial"
 	}
 	return r, nil
+}
+
+func (r *Result) calculateCharacter(p Plan) error {
+	if err := r.calculateResources(p); err != nil {
+		return err
+	}
+	if err := p.Resistances.AddTo(&r.Modifiers, "", "plan.resistances"); err != nil {
+		return err
+	}
+	if err := p.MaxResistances.AddTo(&r.Modifiers, "Max", "plan.maxResistances"); err != nil {
+		return err
+	}
+	level := p.AreaLevel
+	if level == 0 {
+		level = 1
+	}
+	values, err := resistance.Calculate(level, &r.Modifiers)
+	r.Resistances = values
+	return err
+}
+
+func (r *Result) calculateResources(p Plan) error {
+	r.Level = p.Level
+	if r.Level == 0 {
+		r.Level = 1
+	}
+	r.totals(p.Base.modifiers())
+	p.Base.Values.AddTo(&r.Modifiers, "Bonus", "plan.base")
+	p.Reserved.AddTo(&r.Modifiers, "Reserved", "plan.reserved")
+	pools, err := resource.Calculate(p.Class, r.Level, r.Totals.Strength, r.Totals.Intelligence, &r.Modifiers)
+	if err != nil {
+		return err
+	}
+	r.Totals.Values = resource.Values{Life: pools.Life.Maximum, Mana: pools.Mana.Maximum, Spirit: pools.Spirit.Maximum}
+	r.Reserved = resource.Values{Life: pools.Life.Reserved, Mana: pools.Mana.Reserved, Spirit: pools.Spirit.Reserved}
+	r.Available = resource.Values{Life: pools.Life.Available, Mana: pools.Mana.Available, Spirit: pools.Spirit.Available}
+	r.Deficit = resource.Values{Life: pools.Life.Deficit, Mana: pools.Mana.Deficit, Spirit: pools.Spirit.Deficit}
+	r.Issues = append(r.Issues, pools.Warnings()...)
+	return nil
 }

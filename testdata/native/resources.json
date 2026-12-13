@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "class": "Witch",
+  "level": 22,
+  "ascendancyId": 1,
+  "targets": [46644],
+  "base": {"spirit": 30},
+  "reserved": {"mana": 12, "spirit": 40}
+}

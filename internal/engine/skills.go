@@ -86,6 +86,9 @@ func (w *Workbench) describeGem(id string, level int) (row, error) {
 		}
 		lines := []row{{"text": g.Name, "size": 20}, {"text": fmt.Sprintf("Уровень %d", level), "size": 14}}
 		lines = append(lines, gemDescription(g))
+		if line := reservationLine(g, level); line != "" {
+			lines = append(lines, row{"text": line, "size": 14})
+		}
 		if g.CastSpeed != 0 {
 			lines = append(lines, row{"text": fmt.Sprintf("Скорость сотворения чар %+g%%", g.CastSpeed), "size": 14})
 		}

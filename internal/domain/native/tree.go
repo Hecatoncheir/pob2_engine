@@ -191,6 +191,7 @@ type Node struct {
 }
 
 func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Result) error {
+	r.Modifiers = c.Attributes.modifiers("class." + r.Class)
 	left := maps.Clone(choices)
 	for _, pos := range allocated[1:] {
 		if t.starts[pos] {
@@ -202,7 +203,7 @@ func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Re
 		node := Node{Position: pos, passive: p}
 		if n := p.Stats["choice"]; n > 0 {
 			node.Attribute = choices[pos]
-			if err := r.choose(node, n); err != nil {
+			if err := r.choose(node); err != nil {
 				return err
 			}
 			delete(left, pos)
@@ -215,12 +216,12 @@ func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Re
 	return nil
 }
 
-func (r *Result) choose(node Node, amount float64) error {
+func (r *Result) choose(node Node) error {
 	switch node.Attribute {
 	case "":
 		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d — выберите характеристику", node.Position))
 	case "strength", "dexterity", "intelligence":
-		r.Stats[node.Attribute] += amount
+		return nil
 	default:
 		return fmt.Errorf("неизвестная характеристика для позиции %d", node.Position)
 	}
@@ -232,9 +233,5 @@ func (r *Result) addNode(n Node) {
 	if n.Unknown > 0 {
 		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d (%s) — не учтено свойств: %d", n.Position, n.Name, n.Unknown))
 	}
-	for key, value := range n.Stats {
-		if key != "choice" {
-			r.Stats[key] += value
-		}
-	}
+	r.addProperties(n)
 }

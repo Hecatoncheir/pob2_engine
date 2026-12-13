@@ -2,65 +2,155 @@ package engine
 
 import (
 	"fmt"
-	"strconv"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
+type hitParam struct {
+	key, name, stat, kind string
+	min, max              float64
+}
+
+var hitParams = []hitParam{
+	{"castSeconds", "Базовое время применения чар, с", "Seconds", modifier.Base, 0.001, 1e4},
+	{"increasedDamage", "Дополнительное увеличение урона, %", "Damage", modifier.Increase, -100, 1e5},
+	{"increasedSpeed", "Дополнительное увеличение скорости, %", "Speed", modifier.Increase, -99.99, 1e5},
+	{"critChance", "Итоговый шанс критического удара, %", "CritChance", modifier.Base, 0, 100},
+	{"critBonus", "Дополнительный критический урон, %", "CritBonus", modifier.Base, 0, 1e5},
+}
+
 func conditions() []row {
-	return []row{
-		{"id": "castSeconds", "name": "Базовое время применения чар, с", "type": "float"},
-		{"id": "increasedDamage", "name": "Дополнительное увеличение урона, %", "type": "float"},
-		{"id": "increasedSpeed", "name": "Дополнительное увеличение скорости, %", "type": "float"},
-		{"id": "critChance", "name": "Итоговый шанс критического удара, %", "type": "float"},
-		{"id": "critBonus", "name": "Дополнительный критический урон, %", "type": "float"},
-		{"id": "projectileSpell", "name": "Учитывать урон снарядов", "type": "check"},
-		{"id": "customMods", "name": "Свойства из текста предмета", "type": "text"},
+	options := []row{{"id": "areaLevel", "name": "Уровень области для штрафа сопротивлений (1–100)", "type": "integer"}}
+	for _, p := range resourceParams {
+		options = append(options, row{"id": p.key, "name": p.label, "type": "integer"})
 	}
+	for _, p := range hitParams {
+		options = append(options, row{"id": p.key, "name": p.name, "type": "float"})
+	}
+	return append(options,
+		row{"id": "projectileSpell", "name": "Учитывать урон снарядов", "type": "check"},
+		row{"id": "customMods", "name": "Дополнительные свойства", "type": "text"},
+	)
 }
 
 func customValues(m build.Model, r *calculation.Result) {
-	e := equipment{values: map[string]float64{}}
-	for _, line := range strings.Split(m.Config["customMods"].Value, "\n") {
+	for i, line := range strings.Split(m.Config["customMods"].Value, "\n") {
 		line = strings.TrimSpace(line)
-		if line != "" && !e.parseValue(strings.ToLower(line)) {
-			warn(r, "customMods", "Не учтено свойство «"+line+"»")
+		if line == "" {
+			continue
 		}
-	}
-	for k, v := range e.values {
-		r.Stats[k] += v
+		source := fmt.Sprintf("config.customMods.%d", i+1)
+		mods := parseProperty(strings.ToLower(line), source, true)
+		if len(mods) == 0 {
+			warn(r, source, "Не учтено свойство «"+line+"»")
+		}
+		r.Modifiers = append(r.Modifiers, mods...)
 	}
 }
 
-func (c *Calculator) addSpell(m build.Model, r *calculation.Result, tree map[string]float64, group build.Group, damage []any) {
-	element := damage[0].(string)
-	lo, hi := damage[1].(float64), damage[2].(float64)
-	r.Stats["base."+element+".min"] = lo
-	r.Stats["base."+element+".max"] = hi
-	if m.Config["castSeconds"].Value == "" {
-		return
-	}
-	param := func(k string) float64 { v, _ := strconv.ParseFloat(m.Config[k].Value, 64); return v }
-	h := native.Hit{Kind: "spell", Element: element, Min: lo, Max: hi, Seconds: param("castSeconds"), IncreasedDamage: param("increasedDamage"), IncreasedSpeed: param("increasedSpeed"), CritChance: param("critChance"), CritBonus: param("critBonus")}
-	if m.Config["projectileSpell"].Value == "true" {
-		h.Kind = "projectileSpell"
-	}
-	for _, v := range group.Gems[1:] {
-		if v.Enabled && c.speed[v.ID] != 0 {
-			h.IncreasedSpeed += c.speed[v.ID]
-			break
+func hitConditions(m build.Model, r *calculation.Result) string {
+	customValues(m, r)
+	valid := true
+	for _, key := range slices.Sorted(maps.Keys(m.Config)) {
+		if key == "customMods" || key == "projectileSpell" {
+			continue
+		}
+		if !addCondition(r, key, m.Config[key].Value) {
+			valid = false
 		}
 	}
-	result, err := h.Estimate(tree)
+	if !valid || m.Config["castSeconds"].Value == "" {
+		return ""
+	}
+	switch m.Config["projectileSpell"].Value {
+	case "", "false":
+		return "spell"
+	case "true":
+		return "projectileSpell"
+	default:
+		warn(r, "config.projectileSpell", "Неизвестно, применять ли свойства снарядов.")
+		return ""
+	}
+}
+
+func addCondition(r *calculation.Result, key, text string) bool {
+	if key == "areaLevel" || resourceCondition(r, key, text) {
+		return true
+	}
+	source := "config." + key
+	i := slices.IndexFunc(hitParams, func(p hitParam) bool { return p.key == key })
+	if i < 0 {
+		warn(r, source, "Не учтено условие «"+key+"».")
+		return true
+	}
+	if text == "" {
+		return true
+	}
+	p := hitParams[i]
+	value, ok := parseNumber(text)
+	if !ok || value < p.min || value > p.max {
+		warn(r, source, "Некорректное значение параметра «"+p.name+"». Оценка попадания недоступна.")
+		return false
+	}
+	r.Modifiers.Add(p.stat, p.kind, value, source)
+	return true
+}
+
+func gemSource(group, position int, g build.Gem) string {
+	return fmt.Sprintf("gem.%d.%d.%s", group, position, g.ID)
+}
+
+func warnQuality(r *calculation.Result, g build.Gem, source string) {
+	if g.Quality != 0 {
+		warn(r, source+".quality", fmt.Sprintf("Качество камня %s не учтено.", g.ID))
+	}
+}
+
+func (c *Calculator) addSupports(r *calculation.Result, index int, supports []build.Gem) {
+	used := false
+	for i, g := range supports {
+		if !g.Enabled {
+			continue
+		}
+		source := gemSource(index, i+2, g)
+		warnQuality(r, g, source)
+		speed, ok := c.speed[g.ID]
+		switch {
+		case !ok:
+			warn(r, source, "В оценке урона не учтён эффект поддержки "+g.ID+".")
+		case used:
+			warn(r, source, "Повторная поддержка скорости сотворения чар не учтена.")
+		default:
+			r.Modifiers.Add("Speed.spell", modifier.Increase, speed, source)
+			used = true
+		}
+	}
+}
+
+func addGemDamage(r *calculation.Result, damage []any, source string) string {
+	element := damage[0].(string)
+	lo, hi := damage[1].(float64), damage[2].(float64)
+	r.Modifiers.Add("DamageMin."+element, modifier.Base, lo, source)
+	r.Modifiers.Add("DamageMax."+element, modifier.Base, hi, source)
+	r.Stats["base."+element+".min"] = lo
+	r.Stats["base."+element+".max"] = hi
+	return element
+}
+
+func estimateSpell(r *calculation.Result, kind, element string) {
+	result, err := native.Estimate(kind, element, r.Modifiers)
 	if err != nil {
-		warn(r, "castSeconds", err.Error())
+		warn(r, "HitDPS", err.Error())
 		return
 	}
 	r.Stats["AverageDamage"] = result.Average
 	r.Stats["Speed"] = result.Rate
 	r.Stats["HitDPS"] = result.DPS
-	warn(r, "HitDPS", fmt.Sprintf("Оценка для одного попадания без сопротивлений цели. Базовое время %.3g с. Из поддержек учитывается только Rapid Casting I.", h.Seconds))
+	warn(r, "HitDPS", fmt.Sprintf("Оценка для одного попадания без сопротивлений цели. Базовое время %.3g с. Из поддержек учитывается только Rapid Casting I.", r.Modifiers.Resolve("Seconds", nil).Base))
 }

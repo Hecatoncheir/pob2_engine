@@ -5,13 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
 )
 
 func (c *Calculator) GenerateBuild(ctx context.Context, id *uint32, level uint32) (string, error) {
@@ -91,7 +94,7 @@ func messages(issues []build.Issue) []string {
 }
 
 func (c *Calculator) Calculate(ctx context.Context, d *build.Document) (calculation.Result, error) {
-	r := calculation.Result{Modifiers: []calculation.Modifier{}, DataID: dataID, DataSHA256: c.hash, Mode: source, Status: "partial", Stats: map[string]float64{}}
+	r := calculation.Result{DataID: dataID, DataSHA256: c.hash, Mode: source, Status: "partial", Stats: map[string]float64{}}
 	m, err := d.Model()
 	if err != nil {
 		return r, err
@@ -110,28 +113,66 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 		warn(&r, "catalog", "Для справочника камней и баз предметов подключите локальный client-data.json.")
 	}
 	c.addGear(m, &r)
-	customValues(m, &r)
+	kind := hitConditions(m, &r)
+	element := c.addMainSkill(m, &r)
 	nodes, choices := activeNodes(m)
-	s := r.Stats
-	base := native.Base{Attributes: native.Attributes{Strength: s["Str"], Dexterity: s["Dex"], Intelligence: s["Int"]}, Armour: s["Armour"], Evasion: s["Evasion"], EnergyShield: s["EnergyShield"]}
-	tree, err := native.Allocated(m.Class, m.AscendancyID, nodes, choices, base)
+	tree, err := native.Allocated(m.Class, m.AscendancyID, nodes, choices, r.Modifiers)
 	if err != nil {
 		return r, err
 	}
+	r.Modifiers = tree.Modifiers
+	addCharacterStats(&r, tree)
+	addResources(m, &r)
+	addResistances(m, &r)
+	if kind != "" && element != "" {
+		estimateSpell(&r, kind, element)
+	}
+	return r, ctx.Err()
+}
+
+func addCharacterStats(r *calculation.Result, tree *native.Result) {
+	s := r.Stats
 	for _, line := range tree.Issues {
-		warn(&r, "tree", line)
+		warn(r, "tree", line)
 	}
 	s["Str"], s["Dex"], s["Int"] = tree.Totals.Strength, tree.Totals.Dexterity, tree.Totals.Intelligence
-	s["Armour"], s["Evasion"], s["EnergyShield"] = tree.Totals.Armour, tree.Totals.Evasion, tree.Totals.EnergyShield
+	addDefence(r, "Armour", tree.Totals.Armour)
+	addDefence(r, "Evasion", tree.Totals.Evasion)
+	addDefence(r, "EnergyShield", tree.Totals.EnergyShield)
+	for _, key := range []string{"LifeBonus", "ManaBonus", "SpiritBonus"} {
+		s[key] = r.Modifiers.Resolve(key, nil).Apply(0, modifier.Exact)
+	}
 	s["PassivePoints"] = float64(tree.Points)
 	s["AscendancyPoints"] = float64(tree.AscendancyPoints)
 	for key, value := range tree.Stats {
-		if key != "choice" {
-			s["tree."+key] = value
-		}
+		s["tree."+key] = value
 	}
-	c.addMainSkill(m, &r, tree.Stats)
-	return r, ctx.Err()
+}
+
+func addResistances(m build.Model, r *calculation.Result) {
+	level := 1
+	if raw := m.Config["areaLevel"].Value; raw != "" {
+		value, ok := parseNumber(raw)
+		if !ok || math.Trunc(value) != value {
+			warn(r, "config.areaLevel", "Для расчёта сопротивлений укажите целый уровень области от 1 до 100.")
+			return
+		}
+		level = int(value)
+	}
+	stats, err := resistance.Calculate(level, &r.Modifiers)
+	if err != nil {
+		warn(r, "config.areaLevel", "Сопротивления не рассчитаны, "+err.Error()+".")
+		return
+	}
+	maps.Copy(r.Stats, stats)
+}
+
+func addDefence(r *calculation.Result, stat string, value float64) {
+	if value < 0 || math.IsInf(value, 0) || math.IsNaN(value) {
+		warn(r, stat, "Недопустимый результат расчёта защиты. Проверьте свойства "+stat+".")
+		return
+	}
+	r.Stats[stat] = value
 }
 
 func activeNodes(m build.Model) ([]int, map[int]string) {
@@ -152,11 +193,6 @@ func activeNodes(m build.Model) ([]int, map[int]string) {
 }
 
 func (c *Calculator) addGear(m build.Model, r *calculation.Result) {
-	for _, key := range effects {
-		if key != "All" {
-			r.Stats[key] = 0
-		}
-	}
 	equipped := c.equipped(m)
 	for _, slot := range slices.Sorted(maps.Keys(equipped)) {
 		c.applyItem(m, r, slot, equipped[slot])
@@ -187,43 +223,49 @@ func (c *Calculator) equipped(m build.Model) map[string]int {
 }
 
 func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string, id int) {
+	source := fmt.Sprintf("item.%d.%s", id, slot)
 	it, err := findItem(m, id)
 	if err != nil {
+		warn(r, source, err.Error())
 		return
 	}
 	e := c.parseItem(it.Raw)
-	for key, v := range e.values {
-		r.Stats[key] += v
+	for _, mod := range e.mods {
+		mod.Source = source + "." + mod.Source
+		r.Modifiers = append(r.Modifiers, mod)
 	}
-	if len(e.unknown) > 0 {
-		warn(r, slot, fmt.Sprintf("%s — не учтено строк %d", e.name, len(e.unknown)))
+	for _, line := range e.unknown {
+		warn(r, source+"."+line.Source, fmt.Sprintf("%s — не учтено свойство «%s»", e.name, line.Line))
 	}
 }
 
-func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result, tree map[string]float64) {
+func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	if m.MainGroup < 1 || m.MainGroup > len(m.Groups) {
-		return
+		return ""
 	}
 	group := m.Groups[m.MainGroup-1]
 	if !group.Enabled || len(group.Gems) == 0 {
-		return
+		return ""
 	}
 	skill := group.Gems[0]
 	if !skill.Enabled {
-		return
+		return ""
 	}
 	r.Skill = skill.Name
+	source := gemSource(m.MainGroup, 1, skill)
+	warnQuality(r, skill, source)
 	i := slices.IndexFunc(c.Gems, func(g gem) bool { return g.ID == skill.ID && !g.Support })
 	if i < 0 {
-		warn(r, "skills", "Основного камня нет в локальном каталоге.")
-		return
+		warn(r, source, "Основного камня нет в локальном каталоге.")
+		return ""
 	}
 	damage := c.Gems[i].Damage[skill.Level]
 	if len(damage) != 3 {
-		warn(r, "skills", "Для основного камня нет поддерживаемого диапазона базового урона.")
-		return
+		warn(r, source, "Для основного камня нет поддерживаемого диапазона базового урона.")
+		return ""
 	}
-	c.addSpell(m, r, tree, group, damage)
+	c.addSupports(r, m.MainGroup, group.Gems[1:])
+	return addGemDamage(r, damage, source)
 }
 
 func (c *Calculator) ResolveSkillGroup(ctx context.Context, d *build.Document, e build.SkillGroupEdit) (*build.Document, error) {

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "class": "Warrior",
+  "level": 22,
+  "areaLevel": 65,
+  "resistances": {"fire": 165, "cold": 131, "lightning": 34, "chaos": 93},
+  "maxResistances": {"fire": 20, "cold": -4, "chaos": 5}
+}

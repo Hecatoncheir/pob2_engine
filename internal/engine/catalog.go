@@ -14,6 +14,8 @@ import (
 	"sync"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
 	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
@@ -84,10 +86,12 @@ func load() (*Calculator, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Calculator{speed: map[string]float64{}, sockets: map[int]bool{}, clientData: data, classes: classes, hash: native.SourceSHA256}
+	c := &Calculator{speed: map[string]float64{}, sockets: map[int]bool{}, clientData: data, classes: classes}
+	inputs := native.SourceSHA256 + resource.SHA256() + resistance.SHA256()
 	if len(data.Gems) > 0 {
-		c.hash = fmt.Sprintf("%x", sha256.Sum256([]byte(c.hash+clientHash)))
+		inputs += clientHash
 	}
+	c.hash = fmt.Sprintf("%x", sha256.Sum256([]byte(inputs)))
 	catalog := gamedata.RuntimeCatalog{TreeVersion: "1.0.0"}
 	for _, v := range classes {
 		catalog.Classes = append(catalog.Classes, gamedata.Class{ID: v.ID, Name: v.Name, StartNode: v.Start, Strength: int(v.Strength), Dexterity: int(v.Dexterity), Intelligence: int(v.Intelligence)})

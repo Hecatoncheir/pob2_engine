@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
 const SourceSHA256 = "765bcfa6f95d7361d8f0dbd820a38b32fe0a02ecf616bfbac75eba4b8e0f5966"
@@ -110,7 +112,7 @@ func (t *tree) route(c character, nodes []int, target int) (Route, error) {
 }
 
 // Для открытой сборки учитываем ровно выделенные узлы, включая выбор атрибутов.
-func Allocated(name string, asc int, nodes []int, choices map[int]string, base Base) (*Result, error) {
+func Allocated(name string, asc int, nodes []int, choices map[int]string, extra modifier.List) (*Result, error) {
 	t, err := official()
 	if err != nil {
 		return nil, err
@@ -127,7 +129,7 @@ func Allocated(name string, asc int, nodes []int, choices map[int]string, base B
 	if err := t.apply(c, ids, choices, r); err != nil {
 		return nil, err
 	}
-	r.Totals = totals(c.Attributes, base, r.Stats)
+	r.totals(extra)
 	return r, nil
 }
 

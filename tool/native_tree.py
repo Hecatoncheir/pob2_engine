@@ -15,12 +15,43 @@ OUTPUT = Path(__file__).resolve().parents[1] / "internal/domain/native/tree.json
 # противника не должна стать постоянным бонусом к урону.
 PATTERNS = {
     "+# to any [Attributes|Attribute]": "choice",
+    "+#% to [Resistances|Fire Resistance]": "fireResist",
+    "+#% to [Resistances|Cold Resistance]": "coldResist",
+    "+#% to [Resistances|Lightning Resistance]": "lightningResist",
+    "+#% to [Resistances|Chaos Resistance]": "chaosResist",
+    "-#% to [Resistances|Chaos Resistance]": "-chaosResist",
+    "+#% to all [ElementalDamage|Elemental] [Resistances]": "fireResist coldResist lightningResist",
+    "-#% to all [ElementalDamage|Elemental] [Resistances]": "-fireResist -coldResist -lightningResist",
+    "+#% to [MaximumResistances|Maximum Cold Resistance]": "coldResistMax",
+    "+#% to [MaximumResistances|Maximum Lightning Resistance]": "lightningResistMax",
+    "+#% to [MaximumResistances|Maximum Chaos Resistance]": "chaosResistMax",
     "+# to [Strength]": "strength",
     "+# to [Dexterity]": "dexterity",
     "+# to [Intelligence]": "intelligence",
     "+# to [Armour]": "armour",
     "+# to [Evasion|Evasion Rating]": "evasion",
     "+# to maximum [EnergyShield|Energy Shield]": "energyShield",
+    "+# to maximum Life": "life",
+    "+# to maximum Mana": "mana",
+    "+# to [Spirit|Spirit]": "spirit",
+    "#% increased maximum Life": "lifePct",
+    "#% increased maximum Mana": "manaPct",
+    "#% increased maximum Life, Mana and [EnergyShield|Energy Shield]": "lifePct manaPct energyShieldPct",
+    "#% increased [Spirit]": "spiritPct",
+    "#% reduced maximum Life": "-lifePct",
+    "#% reduced maximum Mana": "-manaPct",
+    "#% less maximum Life": "-lifeMore",
+    "#% less maximum Mana": "-manaMore",
+    "#% more Maximum Life": "lifeMore",
+    "#% increased [Spirit] [Reservation] [Efficiency] of Skills": "spiritEfficiency",
+    "#% reduced [Spirit] [Reservation] [Efficiency] of Skills": "-spiritEfficiency",
+    "#% increased [Reservation] [Efficiency] of [Herald] Skills": "heraldEfficiency",
+    "#% increased [Reservation] [Efficiency] of [Minion] Skills": "minionEfficiency",
+    "#% reduced [Reservation] [Efficiency] of [Minion] Skills": "-minionEfficiency",
+    "#% increased [Reservation] [Efficiency] of non-[Minion] Skills": "otherEfficiency",
+    "#% increased [Reservation] [Efficiency] of [Companion] Skills": "companionEfficiency",
+    "[Meta] Skills have #% increased [Reservation] [Efficiency]": "metaEfficiency",
+    "[Reservation|Reserves] #% of Life": "lifeReservedPct",
     "#% increased [Armour]": "armourPct",
     "#% increased [Evasion|Evasion Rating]": "evasionPct",
     "#% increased maximum [EnergyShield|Energy Shield]": "energyShieldPct",
@@ -61,17 +92,36 @@ def descriptions(node):
     return [plain(s) for s in lines if s.strip()]
 
 
+# В этих строках кроме ограничения ресурса есть и другие эффекты.
+# Сохраняем пометку о неполном расчёте исходной строки.
+LIMITS = {"Maximum Life is 1": ("lifeOverride", 1),
+          "You have no Mana": ("manaOverride", 0),
+          "You have no [Spirit]": ("spiritOverride", 0)}
+
+
 def passive(node):
     total = Counter()
     unknown = 0
     for line in node["stats"]:
+        first = line.split("\n", 1)[0]
+        if line == "[Chaos] Resistance is doubled":
+            total["chaosResistMore"] = 100
+            continue
+        if first in LIMITS:
+            key, value = LIMITS[first]
+            total[key] = value
+        ratio = re.fullmatch(r"\+1 to Maximum (Mana|\[Spirit\]) per (\d+) Maximum Life", line)
+        if ratio:
+            key = "manaPerLife" if ratio[1] == "Mana" else "spiritPerLife"
+            total[key] = int(ratio[2])
+            continue
         match = re.search(r"\d+(?:\.\d+)?", line)
         pattern = re.sub(r"\d+(?:\.\d+)?", "#", line)
         if not match or pattern not in PATTERNS:
             unknown += 1
             continue
         for key in PATTERNS[pattern].split():
-            total[key] += float(match[0])
+            total[key.lstrip("-")] += float(match[0]) * (-1 if key.startswith("-") else 1)
     return dict(id=node["id"], name=node["name"], icon=node.get("icon", ""), stats=total, lines=descriptions(node),
                 unknown=unknown or int(not node["stats"]))
 

@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<PathOfBuilding2>
+  <Build ascendClassName="None" className="Warrior" level="22" mainSocketGroup="1" />
+  <Tree activeSpec="1">
+    <Spec ascendClassId="0" classId="6" nodes="47175,3936,46325,38646" treeVersion="1.0.0">
+      <WeaponSet1 nodes="46325" />
+      <WeaponSet2 nodes="38646" />
+    </Spec>
+  </Tree>
+  <Skills activeSkillSet="1">
+    <SkillSet id="1">
+      <Skill enabled="true" includeInFullDPS="true" label="" mainActiveSkill="1">
+        <Gem enabled="true" gemId="Metadata/Items/Gems/SkillGemFrostbolt" level="10" nameSpec="Frostbolt" quality="0" skillId="Metadata/Items/Gems/SkillGemFrostbolt" statSetIndex="1" variantId="Metadata/Items/Gems/SkillGemFrostbolt" />
+        <Gem enabled="true" gemId="Metadata/Items/Gems/SupportGemArcaneTempo" level="1" nameSpec="Rapid Casting I" quality="0" skillId="Metadata/Items/Gems/SupportGemArcaneTempo" statSetIndex="1" variantId="Metadata/Items/Gems/SupportGemArcaneTempo" />
+      </Skill>
+    </SkillSet>
+  </Skills>
+  <Items activeItemSet="1">
+    <ItemSet id="1">
+      <Slot itemId="1" name="Weapon 1" />
+      <Slot itemId="2" name="Weapon 1 Swap" />
+      <Slot itemId="3" name="Helmet" />
+    </ItemSet>
+    <Item id="1">Bone Wand
+20% increased Spell Damage</Item>
+    <Item id="2">Увядший жезл
+40% увеличение урона от чар</Item>
+    <Item id="3">Brimmed Helm
+Armour: 101 (augmented)
++0 to Intelligence
+20% increased Armour</Item>
+  </Items>
+  <Config activeConfigSet="1">
+    <ConfigSet id="1">
+      <Input name="castSeconds" number="1" />
+      <Input name="increasedDamage" number="10" />
+      <Input boolean="true" name="projectileSpell" />
+      <Input name="customMods" string="20% increased Armour&#10;20% more Spell Damage&#10;На 10% меньше урона от холода&#10;5% increased Projectile Damage&#10;100% increased Damage while Moving" />
+    </ConfigSet>
+  </Config>
+  <Notes />
+</PathOfBuilding2>
