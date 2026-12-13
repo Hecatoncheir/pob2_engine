@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "class": "Ranger",
+  "level": 1,
+  "base": {"life": 78, "energyShield": 100, "shieldBlock": 25},
+  "reserved": {"life": 20, "mana": 8},
+  "resistances": {"fire": 90, "cold": 50, "lightning": -20, "chaos": 25},
+  "encounter": {"fireHit": 400, "coldHit": 200, "lightningHit": 100, "chaosHit": 40, "evadeChance": 20}
+}

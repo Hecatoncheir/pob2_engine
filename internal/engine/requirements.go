@@ -15,6 +15,9 @@ func (c *Calculator) checkSlot(ctx context.Context, m build.Model, slot string, 
 	if e.name == "" || !slices.Contains(e.allowed, slot) {
 		return fmt.Errorf("проверьте название, базу и слот предмета %s", slot)
 	}
+	if err := c.checkPair(m, slot, e); err != nil {
+		return err
+	}
 	if e.definition.Requires == [3]int{} && e.level == 0 {
 		return ctx.Err()
 	}
@@ -66,4 +69,32 @@ func (c *Calculator) checkPreview(ctx context.Context, d *build.Document, slot s
 	}
 	e.lines = append(e.lines, row{"text": strings.TrimSpace(err.Error()), "size": 14})
 	return false
+}
+
+// Проверка применяется симметрично при замене каждой из рук. Пустую
+// вторую руку разрешаем, чтобы набор можно было собрать по частям.
+func (c *Calculator) checkPair(m build.Model, slot string, e equipment) error {
+	if !strings.HasPrefix(slot, "Weapon ") {
+		return nil
+	}
+	m.WeaponSet = 1
+	if strings.HasSuffix(slot, " Swap") {
+		m.WeaponSet = 2
+	}
+	main, other := e, c.held(m, "Weapon 2")
+	if strings.HasPrefix(slot, "Weapon 2") {
+		main, other = c.held(m, "Weapon 1"), e
+	}
+	if main.definition.ID == "" || other.definition.ID == "" {
+		return nil
+	}
+	bow := strings.Contains(main.definition.ID, "/Bows/")
+	quiver := strings.Contains(other.definition.ID, "/Quivers/")
+	if bow != quiver {
+		return fmt.Errorf("набор %d — лук допускает только колчан, а колчан требует лук", m.WeaponSet)
+	}
+	if !bow && strings.Contains(main.definition.ID, "/TwoHandWeapons/") {
+		return fmt.Errorf("набор %d — для двуручной базы нужна свободная вторая рука. Особые исключения пока не поддерживаются", m.WeaponSet)
+	}
+	return nil
 }

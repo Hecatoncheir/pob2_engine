@@ -231,9 +231,17 @@ func (r *Result) choose(node Node) error {
 }
 
 func (r *Result) addNode(n Node) {
-	r.Nodes = append(r.Nodes, n)
+	extra := n.additional()
+	extra = append(extra, n.protection(r.conditions)...)
 	if n.Unknown > 0 {
 		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d (%s) — не учтено свойств: %d", n.Position, n.Name, n.Unknown))
 	}
 	r.addProperties(n)
+	for _, m := range extra {
+		key := bonusKey(m)
+		n.Stats[key] += m.Value
+		r.Stats[key] += m.Value
+	}
+	r.Nodes = append(r.Nodes, n)
+	r.Modifiers = append(r.Modifiers, extra...)
 }

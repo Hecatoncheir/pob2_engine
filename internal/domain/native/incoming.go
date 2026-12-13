@@ -1,0 +1,163 @@
+package native
+
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+)
+
+// Все составляющие относятся к одному попаданию. Если удар не задан,
+// используем явный контрольный сценарий для сравнения сборок.
+const referenceHit = 1000
+const (
+	physical = iota
+	fire
+	cold
+	lightning
+	chaos
+)
+
+var hitTypes = [5]string{"Physical", "Fire", "Cold", "Lightning", "Chaos"}
+
+type incoming [5]float64
+
+func (h incoming) total() float64 { return h[physical] + h[fire] + h[cold] + h[lightning] + h[chaos] }
+
+func (e Encounter) damage(s map[string]float64, mods modifier.List) {
+	h := incoming{e.PhysicalHit, e.FireHit, e.ColdHit, e.LightningHit, e.ChaosHit}
+	if h.total() == 0 {
+		h[physical] = referenceHit
+		s["ReferencePhysicalHit"] = referenceHit
+	}
+	s["IncomingHit"] = h.total()
+	for i, element := range hitTypes {
+		s["Incoming"+element+"Hit"] = h[i]
+	}
+	shifted := h.convert(mods)
+	if mods.Resolve("ChaosImmune", nil).Known {
+		shifted[chaos] = 0
+		s["ChaosImmune"] = 1
+		s["EstimatedChaosHitTaken"] = 0
+	}
+	taken, ok := shifted.mitigate(s, mods)
+	if !ok {
+		return
+	}
+	s["EstimatedHitTaken"] = taken.total()
+	s["EstimatedBlockedHitTaken"] = taken.total() * s["BlockedDamagePct"] / 100
+	s["EstimatedAverageHitTaken"] = taken.total() * expectedFraction(s)
+	if taken.total() == 0 || s["EstimatedAverageHitTaken"] == 0 {
+		s["NoExpectedHitDamage"] = 1
+	}
+	taken.resources(s, mods)
+}
+
+// Перенос выполняется один раз по исходным долям. Уже перенаправленный
+// урон не участвует в следующей замене типа.
+func (h incoming) convert(mods modifier.List) incoming {
+	out := h
+	for _, i := range []int{physical, cold, lightning} {
+		var shares incoming
+		for _, j := range []int{fire, cold, lightning, chaos} {
+			shares[j] = mods.Resolve(hitTypes[i]+"As"+hitTypes[j], nil).Base
+		}
+		denominator := max(100, shares.total())
+		for j, pct := range shares {
+			moved := h[i] * pct / denominator
+			out[i] -= moved
+			out[j] += moved
+		}
+	}
+	return out
+}
+
+func (h incoming) mitigate(s map[string]float64, mods modifier.List) (incoming, bool) {
+	var taken incoming
+	for i, name := range hitTypes {
+		if h[i] <= 0 {
+			continue
+		}
+		after := h[i]
+		armour := s["DefendingArmour"]
+		if i != physical {
+			resist, known := s[name+"Resist"]
+			if !known {
+				return incoming{}, false
+			}
+			after *= 1 - resist/100
+			armour = s[name+"Armour"]
+		}
+		reduction := physicalReduction(armour, after, s["PhysicalReductionMax"])
+		scope := modifier.Scope{"elemental": i != physical && i != chaos}
+		taken[i] = after * (1 - reduction/100) * mods.Resolve("DamageTaken", scope).Apply(1, modifier.Exact)
+		s["Estimated"+name+"Reduction"] = reduction
+		s["Estimated"+name+"HitTaken"] = taken[i]
+	}
+	return taken, true
+}
+
+func expectedFraction(s map[string]float64) float64 {
+	hit := 1 - s["EvadeChance"]/100
+	block := 1 - s["BlockChanceForHit"]*(100-s["BlockedDamagePct"])/10000
+	deflect := 1 - s["EstimatedDeflectChance"]*s["DeflectedDamagePrevented"]/10000
+	return hit * block * deflect
+}
+
+type protectionPools struct {
+	life, mana, shield               float64
+	bypass, manaFraction, shieldCost float64
+}
+
+func (h incoming) resources(s map[string]float64, mods modifier.List) {
+	life, known := s["LifeUnreserved"]
+	if !known || s["LifeReservationDeficit"] > 0 || s["ManaReservationDeficit"] > 0 {
+		return
+	}
+	p := protectionPools{life: life, mana: s["ManaUnreserved"], shield: s["EnergyShield"], shieldCost: 1}
+	p.bypass = percent(mods.Resolve("ShieldBypass", nil).Base) / 100
+	if h.total() > 0 {
+		p.shieldCost += (clientmeta.Defence().ChaosShieldCost - 1) * h[chaos] / h.total()
+		p.manaFraction = h.manaShare(mods)
+	}
+	s["ShieldBypassPct"] = p.bypass * 100
+	s["ManaBeforeLifePct"] = p.manaFraction * 100
+	p.losses(h.total(), s)
+	if expected := s["EstimatedAverageHitTaken"]; expected > 0 {
+		s["EffectiveHitPool"] = p.capacity() * s["IncomingHit"] / expected
+	}
+}
+
+func (h incoming) manaShare(mods modifier.List) float64 {
+	base := percent(mods.Resolve("ManaBeforeLife", nil).Base)
+	elemental := percent(mods.Resolve("ManaBeforeLife", modifier.Scope{"elemental": true}).Base)
+	fraction := (h[fire] + h[cold] + h[lightning]) / h.total()
+	return (base + (elemental-base)*fraction) / 100
+}
+
+// Потери от одного прошедшего удара при полных доступных ресурсах.
+// Нехватка щита или маны переносит остаток на следующий ресурс.
+func (p protectionPools) losses(taken float64, s map[string]float64) {
+	absorbed := min(p.shield/p.shieldCost, taken*(1-p.bypass))
+	rest := taken - absorbed
+	mana := min(p.mana, rest*p.manaFraction)
+	s["EstimatedShieldLoss"] = absorbed * p.shieldCost
+	s["EstimatedManaLoss"] = mana
+	s["EstimatedLifeLoss"] = min(p.life, rest-mana)
+	s["EstimatedOverkill"] = max(0, rest-mana-p.life)
+}
+
+// Запас до исчерпания здоровья ограничен долей урона мимо маны,
+// затем долей урона мимо щита. Восстановление между ударами исключено.
+func (p protectionPools) capacity() float64 {
+	if p.life <= 0 {
+		return 0
+	}
+	pool := p.life + p.mana
+	if p.manaFraction < 1 {
+		pool = min(pool, p.life/(1-p.manaFraction))
+	}
+	total := pool + p.shield/p.shieldCost
+	if p.bypass > 0 {
+		total = min(total, pool/p.bypass)
+	}
+	return total
+}

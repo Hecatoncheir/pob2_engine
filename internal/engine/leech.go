@@ -1,0 +1,110 @@
+package engine
+
+import (
+	"math"
+	"slices"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type leechEffect struct {
+	rate, end float64
+	retain    bool
+}
+
+type leechState struct {
+	effects             []leechEffect
+	generated, restored float64
+}
+
+func (p *poolBudget) leech(now float64, d native.SkillDamage, v native.LeechSource, resist float64) {
+	if v.Speed <= 0 {
+		return
+	}
+	amount := d.LeechHit(v, resist)
+	if amount <= 0 {
+		return
+	}
+	p.generated += amount
+	if !v.Retain && p.current >= p.cap {
+		return
+	}
+	duration := clientmeta.Recovery().LeechSeconds / v.Speed
+	p.effects = append(p.effects, leechEffect{amount / duration, now + duration, v.Retain})
+}
+
+// Слабый эффект можно использовать до истечения его собственного срока,
+// если более сильный уже закончился. При заполнении остатка обычные эффекты исчезают.
+func (p *poolBudget) strongest(now float64) leechEffect {
+	p.effects = slices.DeleteFunc(p.effects, func(e leechEffect) bool {
+		return e.end <= now || (!e.retain && p.current >= p.cap)
+	})
+	var best leechEffect
+	for _, e := range p.effects {
+		if e.rate > best.rate {
+			best = e
+		}
+	}
+	return best
+}
+
+func (p *poolBudget) refill(from, to float64) {
+	for from < to {
+		e := p.strongest(from)
+		end := to
+		if e.rate > 0 {
+			end = min(end, e.end)
+		}
+		speed := p.regen + e.rate
+		if speed <= 0 || p.current >= p.cap {
+			return
+		}
+		amount := min(p.cap-p.current, (end-from)*speed)
+		p.current = min(p.cap, p.current+amount)
+		p.recovered += amount
+		p.restored += amount * e.rate / speed
+		from = end
+	}
+	if p.current >= p.cap {
+		p.strongest(to)
+	}
+}
+
+func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*damageGroup) {
+	f.charges.setup(m, r, groups)
+	table := clientmeta.Recovery().EstimatedResistance
+	level := min(len(table), max(1, int(r.Stats["EnemyLevel"])))
+	f.resistance = configured(m, "enemyLeechResistance", table[level-1]/100)
+	anyLeech := false
+	for _, g := range groups {
+		if g.minion {
+			continue
+		}
+		attack, spell := len(clientmeta.Attacks(g.id)) > 0, clientmeta.IsSpell(g.id)
+		g.life = g.damage.LeechSource("Life", configured(m, "lifeLeechPct", 0), attack, spell)
+		g.mana = g.damage.LeechSource("Mana", configured(m, "manaLeechPct", 0), attack, spell)
+		anyLeech = anyLeech || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
+	}
+	if !anyLeech {
+		return
+	}
+	r.Stats["EnemyLeechResistance"] = f.resistance
+	if m.Config["enemyLeechResistance"].Value == "" {
+		warn(r, "rotation.leech", "Сопротивление похищению оценено по уровню цели. Назначение колонок клиента не подтверждено. В условиях можно указать известный процент.")
+	}
+}
+
+func (f *fight) drain(g *damageGroup, d native.SkillDamage) {
+	f.life.leech(f.now, d, g.life, f.resistance)
+	f.mana.leech(f.now, d, g.mana, f.resistance)
+}
+
+func (p *poolBudget) reportLeech(s map[string]float64, name string, seconds float64) {
+	s["Rotation"+name+"LeechGenerated"] = p.generated
+	s["Rotation"+name+"Leeched"] = p.restored
+	s[name+"LeechPerSecond"] = p.restored / seconds
+	s["Rotation"+name+"Regenerated"] = math.Max(0, p.recovered-p.restored)
+}

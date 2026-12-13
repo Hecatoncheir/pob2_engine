@@ -1,0 +1,100 @@
+package engine
+
+import "github.com/Hecatoncheir/pob2_engine/internal/build"
+
+// У здоровья оставляем одну единицу. Восстановление сверх доступного
+// максимума пропадает, а зарезервированный ресурс не оплачивает умения.
+type poolBudget struct {
+	leechState
+	cap, current, regen, spent, recovered float64
+}
+
+func (p *poolBudget) spend(n float64) {
+	p.spent += n
+	p.current = max(0, p.current-n)
+}
+
+type fight struct {
+	charges    chargeSet
+	resistance float64
+	specials   []*specialAttack
+
+	frost                                               frostMeter
+	seconds, now, missed, missedTrigger, blocked, steps float64
+	mana, life                                          poolBudget
+	banks                                               []*triggerBank
+	fire                                                []fireEntry
+	peak, currentFire                                   float64
+}
+type fireEntry struct{ expires, amount float64 }
+
+func budget(m build.Model, s map[string]float64) *fight {
+	mana := s["ManaUnreserved"]
+	life := max(0, s["LifeUnreserved"]-1)
+	return &fight{frost: newFrost(m), seconds: configured(m, "rotationSeconds", 10),
+		mana: poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"]},
+		life: poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
+	}
+}
+
+func (f *fight) advance(now float64) {
+	f.charges.advance(now)
+	f.mana.refill(f.now, now)
+	f.life.refill(f.now, now)
+	f.now = now
+}
+
+func (f *fight) pay(g *damageGroup) bool {
+	s := g.damage.Stats
+	mana, life := s["ManaCost"], s["LifeCost"]
+	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life {
+		f.missed++
+		if g.automatic {
+			f.missedTrigger++
+		}
+		return false
+	}
+	f.mana.spend(mana)
+	f.life.spend(life)
+	return true
+}
+
+func (f *fight) report(s map[string]float64) {
+	s["RotationSeconds"] = f.seconds
+	f.charges.report(s)
+	f.life.reportLeech(s, "Life", f.seconds)
+	f.mana.reportLeech(s, "Mana", f.seconds)
+	s["RotationManaSpent"], s["RotationLifeSpent"] = f.mana.spent, f.life.spent
+	s["RotationManaPerSecond"], s["RotationLifePerSecond"] = f.mana.spent/f.seconds, f.life.spent/f.seconds
+	s["RotationManaRestored"], s["RotationLifeRestored"] = f.mana.recovered, f.life.recovered
+	s["RotationManaRemaining"], s["RotationLifeRemaining"] = f.mana.current, min(s["LifeUnreserved"], f.life.current+1)
+	s["ResourceMisses"], s["TriggerResourceMisses"] = f.missed, f.missedTrigger
+	s["RotationFlammabilityPct"] = min(100, f.peak)
+	f.frost.report(s, f.seconds)
+	for _, b := range f.banks {
+		s["TriggerEnergyGained"] += b.generated
+		s["TriggerEnergyRemaining"] += b.energy
+		s["TriggerActivations"] += b.fired
+		s["TriggerEnergyCapacity"] += b.capacity
+	}
+}
+
+// Между попаданиями энергия и ресурсы прибывают непрерывно.
+// После каждого срабатывания заново учитываем остаток и возврат энергии.
+func (f *fight) until(next float64) {
+	for f.now < next && f.steps < eventLimit {
+		dt := next - f.now
+		for _, b := range f.banks {
+			if speed := b.external * b.gain; speed > 0 {
+				dt = min(dt, max(0, b.capacity-b.energy)/speed)
+			}
+		}
+		f.advance(min(next, f.now+dt))
+		for _, b := range f.banks {
+			if b.external > 0 {
+				f.charge(b, b.external*dt)
+			}
+		}
+		f.steps++
+	}
+}

@@ -46,6 +46,7 @@ type clientData struct {
 	Items []baseItem
 }
 type Calculator struct {
+	preparedItems map[string]equipment
 	clientData
 	classes []native.Class
 	data    *gamedata.Dataset
@@ -142,7 +143,7 @@ func (g gem) entry() gamedata.Gem {
 	for _, l := range g.Levels {
 		e.Levels = append(e.Levels, gamedata.GemLevel{Level: l})
 	}
-	// Качество сохраняется в документе, его влияние пока не учитывается.
+	// Качество хранится в документе. Эффекты читаются из clientmeta при расчёте.
 	for i := 0; i <= 100; i++ {
 		e.Qualities = append(e.Qualities, i)
 	}
@@ -209,6 +210,9 @@ func hiddenName(name, ru string) bool {
 
 func (v baseItem) entry() row {
 	r := row{"id": v.ID, "name": v.Name, "ru": v.RU, "type": v.Slots[0], "slots": v.Slots, "armour": v.Defence[0], "evasion": v.Defence[1], "energyShield": v.Defence[2], "requirements": v.Requires}
+	if v.Block > 0 {
+		r["block"] = v.Block
+	}
 	if v.Weapon[2] > 0 {
 		r["physicalMin"], r["physicalMax"] = v.Weapon[0], v.Weapon[1]
 		r["attacksPerSecond"] = 1000 / float64(v.Weapon[2])

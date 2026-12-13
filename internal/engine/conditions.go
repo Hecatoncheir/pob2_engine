@@ -35,6 +35,12 @@ func conditions() []row {
 	for _, p := range resourceParams {
 		options = append(options, row{"id": p.key, "name": p.label, "type": "integer"})
 	}
+	for _, field := range offenceFields {
+		options = append(options, row{"id": field.key, "name": field.name, "type": field.kind})
+	}
+	for _, field := range encounterFields {
+		options = append(options, row{"id": field.key, "name": field.name, "type": field.kind})
+	}
 	for _, p := range hitParams {
 		options = append(options, row{"id": p.key, "name": p.name, "type": "float"})
 	}
@@ -68,10 +74,13 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 		return ""
 	}
 	if attack {
-		if attacks[0].Weapon == "bow" {
+		if attacks[0].Weapon == "bow" || (primaryGem(m).StatSet == 2 && clientmeta.ChargeAction(primaryGem(m).ID).Kind == "thunder") {
 			return "projectileAttack"
 		}
 		return "melee"
+	}
+	if clientmeta.ChargeAction(primaryGem(m).ID).Kind == "warcry" {
+		return "secondary"
 	}
 	return spellKind(m, r)
 }
@@ -107,7 +116,7 @@ func spellKind(m build.Model, r *calculation.Result) string {
 }
 
 func addCondition(r *calculation.Result, key, text string) bool {
-	if key == "areaLevel" || isPointCondition(key) || resourceCondition(r, key, text) {
+	if isOffenceField(key) || isEncounterField(key) || key == "areaLevel" || isPointCondition(key) || resourceCondition(r, key, text) {
 		return true
 	}
 	source := "config." + key
@@ -149,7 +158,7 @@ func addGemDamage(r *calculation.Result, damage []any, source string) string {
 	return element
 }
 
-func estimateHit(r *calculation.Result, kind, element string) {
+func estimateHit(r *calculation.Result, kind, element string, encounter native.Encounter, valid bool) {
 	result, err := combinedHit(r, kind, element)
 	if err != nil {
 		warn(r, "HitDPS", err.Error())
@@ -159,20 +168,31 @@ func estimateHit(r *calculation.Result, kind, element string) {
 	r.Stats["AverageDamage"] = result.Average
 	r.Stats["Speed"] = result.Rate
 	rate := result.Rate
-	if cooldown := r.Stats["BaseCooldown"]; cooldown > 0 {
-		rate = min(rate, 1/cooldown)
+	if r.Stats["BaseCooldown"] > 0 {
+		if r.Stats["Cooldown"] <= 0 {
+			return
+		}
+		rate = min(rate, 1/r.Stats["Cooldown"])
 	}
 	chance := 100.0
 	if kind == "melee" || kind == "projectileAttack" {
-		if hit := r.Modifiers.Resolve("HitChance", nil); hit.Known {
-			chance = hit.Base
-		} else {
-			warn(r, "HitChance", "Для атаки принято 100% попаданий. Укажите итоговую вероятность в условиях.")
+		r.Stats["HitDPSBeforeAccuracy"] = result.Average * rate
+		if !valid && encounter.HitChance == nil {
+			return
 		}
+		chance = encounter.AttackChance(r.Stats, r.Modifiers)
 		r.Stats["HitChance"] = chance
+		if _, estimated := r.Stats["EstimatedHitChance"]; estimated {
+			warn(r, "HitChance", "Шанс попадания оценён по меткости, расстоянию и уклонению цели. Итоговый шанс из игры можно задать в условиях.")
+		}
+	}
+	r.Stats["UsesPerSecond"] = rate
+	r.Stats["SuccessfulHitsPerSecond"] = rate * (chance / 100)
+	if r.Stats["ConversionPct"] == 0 {
+		r.Stats[damageMetric(element)] = result.Average
 	}
 	r.Stats["HitDPS"] = result.Average * rate * (chance / 100)
-	warn(r, "HitDPS", "Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается базовая перезарядка без запаса зарядов.")
+	warn(r, "HitDPS", "Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается перезарядка без запаса зарядов.")
 }
 
 // Преобразованная часть получает модификаторы конечного типа урона.
@@ -198,8 +218,21 @@ func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, e
 }
 
 func damageMetric(part string) string {
-	if part == "cold" {
-		return "ColdAverage"
+	return strings.ToUpper(part[:1]) + part[1:] + "Average"
+}
+
+func applyTiming(r *calculation.Result) {
+	if base, known := r.Stats["BaseDuration"]; known {
+		r.Stats["Duration"] = max(0, r.Modifiers.Resolve("SkillDuration", nil).Apply(base, modifier.Exact))
 	}
-	return "LightningAverage"
+	base, known := r.Stats["BaseCooldown"]
+	if !known {
+		return
+	}
+	rate := r.Modifiers.Resolve("CooldownRecovery", nil).Apply(1, modifier.Exact)
+	if rate <= 0 {
+		warn(r, "Cooldown", "Скорость перезарядки должна быть положительной.")
+		return
+	}
+	r.Stats["Cooldown"] = base / rate
 }

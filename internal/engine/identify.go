@@ -102,12 +102,15 @@ func unknownSlots(e equipment, hints []string) []string {
 	if e.baseID != "" {
 		return nil
 	}
-	if len(hints) > 0 {
-		return slices.Clone(hints)
-	}
 	name := words(e.base)
 	if strings.Contains(name, " ring ") || strings.Contains(name, " кольцо ") {
+		if len(hints) > 0 && !slices.Contains(hints, "Ring 1") {
+			return nil
+		}
 		return slices.Clone(slotHints["rings"])
+	}
+	if len(hints) > 0 {
+		return slices.Clone(hints)
 	}
 	return slots
 }
@@ -115,7 +118,7 @@ func unknownSlots(e equipment, hints []string) []string {
 func equivalent(items []baseItem) bool {
 	first := items[0]
 	for _, v := range items[1:] {
-		if first.Defence != v.Defence || first.Requires != v.Requires || first.Weapon != v.Weapon || !slices.Equal(first.Slots, v.Slots) {
+		if first.Block != v.Block || first.Defence != v.Defence || first.Requires != v.Requires || first.Weapon != v.Weapon || !slices.Equal(first.Slots, v.Slots) {
 			return false
 		}
 	}

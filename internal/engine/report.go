@@ -80,7 +80,7 @@ func (c *Calculator) groups(m build.Model) ([]row, row) {
 			gems = append(gems, row{"id": g.ID, "name": g.Name, "level": g.Level, "quality": g.Quality, "enabled": g.Enabled, "support": entry.Support, "sourceIndex": i + 1, "skillId": g.SkillID})
 		}
 		options = append(options, row{"id": group.ID, "label": label})
-		groups = append(groups, row{"id": group.ID, "label": label, "enabled": group.Enabled, "gems": gems, "mainSkill": group.MainSkill})
+		groups = append(groups, row{"id": group.ID, "label": label, "enabled": group.Enabled, "includeInFullDPS": !group.ExcludeFromDPS, "gems": gems, "mainSkill": group.MainSkill})
 	}
 	return groups, row{"enabled": len(options) > 1, "entries": options, "selected": m.MainGroup}
 }

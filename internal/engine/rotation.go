@@ -1,0 +1,282 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type damageGroup struct {
+	effects                      chargeEffects
+	life, mana                   native.LeechSource
+	charge                       clientmeta.ChargeSkill
+	variant                      int
+	strikes, weight, chargedUses float64
+	special                      *specialAttack
+
+	minion, automatic          bool
+	rate, ready, uses, fireSum float64
+	index                      int
+	id                         string
+	damage                     native.SkillDamage
+}
+
+func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
+	r, err := c.evaluateSkill(ctx, m, r)
+	if err != nil {
+		return r, err
+	}
+	target, valid := damageTarget(m, &r)
+	if !valid {
+		return r, nil
+	}
+	plan := rotationPlan{fight: budget(m, r.Stats)}
+	for i, g := range m.Groups {
+		if !included(g, i+1 == m.MainGroup) {
+			continue
+		}
+		if err := plan.collect(ctx, c, m, &r, target, i+1); err != nil {
+			return r, err
+		}
+	}
+	plan.fight.prepareRecovery(m, &r, plan.groups)
+	plan.fight.prepareSpecials(m, &r, plan.groups)
+	plan.calculate(&r)
+	return r, nil
+}
+
+type rotationPlan struct {
+	fight                   *fight
+	groups, manual, summons []*damageGroup
+}
+
+func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target, index int) error {
+	g := m.Groups[index-1]
+	if skill := clientmeta.ChargeAction(g.Gems[0].ID); skill.Kind == "freeze" {
+		if spiritAvailable(r, index) {
+			p.fight.charges.frenzyCooldown = skill.CooldownMS[g.Gems[0].Level] / 1000
+		}
+		return nil
+	}
+	if t, ok := clientmeta.Automatic(g.Gems[0].ID); ok {
+		if g.ExcludeFromDPS {
+			return nil
+		}
+		b := &triggerBank{index: index, profile: t}
+		if err := c.triggerSpells(ctx, m, r, target, b); err != nil {
+			return err
+		}
+		if b.capacity > 0 && spiritAvailable(r, index) {
+			p.fight.banks = append(p.fight.banks, b)
+			p.groups = append(p.groups, b.spells...)
+		}
+		return nil
+	}
+	part, ok, err := c.evaluateGroup(ctx, m, r, target, index)
+	if err != nil || !ok || g.ExcludeFromDPS {
+		return err
+	}
+	p.groups = append(p.groups, &part)
+	switch {
+	case !part.minion:
+		p.manual = append(p.manual, &part)
+	case part.damage.Stats["SummonSeconds"] > 0:
+		p.summons = append(p.summons, &part)
+	case spiritAvailable(r, index):
+		part.rate = 1
+	}
+	return nil
+}
+
+func spiritAvailable(r *calculation.Result, index int) bool {
+	if r.Stats["SpiritReservationDeficit"] == 0 {
+		return true
+	}
+	warn(r, fmt.Sprintf("gem.%d.spirit", index), "Общий резерв превышает доступный дух. До устранения дефицита вклад постоянных приспешников и срабатываний в ротацию исключён.")
+	return false
+}
+
+func (p *rotationPlan) calculate(r *calculation.Result) {
+	if len(p.groups) == 0 {
+		return
+	}
+	seconds := cycle(p.manual)
+	p.fight.run(p.manual, p.summons, seconds)
+	if p.fight.steps >= eventLimit {
+		warn(r, "rotation", "Превышен предел числа событий. Сократите длительность боя.")
+		return
+	}
+	p.fight.finish(p.groups, r)
+	rotation(p.groups, seconds, r)
+}
+
+func included(g build.Group, main bool) bool {
+	return g.Enabled && len(g.Gems) > 0 && g.Gems[0].Enabled && (main || !g.ExcludeFromDPS)
+}
+
+func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calculation.Result, target native.Target, index int) (damageGroup, bool, error) {
+	skill := *r
+	if index != m.MainGroup {
+		var err error
+		skill, err = c.secondary(ctx, m, index)
+		if err != nil {
+			return damageGroup{}, false, err
+		}
+		appendSkillIssues(r, skill, index)
+	}
+	g := damageGroup{index: index, id: m.Groups[index-1].Gems[0].ID, damage: native.SkillDamage{Target: target, Stats: skill.Stats, Mods: skill.Modifiers}}
+	g.charge = clientmeta.ChargeAction(g.id)
+	g.variant = m.Groups[index-1].Gems[0].StatSet
+	if g.charge.Kind == "shock" && target.Shocked {
+		warn(r, fmt.Sprintf("gem.%d.charge", index), "Предполагается повторное наложение шока перед каждым вытягивающим ударом.")
+	}
+	if v, ok := clientmeta.Summon(g.id); ok {
+		ok = g.summon(m, r, v)
+		return g, ok, nil
+	}
+	if !g.prepare() {
+		return g, false, nil
+	}
+	warnThreshold(r, skill.Stats, target, index)
+	if index == m.MainGroup {
+		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
+	}
+	return g, true, nil
+}
+
+func (c *Calculator) secondary(ctx context.Context, m build.Model, index int) (calculation.Result, error) {
+	m.MainGroup = index
+	return c.evaluateSkill(ctx, m, calculation.Result{Stats: map[string]float64{}})
+}
+
+func appendSkillIssues(r *calculation.Result, skill calculation.Result, index int) {
+	prefix := fmt.Sprintf("gem.%d.", index)
+	for _, issue := range skill.Issues {
+		if strings.HasPrefix(issue.Path, prefix) {
+			r.Issues = append(r.Issues, issue)
+		}
+	}
+}
+
+func (g *damageGroup) prepare() bool {
+	s := g.damage.Stats
+	if kind := clientmeta.OngoingEffect(g.id).Kind; kind != "" {
+		g.damage.DotType = strings.ToUpper(kind[:1]) + kind[1:]
+	}
+	if _, hit := s["HitDPS"]; hit {
+		return s["Speed"] > 0
+	}
+	if _, dot := s["DotDPS"]; !dot || s["CastSeconds"] <= 0 {
+		return false
+	}
+	speed := g.damage.Mods.Resolve("Speed", modifier.Scope{"spell": true}).Apply(1, modifier.Exact)
+	s["Speed"] = speed / s["CastSeconds"]
+	s["UsesPerSecond"] = s["Speed"]
+	if s["Cooldown"] > 0 {
+		s["UsesPerSecond"] = min(s["Speed"], 1/s["Cooldown"])
+	}
+	return s["Speed"] > 0 && (s["BaseCooldown"] == 0 || s["Cooldown"] > 0)
+}
+
+// За цикл применяем каждое выбранное умение один раз. Время восстановления
+// идёт и во время других действий. Срабатывания не занимают время ручного применения.
+func cycle(groups []*damageGroup) float64 {
+	var seconds, cooldown float64
+	for _, g := range groups {
+		seconds += 1 / g.damage.Stats["Speed"]
+		if g.charge.Kind != "warcry" {
+			cooldown = max(cooldown, g.damage.Stats["Cooldown"])
+		}
+	}
+	return max(seconds, cooldown)
+}
+
+type strongest struct {
+	index int
+	value float64
+}
+
+func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
+	s := r.Stats
+	s["CycleSeconds"] = seconds
+	warn(r, "FullDPS", "Оценка на одной цели. Умения применяются по очереди. Учитываются завершённые применения и известные затраты за время боя. Урон состояний и сила событий усредняются.")
+	parts, best, common := contributions(groups)
+	hit, dot := common.Multipliers(groups[0].damage.Target.Withered)
+	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
+	for i, g := range groups {
+		hits := parts[i].Hits * hit
+		ongoing := best["dot."+g.id].forGroup(i) * dot
+		ailments := (best["Bleed"].forGroup(i) + best["Poison"].forGroup(i) + best["Ignite"].forGroup(i)) * dot
+		if g.special != nil {
+			gas := best["gas"].forGroup(i) * dot
+			ailments += gas
+			s["MinionSpecialDPS"] += g.special.specialDPS*hit + gas
+			s["MinionGasDPS"] += gas
+		}
+		s["FullHitDPS"] += hits
+		s["FullDotDPS"] += ongoing
+		s["FullAilmentDPS"] += ailments
+		recordContribution(s, g, hits+ongoing+ailments)
+	}
+	s["FullDPS"] = s["FullHitDPS"] + s["FullDotDPS"] + s["FullAilmentDPS"]
+}
+
+func recordContribution(s map[string]float64, g *damageGroup, dps float64) {
+	key := fmt.Sprintf("Group%dDPS", g.index)
+	if _, ok := s[key]; !ok {
+		s["DPSGroups"]++
+	}
+	s[key] += dps
+	if g.minion {
+		s["FullMinionDPS"] += dps
+	}
+	if g.automatic {
+		s["TriggeredDPS"] += dps
+	}
+}
+
+func (v strongest) forGroup(i int) float64 {
+	if i == v.index {
+		return v.value
+	}
+	return 0
+}
+
+func (g *damageGroup) meanDamage() native.SkillDamage {
+	if g.strikes == 0 {
+		return g.damage
+	}
+	return g.damage.Scaled(g.weight / g.strikes)
+}
+
+func contributions(groups []*damageGroup) ([]native.Contribution, map[string]strongest, native.Contribution) {
+	parts := make([]native.Contribution, len(groups))
+	best := map[string]strongest{}
+	var common native.Contribution
+	for i, g := range groups {
+		p := g.meanDamage().Calculate(g.rate, nil)
+		if g.minion {
+			p = g.minionPart()
+			if g.special != nil && g.special.gasDPS > best["gas"].value {
+				best["gas"] = strongest{i, g.special.gasDPS}
+			}
+			if g.damage.Target.Shocked {
+				p.Shock = clientmeta.Ailments().ShockPct
+			}
+		}
+		parts[i] = p
+		common.Shock = max(common.Shock, p.Shock)
+		for key, value := range map[string]float64{"Bleed": p.Bleed, "Ignite": p.Ignite, "Poison": p.Poison, "dot." + g.id: p.Dot} {
+			if value > best[key].value {
+				best[key] = strongest{i, value}
+			}
+		}
+	}
+	return parts, best, common
+}

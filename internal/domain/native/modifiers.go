@@ -106,6 +106,9 @@ func (a Attributes) modifiers(source string) modifier.List {
 func (b Base) modifiers() modifier.List {
 	const source = "plan.base"
 	list := b.Attributes.modifiers(source)
+	if b.ShieldBlock > 0 {
+		list.Add("ShieldBlock", modifier.Base, b.ShieldBlock, source)
+	}
 	list.Add("Armour", modifier.Base, b.Armour, source)
 	list.Add("Evasion", modifier.Base, b.Evasion, source)
 	list.Add("EnergyShield", modifier.Base, b.EnergyShield, source)
@@ -120,8 +123,18 @@ func (r *Result) totals(extra modifier.List) {
 		r.DefenceBase[name] = r.Modifiers.Resolve(name, nil).Base
 	}
 	value := func(stat string) float64 { return r.Modifiers.Resolve(stat, nil).Apply(0, modifier.Exact) }
+	attribute := func(stat string) float64 {
+		a := r.Modifiers.Resolve(stat, nil)
+		if a.Increased == 0 {
+			return a.Base
+		}
+		return a.Apply(0, modifier.Floor)
+	}
+	if ratio := r.Modifiers.Resolve("ArmourFromEvasion", nil); ratio.Known {
+		r.Modifiers.Add("Armour", modifier.Base, value("Evasion")*ratio.Base/100, "defence.Evasion")
+	}
 	r.Totals = Base{
-		Attributes: Attributes{Strength: value("Str"), Dexterity: value("Dex"), Intelligence: value("Int")},
+		Attributes: Attributes{Strength: attribute("Str"), Dexterity: attribute("Dex"), Intelligence: attribute("Int")},
 		Armour:     value("Armour"), Evasion: value("Evasion"), EnergyShield: value("EnergyShield"),
 	}
 }

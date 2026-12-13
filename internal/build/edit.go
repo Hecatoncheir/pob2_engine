@@ -118,7 +118,7 @@ func validateEdit(edit Edit, data *gamedata.Dataset) error {
 	return ValidateEdit(edit)
 }
 
-// ValidateEdit проверяет форму команды независимо от изменяемого каталога PoB.
+// ValidateEdit проверяет форму команды независимо от изменяемого каталога игры.
 func ValidateEdit(edit Edit) error {
 	operations := 0
 	for _, present := range []bool{edit.Level != nil, edit.Config != nil, edit.Gems != nil, edit.Equipment != nil,
@@ -313,7 +313,7 @@ func (d *Document) editGems(edit GemsEdit, data *gamedata.Dataset) error {
 	group.set("label", edit.Label)
 	group.set("enabled", strconv.FormatBool(edit.Enabled))
 	group.set("mainActiveSkill", "1")
-	group.set("includeInFullDPS", "true")
+	group.set("includeInFullDPS", group.attr("includeInFullDPS", "true"))
 	for _, gem := range group.children("Gem") {
 		group.remove(gem)
 	}
@@ -446,7 +446,7 @@ func validatePassiveID(id int, data *gamedata.Dataset) error {
 	}
 	if data.IsRuntime() {
 		if _, ok := data.Node(id); !ok {
-			return fmt.Errorf("пассив %d отсутствует в активном PoB", id)
+			return fmt.Errorf("пассив %d отсутствует в выбранном дереве GGG", id)
 		}
 	}
 	return nil

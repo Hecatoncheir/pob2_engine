@@ -129,6 +129,9 @@ func (w *Workbench) open(ctx context.Context, method string, a row) (any, error)
 		xml, err = w.GenerateBuild(ctx, id, uint32(max(1, num(a, "level"))))
 	case "importCharacter":
 		data, _ := json.Marshal(a["character"])
+		if a["preview"] == true {
+			return w.PreviewCharacter(ctx, data)
+		}
 		xml, err = w.GenerateCharacter(ctx, data)
 	}
 	if err != nil {

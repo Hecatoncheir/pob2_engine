@@ -1,0 +1,234 @@
+package native
+
+import (
+	"math"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+)
+
+type SkillDamage struct {
+	// Для ротации с несколькими умениями задаётся общая уже накопленная горючесть.
+	PriorFlammability *float64
+	Target            Target
+	Mods              modifier.List
+	Stats             map[string]float64
+	DotType           string
+}
+
+// Contribution хранит урон до общих для всех умений эффектов на цели.
+type Contribution struct {
+	Hits, Dot, Ignite, Poison, Bleed, Shock float64
+}
+
+func (d SkillDamage) scale(stat string, base float64) float64 {
+	return max(0, d.Mods.Resolve(stat, nil).Apply(base, modifier.Exact))
+}
+
+func (d SkillDamage) mitigation(element string, hit bool) float64 {
+	resist := d.Target.Resist[element]
+	if !hit && element == "Physical" {
+		return 1
+	}
+	if !hit {
+		return 1 - resist/100
+	}
+	if element == "Fire" && d.Mods.Resolve("IgnoreFire", nil).Known {
+		return 1
+	}
+	if resist > 0 && element != "Physical" {
+		scope := modifier.Scope{strings.ToLower(element): true, "elemental": element != "Chaos"}
+		resist = max(0, resist-d.Mods.Resolve("Penetration", scope).Base)
+	}
+	return 1 - resist/100
+}
+
+func (d SkillDamage) hits(rate float64) float64 {
+	var total float64
+	for _, element := range hitTypes {
+		avg, ok := d.Stats[element+"Average"]
+		if ok {
+			total += avg * d.mitigation(element, true)
+		}
+	}
+	return total * rate
+}
+
+// Непересекающиеся применения длительного эффекта оставляют паузы.
+// Повторное применение не создаёт ещё одну копию того же эффекта.
+func (d SkillDamage) ongoing(rate float64) float64 {
+	if d.DotType == "" || d.Stats["DotDPS"] == 0 {
+		return 0
+	}
+	coverage := min(1, d.Stats["Duration"]*rate)
+	return d.Stats["DotDPS"] * coverage * d.mitigation(d.DotType, false)
+}
+
+func (d SkillDamage) applicationRate(uses float64) float64 {
+	return uses * max(1, d.Target.HitsPerUse)
+}
+
+func (d SkillDamage) hitProbability() float64 {
+	if v, ok := d.Stats["HitChance"]; ok {
+		return v / 100
+	}
+	return 1
+}
+
+func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contribution {
+	rate := d.applicationRate(uses)
+	result := Contribution{Hits: d.hits(rate * d.hitProbability()), Dot: d.ongoing(uses)}
+	rules := clientmeta.Ailments()
+	d = d.withStacks(rate, out)
+	ignite := d.effect("Ignite", d.Stats["FireAverage"], rules.IgniteSeconds, rules.FlammabilityStep)
+	poison := d.effect("Poison", d.Stats["PhysicalAverage"]+d.Stats["ChaosAverage"], rules.PoisonSeconds, 0)
+	bleed := d.effect("Bleed", d.Stats["PhysicalAverage"], rules.BleedSeconds, 0)
+	shock := d.effect("Shock", d.Stats["LightningAverage"], rules.ShockSeconds, rules.ShockStep)
+	bleedPct := rules.BleedPct
+	if d.Target.Moving || d.Target.Aggravated {
+		bleedPct *= 1 + rules.MovingBonus/100
+	}
+	result.Ignite = ignite.damage(out, rate, rules.IgnitePct, d.mitigation("Fire", false))
+	result.Poison = poison.damage(out, rate, rules.PoisonPct, d.mitigation("Chaos", false))
+	result.Bleed = bleed.damage(out, rate, bleedPct, 1)
+	// Более сильный эффект заменяет внешний шок лишь на время действия.
+	external := 0.0
+	if d.Target.Shocked {
+		external = rules.ShockPct
+	}
+	strength := d.scale("ShockMagnitude", rules.ShockPct)
+	result.Shock = external + max(0, strength-external)*shock.uptime(out, rate)
+	if out != nil {
+		if _, hit := d.Stats["HitDPS"]; hit {
+			out["HitAttemptsPerSecond"] = rate
+			out["SuccessfulHitsPerSecond"] = rate * d.hitProbability()
+		}
+		result.report(out, d.Target.Withered)
+	}
+	return result
+}
+
+func (p Contribution) Multipliers(withered float64) (float64, float64) {
+	hit := 1 + p.Shock/100
+	return hit, hit + withered*clientmeta.Ailments().WitherPct/100
+}
+
+func (p Contribution) report(out map[string]float64, withered float64) {
+	hit, dot := p.Multipliers(withered)
+	out["ShockTakenPct"] = p.Shock
+	out["WitheredTakenPct"] = withered * clientmeta.Ailments().WitherPct
+	out["EffectiveHitDPS"] = p.Hits * hit
+	out["EffectiveDotDPS"] = p.Dot * dot
+	out["BleedDPS"], out["PoisonDPS"], out["IgniteDPS"] = p.Bleed*dot, p.Poison*dot, p.Ignite*dot
+	out["AilmentDPS"] = out["BleedDPS"] + out["PoisonDPS"] + out["IgniteDPS"]
+	out["TotalDPS"] = out["EffectiveHitDPS"] + out["EffectiveDotDPS"] + out["AilmentDPS"]
+}
+
+// Частота наложения и сила рассчитываются отдельно для обычного и
+// критического попадания. Критический урон уже включён в среднее попадание.
+type ailment struct {
+	name                                           string
+	normal, critical, normalChance, criticalChance float64
+	magnitude, seconds                             float64
+	limit                                          int
+}
+
+func (d SkillDamage) effect(name string, average, duration, step float64) ailment {
+	a := ailment{name: name, limit: 1}
+	if average <= 0 || d.Mods.Resolve("Cannot"+name, nil).Known {
+		return a
+	}
+	if name == "Poison" && d.Mods.Resolve("ExtraPoison", nil).Base > 0 {
+		a.limit = 2
+	}
+	crit := d.Stats["CritChance"] / 100
+	bonus := d.Stats["CritBonus"] / 100
+	a.normal = average / (1 + crit*bonus)
+	a.critical = a.normal * (1 + bonus)
+	a.normalChance = d.chance(name, a.normal, step) * (1 - crit) * d.hitProbability()
+	a.criticalChance = d.chance(name, a.critical, step) * crit * d.hitProbability()
+	a.seconds = d.scale(name+"Duration", duration)
+	if name != "Shock" {
+		faster := d.scale(name+"Faster", 1)
+		a.magnitude = d.damaging(name, "Magnitude", 1) * faster
+		if faster > 0 {
+			a.seconds = d.damaging(name, "Duration", duration) / faster
+		}
+	}
+	return a
+}
+
+func (d SkillDamage) chance(name string, damage, step float64) float64 {
+	if chance, ok := d.Target.Chance[name]; ok {
+		return chance / 100
+	}
+	base := 0.0
+	if step > 0 && d.Target.Threshold > 0 {
+		base = damage * 100 / (d.Target.Threshold * step)
+	}
+	value := d.scale(name+"Chance", base)
+	if name == "Ignite" && d.PriorFlammability != nil {
+		value += *d.PriorFlammability
+	}
+	return percent(value) / 100
+}
+
+func (a ailment) uptime(out map[string]float64, rate float64) float64 {
+	chance := a.normalChance + a.criticalChance
+	value := expectedStacks(rate*a.seconds, chance, 1)
+	if out != nil && a.seconds > 0 {
+		out[a.name+"ChancePerAttempt"] = chance * 100
+		out[a.name+"Duration"] = a.seconds
+		out[a.name+"UptimePct"] = value * 100
+	}
+	return value
+}
+
+func (a ailment) damage(out map[string]float64, rate, pct, mitigation float64) float64 {
+	if a.seconds <= 0 {
+		return 0
+	}
+	a.uptime(out, rate)
+	n := rate * a.seconds
+	count := expectedStacks(n, a.normalChance+a.criticalChance, a.limit)
+	strongest := expectedStacks(n, a.criticalChance, a.limit)
+	if out != nil {
+		out[a.name+"Stacks"] = count
+	}
+	return (a.normal*(count-strongest) + a.critical*strongest) * a.magnitude * pct / 100 * mitigation
+}
+
+// Для равномерной серии попыток считаем вероятность хотя бы одного
+// эффекта и, если разрешено, ещё одного. Дробное окно усредняем по фазе.
+func expectedStacks(attempts, p float64, limit int) float64 {
+	if attempts <= 0 || p <= 0 {
+		return 0
+	}
+	n, f := math.Modf(attempts)
+	value := func(n float64) float64 {
+		if n == 0 {
+			return 0
+		}
+		if p >= 1 {
+			return min(n, float64(limit))
+		}
+		none := math.Pow(1-p, n)
+		if limit == 1 {
+			return 1 - none
+		}
+		one := n * p * math.Pow(1-p, n-1)
+		return 1 - none + max(0, 1-none-one)
+	}
+	return value(n)*(1-f) + value(n+1)*f
+}
+
+// Прибавки к конкретному состоянию и ко всем наносящим урон
+// состояниям складываются, независимые множители перемножаются.
+func (d SkillDamage) damaging(name, stat string, base float64) float64 {
+	v := d.Mods.Resolve(name+stat, nil)
+	all := d.Mods.Resolve("Damaging"+stat, nil)
+	v.Increased += all.Increased
+	v.MoreFactor *= all.MoreFactor
+	return max(0, v.Apply(base, modifier.Exact))
+}

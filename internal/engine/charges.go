@@ -1,0 +1,266 @@
+package engine
+
+import (
+	"math"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+)
+
+const (
+	power = iota
+	frenzy
+	endurance
+)
+
+var chargeNames = [3]string{"Power", "Frenzy", "Endurance"}
+
+// В расчёте используются только целые заряды. Дробные вероятности
+// накапливаем до следующей единицы, чтобы повторный расчёт был воспроизводим.
+type remainder float64
+
+func (r *remainder) take(expected float64) float64 {
+	v := float64(*r) + expected
+	whole := math.Floor(v + 1e-9)
+	*r = remainder(max(0, v-whole))
+	return whole
+}
+
+type chargePool struct {
+	limit, duration, current, initial, expires   float64
+	gained, spent, expired, kept, wasted, missed float64
+	gainRate, spendRate, incoming, outgoing      float64
+	paused                                       bool
+}
+
+type chargeSet struct {
+	pools                                   [3]chargePool
+	primed                                  bool
+	rank                                    int
+	enemyPower, frenzyCooldown, frenzyReady float64
+}
+
+func (c *chargeSet) setup(m build.Model, r *calculation.Result, groups []*damageGroup) {
+	c.primed = m.Config["enemyPrimedForStun"].Value == "true"
+	c.enemyPower = configured(m, "enemyPower", 1)
+	if m.Config["enemyRare"].Value == "true" {
+		c.rank = 1
+	}
+	if m.Config["enemyUnique"].Value == "true" {
+		c.rank = 2
+	}
+	var requested float64
+	for _, g := range groups {
+		requested += g.damage.Stats["EmpoweredZombies"]
+	}
+	for i, tag := range chargeNames {
+		key := strings.ToLower(tag[:1]) + tag[1:]
+		start := 0.0
+		if i == power {
+			start = requested
+		}
+		p := &c.pools[i]
+		rules := clientmeta.Recovery()
+		p.limit = max(0, r.Modifiers.Resolve("Max"+tag+"Charges", nil).Apply(rules.ChargeLimit, modifier.Floor))
+		p.duration = r.Modifiers.Resolve(tag+"ChargeDuration", nil).Apply(rules.ChargeSeconds, modifier.Exact)
+		p.gainRate = configured(m, key+"ChargeRate", 0)
+		p.spendRate = configured(m, key+"SpendRate", 0)
+		amount := configured(m, key+"Charges", start)
+		if amount > p.limit {
+			warn(r, "config."+key+"Charges", "Начальное число зарядов ограничено максимумом персонажа.")
+		}
+		p.initial = min(amount, p.limit)
+		p.current, p.expires = p.initial, p.duration
+	}
+}
+
+func (p *chargePool) expire(now float64) {
+	if now+1e-9 >= p.expires {
+		p.expired += p.current
+		p.current = 0
+	}
+}
+
+func (p *chargePool) add(now, n float64) {
+	if n <= 0 || p.paused {
+		return
+	}
+	p.expire(now)
+	gained := min(n, p.limit-p.current)
+	p.gained += gained
+	p.wasted += n - gained
+	p.current += gained
+	p.expires = now + p.duration
+}
+
+func (p *chargePool) spend(n, keep float64) {
+	p.current -= n - keep
+	p.spent += n - keep
+	p.kept += keep
+}
+
+func nextCharge(count, rate float64) float64 {
+	if rate <= 0 {
+		return math.Inf(1)
+	}
+	return (count + 1) / rate
+}
+
+func (p *chargePool) advance(now float64) {
+	for {
+		gain, use := nextCharge(p.incoming, p.gainRate), nextCharge(p.outgoing, p.spendRate)
+		if min(gain, use) > now+1e-9 {
+			break
+		}
+		if gain <= use {
+			p.incoming++
+			p.add(gain, 1)
+			continue
+		}
+		p.outgoing++
+		p.expire(use)
+		if p.current > 0 {
+			p.spend(1, 0)
+		} else {
+			p.missed++
+		}
+	}
+	p.expire(now)
+}
+
+func (c *chargeSet) advance(now float64) {
+	for i := range c.pools {
+		c.pools[i].advance(now)
+	}
+}
+
+func (c *chargeSet) report(s map[string]float64) {
+	for i, tag := range chargeNames {
+		p := c.pools[i]
+		key := tag + "Charges"
+		s["Max"+key] = p.limit
+		s[key+"Initial"] = p.initial
+		s[key+"Gained"] = p.gained
+		s[key+"Spent"] = p.spent
+		s[key+"Saved"] = p.kept
+		s[key+"Expired"] = p.expired
+		s[key+"Overflow"] = p.wasted
+		s[key+"Missing"] = p.missed
+		s[key+"Remaining"] = p.current
+	}
+}
+
+func (c *chargeSet) frozen(now float64) {
+	if c.frenzyCooldown > 0 && now+1e-9 >= c.frenzyReady {
+		c.pools[frenzy].add(now, 1)
+		c.frenzyReady = now + c.frenzyCooldown
+	}
+}
+
+type chargeEffects struct {
+	extra, random, keep, twice, stun, success remainder
+	next                                      int
+}
+
+func (g *damageGroup) bonus(key string) float64 { return g.damage.Mods.Resolve(key, nil).Base }
+
+func (c *chargeSet) grant(now float64, g *damageGroup, kind int, n float64) {
+	if n <= 0 {
+		return
+	}
+	e := &g.effects
+	c.pools[kind].add(now, n+e.extra.take(g.bonus("ExtraCharge")/100))
+	if e.random.take(g.bonus("RandomCharge")/100) > 0 {
+		c.pools[e.next].add(now, 1)
+		e.next = (e.next + 1) % len(c.pools)
+	}
+}
+
+func (c *chargeSet) onHit(now float64, g *damageGroup) {
+	chance, ok := g.damage.Stats["HitChance"]
+	if ok && g.effects.success.take(chance/100) == 0 {
+		return
+	}
+	if g.charge.Kind == "shock" && g.damage.Target.Shocked {
+		c.grant(now, g, power, 1)
+	}
+	if !c.primed {
+		return
+	}
+	n := g.effects.stun.take(c.enemyPower * g.bonus("StunCharge") / 100)
+	if g.charge.Kind == "stun" {
+		n += g.charge.Grants[c.rank]
+	}
+	c.grant(now, g, endurance, n)
+}
+
+func (c *chargeSet) consume(g *damageGroup, kind int, limit float64) float64 {
+	p := &c.pools[kind]
+	if g.bonus("NoChargeSpend") > 0 {
+		return 0
+	}
+	n := min(limit, p.current)
+	if n == 0 {
+		p.missed++
+		return 0
+	}
+	saved := g.effects.keep.take(n * g.bonus("KeepCharge") / 100)
+	p.spend(n, min(n, saved))
+	g.chargedUses++
+	return n
+}
+
+type strikePlan struct {
+	factor  float64
+	repeats int
+}
+
+func (c *chargeSet) plan(g *damageGroup) strikePlan {
+	action := strikePlan{factor: 1}
+	if g.bonus("NoChargeSpend") > 0 {
+		for _, p := range c.pools {
+			if p.current > 0 {
+				action.factor += g.bonus("HeldChargeDamage") / 100
+				break
+			}
+		}
+	}
+	rule := g.charge
+	switch rule.Kind {
+	case "repeat":
+		n := c.consume(g, power, math.Inf(1))
+		action.repeats = int(rule.Repeats * g.enhance(n))
+	case "volley":
+		n := c.consume(g, frenzy, math.Inf(1))
+		if n > 0 {
+			action.factor = g.chargeMultiplier(n)
+		}
+	case "thunder":
+		n := c.consume(g, power, math.Inf(1))
+		if g.variant == 2 {
+			action.factor = g.chargeMultiplier(n)
+		}
+	case "shock":
+		if g.variant == 2 && !g.damage.Target.Shocked {
+			action.factor = 0
+		}
+	}
+	return action
+}
+
+func (g *damageGroup) enhance(n float64) float64 {
+	if n > 0 && g.effects.twice.take(g.bonus("DoubleCharge")/100) > 0 {
+		return n * 2
+	}
+	return n
+}
+
+func (g *damageGroup) chargeMultiplier(n float64) float64 {
+	if n == 0 {
+		return 0
+	}
+	return (1 + g.charge.Charged/100) * (1 + g.enhance(n)*g.charge.PerCharge/100)
+}

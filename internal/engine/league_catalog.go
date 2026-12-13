@@ -16,7 +16,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "2"
+const formulaVersion = "8"
 
 const gemFormat = 2
 
@@ -70,6 +70,9 @@ func itemDetails(item baseItem) []string {
 	}
 	if d := item.Defence; d != [3]float64{} {
 		lines = append(lines, fmt.Sprintf("Броня %g, уклонение %g, энергетический щит %g", d[0], d[1], d[2]))
+	}
+	if item.Block > 0 {
+		lines = append(lines, fmt.Sprintf("Базовый шанс блока %g%%", item.Block))
 	}
 	if w := item.Weapon; w[2] > 0 {
 		lines = append(lines, fmt.Sprintf("Физический урон %d–%d, время атаки %d мс, шанс крита %g%%", w[0], w[1], w[2], float64(w[3])/100))
@@ -217,16 +220,31 @@ func attackDescriptions(id string, level int) []string {
 	return result
 }
 
+func characterRateRule() league.Entry {
+	c := clientmeta.Rates()
+	return league.Entry{Name: "Регенерация, перезарядка щита и меткость", Effects: league.Hash(c), Details: []string{
+		fmt.Sprintf("Регенерация маны %g%% максимума за минуту", c.ManaPerMinutePct),
+		fmt.Sprintf("Перезарядка щита %g%% за минуту, задержка %g с", c.ShieldPerMinutePct, c.ShieldDelaySeconds),
+		fmt.Sprintf("Меткость +%g за уровень, +%g за единицу ловкости", c.AccuracyPerLevel, c.AccuracyPerDexterity),
+	}}
+}
+
 func leagueRules() league.Entries {
 	pools, poolLines := resource.LeagueParameters()
 	res, resLines := resistance.LeagueParameters()
 	crit, evasion := clientmeta.CritBonus(), clientmeta.Evasion()
 	trials, perTrial := clientmeta.Trials(), clientmeta.PerTrial()
 	return league.Entries{
-		"resources":   {Name: "Ресурсы и резерв", Effects: resource.SHA256(), Parameters: pools, Details: poolLines},
-		"resistances": {Name: "Сопротивления и штрафы", Effects: resistance.SHA256(), Parameters: res, Details: resLines},
-		"combat":      {Name: "Критический урон и уклонение", Effects: league.Hash([]float64{crit, evasion}), Details: []string{fmt.Sprintf("Бонус критического удара %g%%, базовое уклонение %g", crit, evasion)}},
-		"trials":      {Name: "Очки восхождения", Effects: league.Hash([]int{trials, perTrial}), Details: []string{fmt.Sprintf("Испытаний %d, очков за испытание %d", trials, perTrial)}},
-		"formulas":    {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
+		"resources":      {Name: "Ресурсы и резерв", Effects: resource.SHA256(), Parameters: pools, Details: poolLines},
+		"resistances":    {Name: "Сопротивления и штрафы", Effects: resistance.SHA256(), Parameters: res, Details: resLines},
+		"characterRates": characterRateRule(),
+		"recoveryRules":  {Name: "Похищение и заряды", Effects: league.Hash(clientmeta.Recovery())},
+		"summonRules":    {Name: "Уровни и атаки приспешников", Effects: league.Hash(clientmeta.Summons())},
+		"ailments":       {Name: "Параметры состояний и истощения", Effects: league.Hash(clientmeta.Ailments())},
+		"hitDefence":     {Name: "Предел блока и урон хаосом по щиту", Effects: league.Hash(clientmeta.Defence())},
+		"combatRatings":  {Name: "Рейтинги противника, защита и дистанция", Effects: league.Hash(clientmeta.Combat())},
+		"combat":         {Name: "Критический урон и уклонение", Effects: league.Hash([]float64{crit, evasion}), Details: []string{fmt.Sprintf("Бонус критического удара %g%%, базовое уклонение %g", crit, evasion)}},
+		"trials":         {Name: "Очки восхождения", Effects: league.Hash([]int{trials, perTrial}), Details: []string{fmt.Sprintf("Испытаний %d, очков за испытание %d", trials, perTrial)}},
+		"formulas":       {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
 	}
 }

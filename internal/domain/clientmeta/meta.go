@@ -9,6 +9,7 @@ import (
 )
 
 type Item struct {
+	Block    float64 `json:"block,omitempty"`
 	ID       string
 	Requires [3]int
 	Weapon   [4]int
@@ -21,7 +22,18 @@ type Attack struct {
 	Damage                         map[int]int
 }
 
-func Attacks(id string) []Attack              { return data.Attacks[id] }
+// Вариант снаряда Falling Thunder задаёт поправки одной строкой.
+// Для оценки берём шкалу основного удара и добавочную конверсию.
+func Attacks(id string) []Attack {
+	a := data.Attacks[id]
+	if len(a) != 2 || a[1].Effect != "FallingThunderProjectilePlayer" || len(a[1].Damage) != 1 {
+		return a
+	}
+	projectile := a[1]
+	projectile.Damage = a[0].Damage
+	projectile.Conversion = min(100, a[0].Conversion+projectile.Conversion)
+	return []Attack{a[0], projectile}
+}
 func CritChance(id string, level int) float64 { return float64(data.Crit[id][level]) / 100 }
 func CritBonus() float64                      { return data.CritBonus }
 
@@ -53,11 +65,53 @@ type Variant struct {
 
 func Variants(id string) map[int]Variant { return data.Variants[id] }
 
+// CharacterRates сохраняет единицы исходных полей Character.ot и KeywordPopups.
+type CharacterRates struct {
+	ShieldDelaySeconds                     float64
+	ManaPerMinutePct, ShieldPerMinutePct   float64
+	AccuracyPerLevel, AccuracyPerDexterity float64
+}
+
+func Rates() CharacterRates { return data.CharacterRates }
+
 //go:embed client.json
 var packed []byte
 
+type HitDefence struct {
+	BlockLimit, ChaosShieldCost float64
+}
+
+func Defence() HitDefence { return data.HitDefence }
+
+type AilmentRules struct {
+	FreezeSeconds, FlammabilitySeconds         float64
+	BleedPct, BleedSeconds, MovingBonus        float64
+	IgnitePct, IgniteSeconds, FlammabilityStep float64
+	PoisonPct, PoisonSeconds                   float64
+	ShockPct, ShockSeconds, ShockStep          float64
+	WitherPct, WitherLimit                     float64
+}
+type SkillOffence struct {
+	ShockChance, IgniteMagnitude float64
+	ShockMagnitude               float64
+	Quality                      map[string]float64
+}
+
+func Ailments() AilmentRules         { return data.Ailments }
+func Offence(id string) SkillOffence { return data.Offence[id] }
+
 var data struct {
+	Minions          map[string]Minion
+	Triggers         map[string]Trigger
+	RecoveryRules    RecoveryRules
+	ChargeSkills     map[string]ChargeSkill
+	SummonRules      SummonRules
+	Ailments         AilmentRules
+	Offence          map[string]SkillOffence
+	HitDefence       HitDefence
+	CombatRatings    CombatRatings
 	Build, League    string
+	CharacterRates   CharacterRates
 	Levels           map[string]map[int][5]int
 	Supports         map[string]Support
 	Ongoing          map[string]Ongoing
@@ -95,5 +149,28 @@ func Items(hash string, count int) ([]Item, error) {
 
 // SkillParameters включает все уровни, включая не выбранные в текущей сборке.
 func SkillParameters(id string) []any {
-	return []any{data.Levels[id], data.Crit[id], data.Casts[id], data.Attacks[id], data.Variants[id], data.Supports[id], data.Tags[id], data.Ongoing[id]}
+	params := []any{data.Levels[id], data.Crit[id], data.Casts[id], data.Attacks[id], data.Variants[id], data.Supports[id], data.Tags[id], data.Ongoing[id]}
+	if v, ok := data.ChargeSkills[id]; ok {
+		params = append(params, v)
+	}
+	if v, ok := data.Minions[id]; ok {
+		params = append(params, v)
+	}
+	if v, ok := data.Triggers[id]; ok {
+		params = append(params, v)
+	}
+	if v, ok := data.Offence[id]; ok {
+		return append(params, v)
+	}
+	return params
 }
+
+// CombatRatings использует пары [уклонение, меткость] из DefaultMonsterStats.
+// Первый элемент соответствует первому уровню противника.
+type CombatRatings struct {
+	Monsters                                      [100][2]float64
+	EvadeCap, PhysicalCap, DeflectedPct, BlindPct float64
+	NearMetres, FarMetres, PenaltyPct             float64
+}
+
+func Combat() CombatRatings { return data.CombatRatings }

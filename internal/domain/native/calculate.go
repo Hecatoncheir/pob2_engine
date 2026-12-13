@@ -18,6 +18,7 @@ type Attributes struct {
 }
 
 type Base struct {
+	ShieldBlock float64 `json:"shieldBlock,omitempty"`
 	Attributes
 	resource.Values
 	Armour       float64 `json:"armour"`
@@ -26,6 +27,8 @@ type Base struct {
 }
 
 type Plan struct {
+	Target         *Target           `json:"target,omitempty"`
+	Encounter      *Encounter        `json:"encounter,omitempty"`
 	Rewards        Rewards           `json:"rewards,omitempty"`
 	AreaLevel      int               `json:"areaLevel,omitempty"`
 	Resistances    resistance.Values `json:"resistances,omitempty"`
@@ -42,7 +45,9 @@ type Plan struct {
 }
 
 type Result struct {
+	conditions       Conditions
 	Budget           Budget             `json:"pointBudget"`
+	Derived          map[string]float64 `json:"derived"`
 	DefenceBase      map[string]float64 `json:"defenceBase"`
 	Resistances      map[string]float64 `json:"resistances"`
 	Level            int                `json:"level"`
@@ -96,8 +101,24 @@ func (p Plan) validate() error {
 		return fmt.Errorf("прибавки к ресурсам и резерв должны быть целыми числами от 0 до 10⁹")
 	}
 	b := p.Base
+	if !inRange(0, 100, b.ShieldBlock) {
+		return fmt.Errorf("базовый шанс блока щитом должен быть от 0 до 100")
+	}
 	if !inRange(0, 1e9, b.Strength, b.Dexterity, b.Intelligence, b.Armour, b.Evasion, b.EnergyShield) {
 		return fmt.Errorf("характеристики и базовая защита должны быть от 0 до 10⁹")
+	}
+	if p.Encounter != nil {
+		if err := p.Encounter.Validate(); err != nil {
+			return err
+		}
+	}
+	if p.Target != nil {
+		if p.Hit == nil {
+			return fmt.Errorf("для цели нужно указать параметры попадания")
+		}
+		if err := p.Target.validate(); err != nil {
+			return err
+		}
 	}
 	if p.Hit != nil {
 		return p.Hit.validate()
@@ -127,6 +148,11 @@ func Calculate(p Plan, query string) (*Result, error) {
 		Class: p.Class, Start: c.Start, Nodes: []Node{},
 		Stats: map[string]float64{}, Issues: []string{},
 	}
+	if p.Encounter != nil {
+		r.conditions = Conditions{}
+		maps.Copy(r.conditions, p.Encounter.Conditions)
+		r.conditions.Expand()
+	}
 	if err := t.apply(c, allocated, p.Choices, r); err != nil {
 		return nil, err
 	}
@@ -139,6 +165,12 @@ func Calculate(p Plan, query string) (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
+	}
+	if p.Encounter != nil {
+		r.evaluateEncounter(p)
+	}
+	if p.Target != nil {
+		r.evaluateDamage(p)
 	}
 	r.Matches = t.search(c, allocated, query)
 	if len(r.Issues) > 0 {
@@ -175,6 +207,9 @@ func (r *Result) calculateResources(p Plan) error {
 	if r.Level == 0 {
 		r.Level = 1
 	}
+	if p.Encounter != nil {
+		p.Encounter.AddConditions(&r.Modifiers)
+	}
 	r.totals(p.Base.modifiers())
 	p.Base.Values.AddTo(&r.Modifiers, "Bonus", "plan.base")
 	p.Reserved.AddTo(&r.Modifiers, "Reserved", "plan.reserved")
@@ -183,6 +218,8 @@ func (r *Result) calculateResources(p Plan) error {
 		return err
 	}
 	r.Totals.Values = resource.Values{Life: pools.Life.Maximum, Mana: pools.Mana.Maximum, Spirit: pools.Spirit.Maximum}
+	r.Derived = map[string]float64{"Int": r.Totals.Intelligence, "Dex": r.Totals.Dexterity, "EnergyShield": r.Totals.EnergyShield, "Life": pools.Life.Maximum, "Mana": pools.Mana.Maximum}
+	Rates(r.Level, r.Derived, &r.Modifiers)
 	r.Reserved = resource.Values{Life: pools.Life.Reserved, Mana: pools.Mana.Reserved, Spirit: pools.Spirit.Reserved}
 	r.Available = resource.Values{Life: pools.Life.Available, Mana: pools.Mana.Available, Spirit: pools.Spirit.Available}
 	r.Deficit = resource.Values{Life: pools.Life.Deficit, Mana: pools.Mana.Deficit, Spirit: pools.Spirit.Deficit}

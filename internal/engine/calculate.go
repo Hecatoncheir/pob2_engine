@@ -72,7 +72,7 @@ func (c *Calculator) Calculate(ctx context.Context, d *build.Document) (calculat
 
 func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
 	r.Issues = slices.Clone(m.Issues)
-	warn(&r, "build", "Частичный расчёт. Учитываются характеристики, базовая защита и распознанные свойства. Особые механики восхождений, качество камней и полный DPS пока не рассчитаны.")
+	warn(&r, "build", "Частичный расчёт. Учитываются характеристики, базовая защита и распознанные свойства. Часть восхождений, камней, особых механик и условий срабатывания пока не поддерживается.")
 	if len(c.Gems) == 0 {
 		warn(&r, "catalog", "Для справочника камней и баз предметов подключите локальный client-data.json.")
 	}
@@ -84,23 +84,30 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 }
 
 // evaluate получает уже проверенную часть дерева или отдельную копию для подсказки.
-func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
+func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
 	c.addGear(m, &r)
 	kind := hitConditions(m, &r)
+	encounter, valid := c.encounter(m, &r)
 	element := c.addMainSkill(m, &r)
 	nodes, choices := activeNodes(m)
-	tree, err := native.Allocated(m.Class, m.AscendancyID, nodes, choices, r.Modifiers)
+	tree, err := native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, encounter.Conditions)
 	if err != nil {
 		return r, err
 	}
 	r.Modifiers = tree.Modifiers
 	addCharacterStats(&r, tree)
 	addResources(m, &r)
+	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)
 	addResistances(m, &r)
+	if valid {
+		encounter.Apply(m.Level, r.Stats, r.Modifiers)
+		warn(&r, "defence.estimate", native.EstimateWarning)
+	}
+	applyTiming(&r)
 	addPointBudget(m, &r)
 	estimateOngoing(&r, primaryGem(m))
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
-		estimateHit(&r, kind, element)
+		estimateHit(&r, kind, element, encounter, valid)
 	}
 	return r, ctx.Err()
 }
@@ -245,14 +252,29 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	}
 	r.Skill = skill.Name
 	source := gemSource(m.MainGroup, 1, skill)
-	warnQuality(r, skill, source)
+
 	i := slices.IndexFunc(c.Gems, func(g gem) bool { return g.ID == skill.ID && !g.Support })
 	if i < 0 {
 		warn(r, source, "Основного камня нет в локальном каталоге.")
 		return ""
 	}
+	if _, ok := clientmeta.Automatic(skill.ID); ok || clientmeta.ChargeAction(skill.ID).Kind == "freeze" {
+		return ""
+	}
+	if _, ok := clientmeta.Summon(skill.ID); ok {
+		skill = leveledSummon(group.Gems)
+	} else {
+		applySkillStats(r, skill, source, m.Config["piercedEnemy"].Value == "true")
+	}
 	addSkillCosts(r, skill, source)
-	c.addSupports(r, m.MainGroup, group.Gems)
+	c.addSupports(r, m.MainGroup, group.Gems, m.Config["enemyBleeding"].Value == "true")
+	if v := clientmeta.ChargeAction(skill.ID); v.Kind == "warcry" {
+		return addWarcry(r, skill, v, source)
+	}
+	if v, ok := clientmeta.Summon(skill.ID); ok {
+		addMinionBase(r, skill, v, source)
+		return ""
+	}
 	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
 		return c.addAttack(m, r, source, skill, attacks)
 	}
@@ -266,6 +288,9 @@ func addSpell(r *calculation.Result, skill build.Gem, source string, damage []an
 	}
 	if len(damage) != 3 {
 		if ongoing {
+			if _, ok := r.Stats["BaseDotDPS"]; ok {
+				addCastTime(r, skill.ID, source)
+			}
 			return ""
 		}
 		warn(r, source, "Для основного камня нет поддерживаемого диапазона базового урона.")

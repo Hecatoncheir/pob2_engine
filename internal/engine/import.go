@@ -8,47 +8,161 @@ import (
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/league"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
+// При импорте не пересылаем в XML идентификатор учётной записи, имя и адреса изображений.
 type characterInput struct {
-	Class, Ascendancy string
-	Level             uint32
-	Equipment         []struct{ Slot, Raw string }
-	Passives          []int
-	Skills, Items     []json.RawMessage
+	Class, Ascendancy, League string
+	Level                     uint32
+	Equipment, Skills         []characterItem
+	Items, Jewels             []json.RawMessage
+	Passives                  json.RawMessage
+}
+type characterTreeData struct {
+	Hashes          []int
+	Specialisations map[string][]int
+	SkillOverrides  map[string]json.RawMessage `json:"skill_overrides"`
+	QuestStats      []string                   `json:"quest_stats"`
+}
+
+type CharacterPreview struct {
+	To         league.Version `json:"to"`
+	Class      string         `json:"class"`
+	Ascendancy string         `json:"ascendancy"`
+	Level      int            `json:"level"`
+	Equipment  int            `json:"equipment"`
+	Skills     int            `json:"skills"`
+	Passives   int            `json:"passives"`
+	Skipped    []string       `json:"skipped"`
+	Issues     []build.Issue  `json:"issues"`
+	XML        string         `json:"xml"`
 }
 
 func (c *Calculator) GenerateCharacter(ctx context.Context, raw json.RawMessage) (string, error) {
-	var in characterInput
-	if err := json.Unmarshal(raw, &in); err != nil {
-		return "", err
-	}
-	if len(in.Skills)+len(in.Items) > 0 {
-		return "", fmt.Errorf("списки skills и items в этом формате не поддерживаются. Для предметов используйте текстовые записи equipment")
-	}
-	index := slices.IndexFunc(c.classes, func(v native.Class) bool { return strings.EqualFold(in.Class, v.Name) })
-	if index < 0 {
-		return "", fmt.Errorf("укажите базовый класс персонажа из дерева GGG")
-	}
-	d, err := c.characterTree(ctx, in, c.classes[index])
+	p, err := c.PreviewCharacter(ctx, raw)
 	if err != nil {
 		return "", err
 	}
-	for _, item := range in.Equipment {
-		if strings.TrimSpace(item.Raw) == "" {
-			return "", fmt.Errorf("для импорта предмета требуется его текст из игры")
-		}
-		d, err = c.equip(ctx, d, build.EquipmentEdit{Slot: item.Slot, Raw: item.Raw})
-		if err != nil {
-			return "", err
-		}
+	if len(p.Skipped) > 0 {
+		return "", fmt.Errorf("неполный импорт. Проверьте копию перед открытием. %s", strings.Join(p.Skipped, ". "))
 	}
-	out, err := d.Export()
-	return string(out), err
+	return p.XML, nil
 }
 
-func (c *Calculator) characterTree(ctx context.Context, in characterInput, class native.Class) (*build.Document, error) {
+func decodeCharacter(raw []byte) (characterInput, error) {
+	var wrapper struct{ Character json.RawMessage }
+	var in characterInput
+	if len(raw) > build.MaxXMLSize || json.Unmarshal(raw, &wrapper) != nil {
+		return in, fmt.Errorf("нужен JSON персонажа GGG размером до 1 МиБ")
+	}
+	if len(wrapper.Character) > 0 {
+		raw = wrapper.Character
+	}
+	if err := json.Unmarshal(raw, &in); err != nil {
+		return in, fmt.Errorf("неверный формат персонажа GGG: %w", err)
+	}
+	if len(in.Skills) > 100 || len(in.Equipment) > len(slots) {
+		return in, fmt.Errorf("слишком много групп умений или предметов")
+	}
+	if strings.TrimSpace(in.Class) == "" {
+		return in, fmt.Errorf("укажите класс персонажа GGG")
+	}
+	return in, nil
+}
+
+func (c *Calculator) PreviewCharacter(ctx context.Context, raw json.RawMessage) (CharacterPreview, error) {
+	p := CharacterPreview{To: LeagueVersion(), Skipped: []string{}}
+	in, err := decodeCharacter(raw)
+	if err != nil {
+		return p, err
+	}
+	p.checkFields(in)
+	class, err := c.characterClass(&in)
+	if err != nil {
+		return p, err
+	}
+	d, err := c.characterTree(ctx, in, class, &p)
+	if err != nil {
+		return p, err
+	}
+	d, err = c.importEquipment(ctx, d, in.Equipment, &p)
+	if err != nil {
+		return p, err
+	}
+	d, err = c.importSkills(ctx, d, in.Skills, &p)
+	if err != nil {
+		return p, err
+	}
+	m, err := d.Model()
+	if err != nil {
+		return p, err
+	}
+	p.Class, p.Ascendancy, p.Level = m.Class, m.Ascendancy, m.Level
+	p.Equipment, p.Skills = len(m.Slots), len(m.Groups)
+	r, err := c.calculateModel(ctx, m, calculation.Result{Stats: map[string]float64{}})
+	if err != nil {
+		return p, err
+	}
+	p.Issues = r.Issues
+	out, err := d.Export()
+	p.XML = string(out)
+	return p, err
+}
+
+func (p *CharacterPreview) checkFields(in characterInput) {
+	if in.League != "" && in.League != p.To.League {
+		p.Skipped = append(p.Skipped, "Лига персонажа отличается. Копия рассчитывается по данным "+p.To.League)
+	}
+	if len(in.Items) > 0 {
+		p.Skipped = append(p.Skipped, "Поле items не импортируется. Для надетых вещей используйте equipment")
+	}
+	if len(in.Jewels) > 0 {
+		p.Skipped = append(p.Skipped, fmt.Sprintf("Самоцветы без подтверждённых гнёзд пропущены (%d)", len(in.Jewels)))
+	}
+}
+
+func (c *Calculator) characterClass(in *characterInput) (native.Class, error) {
+	for _, class := range c.classes {
+		if strings.EqualFold(class.Name, in.Class) {
+			return class, nil
+		}
+		for _, name := range class.Ascensions {
+			if name != "" && strings.EqualFold(name, in.Class) && (in.Ascendancy == "" || strings.EqualFold(name, in.Ascendancy)) {
+				in.Ascendancy = name
+				return class, nil
+			}
+		}
+	}
+	return native.Class{}, fmt.Errorf("класс %q отсутствует в дереве GGG", in.Class)
+}
+
+func (p *CharacterPreview) readTree(raw json.RawMessage) (characterTreeData, error) {
+	var tree characterTreeData
+	if len(raw) == 0 || string(raw) == "null" {
+		return tree, nil
+	}
+	if raw[0] == '[' {
+		err := json.Unmarshal(raw, &tree.Hashes)
+		return tree, err
+	}
+	if err := json.Unmarshal(raw, &tree); err != nil {
+		return tree, err
+	}
+	if tree.Hashes == nil && tree.Specialisations == nil {
+		return tree, fmt.Errorf("для дерева GGG нужен список passives.hashes")
+	}
+	if len(tree.SkillOverrides) > 0 {
+		p.Skipped = append(p.Skipped, "Замены пассивов skill_overrides требуют ручной проверки")
+	}
+	if len(tree.QuestStats) > 0 {
+		p.Skipped = append(p.Skipped, "Награды заданий quest_stats задайте в условиях")
+	}
+	return tree, nil
+}
+func (c *Calculator) characterTree(ctx context.Context, in characterInput, class native.Class, p *CharacterPreview) (*build.Document, error) {
 	id := uint32(class.ID)
 	xml, err := c.GenerateBuild(ctx, &id, in.Level)
 	if err != nil {
@@ -64,10 +178,14 @@ func (c *Calculator) characterTree(ctx context.Context, in characterInput, class
 			return nil, err
 		}
 	}
-	if len(in.Passives) == 0 {
+	tree, err := p.readTree(in.Passives)
+	if err != nil {
+		return nil, err
+	}
+	if len(tree.Hashes) == 0 && len(tree.Specialisations) == 0 {
 		return d, nil
 	}
-	return c.importPassives(d, in.Passives)
+	return c.importPassives(d, tree, p)
 }
 
 func (c *Calculator) importAscendancy(ctx context.Context, d *build.Document, class native.Class, name string) (*build.Document, error) {
@@ -82,25 +200,62 @@ func (c *Calculator) importAscendancy(ctx context.Context, d *build.Document, cl
 	return d.WithResolvedTreeClass(change)
 }
 
-func (c *Calculator) importPassives(d *build.Document, ids []int) (*build.Document, error) {
+func (c *Calculator) importPassives(d *build.Document, tree characterTreeData, p *CharacterPreview) (*build.Document, error) {
 	m, err := d.Model()
 	if err != nil {
 		return nil, err
 	}
-	change := build.PassiveChange{}
-	for _, id := range ids {
-		if slices.Contains(m.Nodes, id) {
-			continue
+	modes := map[int]build.TreeAllocationMode{}
+	sets := map[string]build.TreeAllocationMode{"set1": build.AllocationWeaponSet1, "set2": build.AllocationWeaponSet2}
+	for key, list := range tree.Specialisations {
+		if len(list) > 0 && sets[key] == "" {
+			return nil, fmt.Errorf("неподдерживаемая специализация дерева %q", key)
 		}
-		change.Added = append(change.Added, id)
-		change.Allocations = append(change.Allocations, build.PassiveAllocationChange{NodeID: id, After: build.AllocationCommon})
+		for _, id := range list {
+			if old, ok := modes[id]; ok && old != sets[key] {
+				return nil, fmt.Errorf("узел %d одновременно в двух наборах", id)
+			}
+			modes[id] = sets[key]
+		}
 	}
-	if len(change.Added) == 0 {
+	ids := append(tree.Hashes, tree.Specialisations["set1"]...)
+	ids = append(ids, tree.Specialisations["set2"]...)
+	change := passiveImport(m, ids, modes)
+	p.Passives = len(change.Added)
+	if p.Passives == 0 {
 		return d, nil
 	}
-	m.Nodes = append(m.Nodes, change.Added...)
+	d, err = d.WithResolvedTreeEdit(change)
+	if err != nil {
+		return nil, err
+	}
+	m, err = d.Model()
+	if err != nil {
+		return nil, err
+	}
 	if _, invalid := c.connected(m); len(invalid) > 0 {
 		return nil, fmt.Errorf("проверьте недоступные или отсоединённые пассивы %v", invalid)
 	}
-	return d.WithResolvedTreeEdit(change)
+	return d, nil
+}
+
+func passiveImport(m build.Model, ids []int, modes map[int]build.TreeAllocationMode) build.PassiveChange {
+	var change build.PassiveChange
+	seen := map[int]bool{}
+	for _, id := range m.Nodes {
+		seen[id] = true
+	}
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		mode := modes[id]
+		if mode == "" {
+			mode = build.AllocationCommon
+		}
+		change.Added = append(change.Added, id)
+		change.Allocations = append(change.Allocations, build.PassiveAllocationChange{NodeID: id, After: mode})
+	}
+	return change
 }

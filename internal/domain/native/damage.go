@@ -37,7 +37,7 @@ type Damage struct {
 
 func (h Hit) validate() error {
 	switch h.Kind {
-	case "melee", "projectileAttack", "spell", "projectileSpell":
+	case "melee", "projectileAttack", "spell", "projectileSpell", "secondary":
 	default:
 		return fmt.Errorf("неизвестный тип попадания %q", h.Kind)
 	}
@@ -80,10 +80,13 @@ func (h Hit) appendTo(list *modifier.List) {
 }
 
 func hitScope(kind, element string) modifier.Scope {
+	attack := kind == "melee" || kind == "projectileAttack"
+	elemental := element == "fire" || element == "cold" || element == "lightning"
 	return modifier.Scope{
-		element:      true,
-		"elemental":  element == "fire" || element == "cold" || element == "lightning",
-		"attack":     kind == "melee" || kind == "projectileAttack",
+		"hit":           true,
+		"meleePhysical": kind == "melee" && element == "physical",
+		element:         true,
+		"elemental":     elemental, "attack": attack, "elementalAttack": elemental && attack,
 		"spell":      kind == "spell" || kind == "projectileSpell",
 		"melee":      kind == "melee",
 		"projectile": kind == "projectileAttack" || kind == "projectileSpell",

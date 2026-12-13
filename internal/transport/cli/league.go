@@ -11,6 +11,7 @@ import (
 )
 
 const leagueHelp = `league version
+league character --file ПЕРСОНАЖ.json  (или - для stdin, возвращает XML копии и предупреждения)
 league list
 league snapshot --out СНИМОК.json [--file СБОРКА.xml]
 league compare [--from ИСТОЧНИК] [--to ЦЕЛЬ] [--summary] [--category РАЗДЕЛ] [--kind added|removed|changed] [--query ТЕКСТ] [--offset N --limit N]
@@ -31,6 +32,8 @@ func (r runner) league(ctx context.Context, args []string) error {
 		return err
 	}
 	switch args[0] {
+	case "character":
+		return r.characterPreview(ctx, args[1:])
 	case "version", "list":
 		return r.leagueInfo(args)
 	case "compare", "snapshot":
@@ -164,4 +167,23 @@ func (r runner) leagueInfo(args []string) error {
 		return err
 	}
 	return r.write(list)
+}
+
+func (r runner) characterPreview(ctx context.Context, args []string) error {
+	if len(args) != 2 || args[0] != "--file" {
+		return &UsageError{Err: fmt.Errorf("используйте league character --file ПЕРСОНАЖ.json или - для stdin")}
+	}
+	raw, err := r.readInput(ctx, args[1])
+	if err != nil {
+		return err
+	}
+	c, err := engine.New()
+	if err != nil {
+		return err
+	}
+	preview, err := c.PreviewCharacter(ctx, raw)
+	if err != nil {
+		return err
+	}
+	return r.write(preview)
 }

@@ -1,0 +1,30 @@
+<PathOfBuilding2>
+  <Build className="Monk" ascendClassName="None" level="24"/>
+  <Tree activeSpec="1">
+    <Spec classId="10" ascendClassId="0" treeVersion="1.0.0" nodes="44683,52980,18970,11938,39964,48198"/>
+  </Tree>
+  <Skills activeSkillSet="1"><SkillSet id="1"/></Skills>
+  <Items activeItemSet="1">
+    <ItemSet id="1"><Slot name="Ring 1" itemId="1"/></ItemSet>
+    <Item id="1">Rarity: Rare
+Tide Loop
+Lazuli Ring
+--------
++5 к ловкости и интеллекту
+10% увеличение характеристик
++30 к меткости
+10% повышение глобальной меткости
+15% повышение скорости регенерации маны
+Regenerate 2 Mana per second
+Регенерация 1,5% здоровья в секунду
+20% increased Life Regeneration Rate
+25% faster start of Energy Shield Recharge
+20% increased Energy Shield Recharge Rate
+Приспешники имеют 8% увеличение урона
+Приспешники имеют 4% повышение скорости атаки и сотворения чар
+20% increased Movement Speed while moving</Item>
+  </Items>
+  <Config activeConfigSet="1"><ConfigSet id="1">
+    <Input name="manaReserved" number="20"/>
+  </ConfigSet></Config>
+</PathOfBuilding2>

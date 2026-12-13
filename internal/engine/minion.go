@@ -1,0 +1,162 @@
+package engine
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
+)
+
+func configured(m build.Model, name string, fallback float64) float64 {
+	if v, ok := parseNumber(m.Config[name].Value); ok && m.Config[name].Value != "" {
+		return v
+	}
+	return fallback
+}
+
+func leveledSummon(gems []build.Gem) build.Gem {
+	g := gems[0]
+	for _, support := range gems[1:] {
+		rule, known := clientmeta.SupportFor(support.ID)
+		if !support.Enabled || !known || rule.Costs[support.Level] <= 0 || rule.Effects["minionLevel"] == 0 || !rule.Matches(g.ID) {
+			continue
+		}
+		g.Level = min(40, g.Level+int(rule.Effects["minionLevel"]))
+		break
+	}
+	return g
+}
+
+func addMinionBase(r *calculation.Result, g build.Gem, v clientmeta.Minion, source string) {
+	r.Stats["MinionGemLevel"] = float64(g.Level)
+	if v.CastMS > 0 {
+		r.Stats["SummonSeconds"] = v.CastMS / 1000
+		addOngoing(r, g, source)
+	}
+	if g.Quality == 0 {
+		return
+	}
+	for key, value := range v.Quality {
+		stat, kind := "MinionDamage", modifier.More
+		if key == "empowerment" {
+			stat, kind = "Empowerment", modifier.Increase
+		}
+		r.Modifiers.Add(stat, kind, float64(g.Quality)*value/1000, source+".quality")
+		return
+	}
+	warnQuality(r, g, source)
+}
+
+func summonCount(m build.Model, id string) float64 {
+	n := configured(m, "minionCount", 1)
+	if maxCount := clientmeta.OngoingEffect(id).Limit; maxCount > 0 {
+		n = min(n, maxCount)
+	}
+	return min(100, max(1, n))
+}
+
+// Резерв каждого скелета округляется самостоятельно. Копии используют
+// камни одной группы, а первые бесплатные существа не оплачиваются.
+func reserveSummons(m build.Model, r *calculation.Result, index int, gems []build.Gem) {
+	g := leveledSummon(gems)
+	count := int(summonCount(m, g.ID))
+	rule := resource.Skill(g.ID)
+	if !rule.Has("CreatesSkeletonMinion") {
+		reserveGroup(r, index, gems)
+		return
+	}
+	list := slices.Clone(gems)
+	list[0] = g
+	reserveCount(r, index, list, max(0, count-rule.FreeMinions))
+}
+
+func minionWeight(m build.Model, d native.SkillDamage, n float64) float64 {
+	s := d.Stats
+	if s["ZombieLimit"] == 0 {
+		return n
+	}
+	boosted := min(n, configured(m, "empoweredZombies", 0))
+	s["EmpowermentBonus"] = d.Mods.Resolve("Empowerment", nil).Apply(s["ChargedZombieHitBonus"], modifier.Exact) / 100
+	s["EmpoweredZombies"] = boosted
+	return n + boosted*s["EmpowermentBonus"]
+}
+
+func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.Minion) bool {
+	d := g.damage
+	s := d.Stats
+	if v.CastMS > 0 && s["Duration"] <= 0 {
+		warn(r, "minionLevel", "Неизвестна длительность призыва для этого уровня или варианта умения.")
+		return false
+	}
+	rules := clientmeta.Summons()
+	level := int(configured(m, "minionLevel", float64(rules.Levels[int(s["MinionGemLevel"])])))
+	if level < 1 || level > len(rules.Damage) {
+		warn(r, "minionLevel", "Нет базового урона для уровня существа.")
+		return false
+	}
+	n := summonCount(m, g.id)
+	base := configured(m, "minionBaseHit", rules.Damage[level-1]*v.DamagePct/100)
+	bonus := d.Mods.Resolve("MinionCritBonus", nil).Apply(rules.CritBonus, modifier.Exact)
+	chance := configured(m, "minionCritChance", 0)
+	hit := max(0, d.Mods.Resolve("MinionDamage", nil).Apply(base, modifier.Exact)) * (1 + chance*bonus/10000)
+	speed := max(0, d.Mods.Resolve("MinionAttackSpeed", nil).Apply(1000/v.AttackMS, modifier.Exact))
+	weighted := minionWeight(m, d, n)
+	if configured(m, "minionCount", 1) > n {
+		warn(r, "config.minionCount", "Число приспешников ограничено пределом умения.")
+	}
+	s["MinionWeight"] = weighted
+	s["MinionCount"], s["MinionLevel"] = n, float64(level)
+	s["MinionBaseHit"], s["MinionAverageDamage"], s["MinionAttackRate"] = base, hit, speed
+	s["MinionCritChance"], s["MinionCritBonus"] = chance, bonus
+	s["MinionDPSBeforeDefence"] = hit * speed * weighted
+	s["MinionDPS"] = s["MinionDPSBeforeDefence"] * (1 - d.Target.Resist["Physical"]/100)
+	g.minion = true
+	if g.index == m.MainGroup {
+		s["TotalDPS"] = s["MinionDPS"]
+		if d.Target.Shocked {
+			s["TotalDPS"] *= 1 + clientmeta.Ailments().ShockPct/100
+		}
+	}
+	warn(r, fmt.Sprintf("gem.%d.minion", g.index), "Оценка базовых атак приспешников по таблицам клиента. Уровень и урон можно уточнить в условиях. Без заданного шанса криты не учитываются. Гибель и поиск цели не моделируются.")
+	return true
+}
+
+func (g *damageGroup) minionPart() native.Contribution {
+	hits := g.damage.Stats["MinionDPS"] * g.rate
+	if g.special != nil {
+		hits = g.special.hitDPS
+	}
+	return native.Contribution{Hits: hits}
+}
+
+type summonSlot struct {
+	group      *damageGroup
+	boosted    bool
+	companions []*summonSlot
+	ready      float64
+}
+
+// У каждой копии собственный срок жизни. За заряд до двух обычных
+// зомби появляются вместе с усиленным. Без заряда их призывают отдельно.
+func summonSlots(groups []*damageGroup) []*summonSlot {
+	var slots []*summonSlot
+	for _, g := range groups {
+		s := g.damage.Stats
+		n, strong := int(s["MinionCount"]), int(s["EmpoweredZombies"])
+		group := make([]*summonSlot, n)
+		for i := range group {
+			group[i] = &summonSlot{group: g, boosted: i < strong}
+		}
+		for i := 0; i < strong; i++ {
+			first := min(n, strong+i*2)
+			group[i].companions = group[first:min(first+2, n)]
+		}
+		slots = append(slots, group...)
+	}
+	return slots
+}

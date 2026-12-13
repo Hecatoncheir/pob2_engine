@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "class": "Ranger",
+  "level": 90,
+  "encounter": {"hitChance": 100},
+  "hit": {"kind": "projectileAttack", "element": "physical", "min": 100, "max": 100, "seconds": 1, "critChance": 100, "critBonus": 100},
+  "target": {
+    "resist": {"Physical": 50, "Chaos": 25},
+    "chance": {"Poison": 100, "Bleed": 100},
+    "moving": true, "shocked": true, "withered": 4
+  }
+}

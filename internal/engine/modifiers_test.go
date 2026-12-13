@@ -123,7 +123,7 @@ func TestUnknownModifiers(t *testing.T) {
 	m.Groups[0].Gems = append(m.Groups[0].Gems, build.Gem{ID: "unknown", Enabled: true}, build.Gem{ID: rapidID, Enabled: true})
 	m.Groups[0].Gems[0].Quality = 20
 	r := modelResult(t, w, m)
-	checkWarning(t, r, "gem.1.1."+frostboltID+".quality")
+	checkValues(t, r, map[string]float64{"QualityPierced": 20})
 	checkWarning(t, r, "gem.1.3.unknown")
 	checkWarning(t, r, "gem.1.4."+rapidID)
 	checkValues(t, r, map[string]float64{"HitDPS": 88.261488})

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -16,6 +17,9 @@ import (
 
 var slots = []string{"Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Ring 1", "Ring 2", "Amulet", "Belt", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3"}
 var effects = map[string]string{
+	"to strength and dexterity": "Str Dex", "к силе и ловкости": "Str Dex",
+	"to strength and intelligence": "Str Int", "к силе и интеллекту": "Str Int",
+	"to dexterity and intelligence": "Dex Int", "к ловкости и интеллекту": "Dex Int",
 	"to strength": "Str", "к силе": "Str", "to dexterity": "Dex", "к ловкости": "Dex", "to intelligence": "Int", "к интеллекту": "Int",
 	"to maximum life": "LifeBonus", "к максимуму здоровья": "LifeBonus", "to maximum mana": "ManaBonus", "к максимуму маны": "ManaBonus",
 	"to all attributes": "All", "ко всем характеристикам": "All", "to spirit": "SpiritBonus", "к духу": "SpiritBonus",
@@ -31,6 +35,8 @@ type unsupportedLine struct {
 }
 
 type equipment struct {
+	shieldValue        *modifier.Modifier
+	blockMods          modifier.List
 	level              int
 	name, base, rarity string
 	category, baseID   string
@@ -73,6 +79,9 @@ func (e *equipment) metadata(line string) bool {
 }
 
 func (c *Calculator) parseItem(raw string) equipment {
+	if e, ok := c.preparedItems[raw]; ok {
+		return e
+	}
 	e := equipment{rarity: "NORMAL", allowed: slots}
 	for i, v := range strings.Split(raw, "\n") {
 		line := strings.TrimSpace(v)
@@ -85,13 +94,15 @@ func (c *Calculator) parseItem(raw string) equipment {
 	}
 	c.identify(&e)
 	e.applyDefence()
+	e.applyShield()
+	e.globalBonuses()
 	e.applyWeapon()
 	e.addSpirit()
 	return e
 }
 
 func (e *equipment) readLine(line, normalized, source string) {
-	if e.metadata(normalized) || e.readSpirit(normalized, source) || e.localProperty(normalized, source) {
+	if e.metadata(normalized) || e.readShield(normalized, source) || e.readSpirit(normalized, source) || e.localProperty(normalized, source) {
 		return
 	}
 	if mods := parseProperty(normalized, source, false); len(mods) > 0 {
@@ -223,6 +234,18 @@ func (c *Calculator) describeItem(ctx context.Context, doc *build.Document, q bu
 }
 
 func (c *Calculator) compareItem(ctx context.Context, doc *build.Document, q build.EquipmentDetailsQuery) (row, error) {
+	// Для неактивной руки сравниваем две копии именно с её набором.
+	if strings.HasPrefix(q.Slot, "Weapon ") {
+		set := 1
+		if strings.HasSuffix(q.Slot, " Swap") {
+			set = 2
+		}
+		selected, err := doc.Edited(build.Edit{Selection: &build.SelectionEdit{WeaponSet: set}}, c.data)
+		if err != nil {
+			return nil, err
+		}
+		doc = selected
+	}
 	change := build.EquipmentEdit{Slot: q.Slot, Raw: q.Raw, ItemID: int(q.ItemID)}
 	after, err := c.equip(ctx, doc, change)
 	if err != nil {
@@ -232,14 +255,47 @@ func (c *Calculator) compareItem(ctx context.Context, doc *build.Document, q bui
 	if err != nil {
 		return nil, err
 	}
+	return row{"revision": 0, "rows": comparisonRows(delta.Before.Stats, delta.After.Stats), "warnings": messages(delta.After.Issues)}, nil
+}
+
+// Отсутствие результата отличается от нулевого урона. При появлении или
+// исчезновении расчёта показываем только известную сторону без выдуманной дельты.
+func comparisonRows(before, after map[string]float64) []row {
+	keys := map[string]bool{}
+	for k := range before {
+		keys[k] = true
+	}
+	for k := range after {
+		keys[k] = true
+	}
+	labels := map[string]string{}
+	for _, v := range hoverStats {
+		labels[v.key] = v.label
+	}
 	rows := []row{}
-	for _, d := range delta.Deltas {
-		if d.Difference == 0 {
+	for _, key := range slices.Sorted(maps.Keys(keys)) {
+		a, was := before[key]
+		b, now := after[key]
+		if was == now && a == b {
 			continue
 		}
-		rows = append(rows, row{"id": d.Stat, "label": d.Stat, "beforeText": fmt.Sprint(d.Before), "afterText": fmt.Sprint(d.After), "changeText": fmt.Sprintf("%+g", d.Difference)})
+		label := labels[key]
+		if label == "" {
+			label = key
+		}
+		v := row{"id": key, "label": label}
+		if was {
+			v["beforeText"] = fmt.Sprintf("%.8g", a)
+		}
+		if now {
+			v["afterText"] = fmt.Sprintf("%.8g", b)
+		}
+		if was && now {
+			v["changeText"] = fmt.Sprintf("%+.6g", b-a)
+		}
+		rows = append(rows, v)
 	}
-	return row{"revision": 0, "rows": rows, "warnings": messages(delta.After.Issues)}, nil
+	return rows
 }
 
 func (c *Calculator) ValidateJewel(ctx context.Context, d *build.Document, node int) error {

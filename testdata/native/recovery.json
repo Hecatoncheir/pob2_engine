@@ -1,0 +1,18 @@
+{
+  "client": "27353744", "tree": "1.0.0", "formula": "8",
+  "class": "Witch", "level": 90, "tolerance": 1e-9,
+  "conditions": {"campaignSpirit": "200", "minionBaseHit": "100", "minionSpecial": "true", "critChance": "0", "hitChance": "100", "rotationSeconds": "8", "lifeLeechPct": "10", "enemyLeechResistance": "0"},
+  "cases": [
+    {"gem":"SkeletalBrute", "expected":{"MinionSpecialUses":2, "MinionSpecialDPS":45, "RotationLifeLeechGenerated":0}},
+    {"gem":"SkeletalBrute", "config":{"enemyPrimedForStun":"true"}, "expected":{"MinionSpecialUses":2, "MinionSpecialDPS":165}},
+    {"gem":"SkeletalSniper", "expected":{"MinionCommandMana":58, "MinionGasDPS":37.125, "MinionSpecialDPS":57.125, "RotationLifeLeechGenerated":0}},
+    {"gem":"SkeletalSniper", "config":{"detonateGas":"true"}, "expected":{"MinionGasDPS":0, "MinionSpecialDPS":177.5}},
+    {"gem":"SkeletalSniper", "config":{"initialMana":"0"}, "expected":{"MinionCommandMana":29, "ResourceMisses":2}},
+    {"gem":"SkeletalReaver", "config":{"minionCount":"3"}, "expected":{"MinionCommandMana":28, "MinionRage":20}},
+    {"gem":"RaiseZombie", "config":{"minionCount":"3", "empoweredZombies":"1", "powerCharges":"1"}, "expected":{"Group1Uses":1, "RotationManaSpent":35, "PowerChargesSpent":1}},
+    {"gem":"RaiseZombie", "config":{"minionCount":"3", "empoweredZombies":"1", "powerCharges":"0"}, "expected":{"Group1Uses":3, "RotationManaSpent":105, "PowerChargesSpent":0}},
+    {"gem":"SeismicCry", "config":{"enduranceCharges":"3"}, "expected":{"Group1Uses":4, "RotationManaSpent":184, "EnduranceChargesSpent":3, "FullDPS":32}},
+    {"gem":"SeismicCry", "config":{"enduranceCharges":"3", "initialMana":"0", "rotationSeconds":"1"}, "expected":{"Group1Uses":0, "EnduranceChargesSpent":0, "EnduranceChargesRemaining":3}},
+    {"gem":"SeismicCry", "expected":{"Group1Uses":1, "RotationManaSpent":46, "FullDPS":8}}
+  ]
+}

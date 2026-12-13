@@ -21,6 +21,18 @@ var hoverStats = []struct{ key, label string }{
 	{"FireResist", "Огонь, %"}, {"ColdResist", "Холод, %"}, {"LightningResist", "Молния, %"}, {"ChaosResist", "Хаос, %"},
 	{"FireResistOverCap", "Запас огня, %"}, {"ColdResistOverCap", "Запас холода, %"}, {"LightningResistOverCap", "Запас молнии, %"}, {"ChaosResistOverCap", "Запас хаоса, %"},
 	{"tree.melee", "Ближний бой, %"}, {"tree.spell", "Урон чар, %"}, {"tree.attack", "Урон атак, %"},
+	{"BlockChance", "Шанс блока, %"}, {"EffectiveHitPool", "Эффективное здоровье ≈"}, {"EstimatedHitTaken", "Урон после защиты ≈"},
+	{"HitChance", "Попадание, %"}, {"EvadeChance", "Уклонение от удара, %"},
+	{"Deflection", "Отклонение ударов"}, {"EstimatedDeflectChance", "Отклонение удара, %"},
+	{"EstimatedPhysicalReduction", "Снижение физического урона, %"}, {"EstimatedPhysicalHitTaken", "Получаемый физический урон"},
+	{"Accuracy", "Меткость"}, {"ManaRegenPerSecond", "Мана в секунду"}, {"LifeRegenPerSecond", "Здоровье в секунду"},
+	{"EnergyShieldRechargePerSecond", "Перезарядка щита в секунду"}, {"EnergyShieldRechargeDelay", "Задержка перезарядки щита, с"},
+	{"MovementSpeedPct", "Скорость передвижения, %"}, {"ProjectileSpeedPct", "Скорость снарядов, %"},
+	{"MinionDamagePct", "Урон приспешников, %"}, {"MinionLifePct", "Здоровье приспешников, %"},
+	{"MinionAttackSpeedPct", "Скорость атак приспешников, %"}, {"MinionCastSpeedPct", "Скорость чар приспешников, %"},
+	{"MinionMovementSpeedPct", "Скорость приспешников, %"}, {"MinionCritBonusPct", "Бонус критического урона приспешников, %"},
+	{"SkillDurationPct", "Длительность эффекта, %"}, {"CooldownRecoveryPct", "Скорость перезарядки, %"},
+	{"FullDPS", "Суммарный DPS ≈"}, {"TotalDPS", "DPS умения ≈"}, {"AilmentDPS", "DPS состояний ≈"},
 	{"AverageDamage", "Среднее попадание"}, {"HitDPS", "DPS попадания"},
 }
 

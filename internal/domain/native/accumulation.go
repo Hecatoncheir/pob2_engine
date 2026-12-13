@@ -1,0 +1,59 @@
+package native
+
+import "github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+
+// FireStack возвращает ожидаемый прирост горючести за одну попытку,
+// в процентных пунктах. Указанный итоговый шанс не меняет источник огня.
+func (d SkillDamage) FireStack() float64 {
+	if d.Target.Threshold <= 0 || d.Stats["FireAverage"] <= 0 {
+		return 0
+	}
+	base := 100 * d.Stats["FireAverage"] / (d.Target.Threshold * clientmeta.Ailments().FlammabilityStep)
+	return d.scale("IgniteChance", base) * d.hitProbability()
+}
+
+func (d SkillDamage) withStacks(rate float64, out map[string]float64) SkillDamage {
+	delta := d.FireStack()
+	if delta == 0 {
+		return d
+	}
+	seconds := clientmeta.Ailments().FlammabilitySeconds
+	if d.PriorFlammability == nil {
+		prior := max(0, rate*seconds-1) * delta
+		d.PriorFlammability = &prior
+	}
+	if out != nil {
+		out["FlammabilityPerAttempt"] = delta
+		out["FlammabilityPct"] = percent(*d.PriorFlammability + delta)
+		out["FlammabilitySeconds"] = seconds
+	}
+	return d
+}
+
+// События за одно применение. Для критов и поджога раздельно
+// учитываем долю порога цели и вероятность соответствующего события.
+type Events struct{ Critical, Ignite, Shock float64 }
+
+func (d SkillDamage) Events(prior float64) Events {
+	rules := clientmeta.Ailments()
+	n := d.applicationRate(1)
+	d.PriorFlammability = &prior
+	shock := d.effect("Shock", d.Stats["LightningAverage"], rules.ShockSeconds, rules.ShockStep)
+	e := Events{Shock: n * (shock.normalChance + shock.criticalChance)}
+	if d.Target.Threshold <= 0 {
+		return e
+	}
+	crit := d.Stats["CritChance"] / 100
+	bonus := d.Stats["CritBonus"] / 100
+	criticalHit := d.Stats["AverageDamage"] * (1 + bonus) / (1 + crit*bonus)
+	e.Critical = n * d.hitProbability() * crit * criticalHit / d.Target.Threshold
+	a := d.effect("Ignite", d.Stats["FireAverage"], rules.IgniteSeconds, rules.FlammabilityStep)
+	fire := a.normal*a.normalChance + a.critical*a.criticalChance
+	e.Ignite = n * fire * a.magnitude * a.seconds * rules.IgnitePct / 100 / d.Target.Threshold
+	return e
+}
+
+// ColdBuildup оценивает вклад всех попаданий одного применения.
+func (d SkillDamage) ColdBuildup() float64 {
+	return d.Stats["ColdAverage"] * d.applicationRate(1) * d.hitProbability() * d.mitigation("Cold", true)
+}

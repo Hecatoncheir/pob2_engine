@@ -9,6 +9,8 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
 )
 
+var lifeRegen = regexp.MustCompile("^(?:regenerate ([0-9]+(?:[.,][0-9]+)?)% of maximum life per second|регенерация ([0-9]+(?:[.,][0-9]+)?)% здоровья в секунду)$")
+
 var percentage = regexp.MustCompile(`^(?:на )?([0-9]+(?:[.,][0-9]+)?)% (increased|reduced|more|less|увеличение|повышение|снижение|больше|меньше) (.+)$`)
 
 // Распознаём только полную строку. Условные свойства требуют своего условия.
@@ -27,6 +29,8 @@ var percentages = map[string]string{
 	"lightning damage": "Damage.lightning", "урона от молнии": "Damage.lightning",
 	"chaos damage": "Damage.chaos", "урона хаосом": "Damage.chaos",
 	"critical damage bonus": "CritBonus", "бонуса критического урона": "CritBonus",
+	"шанса критического удара для чар": "CritChance.spell",
+	"critical spell damage bonus":      "CritBonus.spell", "critical damage bonus for attack damage": "CritBonus.attack",
 	"critical hit chance for spells": "CritChance.spell", "шанса критического удара чарами": "CritChance.spell",
 	"global critical hit chance": "CritChance",
 	"cast speed":                 "Speed.spell", "скорости сотворения чар": "Speed.spell",
@@ -78,7 +82,16 @@ func parsePercentage(line, source string, custom bool) modifier.List {
 }
 
 func parseProperty(line, source string, custom bool) modifier.List {
-	line = strings.TrimSuffix(strings.TrimSuffix(line, " (implicit)"), " (собственное)")
+	line = trimImplicit(line)
+	if mods := blockProperty(line, source); len(mods) > 0 {
+		return mods
+	}
+	if mods := modifier.Additional(line, source); len(mods) > 0 {
+		return mods
+	}
+	if p := lifeRegen.FindStringSubmatch(line); p != nil {
+		return flatProperty("LifeRegenPct", p[1]+p[2], source)
+	}
 	if p := defence.FindStringSubmatch(line); p != nil {
 		return flatProperty(defences[p[1]], p[2], source)
 	}
@@ -103,7 +116,7 @@ func flatProperty(stat, number, source string) modifier.List {
 	if !ok || stat == "" {
 		return nil
 	}
-	stats := []string{stat}
+	stats := strings.Fields(stat)
 	if stat == "All" {
 		stats = []string{"Str", "Dex", "Int"}
 	}

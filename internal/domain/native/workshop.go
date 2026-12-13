@@ -113,6 +113,10 @@ func (t *tree) route(c character, nodes []int, target int) (Route, error) {
 
 // Для открытой сборки учитываем ровно выделенные узлы, включая выбор атрибутов.
 func Allocated(name string, asc int, nodes []int, choices map[int]string, extra modifier.List) (*Result, error) {
+	return AllocatedWithConditions(name, asc, nodes, choices, extra, nil)
+}
+
+func AllocatedWithConditions(name string, asc int, nodes []int, choices map[int]string, extra modifier.List, conditions Conditions) (*Result, error) {
 	t, err := official()
 	if err != nil {
 		return nil, err
@@ -121,7 +125,7 @@ func Allocated(name string, asc int, nodes []int, choices map[int]string, extra 
 	if err != nil {
 		return nil, err
 	}
-	r := &Result{Tree: t.Version, Stats: map[string]float64{}, Class: name, Start: c.Start}
+	r := &Result{conditions: conditions, Tree: t.Version, Stats: map[string]float64{}, Class: name, Start: c.Start}
 	ids := t.validNodes(c, nodes, r)
 	if err := t.checkChoices(ids); err != nil {
 		return nil, err
@@ -157,7 +161,77 @@ type Impact struct {
 	Value, Total float64
 }
 
-func Impacts(name string, asc int, nodes []int, choices map[int]string, stat string, limit int) ([]Impact, error) {
+func (flags Conditions) Impacts(name string, asc int, nodes []int, choices map[int]string, stat string, limit int) ([]Impact, error) {
+	return flags.RouteImpacts(name, asc, nodes, choices, stat, limit, nil)
+}
+
+func (flags Conditions) RouteImpacts(name string, asc int, nodes []int, choices map[int]string, stat string, limit int, blocked map[int]bool) ([]Impact, error) {
+	routes, err := PowerRoutes(name, asc, nodes, blocked, limit)
+	if err != nil {
+		return nil, err
+	}
+	t, _ := official()
+	c, _ := t.character(name, asc)
+	raw := t.impactValue(c, choices, stat, flags)
+	cache := map[int]float64{}
+	value := func(id int) float64 {
+		if v, ok := cache[id]; ok {
+			return v
+		}
+		cache[id] = raw(id)
+		return cache[id]
+	}
+	result := []Impact{}
+	for _, r := range routes {
+		own := value(r.ID)
+		if own == 0 {
+			continue
+		}
+		item := Impact{ID: r.ID, Distance: r.Points, Name: r.Name, Kind: r.Kind, Taken: len(r.Nodes) == 0, Value: own, Total: own}
+		for _, n := range r.Nodes {
+			if n != r.ID {
+				item.Total += value(n)
+			}
+		}
+		result = append(result, item)
+	}
+	slices.SortFunc(result, compareImpact)
+	return result, nil
+}
+
+func (t *tree) impactValue(c character, choices map[int]string, stat string, flags Conditions) func(int) float64 {
+	return func(pos int) float64 {
+		p := t.skill(c, pos)
+		if choices[pos] == stat {
+			return p.Stats["choice"]
+		}
+		n := Node{Position: pos, passive: p}
+		value := p.Stats[stat]
+		mods := n.additional()
+		mods = append(mods, n.protection(flags)...)
+		effect, known := treeEffects[stat]
+		for _, m := range mods {
+			if (known && effect.stat == m.Stat && effect.kind == m.Kind) || (!known && bonusKey(m) == stat) {
+				value += m.Value
+			}
+		}
+		return value
+	}
+}
+
+func compareImpact(a, b Impact) int {
+	return cmp.Or(cmp.Compare(b.Total, a.Total), cmp.Compare(a.Distance, b.Distance), cmp.Compare(a.ID, b.ID))
+}
+
+// PowerRoute использует тот же обход и выбор пути, что и подсказка. Узлы
+// маршрута перечислены от выбранной цели в сторону выделенной части дерева.
+type PowerRoute struct {
+	ID, Points int
+	Name, Kind string
+	Nodes      []int
+}
+
+func PowerRoutes(name string, asc int, nodes []int, blocked map[int]bool, limit int) ([]PowerRoute, error) {
 	t, err := official()
 	if err != nil {
 		return nil, err
@@ -166,41 +240,31 @@ func Impacts(name string, asc int, nodes []int, choices map[int]string, stat str
 	if err != nil {
 		return nil, err
 	}
+	c.blocked = blocked
 	paths := t.paths(c, t.origins(c, nodes))
-	return t.impacts(c, paths, choices, stat, limit), nil
-}
-
-func (t *tree) impacts(c character, paths map[int]trail, choices map[int]string, stat string, limit int) []Impact {
-	value := t.impactValue(c, choices, stat)
-	result := []Impact{}
-	for id, step := range paths {
-		if t.starts[id] || limit > 0 && step.distance > limit {
+	out := make([]PowerRoute, 0, len(paths))
+	for id := range paths {
+		if t.starts[id] {
 			continue
 		}
-		own := value(id)
-		if own == 0 {
+		route := t.powerRoute(c, id, paths)
+		if limit > 0 && route.Points > limit {
 			continue
 		}
-		item := Impact{ID: id, Distance: step.distance, Name: t.skill(c, id).Name, Kind: t.Nodes[id].Kind, Taken: step.distance == 0, Value: own, Total: own}
-		for n := step.parent; paths[n].distance > 0; n = paths[n].parent {
-			item.Total += value(n)
+		if err := t.checkChoices(append(slices.Clone(nodes), route.Nodes...)); err == nil {
+			out = append(out, route)
 		}
-		result = append(result, item)
 	}
-	slices.SortFunc(result, compareImpact)
-	return result
+	return out, nil
 }
 
-func (t *tree) impactValue(c character, choices map[int]string, stat string) func(int) float64 {
-	return func(pos int) float64 {
-		p := t.skill(c, pos)
-		if choices[pos] == stat {
-			return p.Stats["choice"]
+func (t *tree) powerRoute(c character, id int, paths map[int]trail) PowerRoute {
+	r := PowerRoute{ID: id, Name: t.skill(c, id).Name, Kind: t.Nodes[id].Kind}
+	for n := id; paths[n].distance > 0; n = paths[n].parent {
+		r.Nodes = append(r.Nodes, n)
+		if !t.Nodes[n].Free {
+			r.Points++
 		}
-		return p.Stats[stat]
 	}
-}
-
-func compareImpact(a, b Impact) int {
-	return cmp.Or(cmp.Compare(b.Total, a.Total), cmp.Compare(a.Distance, b.Distance), cmp.Compare(a.ID, b.ID))
+	return r
 }

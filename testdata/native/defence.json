@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "class": "Ranger",
+  "level": 90,
+  "areaLevel": 24,
+  "base": {"evasion": 993, "armour": 10000},
+  "encounter": {"distance": 5.5, "physicalHit": 1000, "conditions": {"blinded": true}},
+  "hit": {"kind": "projectileAttack", "element": "physical", "min": 100, "max": 100, "seconds": 1}
+}

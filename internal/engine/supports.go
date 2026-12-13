@@ -75,7 +75,7 @@ func (c *Calculator) hitDPS(ctx context.Context, m build.Model) (*float64, error
 	if err != nil {
 		return nil, err
 	}
-	v, ok := r.Stats["HitDPS"]
+	v, ok := r.Stats["TotalDPS"]
 	if !ok {
 		return nil, nil
 	}
@@ -92,7 +92,7 @@ func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64
 		return r, nil
 	}
 	if before == nil || len(rule.Effects) == 0 {
-		r.Error = &build.SupportComparisonError{Code: "UNSUPPORTED", Message: "Нет расчёта попадания или эффекта этой поддержки."}
+		r.Error = &build.SupportComparisonError{Code: "UNSUPPORTED", Message: "Нет расчёта DPS умения или эффекта этой поддержки."}
 		return r, nil
 	}
 	m.Groups = slices.Clone(m.Groups)

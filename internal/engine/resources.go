@@ -6,6 +6,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
 )
@@ -39,7 +40,11 @@ func resourceCondition(r *calculation.Result, key, text string) bool {
 func addResources(m build.Model, r *calculation.Result) {
 	for i, g := range m.Groups {
 		if g.Enabled && len(g.Gems) > 0 && g.Gems[0].Enabled {
-			reserveGroup(r, i+1, g.Gems)
+			if _, summon := clientmeta.Summon(g.Gems[0].ID); summon {
+				reserveSummons(m, r, i+1, g.Gems)
+			} else {
+				reserveGroup(r, i+1, g.Gems)
+			}
 		}
 	}
 	pools, err := resource.Calculate(m.Class, max(1, m.Level), r.Stats["Str"], r.Stats["Int"], &r.Modifiers)
@@ -68,6 +73,14 @@ func reserveGroup(r *calculation.Result, index int, gems []build.Gem) {
 	if variableReservation(r, rule, source, gems[0].ID) {
 		return
 	}
+	reserveCount(r, index, gems, 1)
+}
+func reserveCount(r *calculation.Result, index int, gems []build.Gem, count int) {
+	if count == 0 {
+		return
+	}
+	rule := resource.Skill(gems[0].ID)
+	source := gemSource(index, 1, gems[0])
 	var costs modifier.List
 	for i, g := range gems {
 		if !g.Enabled {
@@ -75,8 +88,17 @@ func reserveGroup(r *calculation.Result, index int, gems []build.Gem) {
 		}
 		addGemCost(r, rule, &costs, g, gemSource(index, i+1, g))
 	}
-	if err := rule.Reserve(&r.Modifiers, costs, source); err != nil {
-		warn(r, source, err.Error())
+	local := append(modifier.List(nil), r.Modifiers...)
+	if t, ok := clientmeta.Automatic(gems[0].ID); ok {
+		local.Add("SpiritEfficiency", modifier.Increase, t.Quality["reservation"]*float64(gems[0].Quality)/1000, source+".quality")
+	}
+	for range count {
+		start := len(local)
+		if err := rule.Reserve(&local, costs, source); err != nil {
+			warn(r, source, err.Error())
+			return
+		}
+		r.Modifiers = append(r.Modifiers, local[start:]...)
 	}
 }
 

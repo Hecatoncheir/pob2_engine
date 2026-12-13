@@ -27,11 +27,12 @@ type Gem struct {
 }
 
 type Group struct {
-	ID        int    `json:"id"`
-	Label     string `json:"label"`
-	Enabled   bool   `json:"enabled"`
-	MainSkill int    `json:"main_skill"`
-	Gems      []Gem  `json:"gems"`
+	ExcludeFromDPS bool   `json:"exclude_from_dps,omitempty"`
+	ID             int    `json:"id"`
+	Label          string `json:"label"`
+	Enabled        bool   `json:"enabled"`
+	MainSkill      int    `json:"main_skill"`
+	Gems           []Gem  `json:"gems"`
 }
 
 type Item struct {
@@ -350,6 +351,11 @@ func readSkillGroup(node *element, id int) (Group, error) {
 	if err != nil {
 		return group, err
 	}
+	include, err := boolean(node.attr("includeInFullDPS", "true"), "Skill/includeInFullDPS")
+	if err != nil {
+		return group, err
+	}
+	group.ExcludeFromDPS = !include
 	mainSkill := node.attr("mainActiveSkill", "1")
 	if mainSkill == "nil" {
 		// SkillsTab:Save записывает nil у групп без выбранного активного умения.

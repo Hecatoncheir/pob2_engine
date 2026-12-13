@@ -1,0 +1,44 @@
+package engine
+
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+// Порог относится к одной цели. Точный порог нужно ввести отдельно,
+// он не равен автоматически порогу поджога или шока.
+type frostMeter struct {
+	threshold, amount, until, uptime, count float64
+}
+
+func newFrost(m build.Model) frostMeter {
+	if m.Config["freezeRate"].Value != "" {
+		return frostMeter{}
+	}
+	return frostMeter{threshold: configured(m, "freezeThreshold", 0)}
+}
+
+func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
+	if f.threshold <= 0 || now+1e-9 < f.until {
+		return false
+	}
+	f.amount += d.ColdBuildup()
+	if f.amount+1e-9 < f.threshold {
+		return false
+	}
+	f.count++
+	f.amount = 0
+	f.until = now + clientmeta.Ailments().FreezeSeconds
+	f.uptime += min(end, f.until) - now
+	return true
+}
+
+func (f frostMeter) report(stats map[string]float64, seconds float64) {
+	if f.threshold <= 0 {
+		return
+	}
+	stats["FreezeCount"] = f.count
+	stats["FreezeUptimePct"] = 100 * f.uptime / seconds
+	stats["FreezeBuildupPct"] = 100 * f.amount / f.threshold
+}

@@ -1,0 +1,237 @@
+package engine
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+)
+
+const eventLimit = 20000
+
+func (f *fight) stack(g *damageGroup) float64 {
+	for len(f.fire) > 0 && f.fire[0].expires <= f.now+1e-9 {
+		f.currentFire -= f.fire[0].amount
+		f.fire = f.fire[1:]
+	}
+	prior := max(0, f.currentFire)
+	amount := g.damage.FireStack()
+	if amount <= 0 {
+		return prior
+	}
+	n := max(1, g.damage.Target.HitsPerUse)
+	f.fire = append(f.fire, fireEntry{f.now + clientmeta.Ailments().FlammabilitySeconds, n * amount})
+	f.currentFire += n * amount
+	f.peak = max(f.peak, f.currentFire)
+	prior += amount * (n - 1) / 2
+	g.fireSum += prior
+	return prior
+}
+
+func (f *fight) charge(b *triggerBank, base float64) {
+	b.generated += base * b.gain
+	b.energy += base * b.gain
+	if b.energy+1e-9 < b.capacity {
+		return
+	}
+	b.energy = b.capacity * b.refund
+	b.fired++
+	for _, spell := range b.spells {
+		if f.now+1e-9 < spell.ready {
+			f.blocked++
+			continue
+		}
+		if !f.pay(spell) {
+			continue
+		}
+		spell.ready = f.now + spell.damage.Stats["Cooldown"]
+		spell.uses++
+		f.strike(spell, f.charges.plan(spell).factor)
+	}
+}
+
+func (f *fight) strike(g *damageGroup, factor float64) {
+	if factor <= 0 {
+		return
+	}
+	g.strikes++
+	g.weight += factor
+	original := g.damage
+	g.damage = original.Scaled(factor)
+	prior := f.stack(g)
+	f.drain(g, g.damage)
+	if g.automatic {
+		if f.frost.hit(g.damage, f.now, f.seconds) {
+			f.charges.frozen(f.now)
+		}
+	} else {
+		f.direct(g, prior)
+	}
+	g.damage = original
+}
+
+func (f *fight) direct(g *damageGroup, prior float64) {
+	frozen := f.frost.hit(g.damage, f.now, f.seconds)
+	if frozen {
+		f.charges.frozen(f.now)
+	}
+	f.charges.onHit(f.now, g)
+	if len(f.banks) == 0 {
+		return
+	}
+	e := g.damage.Events(prior)
+	for _, b := range f.banks {
+		f.charge(b, b.fromHit(e, frozen))
+	}
+}
+
+// Каждое применение имеет свой срок жизни. При нехватке маны повторяем
+// попытку на следующем шаге, не считая отсутствующих существ живыми.
+func (f *fight) summon(slot *summonSlot) {
+	g := slot.group
+	s := g.damage.Stats
+	cast := s["SummonSeconds"]
+	if f.now+cast > f.seconds+1e-9 {
+		slot.ready = f.seconds
+		return
+	}
+	start := f.now
+	paid := f.pay(g)
+	charged := paid && slot.boosted && f.charges.consume(g, power, 1) > 0
+	f.until(min(f.seconds, f.now+cast))
+	slot.ready = f.now
+	if !paid {
+		for _, other := range slot.companions {
+			other.ready = max(other.ready, f.now)
+		}
+		return
+	}
+	duration := s["Duration"]
+	slot.ready = max(f.now, start+duration)
+	weight := 1.0
+	if charged {
+		weight += g.enhance(1) * s["EmpowermentBonus"]
+		for _, other := range slot.companions {
+			if other.ready <= start+1e-9 {
+				weight++
+				other.ready = slot.ready
+			}
+		}
+	}
+	g.uses++
+	g.rate += min(f.seconds-f.now, duration) * weight / (s["MinionWeight"] * f.seconds)
+}
+
+func (f *fight) act(g *damageGroup) {
+	cast := 1 / g.damage.Stats["Speed"]
+	if !f.startAction(g) {
+		f.until(min(f.seconds, f.now+cast))
+		return
+	}
+	plan := f.charges.plan(g)
+	if g.charge.Kind == "repeat" {
+		f.charges.pools[power].paused = true
+		defer func() { f.charges.pools[power].paused = false }()
+	}
+	for i := 0; i <= plan.repeats && f.steps < eventLimit; i++ {
+		end := f.now + cast
+		f.until(min(f.seconds, end))
+		if end > f.seconds+1e-9 {
+			break
+		}
+		if i == 0 {
+			g.uses++
+		}
+		f.strike(g, plan.factor)
+		cast = 1 / (g.damage.Stats["Speed"] * (1 + g.charge.RepeatSpeed/100))
+	}
+}
+
+func (f *fight) run(manual, summons []*damageGroup, period float64) {
+	slots := summonSlots(summons)
+	nextCycle := f.seconds
+	if len(manual) > 0 {
+		nextCycle = 0
+	}
+	for f.now+1e-9 < f.seconds && f.steps < eventLimit {
+		f.steps++
+		g := earliest(slots)
+		if g != nil && g.ready <= f.now+1e-9 {
+			f.summon(g)
+			continue
+		}
+		command := f.nextCommand()
+		if command != nil && command.ready <= f.now+1e-9 {
+			f.command(command)
+			continue
+		}
+		if f.now+1e-9 < nextCycle {
+			at := min(f.seconds, nextCycle)
+			if g != nil {
+				at = min(at, g.ready)
+			}
+			if command != nil {
+				at = min(at, command.ready)
+			}
+			f.until(at)
+			continue
+		}
+		nextCycle = f.now + period
+		f.cycle(manual)
+	}
+	for _, g := range manual {
+		g.rate = g.strikes / f.seconds
+	}
+}
+
+func (f *fight) cycle(manual []*damageGroup) {
+	for _, g := range manual {
+		if f.now+1e-9 >= f.seconds || f.steps >= eventLimit {
+			return
+		}
+		f.steps++
+		f.act(g)
+	}
+}
+
+func earliest(groups []*summonSlot) *summonSlot {
+	var g *summonSlot
+	for _, v := range groups {
+		if g == nil || v.ready < g.ready {
+			g = v
+		}
+	}
+	return g
+}
+
+func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
+	s := r.Stats
+	f.report(s)
+	s["TriggerCooldownMisses"] = f.blocked
+	for _, g := range groups {
+		prefix := fmt.Sprintf("Group%d", g.index)
+		s[prefix+"Uses"] += g.uses
+		if g.chargedUses > 0 {
+			s["ChargedUses"] += g.chargedUses
+		}
+		if g.strikes > g.uses {
+			s["RepeatedStrikes"] += g.strikes - g.uses
+		}
+		if g.special != nil {
+			g.special.finish(s, f.seconds)
+		}
+		if g.automatic {
+			g.rate = g.strikes / f.seconds
+			s["TriggeredCasts"] += g.uses
+			s[prefix+"TriggeredCasts"] += g.uses
+		}
+		if g.damage.FireStack() > 0 {
+			prior := g.fireSum / math.Max(1, g.strikes)
+			g.damage.PriorFlammability = &prior
+		}
+	}
+	if f.missed > 0 {
+		warn(r, "rotation.cost", "Часть применений пропущена из-за нехватки маны или здоровья. Увеличьте восстановление или уменьшите затраты.")
+	}
+}

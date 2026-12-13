@@ -23,7 +23,7 @@ var localPercentages = map[string][]string{
 }
 
 func (e *equipment) localProperty(line, source string) bool {
-	line = strings.TrimSuffix(strings.TrimSuffix(line, " (implicit)"), " (собственное)")
+	line = trimImplicit(line)
 	if p := bonus.FindStringSubmatch(line); p != nil {
 		stats := flatProperty(localStats[strings.TrimSpace(p[2])], p[1], source)
 		e.local = append(e.local, stats...)
@@ -49,6 +49,10 @@ func positiveIncrease(s string) bool {
 
 // Показатель из заголовка игры уже включает локальные свойства и качество.
 func (e *equipment) applyDefence() {
+	if e.accessory() {
+		e.mods = append(e.mods, e.local...)
+		return
+	}
 	for i, key := range []string{"Armour", "Evasion", "EnergyShield"} {
 		if e.mods.Resolve(key, nil).Known {
 			continue
