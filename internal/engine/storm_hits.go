@@ -83,7 +83,7 @@ func (b *stormRun) damage(s *stormSkill, crit bool, power, exposure float64) (fl
 	if crit {
 		power *= 1 + s.critBonus
 	}
-	resist := b.target.Resist["Lightning"] - exposure
+	resist := b.target.Resist["Lightning"] - max(0, exposure-b.target.ExposurePct)
 	if crit && s.ignoreCrit {
 		resist = 0
 	}

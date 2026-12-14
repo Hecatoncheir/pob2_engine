@@ -18,6 +18,8 @@ var additional = rules.Table("property")
 func Additional(line, source string) List {
 	line = strings.ToLower(line)
 	switch line {
+	case "enemies in your presence have exposure":
+		return armourFlag("PresenceExposure", source)
 	case "physical damage with hits is lucky":
 		return armourFlag("LuckyPhysicalHit", source)
 	case "fully broken armour you inflict also increases fire damage taken from hits":

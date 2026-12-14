@@ -1,5 +1,5 @@
 schema: 1
-version: 3.5.2
+version: 3.5.3
 client: "27353744"
 rules:
   - id: leech_percent
@@ -697,6 +697,9 @@ bindings:
   - {group: property, key: "gain #% of damage as extra chaos damage", stat: "GainChaos", kind: BASE}
   - {group: property, key: "gain #% of damage as extra damage of a random element", stat: "GainRandom", kind: BASE}
   - {group: property, key: "gain #% of physical damage as extra chaos damage", stat: "PhysicalAsExtraChaos", kind: BASE}
+  - {group: property, key: "#% increased attack and cast speed with lightning skills", stat: "LightningSkillSpeed", kind: INC}
+  - {group: property, key: "#% increased presence area of effect", stat: "PresenceArea", kind: INC}
+  - {group: property, key: "#% reduced presence area of effect", stat: "PresenceArea", kind: INC, formula: opposite}
   - {group: property, key: "#% increased exposure effect", stat: "ExposureEffect", kind: INC}
   - {group: property, key: "#% increased attack physical damage", stat: "Damage.attackPhysical", kind: INC}
   - {group: property, key: "projectiles deal #% increased damage with hits against enemies within 2m", stat: "CloseProjectileHit", kind: BASE}

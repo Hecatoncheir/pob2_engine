@@ -107,3 +107,73 @@ func TestPreviousRevisionUsesSameGGGSource(t *testing.T) {
 		t.Fatal("Не различаются версии формул при одинаковом клиенте")
 	}
 }
+
+func TestTemporaryBuffsAreOptIn(t *testing.T) {
+	m := build.Model{Config: map[string]build.ConfigValue{}}
+	r := calculation.Result{Stats: map[string]float64{}}
+	skillBuffs(m, &r, "spell")
+	if len(r.Modifiers) != 0 {
+		t.Fatal(r.Modifiers)
+	}
+	m.Config["purpleFlames"] = build.ConfigValue{Value: "10"}
+	m.Config["unholyMight"] = build.ConfigValue{Value: "true"}
+	m.Config["demonFormLevel"] = build.ConfigValue{Value: "18"}
+	m.Config["demonflame"] = build.ConfigValue{Value: "10"}
+	skillBuffs(m, &r, "spell")
+	scope := native.HitScope("spell", "cold")
+	if r.Modifiers.Resolve("GainChaos", nil).Base != 100 || r.Modifiers.Resolve("Speed", scope).Increased != 24 || r.Modifiers.Resolve("Damage", scope).MoreFactor != 1.3 {
+		t.Fatal(r.Modifiers)
+	}
+	if r.Modifiers.Resolve("Speed", native.HitScope("melee", "physical")).Known {
+		t.Fatal("Скорость чар усилила атаку")
+	}
+	m.Config["purpleFlames"] = build.ConfigValue{Value: "11"}
+	if buffCount(m, &r, "purpleFlames", 10) != 0 || len(messages(r.Issues)) != 1 {
+		t.Fatal(r.Issues)
+	}
+}
+
+func TestBreachLevelScalesEachFlame(t *testing.T) {
+	for level, want := range map[string]float64{"1": 70, "16": 90, "18": 100, "19": 100, "40": 130} {
+		m := build.Model{Config: map[string]build.ConfigValue{"breachLevel": {Value: level}, "purpleFlames": {Value: "10"}}}
+		var r calculation.Result
+		purpleFlames(m, &r)
+		if got := r.Modifiers.Resolve("GainChaos", nil).Base; got != want {
+			t.Fatalf("Уровень %s, прибавка %v вместо %v", level, got, want)
+		}
+	}
+}
+
+func TestLightningSkillSpeedByTag(t *testing.T) {
+	m := build.Model{MainGroup: 1, Groups: []build.Group{{Enabled: true, Gems: []build.Gem{{ID: "Metadata/Items/Gems/SkillGemArc", Enabled: true}}}}}
+	r := calculation.Result{Stats: map[string]float64{}, Modifiers: modifier.Additional("5% increased Attack and Cast Speed with Lightning Skills", "tree")}
+	skillBuffs(m, &r, "spell")
+	if r.Modifiers.Resolve("Speed", native.HitScope("spell", "cold")).Increased != 5 {
+		t.Fatal(r.Modifiers)
+	}
+	m.Groups[0].Gems[0].ID = frostboltID
+	r.Modifiers = r.Modifiers[:1]
+	skillBuffs(m, &r, "spell")
+	if r.Modifiers.Resolve("Speed", native.HitScope("spell", "lightning")).Known {
+		t.Fatal("Дополнительный урон подменил метку умения")
+	}
+}
+
+func TestPresenceUsesStrongestExposure(t *testing.T) {
+	m := build.Model{Config: map[string]build.ConfigValue{"presenceDistance": {Value: "4.1"}, "enemyUnique": {Value: "true"}}}
+	r := calculation.Result{Stats: map[string]float64{}, Modifiers: modifier.Additional("Enemies in your Presence have Exposure", "tree")}
+	target := native.Target{Resist: map[string]float64{"Cold": 40}}
+	presenceExposure(m, &r, &target)
+	if target.Resist["Cold"] != 40 {
+		t.Fatal(target)
+	}
+	r.Modifiers.Add("PresenceArea", modifier.Increase, 21, "test")
+	presenceExposure(m, &r, &target)
+	if target.Resist["Cold"] != 25 || r.Stats["PresenceRadius"] != 4.4 {
+		t.Fatal(target, r.Stats)
+	}
+	damage := native.SkillDamage{Target: target}
+	if withExposure(damage, 12).Target.Resist["Cold"] != 25 || withExposure(damage, 20).Target.Resist["Cold"] != 20 {
+		t.Fatal("Восприимчивость не должна суммироваться")
+	}
+}

@@ -111,6 +111,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 		return r, err
 	}
 	r.Modifiers = tree.Modifiers
+	skillBuffs(m, &r, kind)
 	closeProjectile(m, &r, kind)
 	addCharacterStats(&r, tree)
 	if encounter.Conditions["dagger"] {

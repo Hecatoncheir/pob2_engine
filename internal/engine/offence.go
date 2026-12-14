@@ -162,6 +162,7 @@ func damageTarget(m build.Model, r *calculation.Result) (native.Target, bool) {
 		Chance: map[string]float64{}, Threshold: v["enemyAilmentThreshold"], Withered: v["witheredStacks"], HitsPerUse: max(1, v["hitsPerUse"]),
 		Moving: v["enemyMoving"] == 1, Aggravated: v["aggravatedBleeding"] == 1, Shocked: v["enemyShocked"] == 1,
 	}
+	presenceExposure(m, r, &t)
 	if !targetArmour(m, r, &t) {
 		valid = false
 	}

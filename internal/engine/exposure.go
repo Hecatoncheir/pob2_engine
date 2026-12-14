@@ -11,8 +11,9 @@ func withExposure(d native.SkillDamage, pct float64) native.SkillDamage {
 	resist := make(map[string]float64)
 	maps.Copy(resist, d.Target.Resist)
 	for _, key := range []string{"Cold", "Fire", "Lightning"} {
-		resist[key] -= pct
+		resist[key] -= max(0, pct-d.Target.ExposurePct)
 	}
+	d.Target.ExposurePct = max(pct, d.Target.ExposurePct)
 	d.Target.Resist = resist
 	return d
 }

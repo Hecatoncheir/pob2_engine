@@ -12,6 +12,7 @@ import (
 // Target описывает одну цель. Без порога или заданного шанса поджог
 // и шок не выводятся из величины попадания.
 type Target struct {
+	ExposurePct          float64            `json:"exposurePct,omitempty"`
 	ArmourBreakFire      bool               `json:"armourBreakFire,omitempty"`
 	ArmourBreakAll       bool               `json:"armourBreakAll,omitempty"`
 	ArmourBreakEffectPct float64            `json:"armourBreakEffectPct,omitempty"`
