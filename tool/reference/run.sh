@@ -6,7 +6,7 @@ cases=$(realpath "$2")
 runtime=$(realpath "$3")
 native=$(realpath "$4")
 tools=$(dirname "$(realpath "$0")")
-timeout 180s bwrap --unshare-all --die-with-parent --clearenv \
+timeout 600s bwrap --unshare-all --die-with-parent --clearenv \
  --setenv HOME /tmp --setenv PATH /usr/bin \
  --setenv LUA_PATH '/lua/?.lua;/lua/?/init.lua;./?.lua;;' --setenv LUA_CPATH '/native/?.so;;' \
  --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/bin /bin --symlink usr/lib /lib64 \

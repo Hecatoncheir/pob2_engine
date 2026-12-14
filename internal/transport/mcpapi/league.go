@@ -25,7 +25,7 @@ func leagueTool(name string) bool {
 		return true
 	}
 	switch name {
-	case leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
+	case "pob_audit", leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
 		return true
 	}
 	return false
@@ -72,6 +72,11 @@ func addLeagueTools(server *mcp.Server, endpoint string) {
 	archive := leaguefiles.ProfileArchive(endpoint)
 	no := false
 	read := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &no}
+	mcp.AddTool(server, &mcp.Tool{Name: "pob_audit", Description: "Проверить XML без изменения сессии. expected — эталонные показатели, absolute и relative — допуски. Без эталонов возвращает uncompared.", Annotations: read},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in engine.AuditInput) (*mcp.CallToolResult, engine.AuditReport, error) {
+			result, err := engine.Audit(ctx, in)
+			return nil, result, err
+		})
 	mcp.AddTool(server, &mcp.Tool{Name: leagueReview, Description: "Проверить перенос XML сборки и этапов плана на текущую лигу. Возвращает конфликты и код проверки без записи файлов и изменения редактора.", Annotations: read},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in leagueReviewInput) (*mcp.CallToolResult, engine.LeagueReport, error) {
 			result, err := reviewLeague(ctx, archive, in)

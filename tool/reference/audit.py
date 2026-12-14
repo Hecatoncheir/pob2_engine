@@ -1,0 +1,122 @@
+"""Проверка через MCP без открытия профиля. Эталонный журнал можно пропустить."""
+import argparse
+import collections
+import csv
+import hashlib
+import json
+import math
+import subprocess
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+MAIN = 'Life Mana EnergyShield Armour Evasion CritChance Speed AverageDamage'.split()
+EXTRA = 'Str Dex Int Spirit FireResist ColdResist LightningResist ChaosResist SkillPartDPS'.split()
+
+
+def read_reference(log):
+    cases, extras = {}, {}
+    if log is None:
+        return cases, extras
+    for line in log.read_text().splitlines():
+        fields = line.split('\t')
+        if fields[0] == 'CASE':
+            cases[int(fields[1])] = fields[2:]
+        elif fields[0] == 'RESOURCES':
+            extras[int(fields[1])] = fields[2:]
+    return cases, extras
+
+
+def reference(records, idx, xml):
+    cases, extras = records
+    if idx not in cases:
+        return {}, 'нет эталона'
+    hero, ascendancy, level, allocated, *values = cases[idx]
+    doc = ET.fromstring(xml)
+    info = doc.find('Build')
+    if (hero, ascendancy, level) != tuple(info.get(k) for k in ('className','ascendClassName','level')):
+        return {}, 'отличается класс, восхождение или уровень'
+    nodes = set(filter(None,doc.find('Tree/Spec').get('nodes','').split(',')))
+    if not nodes.issubset(allocated.split(',')):
+        return {}, 'не все узлы импортированы'
+    raw = dict(zip(MAIN, values[:len(MAIN)], strict=True))
+    if idx in extras:
+        raw.update(zip(EXTRA, extras[idx], strict=True))
+    return {k:float(v) for k,v in raw.items() if v and math.isfinite(float(v))}, ''
+
+
+class Client:
+    def __init__(self, path):
+        self.p = subprocess.Popen([path, 'workbench'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.seq = 0
+        self.call('initialize', dict(protocolVersion='2025-11-25', capabilities={}, clientInfo=dict(name='audit', version='1')))
+        self.call('notifications/initialized', {}, True)
+
+    def call(self, method, params, notify=False):
+        self.seq += 1
+        req = dict(jsonrpc='2.0', method=method, params=params)
+        if not notify:
+            req['id'] = self.seq
+        print(json.dumps(req), file=self.p.stdin, flush=True)
+        if notify:
+            return
+        for line in self.p.stdout:
+            response = json.loads(line)
+            if response.get('id') == self.seq:
+                if 'error' in response or response['result'].get('isError'):
+                    raise ValueError(str(response)[:500])
+                return response['result']
+        raise RuntimeError('MCP завершился до ответа')
+
+    def check(self, xml, expected):
+        params = dict(name='pob_audit', arguments=dict(xml=xml, expected=expected, absolute=0.00001, relative=0.001))
+        return self.call('tools/call', params)['structuredContent']
+
+
+def run(args, client):
+    files = sorted(args.folder.glob('*.xml'))
+    refs = read_reference(args.log)
+    if not files or args.log and set(refs[0]) != set(range(len(files))):
+        raise ValueError('Нужны все XML и ровно одна строка CASE на каждый пример')
+    if args.log:
+        hashes = json.loads((args.prepared / 'hashes.json').read_text())
+        for path in files:
+            if hashes[path.stem] != hashlib.sha256(path.read_bytes()).hexdigest():
+                raise ValueError(f'Изменился исходный XML {path.name}')
+    stats = collections.Counter()
+    seen = set()
+    with (args.out/'differences.csv').open('w', newline='') as stream:
+        writer = csv.writer(stream)
+        writer.writerow(['Пример','Показатель','Ожидалось','Получено','Разница','Причина'])
+        for idx, path in enumerate(files):
+            xml = path.read_text()
+            expected, reason = reference(refs,idx,xml)
+            report = client.check(xml,expected)
+            seen.add(report['input'])
+            stats[report['status']] += 1
+            stats['matchedMetrics'] += report['matched']
+            (args.out/(path.stem+'.json')).write_text(json.dumps(report,ensure_ascii=False,sort_keys=True))
+            if reason:
+                writer.writerow([path.stem,'','','','',reason])
+            for key, d in report['differences'].items():
+                stats['differentMetrics'] += 1
+                writer.writerow([path.stem,key,d['expected'],d.get('actual'),d.get('delta'),d['reason']])
+    print(json.dumps(dict(stats,total=len(files),unique=len(seen))))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('engine')
+    parser.add_argument('folder',type=Path)
+    parser.add_argument('out',type=Path)
+    parser.add_argument('--log',type=Path)
+    parser.add_argument('--prepared',type=Path)
+    args = parser.parse_args()
+    if args.log and not args.prepared:
+        parser.error('Для сверки необходим каталог --prepared')
+    args.out.mkdir(exist_ok=False)
+    client = Client(args.engine)
+    try:
+        run(args,client)
+    finally:
+        client.p.stdin.close()
+        client.p.wait(10)

@@ -2,6 +2,7 @@
 import argparse
 import csv
 import gzip
+import hashlib
 import json
 import re
 import sys
@@ -121,14 +122,17 @@ def prepare(src, inputs, out):
     parts = attack_parts()
     quests = list(quest_keys(src))
     names = []
+    hashes = {}
     for path in sorted(inputs.glob("*.xml")):
         tree = adapt(ET.parse(path).getroot(), gems, asc, quests, parts)
         tree_path = out / f"case{len(names)}.xml"
         tree_path.write_bytes(ET.tostring(tree, encoding="utf-8"))
         names.append(path.stem)
+        hashes[path.stem] = hashlib.sha256(path.read_bytes()).hexdigest()
     if not names:
         raise ValueError("Нет исходных XML")
     (out / "cases.json").write_text(json.dumps(names))
+    (out / "hashes.json").write_text(json.dumps(hashes))
     (out / "count").write_text(str(len(names)))
     rotation.prepare(out, inputs, names)
 

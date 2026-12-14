@@ -41,6 +41,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   tree-node-tooltip          Прочитать подсказку и путь узла дерева
   tree-power                 Найти влияние узлов на показатели сборки
   tree-texture               Прочитать текстуру дерева в формате PNG
+  audit                     Сверить XML с эталонными показателями из JSON
   rules                     Формулы YAML, тесты, объяснение и сравнение
   league                    Снимок лиги, сравнение выпусков и перенос копии XML
   native                    Автономный расчёт Go по плану JSON без PoB и сети
@@ -123,6 +124,8 @@ func (r runner) run(ctx context.Context, args []string) error {
 		return r.treePower(ctx, args[1:])
 	case "tree-texture":
 		return r.treeTexture(ctx, args[1:])
+	case "audit":
+		return r.audit(ctx, args[1:])
 	case "rules":
 		return r.rules(args[1:])
 	case "league":

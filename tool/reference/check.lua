@@ -42,6 +42,11 @@ for i=0,tonumber(read("count"))-1 do
   table.insert(row,output[key] or "")
  end
  print(table.concat(row,"\t"))
+ local more={"RESOURCES",i}
+ for _,key in ipairs({"Str","Dex","Int","Spirit","FireResist","ColdResist","LightningResist","ChaosResist","TotalDPS"}) do
+  table.insert(more,output[key] or "")
+ end
+ print(table.concat(more,"\t"))
  action("ACTION",i,output)
  local extra=io.open("/sample/extra"..i..".xml","rb")
  if extra then
