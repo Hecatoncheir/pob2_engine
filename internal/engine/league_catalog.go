@@ -16,7 +16,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "20"
+const formulaVersion = "21"
 
 const gemFormat = 2
 
@@ -63,7 +63,7 @@ var sameInputsV15 = sync.OnceValue(func() string {
 
 func sameSource(rev string) bool {
 	// Редакции со снимком 27353744 и теми же таблицами действий.
-	for _, number := range []string{"16", "17", "18", "19"} {
+	for _, number := range []string{"16", "17", "18", "19", "20"} {
 		if rev == formulaRevision(number) {
 			return true
 		}

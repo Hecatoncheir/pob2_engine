@@ -20,6 +20,7 @@ type offenceField struct {
 
 var offenceFields = []offenceField{
 	{"enemyLife", "Здоровье цели до модификаторов карты", "float", 1, 1e12},
+	{"enemyFinalLife", "Итоговое здоровье цели со всеми поправками", "float", 1, 1e12},
 	{"enemyEnergyShield", "Энергетический щит цели", "float", 0, 1e12},
 	{"enemyLifeMore", "Больше здоровья у монстров на карте, %", "float", -99, 10000},
 	{"enemyResistanceVariant", "Вариант шаблона сопротивлений GGG (1–4)", "integer", 1, 4},

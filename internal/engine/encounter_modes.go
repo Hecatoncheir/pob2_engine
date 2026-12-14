@@ -126,7 +126,7 @@ func estimateAilments(m *build.Model, r *calculation.Result, level int, kind str
 	source := fmt.Sprintf("ориентир по уровню %d из DefaultMonsterStats, ряд %s", level, column)
 	if life := r.Stats["EnemyLife"]; life > 0 {
 		base = life
-		source = "ориентир по заданному здоровью цели с поправками карты"
+		source = "ориентир по итоговому здоровью цели"
 	}
 	if kind == "mapBoss" || kind == "pinnacle" {
 		base *= 1 + data.BossThresholdPct[level]/100

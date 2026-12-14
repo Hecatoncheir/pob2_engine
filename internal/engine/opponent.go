@@ -75,7 +75,7 @@ func setFlag(m *build.Model, key string, b bool) {
 func validateEncounterValues(m build.Model, r *calculation.Result) {
 	for _, f := range offenceFields {
 		switch f.key {
-		case "enemyLife", "enemyLifeMore", "enemyEnergyShield", "initialShield", "incomingInterval", "pickupDelay", "enemyResistanceVariant":
+		case "enemyLife", "enemyFinalLife", "enemyLifeMore", "enemyEnergyShield", "initialShield", "incomingInterval", "pickupDelay", "enemyResistanceVariant":
 		default:
 			continue
 		}
@@ -108,8 +108,7 @@ func prepareOpponent(m build.Model, r *calculation.Result) build.Model {
 		setFlag(&m, "enemyUnique", kind == "unique" || kind == "pinnacle" || kind == "mapBoss")
 		setFlag(&m, "enemyRare", kind == "rare")
 	}
-	level := int(configured(m, "enemyLevel", configured(m, "areaLevel", float64(m.Level))))
-	if level >= 1 && level <= 100 {
+	if level := profileLevel(m); level > 0 {
 		r.Stats["EnemyBaseArmour"] = clientmeta.Opponents().Armour[level-1]
 		prepareArmour(&m, r)
 		applyResistances(&m, r, level)
@@ -130,16 +129,12 @@ func applyResistances(m *build.Model, r *calculation.Result, level int) {
 		missing(r, "enemyResistanceSet", "Шаблон или вариант сопротивлений отсутствует в данных клиента.")
 		return
 	}
-	for element, steps := range curves[int(n)-1] {
+	for element, value := range resistanceValues(curves[int(n)-1], level) {
 		key := "enemy" + element + "Resist"
 		if _, ok := m.Config[key]; ok {
 			continue
 		}
-		for _, point := range steps {
-			if point[0] <= level {
-				m.Config[key] = build.ConfigValue{Type: "number", Value: strconv.Itoa(point[1])}
-			}
-		}
+		m.Config[key] = build.ConfigValue{Type: "number", Value: strconv.Itoa(value)}
 	}
 	diagnostic(r, "info", "target.resist", "Шаблон сопротивлений выбран вручную. Явные значения стихий имеют приоритет.")
 }
@@ -150,9 +145,13 @@ func applyTargetLife(m build.Model, r *calculation.Result, level int, kind strin
 	if kind == "mapBoss" || kind == "pinnacle" {
 		scale = data.MapBosses[level]
 	}
-	life := configured(m, "enemyLife", 0)
+	life := configured(m, "enemyFinalLife", 0)
 	if life > 0 {
-		life *= (1 + scale[0]/100) * (1 + configured(m, "enemyLifeMore", 0)/100)
+		diagnostic(r, "info", "target.life", "Применено итоговое здоровье. Базовое здоровье и поправки карты повторно не учитываются.")
+	} else {
+		life = configured(m, "enemyLife", 0) * (1 + scale[0]/100) * (1 + configured(m, "enemyLifeMore", 0)/100)
+	}
+	if life > 0 {
 		r.Stats["EnemyLife"] = life
 		r.Stats["EnemyEnergyShield"] = configured(m, "enemyEnergyShield", 0)
 		r.Stats["EnemyHitPool"] = life + r.Stats["EnemyEnergyShield"]
@@ -185,7 +184,7 @@ func opponentReport(m build.Model, s map[string]float64) row {
 	if label == "" {
 		label = "Неизвестный противник"
 	}
-	return row{"id": id, "name": label, "combatMode": combatMode(m), "estimateThresholds": estimateEnabled(m), "kind": kind, "level": s["EnemyLevel"], "settings": "Параметры, которых нет в таблицах GGG, задаются в условиях."}
+	return row{"id": id, "name": label, "combatMode": combatMode(m), "estimateThresholds": estimateEnabled(m), "kind": kind, "level": s["EnemyLevel"], "sources": opponentSources(m, s), "settings": "Параметры, которых нет в таблицах GGG, задаются в условиях."}
 }
 
 func checkSequence(r *calculation.Result, key, value string) bool {
