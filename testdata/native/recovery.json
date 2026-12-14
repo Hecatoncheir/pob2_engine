@@ -1,8 +1,12 @@
 {
-  "client": "27353744", "tree": "1.0.0", "formula": "14",
+  "client": "27353744", "tree": "1.0.0", "formula": "16",
   "class": "Witch", "level": 90, "tolerance": 1e-9,
   "conditions": {"campaignSpirit": "200", "minionBaseHit": "100", "minionSpecial": "true", "critChance": "0", "hitChance": "100", "rotationSeconds": "8", "lifeLeechPct": "10", "enemyLeechResistance": "0"},
   "cases": [
+    {"gem":"RaiseZombie", "config":{"enemyArmour":"1000", "enemyBrokenArmour":"true", "enemyArmourBreakRemaining":"4"}, "expected":{"ArmourBreakUptimePct":50, "ArmourBreakExpired":1, "FinalEnemyArmour":1000, "FullMinionDPS":50}},
+    {"gem":"SkeletalSniper", "config":{"enemyArmour":"1000", "enemyBrokenArmour":"true", "enemyArmourBreakRemaining":"4"}, "expected":{"ArmourBreakUptimePct":50, "ArmourBreakExpired":1, "FinalEnemyArmour":1000, "FullMinionDPS":90.52777777777779}},
+    {"gem":"SkeletalBrute", "config":{"enemyArmour":"1000", "enemyBrokenArmour":"true", "enemyArmourBreakRemaining":"4"}, "expected":{"ArmourBreakUptimePct":50, "ArmourBreakExpired":1, "FinalEnemyArmour":1000, "FullMinionDPS":70.71428571428571}},
+    {"gem":"SkeletalReaver", "config":{"enemyArmour":"1000", "enemyBrokenArmour":"true", "enemyArmourBreakRemaining":"4"}, "expected":{"ArmourBreakUptimePct":50, "ArmourBreakExpired":1, "FinalEnemyArmour":1000, "FullMinionDPS":132.7389151832327}},
     {"gem":"SkeletalBrute", "expected":{"MinionSpecialUses":2, "MinionSpecialDPS":45, "RotationLifeLeechGenerated":0}},
     {"gem":"SkeletalBrute", "config":{"enemyPrimedForStun":"true"}, "expected":{"MinionSpecialUses":2, "MinionSpecialDPS":165}},
     {"gem":"SkeletalSniper", "expected":{"MinionCommandMana":58, "MinionGasDPS":37.125, "MinionSpecialDPS":57.125, "RotationLifeLeechGenerated":0}},

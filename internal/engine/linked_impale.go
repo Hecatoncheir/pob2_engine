@@ -46,7 +46,7 @@ func (v *impaleEvents) take(now float64, limit int) (float64, int) {
 	return damage + eruption, n
 }
 
-func (f *fight) impale(g *damageGroup, d native.SkillDamage, p clientmeta.Part, h linkedHit) {
+func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part, h linkedHit) {
 	if d.Stats["HitChance"] <= 0 {
 		return
 	}
@@ -59,8 +59,7 @@ func (f *fight) impale(g *damageGroup, d native.SkillDamage, p clientmeta.Part, 
 	}
 	damage, count := v.take(f.now, 1+int(p.Stats["extract_up_to_X_additional_impale_stacks_on_hit"]))
 	// Не применяем к извлечённому урону повторно конверсию, крит и усиления.
-	d.Stats["PhysicalAverage"] += damage
-	d.Stats["AverageDamage"] += damage
+	d.AddFixedPhysical(damage)
 	if count > 0 && p.ID == "FreezingTrapPlayer" {
 		f.scheduleIce(g, h, count)
 	}

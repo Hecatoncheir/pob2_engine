@@ -19,6 +19,7 @@ func (d SkillDamage) Scaled(factor float64) SkillDamage {
 		d.Stats[key+"Average"] *= factor
 	}
 	d.Stats["AverageDamage"] *= factor
+	d.fixedPhysical *= factor
 	d.Stats["DotDPS"] *= factor
 	return d
 }
@@ -51,23 +52,31 @@ func (d SkillDamage) LeechHit(v LeechSource, resistance float64) float64 {
 	if v.All+v.Physical == 0 {
 		return 0
 	}
-	total := d.hits(1)
+	crit, bonus := d.Stats["CritChance"]/100, d.Stats["CritBonus"]/100
+	normal := 1 / (1 + crit*bonus)
+	hit := (1-crit)*d.leechPart(v, normal) + crit*d.leechPart(v, normal*(1+bonus))
+	chance := 1 - math.Pow(1-d.hitProbability(), d.applicationRate(1))
+	return hit * chance / 100 * v.Amount * (1 - resistance/100)
+}
+
+// Для каждого исхода отдельно проверяем предел похищения и доли типов.
+func (d SkillDamage) leechPart(v LeechSource, scale float64) float64 {
+	mult := 1.0
+	if d.Target.Shocked {
+		mult += clientmeta.Ailments().ShockPct / 100
+	}
+	physical := d.Target.physicalAfterReduction((d.Stats["PhysicalAverage"]-d.fixedPhysical)*scale+d.fixedPhysical) * (mult + d.Target.PhysicalTakenPct()/100)
+	elemental := 0.0
+	for _, element := range []string{"Fire", "Cold", "Lightning"} {
+		elemental += d.Stats[element+"Average"] * scale * d.mitigation(element, true) * (mult + d.Target.BreakTakenPct(element)/100)
+	}
+	total := physical + elemental + d.Stats["ChaosAverage"]*scale*d.mitigation("Chaos", true)*(mult+d.Target.BreakTakenPct("Chaos")/100)
 	if total <= 0 {
 		return 0
 	}
-	eligible := d.Stats["PhysicalAverage"] * d.mitigation("Physical", true)
+	eligible := physical
 	if v.Elemental {
-		eligible = max(0, total-eligible-d.Stats["ChaosAverage"]*d.mitigation("Chaos", true))
+		eligible = elemental
 	}
-	percent := v.All + v.Physical*eligible/total
-	if d.Target.Shocked {
-		total *= 1 + clientmeta.Ailments().ShockPct/100
-	}
-	// Крит и обычное попадание могут находиться по разные стороны предела.
-	crit, bonus := d.Stats["CritChance"]/100, d.Stats["CritBonus"]/100
-	normal := total / (1 + crit*bonus)
-	cap := clientmeta.Recovery().LeechCap
-	hit := (1-crit)*min(cap, normal) + crit*min(cap, normal*(1+bonus))
-	chance := 1 - math.Pow(1-d.hitProbability(), d.applicationRate(1))
-	return hit * chance * percent / 100 * v.Amount * (1 - resistance/100)
+	return min(clientmeta.Recovery().LeechCap, total) * (v.All + v.Physical*eligible/total)
 }

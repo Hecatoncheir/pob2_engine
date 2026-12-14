@@ -20,6 +20,9 @@ func (w *Workbench) supports(ctx context.Context, method string, a row) (row, er
 		return nil, err
 	}
 	r["before"], r["effectId"] = result.Before, result.EffectID
+	if len(result.Results) > 0 {
+		r["warnings"] = result.Results[0].Warnings
+	}
 	if method == "previewSupport" {
 		if problem := result.Results[0].Error; problem != nil {
 			r["warnings"] = []string{problem.Message}
@@ -70,6 +73,13 @@ func (c *Calculator) compareDraft(ctx context.Context, d *build.Document, group,
 	return result, nil
 }
 
+// Оба варианта сравниваем по одной метрике, в том числе если поддержка
+// запрещает разрушение. Иначе изменение длительности эффекта дало бы ноль.
+func compareArmourRotation(m build.Model) bool {
+	return usesArmourBreak(m) || m.Config["enemyBrokenArmour"].Value == "true" ||
+		configured(m, "enemyArmourBreak", 0) > 0
+}
+
 func (c *Calculator) hitDPS(ctx context.Context, m build.Model) (*float64, error) {
 	r, err := c.calculateModel(ctx, m, calculation.Result{Stats: map[string]float64{}})
 	if err != nil {
@@ -79,11 +89,20 @@ func (c *Calculator) hitDPS(ctx context.Context, m build.Model) (*float64, error
 	if !ok {
 		return nil, nil
 	}
+	if compareArmourRotation(m) {
+		if total, exists := r.Stats["FullDPS"]; exists {
+			return &total, nil
+		}
+		return nil, nil
+	}
 	return &v, nil
 }
 
 func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64, id string) (build.SupportComparisonResult, error) {
 	r := build.SupportComparisonResult{SupportID: id, Warnings: []string{supportScope}}
+	if compareArmourRotation(m) {
+		r.Warnings = append(r.Warnings, "При разрушении брони сравнивается DPS всей ротации за выбранное время боя.")
+	}
 	index := m.MainGroup - 1
 	gems := m.Groups[index].Gems
 	rule, reason := c.supportRule(gems[0].ID, id, c.usedFamilies(gems[1:]))

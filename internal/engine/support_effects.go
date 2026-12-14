@@ -11,6 +11,9 @@ import (
 )
 
 var supportStats = []struct{ key, stat, kind, label string }{
+	{"breakMore", "ArmourBreak", modifier.More, "Больше разрушения брони, %"},
+	{"breakCharge", "ArmourBreakCharge", modifier.Base, "Шанс заряда выносливости за единицу угрозы при полном разрушении брони, %"},
+	{"consumeBreak", "ConsumeBreak", modifier.Base, "Больше урона при поглощении полного разрушения брони, %"},
 	{"lightningLevel", "LightningMastery", modifier.Base, "Уровень камня молнии"},
 	{"seals", "Seals", modifier.Base, "Максимум печатей"},
 	{"sealInterval", "SealInterval", modifier.Base, "Интервал печатей от времени сотворения"},

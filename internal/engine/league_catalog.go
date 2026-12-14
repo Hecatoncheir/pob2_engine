@@ -16,7 +16,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "14"
+const formulaVersion = "16"
 
 const gemFormat = 2
 
@@ -51,8 +51,25 @@ var sameInputsV13 = sync.OnceValue(func() string {
 	return league.Hash([]string{"13", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "25b5f7eb382fe727154bdc932c76b471838c403b8e0d65299ab017c7dd9e35d9"})
 })
 
+var sameInputsV14 = sync.OnceValue(func() string {
+	return league.Hash([]string{"14", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "822aa515cba458eb3e6e9f74054e1362f0620e3b3fdd28b1d7db3e022519e546"})
+})
+
+var sameInputsV15 = sync.OnceValue(func() string {
+	return league.Hash([]string{"15", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "337d465df59da0f142391636e267646bbe9427c26ad2e09f11cbed57da082ae2"})
+})
+
+func sameSource(rev string) bool {
+	for _, previous := range []func() string{sameInputsV8, sameInputsV9, sameInputsV10, sameInputsV11, sameInputsV12, sameInputsV13, sameInputsV14, sameInputsV15} {
+		if rev == previous() {
+			return true
+		}
+	}
+	return false
+}
+
 func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
-	compatible := formulaVersion == "14" && wantRevision == revision() && (d.DataRevision() == sameInputsV8() || d.DataRevision() == sameInputsV9() || d.DataRevision() == sameInputsV10() || d.DataRevision() == sameInputsV11() || d.DataRevision() == sameInputsV12() || d.DataRevision() == sameInputsV13())
+	compatible := formulaVersion == "16" && wantRevision == revision() && sameSource(d.DataRevision())
 	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision && !compatible) {
 		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
 	}

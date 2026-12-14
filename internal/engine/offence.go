@@ -96,6 +96,11 @@ var offenceFields = []offenceField{
 	{"enemyColdResist", "Сопротивление цели холоду, %", "float", -100, 100},
 	{"enemyLightningResist", "Сопротивление цели молнии, %", "float", -100, 100},
 	{"enemyChaosResist", "Сопротивление цели хаосу, %", "float", -100, 100},
+	{"useEnemyArmour", "Учитывать базовую броню по уровню противника", "check", 0, 1},
+	{"enemyArmour", "Броня противника до разрушения", "float", 0, 1e9},
+	{"enemyArmourBreakRemaining", "Остаток времени разрушения брони в начале боя, с", "float", 0.01, 120},
+	{"enemyArmourBreak", "Уже разрушено брони противника, ед.", "float", 0, 1e9},
+	{"enemySunderedArmour", "На цель наложена расколотая броня", "check", 0, 1},
 	{"enemyPhysicalReduction", "Снижение физического урона от попаданий по цели, %", "float", 0, 100},
 	{"enemyAilmentThreshold", "Порог состояний цели", "float", 1, 1e12},
 	{"hitsPerUse", "Среднее число попыток попадания за применение", "float", 1, 100},
@@ -141,9 +146,12 @@ func damageTarget(m build.Model, r *calculation.Result) (native.Target, bool) {
 		v[f.key] = n
 	}
 	t := native.Target{
-		Resist: map[string]float64{"Physical": v["enemyPhysicalReduction"], "Fire": v["enemyFireResist"], "Cold": v["enemyColdResist"], "Lightning": v["enemyLightningResist"], "Chaos": v["enemyChaosResist"]},
+		Resist: map[string]float64{"Fire": v["enemyFireResist"], "Cold": v["enemyColdResist"], "Lightning": v["enemyLightningResist"], "Chaos": v["enemyChaosResist"]},
 		Chance: map[string]float64{}, Threshold: v["enemyAilmentThreshold"], Withered: v["witheredStacks"], HitsPerUse: max(1, v["hitsPerUse"]),
 		Moving: v["enemyMoving"] == 1, Aggravated: v["aggravatedBleeding"] == 1, Shocked: v["enemyShocked"] == 1,
+	}
+	if !targetArmour(m, r, &t) {
+		valid = false
 	}
 	for _, element := range []string{"Fire", "Cold", "Lightning", "Chaos"} {
 		r.Stats["Enemy"+element+"Resist"] = t.Resist[element]
@@ -162,6 +170,8 @@ func damageTarget(m build.Model, r *calculation.Result) (native.Target, bool) {
 }
 
 var qualityEffects = map[string]struct{ stat, kind string }{
+	"armourBreak":     {"ArmourBreak", modifier.More},
+	"rangePenalty":    {"RangePenalty", modifier.Increase},
 	"projectileSpeed": {"ProjectileSpeed", modifier.Increase},
 	"attackSpeed":     {"Speed.attack", modifier.Increase},
 	"critMore":        {"CritChance", modifier.More},

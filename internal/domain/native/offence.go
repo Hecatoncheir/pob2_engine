@@ -9,6 +9,7 @@ import (
 )
 
 type SkillDamage struct {
+	fixedPhysical float64
 	// Для ротации с несколькими умениями задаётся общая уже накопленная горючесть.
 	PriorFlammability *float64
 	Target            Target
@@ -20,6 +21,7 @@ type SkillDamage struct {
 // Contribution хранит урон до общих для всех умений эффектов на цели.
 type Contribution struct {
 	Hits, Dot, Ignite, Poison, Bleed, Shock float64
+	BreakBonus                              float64
 }
 
 func (d SkillDamage) scale(stat string, base float64) float64 {
@@ -52,6 +54,10 @@ func (d SkillDamage) mitigation(element string, hit bool) float64 {
 func (d SkillDamage) hits(rate float64) float64 {
 	var total float64
 	for _, element := range hitTypes {
+		if element == "Physical" {
+			total += d.physicalHit()
+			continue
+		}
 		avg, ok := d.Stats[element+"Average"]
 		if ok {
 			total += avg * d.mitigation(element, true)
@@ -87,7 +93,7 @@ func (d SkillDamage) hitProbability() float64 {
 
 func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contribution {
 	rate := d.applicationRate(uses)
-	result := Contribution{Hits: d.hits(rate * d.hitProbability()), Dot: d.ongoing(uses)}
+	result := Contribution{Hits: d.hits(rate * d.hitProbability()), BreakBonus: d.breakBonus() * d.ExpectedHits(), Dot: d.ongoing(uses)}
 	rules := clientmeta.Ailments()
 	d = d.withStacks(rate, out)
 	ignite := d.effect("Ignite", d.Stats["FireAverage"], rules.IgniteSeconds, rules.FlammabilityStep)
@@ -127,7 +133,7 @@ func (p Contribution) report(out map[string]float64, withered float64) {
 	hit, dot := p.Multipliers(withered)
 	out["ShockTakenPct"] = p.Shock
 	out["WitheredTakenPct"] = withered * clientmeta.Ailments().WitherPct
-	out["EffectiveHitDPS"] = p.Hits * hit
+	out["EffectiveHitDPS"] = p.Hits*hit + p.BreakBonus
 	out["EffectiveDotDPS"] = p.Dot * dot
 	out["BleedDPS"], out["PoisonDPS"], out["IgniteDPS"] = p.Bleed*dot, p.Poison*dot, p.Ignite*dot
 	out["AilmentDPS"] = out["BleedDPS"] + out["PoisonDPS"] + out["IgniteDPS"]

@@ -12,17 +12,26 @@ import (
 // Target описывает одну цель. Без порога или заданного шанса поджог
 // и шок не выводятся из величины попадания.
 type Target struct {
-	Resist     map[string]float64 `json:"resist,omitempty"`
-	Chance     map[string]float64 `json:"chance,omitempty"`
-	Threshold  float64            `json:"threshold,omitempty"`
-	Withered   float64            `json:"withered,omitempty"`
-	HitsPerUse float64            `json:"hitsPerUse,omitempty"`
-	Moving     bool               `json:"moving,omitempty"`
-	Aggravated bool               `json:"aggravated,omitempty"`
-	Shocked    bool               `json:"shocked,omitempty"`
+	ArmourBreakFire      bool               `json:"armourBreakFire,omitempty"`
+	ArmourBreakAll       bool               `json:"armourBreakAll,omitempty"`
+	ArmourBreakEffectPct float64            `json:"armourBreakEffectPct,omitempty"`
+	Armour               float64            `json:"armour,omitempty"`
+	BrokenArmour         bool               `json:"brokenArmour,omitempty"`
+	SunderedArmour       bool               `json:"sunderedArmour,omitempty"`
+	Resist               map[string]float64 `json:"resist,omitempty"`
+	Chance               map[string]float64 `json:"chance,omitempty"`
+	Threshold            float64            `json:"threshold,omitempty"`
+	Withered             float64            `json:"withered,omitempty"`
+	HitsPerUse           float64            `json:"hitsPerUse,omitempty"`
+	Moving               bool               `json:"moving,omitempty"`
+	Aggravated           bool               `json:"aggravated,omitempty"`
+	Shocked              bool               `json:"shocked,omitempty"`
 }
 
 func (t Target) validate() error {
+	if !inRange(-100, 1e9, t.ArmourBreakEffectPct) || !inRange(0, 1e9, t.Armour) || t.SunderedArmour && !t.BrokenArmour {
+		return fmt.Errorf("проверьте броню цели и условия полного разрушения")
+	}
 	if !inRange(0, clientmeta.Ailments().WitherLimit, t.Withered) || t.Withered != math.Trunc(t.Withered) {
 		return fmt.Errorf("недопустимое число эффектов истощения")
 	}

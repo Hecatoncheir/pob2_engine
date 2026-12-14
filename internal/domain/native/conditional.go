@@ -65,7 +65,8 @@ func (c Conditions) active(key string) bool {
 // Только безусловный текст до одного из известных окончаний.
 // Неизвестный остаток не превращается в постоянное свойство.
 var conditionalStats = map[string]string{
-	"block chance": "BlockChance", "chance to block": "BlockChance",
+	"critical damage bonus": "CritBonus",
+	"block chance":          "BlockChance", "chance to block": "BlockChance",
 	"armour": "Armour", "evasion rating": "Evasion", "accuracy rating": "Accuracy",
 	"armour and evasion rating":         "Armour Evasion",
 	"armour, evasion and energy shield": "Armour Evasion EnergyShield",

@@ -14,11 +14,11 @@ import (
 )
 
 type linkedAction struct {
-	seconds                     float64
-	hit                         clientmeta.Action
-	stock                       int
-	next                        float64
-	total, secondary, ice, fire float64
+	seconds                                 float64
+	hit                                     clientmeta.Action
+	stock                                   int
+	next                                    float64
+	total, secondary, ice, fire, breakBonus float64
 }
 type delayedAction struct {
 	fragment *clientmeta.Action
@@ -277,11 +277,17 @@ func (f *fight) linkedStrike(g *damageGroup, h linkedHit, index int, weight floa
 
 func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, index int, weight float64) {
 	a := g.link
-	d := h.hit(g.damage, act, act.Parts[index])
-	f.impale(g, d, act.Parts[index], h)
+	d := h.hit(f.againstArmour(g), act, act.Parts[index])
+	d = g.armour.empower(d)
+	f.impale(g, &d, act.Parts[index], h)
 	electricUses := 1 + f.hazards.rareUses + int(d.Mods.Resolve("ExtraElectrocuteUses", nil).Base)
 	f.hazards.electric.hit(f.now, d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
-	a.total += d.Calculate(1, nil).Hits * weight
+	part := d.Calculate(1, nil)
+	a.total += part.Hits * weight
+	a.breakBonus += part.BreakBonus * weight
+	if f.armour != nil {
+		f.hitArmour(g, d, weight)
+	}
 	g.strikes += weight
 	g.weight += weight
 	original := g.damage
@@ -317,7 +323,7 @@ func (a *linkedAction) report(s map[string]float64, index int, seconds float64) 
 	s["FrozenExplosions"] += a.ice
 	s["FireExplosions"] += a.fire
 	s["SecondaryHits"] += a.secondary
-	s[prefix+"LinkedHitDPS"] = a.total / seconds
+	s[prefix+"LinkedHitDPS"] = (a.total + a.breakBonus) / seconds
 }
 
 func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, target native.Target) {

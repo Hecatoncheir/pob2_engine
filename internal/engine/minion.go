@@ -115,13 +115,15 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	s["MinionBaseHit"], s["MinionAverageDamage"], s["MinionAttackRate"] = base, hit, speed
 	s["MinionCritChance"], s["MinionCritBonus"] = chance, bonus
 	s["MinionDPSBeforeDefence"] = hit * speed * weighted
-	s["MinionDPS"] = s["MinionDPSBeforeDefence"] * (1 - d.Target.Resist["Physical"]/100)
+	strong := s["EmpoweredZombies"]
+	s["MinionDPS"] = (g.minionHit(d.Target, 1)*(n-strong) + g.minionHit(d.Target, 1+s["EmpowermentBonus"])*strong) * speed
 	g.minion = true
 	if g.index == m.MainGroup {
-		s["TotalDPS"] = s["MinionDPS"]
+		taken := d.Target.PhysicalTakenPct()
 		if d.Target.Shocked {
-			s["TotalDPS"] *= 1 + clientmeta.Ailments().ShockPct/100
+			taken += clientmeta.Ailments().ShockPct
 		}
+		s["TotalDPS"] = s["MinionDPS"] * (1 + taken/100)
 	}
 	if v.CastMS > 0 {
 		s["MinionTravelSeconds"] = configured(m, "minionTravelSeconds", 0)
@@ -135,24 +137,34 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 
 // Призыв может закончиться до первого удара. Усиление меняет урон,
 // а число завершённых атак зависит только от времени жизни каждой копии.
-func (g *damageGroup) summonedHits(window, weight, count, seconds float64) {
+func (g *damageGroup) summonedHits(start, window, weight, count, seconds float64) {
 	s := g.damage.Stats
 	active := max(0, window-s["MinionTravelSeconds"])
 	rate := s["MinionAttackRate"]
 	hits := math.Floor(active*rate + 1e-9)
 	s["SummonedAttacks"] += count * hits
 	s["SummonedAttackSeconds"] += count * active
-	if rate > 0 {
-		g.rate += hits * weight / (rate * s["MinionWeight"] * seconds)
+	w := summonWindow{start + s["MinionTravelSeconds"], hits, weight, count}
+	if g.minions == nil {
+		g.countWave(w, seconds)
+	} else {
+		g.waves = append(g.waves, w)
 	}
 }
 
 func (g *damageGroup) minionPart() native.Contribution {
-	hits := g.damage.Stats["MinionDPS"] * g.rate
-	if g.special != nil {
-		hits = g.special.hitDPS
+	var d minionDamage
+	switch {
+	case g.special != nil:
+		d = g.special.total
+	case g.damage.Stats["SummonSeconds"] > 0:
+		d = g.summoned
+	case g.rate > 0 && g.minions != nil:
+		d = g.basicMinionDPS(g.minionSeconds, g.minionSeconds, 0)
+	default:
+		d.add(g.damage.Target, g.damage.Stats["MinionDPS"]*g.rate, 0)
 	}
-	return native.Contribution{Hits: hits}
+	return native.Contribution{Hits: d.hits, BreakBonus: d.bonus}
 }
 
 type summonSlot struct {

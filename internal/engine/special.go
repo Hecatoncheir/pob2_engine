@@ -2,12 +2,12 @@ package engine
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
 // Команду оплачивает персонаж. Удар и отдельный яд остаются источниками
@@ -17,7 +17,9 @@ type specialAttack struct {
 	rule                                         clientmeta.Special
 	ready, cost, start, count, cloudEnd, gasTime float64
 	primed, detonate                             bool
-	hitDPS, specialDPS, gasDPS                   float64
+	commands                                     []float64
+	total, extra                                 minionDamage
+	gasDPS                                       float64
 }
 
 func (f *fight) prepareSpecials(m build.Model, r *calculation.Result, groups []*damageGroup) {
@@ -78,6 +80,7 @@ func (f *fight) command(a *specialAttack) {
 	if a.rule.Kind == "rage" {
 		return
 	}
+	a.commands = append(a.commands, f.now)
 	a.ready = f.now + a.rule.CooldownMS/1000
 	if !a.detonate {
 		// Несколько газовых облаков на одной цели не суммируют яд.
@@ -88,48 +91,60 @@ func (f *fight) command(a *specialAttack) {
 }
 
 func (a *specialAttack) finish(s map[string]float64, seconds float64) {
-	stats := a.group.damage.Stats
-	a.hitDPS = stats["MinionDPS"]
+	end, replaced := seconds, 0.0
 	switch a.rule.Kind {
 	case "boneshatter":
 		a.brute(seconds)
+		replaced = a.count
 	case "gas":
 		a.sniper(seconds)
+		replaced = a.count
 	case "rage":
-		a.reaver(s, seconds)
+		if a.count > 0 {
+			a.reaver(s, seconds)
+			end = a.start
+		}
 	}
+	a.total = a.group.basicMinionDPS(seconds, end, replaced)
+	a.total.hits += a.extra.hits
+	a.total.bonus += a.extra.bonus
 	s["MinionSpecialUses"] += a.count
 	s["MinionCommandMana"] += a.count * a.cost
 }
 
 func (a *specialAttack) brute(seconds float64) {
-	stats := a.group.damage.Stats
-	rate := stats["MinionAttackRate"]
-	n := stats["MinionCount"]
-	count := min(math.Floor(seconds*rate), math.Ceil(seconds*1000/a.rule.CooldownMS))
-	a.count = n * count
-	multiplier := a.rule.Hit
-	if a.primed {
-		multiplier += a.rule.Wave
+	g := a.group
+	rate := g.damage.Stats["MinionAttackRate"]
+	n := g.damage.Stats["MinionCount"]
+	if rate <= 0 || a.rule.CooldownMS <= 0 {
+		return
 	}
-	hit := stats["MinionAverageDamage"] * (1 - a.group.damage.Target.Resist["Physical"]/100)
-	a.specialDPS = a.count * hit * multiplier / 10000 / seconds
-	a.hitDPS += a.specialDPS - a.count*hit/seconds
+	delay := max(1/rate, a.rule.CooldownMS/1000)
+	for at := 1 / rate; at <= seconds+1e-9; at += delay {
+		t := g.targetAt(at)
+		damage := g.minionHit(t, a.rule.Hit/10000)
+		if a.primed {
+			damage += g.minionHit(t, a.rule.Wave/10000)
+		}
+		a.extra.add(t, n*damage/seconds, 0)
+		a.count += n
+	}
 }
 
 func (a *specialAttack) sniper(seconds float64) {
-	stats := a.group.damage.Stats
-	resist := a.group.damage.Target.Resist
-	hit := stats["MinionAverageDamage"]
-	physical := hit * (1 - resist["Physical"]/100)
-	a.specialDPS = physical * a.rule.Hit / 10000 * a.count / seconds
+	g := a.group
+	resist := g.damage.Target.Resist
+	hit := g.damage.Stats["MinionAverageDamage"]
+	fire := 0.0
 	if a.detonate {
-		a.specialDPS += hit * a.rule.Explosion / 10000 * (1 - resist["Fire"]/100) * a.count / seconds
+		fire = hit * a.rule.Explosion / 10000 * (1 - resist["Fire"]/100)
 	} else {
 		a.gasDPS = hit * a.rule.Cloud / 10000 * clientmeta.Ailments().PoisonPct / 100 * (1 - resist["Chaos"]/100) * a.gasTime / seconds
 	}
-	// Один стрелок заменяет обычную атаку выстрелом по команде.
-	a.hitDPS = max(0, a.hitDPS-physical*a.count/seconds) + a.specialDPS
+	for _, at := range a.commands {
+		t := g.targetAt(at)
+		a.extra.add(t, g.minionHit(t, a.rule.Hit/10000)/seconds, fire/seconds)
+	}
 }
 
 func (a *specialAttack) reaver(s map[string]float64, seconds float64) {
@@ -142,23 +157,28 @@ func (a *specialAttack) reaver(s map[string]float64, seconds float64) {
 		return
 	}
 	rule := clientmeta.Recovery()
-	base := stats["MinionAverageDamage"] * stats["MinionCount"] * (1 - a.group.damage.Target.Resist["Physical"]/100)
+
 	initial := a.group.damage.Mods.Resolve("MinionAttackSpeed", nil).Increased
 	rage, ready := 0.0, 0.0
 	// Считаем интервалы атак до предела, затем скорость постоянна.
 	for t := a.start; t < seconds; {
 		rate := speed * (100 + initial + a.rule.SpeedPerRage*rage) / (100 + initial)
+		end := min(seconds, t+1/rate)
 		if rage >= rule.RageLimit {
-			a.specialDPS += (seconds - t) * rate * base * (1 + rage*rule.RageDamage/100) / seconds
+			end = seconds
+		}
+		a.group.intervals(t, end, func(target native.Target, from, to float64) {
+			damage := a.group.minionHit(target, 1+rage*rule.RageDamage/100) * stats["MinionCount"]
+			a.extra.add(target, (to-from)*rate*damage/seconds, 0)
+		})
+		t += 1 / rate
+		if rage >= rule.RageLimit {
 			break
 		}
-		t += 1 / rate
-		a.specialDPS += min(1, max(0, 1+(seconds-t)*rate)) * base * (1 + rage*rule.RageDamage/100) / seconds
 		if t+1e-9 >= ready && t <= seconds {
 			rage = min(rule.RageLimit, rage+a.rule.RageOnHit)
 			ready = t + rule.RageInterval
 		}
 	}
 	s["MinionRage"] = max(s["MinionRage"], rage)
-	a.hitDPS = a.hitDPS*a.start/seconds + a.specialDPS
 }

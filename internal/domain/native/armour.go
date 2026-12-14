@@ -1,0 +1,96 @@
+package native
+
+import "github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+
+// Увеличение получаемого урона складывается с шоком. Оно не меняет
+// величину удара, по которой считаются броня, яд и кровотечение.
+func (t Target) PhysicalTakenPct() float64 {
+	if !t.BrokenArmour {
+		return 0
+	}
+	rules := clientmeta.Hazards()
+	pct := rules.BrokenArmourPct
+	if t.SunderedArmour {
+		pct += rules.SunderedArmourPct
+	}
+	return pct * max(0, 1+t.ArmourBreakEffectPct/100)
+}
+
+// Защита и внешний шок уже учтены. Шанс попадания применяется
+// к числу успехов, а не к величине отдельного успешного удара.
+func (d SkillDamage) DamageOnHit() float64 {
+	damage := d.hits(1)
+	if d.Target.Shocked {
+		damage *= 1 + clientmeta.Ailments().ShockPct/100
+	}
+	return damage + d.breakBonus()
+}
+
+func (d SkillDamage) ExpectedHits() float64 {
+	return d.applicationRate(1) * d.hitProbability()
+}
+
+func (t Target) physicalAfterReduction(hit float64) float64 {
+	if pct, ok := t.Resist["Physical"]; ok {
+		return hit * (1 - pct/100)
+	}
+	if t.BrokenArmour || t.Armour <= 0 {
+		return hit
+	}
+	reduction := physicalReduction(t.Armour, hit, clientmeta.Combat().PhysicalCap)
+	return hit * (1 - reduction/100)
+}
+
+// Усредняем после защиты. Два обычных удара и один вдвое более
+// сильный удар при одинаковом суммарном уроне по-разному проходят броню.
+func (t Target) PhysicalHit(average, critChance, critBonus float64) float64 {
+	return t.averagePhysical(average, critChance, critBonus, 0)
+}
+
+func (t Target) averagePhysical(average, critChance, critBonus, fixed float64) float64 {
+	_, manual := t.Resist["Physical"]
+	if manual || t.Armour <= 0 || t.BrokenArmour || critChance <= 0 || critChance >= 100 || critBonus == 0 {
+		return t.physicalAfterReduction(average)
+	}
+	chance, bonus := critChance/100, critBonus/100
+	normal := (average - fixed) / (1 + chance*bonus)
+	return t.physicalAfterReduction(normal+fixed)*(1-chance) + t.physicalAfterReduction(normal*(1+bonus)+fixed)*chance
+}
+
+// Извлечённый прокол и бонус разбитой стойки не получают крит повторно.
+func (d *SkillDamage) AddFixedPhysical(amount float64) {
+	d.fixedPhysical += amount
+	d.Stats["PhysicalAverage"] += amount
+	d.Stats["AverageDamage"] += amount
+}
+
+func (d SkillDamage) physicalHit() float64 {
+	return d.Target.averagePhysical(d.Stats["PhysicalAverage"], d.Stats["CritChance"], d.Stats["CritBonus"], d.fixedPhysical)
+}
+
+// Потери вычисляются до умножения на частоту попаданий.
+func (d SkillDamage) PhysicalLoss(uses float64) float64 {
+	if d.Target.Armour <= 0 {
+		return 0
+	}
+	return (d.Stats["PhysicalAverage"] - d.physicalHit()) * d.applicationRate(uses) * d.hitProbability()
+}
+
+func (t Target) BreakTakenPct(element string) float64 {
+	if element == "Physical" || t.ArmourBreakAll || element == "Fire" && t.ArmourBreakFire {
+		return t.PhysicalTakenPct()
+	}
+	return 0
+}
+
+func (d SkillDamage) breakBonus() float64 {
+	t := d.Target
+	if !t.BrokenArmour {
+		return 0
+	}
+	if t.ArmourBreakAll {
+		return d.hits(1) * t.PhysicalTakenPct() / 100
+	}
+	fire := d.Stats["FireAverage"] * d.mitigation("Fire", true)
+	return (d.physicalHit()*t.PhysicalTakenPct() + fire*t.BreakTakenPct("Fire")) / 100
+}

@@ -15,6 +15,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	armour      *armourEvents
 	ice         barrier
 	waitForMana bool
 	stance      brokenStance

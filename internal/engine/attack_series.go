@@ -26,7 +26,7 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
-	case "BoneshatterPlayer", "BoneshatterShockwavePlayer", "EarthshatterPlayer", "EarthshatterSpikePlayer",
+	case "ArmourBreakerPlayer", "SunderPlayer", "BoneshatterPlayer", "BoneshatterShockwavePlayer", "EarthshatterPlayer", "EarthshatterSpikePlayer",
 		"RollingSlamFirstSlamPlayer", "RollingSlamSecondSlamPlayer", "IceStrikePlayer", "IceStrikeThirdAttackPlayer",
 		"IceShotPlayer", "LightningArrowPlayer", "VaultingImpactPlayer", "WaveOfFrostPlayer", "ShieldWallPlayer":
 		return true
@@ -69,6 +69,10 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 func (a *attackSeries) configure(g *damageGroup, r *calculation.Result) {
 	s := g.damage.Stats
 	switch a.id {
+	case "ArmourBreakerPlayer":
+		s["BaseArmourBreak"] = a.part.Values[a.level]["apply_X_armour_break_on_hit"]
+	case "SunderPlayer":
+		assumption(r, "attack.sunder", "Раскол задевает основную цель волной один раз. Ударные волны по соседним противникам в её DPS не входят.")
 	case "IceStrikePlayer":
 		a.finalSpeed = 1 + a.other.Stats["supplementary_stat_container_attack_speed_+%_final"]/100
 		assumption(r, "attack.combo", "При непрерывной серии каждый третий ледяной удар медленнее и сильнее. Прерывания серии при смене цели не моделируются.")
@@ -210,8 +214,7 @@ func (f *fight) applyStance(g *damageGroup) {
 		return
 	}
 	g.damage.Stats = maps.Clone(g.damage.Stats)
-	g.damage.Stats["PhysicalAverage"] += b.amount
-	g.damage.Stats["AverageDamage"] += b.amount
+	g.damage.AddFixedPhysical(b.amount)
 	g.stanceBonus += b.amount
 	b.remaining--
 }

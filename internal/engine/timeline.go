@@ -61,8 +61,13 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	g.strikes++
 	g.weight += factor
 	original := g.damage
-	g.damage = original.Scaled(factor)
+	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
 	f.applyStance(g)
+	if f.armour == nil {
+		g.armourLoss += g.damage.PhysicalLoss(1)
+	} else {
+		f.hitArmour(g, g.damage, 1)
+	}
 	prior := f.stack(g)
 	f.drain(g, g.damage)
 	if g.automatic {
@@ -125,7 +130,7 @@ func (f *fight) summon(slot *summonSlot) {
 		}
 	}
 	g.uses++
-	g.summonedHits(min(f.seconds-f.now, duration), weight, count, f.seconds)
+	g.summonedHits(f.now, min(f.seconds-f.now, duration), weight, count, f.seconds)
 }
 
 func (f *fight) act(g *damageGroup) {
@@ -248,6 +253,9 @@ func earliest(groups []*summonSlot) *summonSlot {
 
 func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	s := r.Stats
+	if f.armour != nil {
+		f.armour.report(s, f.seconds)
+	}
 	f.report(s)
 	s["TriggerCooldownMisses"] = f.blocked
 	for _, g := range groups {
@@ -285,6 +293,9 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	}
 	if g.strikes > g.uses {
 		s["RepeatedStrikes"] += g.strikes - g.uses
+	}
+	for _, w := range g.waves {
+		g.countWave(w, seconds)
 	}
 	if g.special != nil {
 		g.special.finish(s, seconds)

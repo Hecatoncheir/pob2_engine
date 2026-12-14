@@ -35,13 +35,15 @@ type Part struct {
 }
 
 type HazardRules struct {
-	PrimedFreeze                                             [4]float64
-	DazeSeconds                                              float64
-	Presence, ElectrocuteSeconds, ImpalePct, ImpalePoisonPct float64
-	ImpaleLimit                                              int
-	Sight, Maim                                              [3]float64
-	AdditionalUses                                           [2]int
-	Cull                                                     [4]float64
+	ArmourBreakSeconds, NormalBreakMultiplier, MagicBreakMultiplier float64
+	BrokenArmourPct, SunderedArmourPct                              float64
+	PrimedFreeze                                                    [4]float64
+	DazeSeconds                                                     float64
+	Presence, ElectrocuteSeconds, ImpalePct, ImpalePoisonPct        float64
+	ImpaleLimit                                                     int
+	Sight, Maim                                                     [3]float64
+	AdditionalUses                                                  [2]int
+	Cull                                                            [4]float64
 }
 
 var hazardRules HazardRules
@@ -64,6 +66,12 @@ func loadActions() map[string][]Chain {
 	}
 	if db.Hazards.Presence <= 0 || db.Hazards.ImpaleLimit <= 0 {
 		panic("Неполные правила ловушек")
+	}
+	if db.Hazards.BrokenArmourPct <= 0 || db.Hazards.SunderedArmourPct <= 0 {
+		panic("Неполные правила разрушения брони")
+	}
+	if db.Hazards.ArmourBreakSeconds <= 0 || db.Hazards.NormalBreakMultiplier <= 0 || db.Hazards.MagicBreakMultiplier <= 0 {
+		panic("Неполные параметры разрушения брони")
 	}
 	hazardRules = db.Hazards
 	return db.Actions

@@ -14,8 +14,13 @@ import (
 )
 
 type damageGroup struct {
+	armour                       armourStrike
 	dot                          *dotWindow
 	series                       *attackSeries
+	armourLoss, minionSeconds    float64
+	minions                      *armourEvents
+	waves                        []summonWindow
+	summoned                     minionDamage
 	stanceBonus                  float64
 	detonator                    bool
 	link                         *linkedAction
@@ -70,6 +75,9 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	if storms != nil {
 		return r, storms.simulate(ctx, &r)
+	}
+	if err := plan.prepareBreak(ctx, c, m, &r, target); err != nil {
+		return r, err
 	}
 	plan.calculate(&r)
 	return r, nil
@@ -266,13 +274,16 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	hit, dot := common.Multipliers(groups[0].damage.Target.Withered)
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
 	for i, g := range groups {
-		hits := parts[i].Hits * hit
+		hits := parts[i].Hits*hit + parts[i].BreakBonus
+		if parts[i].BreakBonus > 0 {
+			s["FullPhysicalBonusDPS"] += parts[i].BreakBonus
+		}
 		ongoing := best["dot."+g.id].forGroup(i) * dot
 		ailments := (best["Bleed"].forGroup(i) + best["Poison"].forGroup(i) + best["Ignite"].forGroup(i)) * dot
 		if g.special != nil {
 			gas := best["gas"].forGroup(i) * dot
 			ailments += gas
-			s["MinionSpecialDPS"] += g.special.specialDPS*hit + gas
+			s["MinionSpecialDPS"] += g.special.extra.hits*hit + gas + g.special.extra.bonus
 			s["MinionGasDPS"] += gas
 		}
 		s["FullHitDPS"] += hits
@@ -311,10 +322,37 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	d := g.damage.Scaled(g.weight / g.strikes)
 	if g.stanceBonus > 0 {
 		d.Stats = maps.Clone(d.Stats)
-		d.Stats["PhysicalAverage"] += g.stanceBonus / g.strikes
-		d.Stats["AverageDamage"] += g.stanceBonus / g.strikes
+		d.AddFixedPhysical(g.stanceBonus / g.strikes)
 	}
 	return d
+}
+
+func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
+	if g.minion {
+		p := g.minionPart()
+		if g.damage.Target.Shocked {
+			p.Shock = clientmeta.Ailments().ShockPct
+		}
+		return p
+	}
+	d := g.meanDamage()
+	p := d.Calculate(g.rate, nil)
+	if g.link != nil {
+		p.Hits = g.link.total / g.link.seconds
+		p.BreakBonus = g.link.breakBonus / g.link.seconds
+	}
+	// Удары серии проходят проверку брони по отдельности.
+	if g.armour.seconds > 0 {
+		p.Hits = g.armour.hits / g.armour.seconds
+		p.BreakBonus = g.armour.bonus / g.armour.seconds
+	} else if g.armourLoss > 0 && g.strikes > 0 {
+		loss := g.armourLoss * g.rate / g.strikes
+		p.Hits += d.PhysicalLoss(g.rate) - loss
+	}
+	if g.dot != nil {
+		p.Dot = g.dotDPS(s)
+	}
+	return p
 }
 
 func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contribution, map[string]strongest, native.Contribution) {
@@ -322,21 +360,9 @@ func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contri
 	best := map[string]strongest{}
 	var common native.Contribution
 	for i, g := range groups {
-		p := g.meanDamage().Calculate(g.rate, nil)
-		if g.link != nil {
-			p.Hits = g.link.total / g.link.seconds
-		}
-		if g.minion {
-			p = g.minionPart()
-			if g.special != nil && g.special.gasDPS > best["gas"].value {
-				best["gas"] = strongest{i, g.special.gasDPS}
-			}
-			if g.damage.Target.Shocked {
-				p.Shock = clientmeta.Ailments().ShockPct
-			}
-		}
-		if g.dot != nil {
-			p.Dot = g.dotDPS(s)
+		p := g.contribution(s)
+		if g.special != nil && g.special.gasDPS > best["gas"].value {
+			best["gas"] = strongest{i, g.special.gasDPS}
 		}
 		parts[i] = p
 		common.Shock = max(common.Shock, p.Shock)

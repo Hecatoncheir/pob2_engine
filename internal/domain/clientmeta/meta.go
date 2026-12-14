@@ -134,6 +134,7 @@ func init() {
 	lightningSupports(data.Supports)
 	loadOpponents()
 	graph = loadActions()
+	loadArmourActions()
 }
 
 func ClientBuild() string           { return data.Build }

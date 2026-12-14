@@ -111,6 +111,7 @@ func prepareOpponent(m build.Model, r *calculation.Result) build.Model {
 	level := int(configured(m, "enemyLevel", configured(m, "areaLevel", float64(m.Level))))
 	if level >= 1 && level <= 100 {
 		r.Stats["EnemyBaseArmour"] = clientmeta.Opponents().Armour[level-1]
+		prepareArmour(&m, r)
 		applyResistances(&m, r, level)
 		applyTargetLife(m, r, level, kind)
 		estimateAilments(&m, r, level, kind)

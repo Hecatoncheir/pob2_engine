@@ -49,6 +49,11 @@ func bonusRules() map[string]bonusRule {
 		rules[en] = bonusRule{stats, kind, 1}
 		rules[ru] = rules[en]
 	}
+	pair("ArmourBreak.critical", Increase, "critical hits break #% increased armour", "критические удары разрушают на #% больше брони")
+	pair("ArmourBreak", Increase, "break #% increased armour", "разрушение брони увеличено на #%")
+	pair("ArmourBreakFromHit", Base, "break armour equal to #% of hit damage dealt", "разрушение брони в размере #% от нанесённого ударами урона")
+	add("ArmourBreakDuration", "armour break duration", "длительности разрушения брони")
+	add("ArmourBreakEffect", "effect of fully broken armour", "эффекта полностью разрушенной брони")
 	pair("LifeRegenRate", Base, "regenerate # life per second", "регенерация # здоровья в секунду")
 	pair("ManaRegenRate", Base, "regenerate # mana per second", "регенерация # маны в секунду")
 	pair("ManaRegenPct", Base, "regenerate #% of maximum mana per second", "регенерация #% маны в секунду")
@@ -73,6 +78,12 @@ var additional = bonusRules()
 // числовых полей экспорта дерева сюда не включаем.
 func Additional(line, source string) List {
 	line = strings.ToLower(line)
+	switch line {
+	case "fully broken armour you inflict also increases fire damage taken from hits":
+		return armourFlag("ArmourBreakFire", source)
+	case "fully broken armour you inflict increases all damage taken from hits instead":
+		return armourFlag("ArmourBreakAll", source)
+	}
 	if mods := lightningFlag(line, source); mods != nil {
 		return mods
 	}
@@ -92,5 +103,11 @@ func Additional(line, source string) List {
 	for _, stat := range strings.Fields(rule.stats) {
 		mods.Add(stat, rule.kind, value*rule.sign, source)
 	}
+	return mods
+}
+
+func armourFlag(key, source string) List {
+	var mods List
+	mods.Add(key, Base, 1, source)
 	return mods
 }
