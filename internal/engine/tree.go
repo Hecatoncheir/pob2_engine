@@ -34,7 +34,34 @@ func (c *Calculator) ReadTreeGeometry(ctx context.Context, d *build.Document, _ 
 	}
 	return t, ctx.Err()
 }
+
+// Рисуем сохранённый выбор для обоих наборов оружия, даже если
+// в расчёте сейчас участвует только один из них.
+func attributeView(m build.Model, p native.Position) native.Position {
+	if !p.Choice || p.Preview {
+		return p
+	}
+	choice := m.PassiveAttributes[strconv.Itoa(p.ID)]
+	switch choice {
+	case build.Strength:
+		p.Name = "Strength"
+	case build.Dexterity:
+		p.Name = "Dexterity"
+	case build.Intelligence:
+		p.Name = "Intelligence"
+	default:
+		return p
+	}
+	p.Icon = "Art/2DArt/SkillIcons/passives/plus" + string(choice) + ".png"
+	p.Lines = slices.Clone(p.Lines)
+	for i, line := range p.Lines {
+		p.Lines[i] = strings.Replace(line, "any Attribute", p.Name, 1)
+	}
+	return p
+}
+
 func geometryNode(m build.Model, p native.Position) build.TreeGeometryNode {
+	p = attributeView(m, p)
 	mode := map[build.TreeAllocationMode]int{build.AllocationWeaponSet1: 1, build.AllocationWeaponSet2: 2}[m.PassiveAllocations[strconv.Itoa(p.ID)]]
 	size := 44.0
 	if p.Kind != "Normal" {
@@ -55,7 +82,7 @@ func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document,
 		return nil, err
 	}
 	t := &build.TreeNodeTooltip{NodeID: id}
-	t.Lines = tooltipLines(p)
+	t.Lines = tooltipLines(attributeView(m, p))
 	if p.Preview {
 		t.Lines = append(t.Lines, build.TreeTooltipLine{Size: 14, Text: "Для распределения очков выберите это восхождение."})
 	}
