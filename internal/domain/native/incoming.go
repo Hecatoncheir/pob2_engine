@@ -3,6 +3,7 @@ package native
 import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 // Все составляющие относятся к одному попаданию. Если удар не задан,
@@ -88,7 +89,7 @@ func (h incoming) mitigate(s map[string]float64, mods modifier.List) (incoming, 
 		}
 		reduction := physicalReduction(armour, after, s["PhysicalReductionMax"])
 		scope := modifier.Scope{"elemental": i != physical && i != chaos}
-		taken[i] = after * (1 - reduction/100) * mods.Resolve("DamageTaken", scope).Apply(1, modifier.Exact)
+		taken[i] = rules.Number("mitigated_hit", after, reduction, mods.Resolve("DamageTaken", scope).Apply(1, modifier.Exact))
 		s["Estimated"+name+"Reduction"] = reduction
 		s["Estimated"+name+"HitTaken"] = taken[i]
 	}
@@ -96,10 +97,7 @@ func (h incoming) mitigate(s map[string]float64, mods modifier.List) (incoming, 
 }
 
 func expectedFraction(s map[string]float64) float64 {
-	hit := 1 - s["EvadeChance"]/100
-	block := 1 - s["BlockChanceForHit"]*(100-s["BlockedDamagePct"])/10000
-	deflect := 1 - s["EstimatedDeflectChance"]*s["DeflectedDamagePrevented"]/10000
-	return hit * block * deflect
+	return rules.Number("incoming_fraction", s["EvadeChance"], s["BlockChanceForHit"], s["BlockedDamagePct"], s["EstimatedDeflectChance"], s["DeflectedDamagePrevented"])
 }
 
 type protectionPools struct {
@@ -122,7 +120,7 @@ func (h incoming) resources(s map[string]float64, mods modifier.List) {
 	s["ManaBeforeLifePct"] = p.manaFraction * 100
 	p.losses(h.total(), s)
 	if expected := s["EstimatedAverageHitTaken"]; expected > 0 {
-		s["EffectiveHitPool"] = p.capacity() * s["IncomingHit"] / expected
+		s["EffectiveHitPool"] = rules.Number("effective_pool", p.capacity(), s["IncomingHit"], expected)
 	}
 }
 

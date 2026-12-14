@@ -1,5 +1,5 @@
 schema: 1
-version: 2.9.0
+version: 2.10.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -28,6 +28,183 @@ rules:
     tests:
       - {input: {value: 15}, expected: -15}
       - {input: {value: 0}, expected: 0}
+  - id: life_from_level
+    name: Здоровье от уровня
+    inputs: [rate, amount]
+    unit: points
+    formula: "rate * amount"
+    tests:
+      - {input: {rate: 2, amount: 5}, expected: 10}
+      - {input: {rate: 0, amount: 5}, expected: 0}
+  - id: mana_from_level
+    name: Мана от уровня
+    inputs: [rate, amount]
+    unit: points
+    formula: "rate * amount"
+    tests:
+      - {input: {rate: 2, amount: 5}, expected: 10}
+      - {input: {rate: 0, amount: 5}, expected: 0}
+  - id: life_from_strength
+    name: Здоровье от силы
+    inputs: [rate, amount]
+    unit: points
+    formula: "rate * amount"
+    tests:
+      - {input: {rate: 2, amount: 5}, expected: 10}
+      - {input: {rate: 0, amount: 5}, expected: 0}
+  - id: mana_from_intelligence
+    name: Мана от интеллекта
+    inputs: [rate, amount]
+    unit: points
+    formula: "rate * amount"
+    tests:
+      - {input: {rate: 2, amount: 5}, expected: 10}
+      - {input: {rate: 0, amount: 5}, expected: 0}
+  - id: pool_max
+    name: Максимум ресурса после модификаторов
+    inputs: [total]
+    unit: points
+    formula: "max(0, total)"
+    tests:
+      - {input: {total: -1}, expected: 0}
+      - {input: {total: 100}, expected: 100}
+  - id: per_life
+    name: Бонус за полные единицы здоровья
+    inputs: [life, step]
+    unit: points
+    formula: "floor(life / step)"
+    tests:
+      - {input: {life: 11, step: 5}, expected: 2}
+      - {input: {life: 0, step: 5}, expected: 0}
+  - id: reservation
+    name: Округление доли резерва
+    inputs: [pool, amount, scale]
+    unit: points
+    formula: "ceil(pool * amount / scale)"
+    tests:
+      - {input: {pool: 101, amount: 10, scale: 100}, expected: 11}
+      - {input: {pool: 950, amount: 1500, scale: 10000}, expected: 143}
+  - id: available
+    name: Свободный ресурс
+    inputs: [pool, reserved]
+    unit: points
+    formula: "max(0, pool - reserved)"
+    tests:
+      - {input: {pool: 100, reserved: 15}, expected: 85}
+      - {input: {pool: 99, reserved: 120}, expected: 0}
+  - id: deficit
+    name: Дефицит ресурса
+    inputs: [pool, reserved]
+    unit: points
+    formula: "max(0, reserved - pool)"
+    tests:
+      - {input: {pool: 99, reserved: 120}, expected: 21}
+      - {input: {pool: 100, reserved: 15}, expected: 0}
+  - id: spirit_cost
+    name: Резерв духа с учётом эффективности
+    inputs: [cost, efficiency]
+    unit: points
+    formula: "ceil(cost * 100 / (100 + efficiency))"
+    tests:
+      - {input: {cost: 31, efficiency: 25}, expected: 25}
+      - {input: {cost: 20, efficiency: 0}, expected: 20}
+  - id: resistance_raw
+    name: Сопротивление до ограничения
+    inputs: [total, penalty]
+    unit: percent
+    formula: "total + penalty"
+    tests:
+      - {input: {total: 100, penalty: -30}, expected: 70}
+      - {input: {total: 20, penalty: -30}, expected: -10}
+  - id: capped
+    name: Значение с верхним пределом
+    inputs: [amount, limit]
+    unit: percent
+    formula: "min(amount, limit)"
+    tests:
+      - {input: {amount: 110, limit: 75}, expected: 75}
+      - {input: {amount: -10, limit: 75}, expected: -10}
+  - id: excess
+    name: Превышение предела
+    inputs: [amount, limit]
+    unit: percent
+    formula: "max(0, amount - limit)"
+    tests:
+      - {input: {amount: 110, limit: 75}, expected: 35}
+      - {input: {amount: -10, limit: 75}, expected: 0}
+  - id: avoidance
+    name: Оценка уклонения и отклонения
+    inputs: [rating, accuracy, cap]
+    unit: percent
+    when: "rating > 0"
+    formula: "min(cap, 100 * rating / (rating + 4 * accuracy))"
+    tests:
+      - {input: {rating: 400, accuracy: 100, cap: 95}, expected: 50}
+      - {input: {rating: 0, accuracy: 0, cap: 95}, expected: 0}
+      - {input: {rating: 1, accuracy: 0, cap: 95}, expected: 95}
+  - id: armour_reduction
+    name: Оценка физической защиты
+    inputs: [armour, hit, cap]
+    unit: percent
+    when: "hit > 0 && armour > 0"
+    formula: "min(cap, 100 * armour / (armour + 10 * hit))"
+    tests:
+      - {input: {armour: 1000, hit: 100, cap: 90}, expected: 50}
+      - {input: {armour: 0, hit: 0, cap: 90}, expected: 0}
+      - {input: {armour: 100, hit: 0, cap: 90}, expected: 0}
+  - id: distance_penalty
+    name: Штраф за расстояние
+    inputs: [distance, near, far, penalty]
+    unit: percent
+    formula: "penalty * min(1, max(0, (distance - near) / (far - near)))"
+    tests:
+      - {input: {distance: 1, near: 2, far: 6, penalty: 40}, expected: 0}
+      - {input: {distance: 4, near: 2, far: 6, penalty: 40}, expected: 20}
+      - {input: {distance: 9, near: 2, far: 6, penalty: 40}, expected: 40}
+  - id: accuracy_at_range
+    name: Меткость после штрафа
+    inputs: [accuracy, penalty]
+    unit: points
+    formula: "floor(accuracy * (100 - penalty) / 100)"
+    tests:
+      - {input: {accuracy: 101, penalty: 10}, expected: 90}
+  - id: unlucky
+    name: Неудачное испытание
+    inputs: [chance]
+    unit: percent
+    formula: "chance * chance / 100"
+    tests:
+      - {input: {chance: 50}, expected: 25}
+  - id: lucky
+    name: Удачное испытание
+    inputs: [chance]
+    unit: percent
+    formula: "chance * (2 - chance / 100)"
+    tests:
+      - {input: {chance: 50}, expected: 75}
+  - id: incoming_fraction
+    name: Средняя доля полученного удара
+    inputs: [evade, block, blocked, deflect, prevented]
+    unit: factor
+    formula: "(1 - evade / 100) * (1 - block * (100 - blocked) / 10000) * (1 - deflect * prevented / 10000)"
+    tests:
+      - {input: {evade: 50, block: 50, blocked: 0, deflect: 0, prevented: 0}, expected: 0.25}
+      - {input: {evade: 0, block: 0, blocked: 0, deflect: 50, prevented: 20}, expected: 0.9}
+  - id: effective_pool
+    name: Эффективный запас здоровья против выбранного удара
+    inputs: [capacity, hit, expected]
+    unit: points
+    formula: "capacity * hit / expected"
+    tests:
+      - {input: {capacity: 1000, hit: 100, expected: 50}, expected: 2000}
+  - id: mitigated_hit
+    name: Урон после защиты
+    inputs: [amount, reduction, factor]
+    unit: damage
+    formula: "amount * (1 - reduction / 100) * factor"
+    tests:
+      - {input: {amount: 100, reduction: 60, factor: 1}, expected: 40}
+      - {input: {amount: 100, reduction: 0, factor: 0.75}, expected: 75}
 bindings:
   - {group: property, key: "#% chance for remnants you create to grant their effects twice", stat: "DoubleRemnant", kind: BASE}
   - {group: property, key: "#% chance to bleed on hit", stat: "BleedChance", kind: BASE}

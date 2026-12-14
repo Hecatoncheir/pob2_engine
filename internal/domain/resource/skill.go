@@ -2,7 +2,7 @@ package resource
 
 import (
 	"fmt"
-	"math"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"slices"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
@@ -50,6 +50,6 @@ func (r Rule) Reserve(mods *modifier.List, costs modifier.List, source string) e
 	if efficiency <= -100 {
 		return fmt.Errorf("эффективность резервирования духа должна быть выше −100%%")
 	}
-	mods.Add("SpiritReserved", modifier.Base, math.Ceil(cost*100/(100+efficiency)), source)
+	mods.Add("SpiritReserved", modifier.Base, rules.Number("spirit_cost", cost, efficiency), source)
 	return nil
 }

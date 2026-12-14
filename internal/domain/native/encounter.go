@@ -2,7 +2,7 @@ package native
 
 import (
 	"fmt"
-	"math"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
@@ -44,23 +44,11 @@ func (e Encounter) Validate() error {
 
 // Рейтинги и пределы поступают из клиента. Форма кривых ниже — оценка
 // планировщика. Коэффициенты не извлечены из формул игрового сервера.
-const (
-	ratingAtHalfChance    = 4.0
-	armourAtHalfReduction = 10.0
-)
-
 func avoidance(rating, accuracy, cap float64) float64 {
-	if rating <= 0 {
-		return 0
-	}
-	return min(cap, 100*rating/(rating+ratingAtHalfChance*accuracy))
+	return rules.Number("avoidance", rating, accuracy, cap)
 }
-
 func physicalReduction(armour, hit, cap float64) float64 {
-	if hit <= 0 || armour <= 0 {
-		return 0
-	}
-	return min(cap, 100*armour/(armour+armourAtHalfReduction*hit))
+	return rules.Number("armour_reduction", armour, hit, cap)
 }
 
 func valueOr(v *float64, fallback float64) float64 {
@@ -72,8 +60,7 @@ func valueOr(v *float64, fallback float64) float64 {
 
 func (e Encounter) distancePenalty() float64 {
 	c := clientmeta.Combat()
-	part := (e.Distance - c.NearMetres) / (c.FarMetres - c.NearMetres)
-	return c.PenaltyPct * min(1, max(0, part))
+	return rules.Number("distance_penalty", e.Distance, c.NearMetres, c.FarMetres, c.PenaltyPct)
 }
 
 func (e Encounter) AddConditions(mods *modifier.List) {
@@ -139,13 +126,13 @@ func (e Encounter) avoid(s map[string]float64, mods modifier.List) {
 	s["EvadeChanceMax"] = cap
 	evade := avoidance(s["Evasion"], s["EnemyAccuracy"], cap)
 	if mods.Resolve("UnluckyEvade", nil).Known {
-		evade = evade * evade / 100
+		evade = rules.Number("unlucky", evade)
 	}
 	base := (s["Evasion"]*mods.Resolve("DeflectionFromEvasion", nil).Base + s["Armour"]*mods.Resolve("DeflectionFromArmour", nil).Base) / 100
 	s["Deflection"] = max(0, mods.Resolve("Deflection", nil).Apply(base, modifier.Floor))
 	deflect := avoidance(s["Deflection"], s["EnemyAccuracy"], 100)
 	if mods.Resolve("LuckyDeflect", nil).Known {
-		deflect = deflect * (2 - deflect/100)
+		deflect = rules.Number("lucky", deflect)
 	}
 	if e.Conditions["pinned"] || e.Conditions["heavyStunned"] {
 		evade = 0
@@ -166,7 +153,7 @@ func (e Encounter) avoid(s map[string]float64, mods modifier.List) {
 func (e Encounter) AttackChance(s map[string]float64, mods modifier.List) float64 {
 	penalty := mods.Resolve("RangePenalty", nil).Apply(e.distancePenalty(), modifier.Exact)
 	s["AccuracyPenaltyPct"] = min(100, max(0, penalty))
-	s["EffectiveAccuracy"] = math.Floor(s["Accuracy"] * (100 - s["AccuracyPenaltyPct"]) / 100)
+	s["EffectiveAccuracy"] = rules.Number("accuracy_at_range", s["Accuracy"], s["AccuracyPenaltyPct"])
 	if e.HitChance != nil {
 		return *e.HitChance
 	}

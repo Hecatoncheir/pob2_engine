@@ -3,6 +3,7 @@ package native
 import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 func percent(n float64) float64 { return max(0, min(100, n)) }
@@ -21,8 +22,8 @@ func (e Encounter) block(s map[string]float64, mods modifier.List) {
 	s["ShieldBlock"] = base
 	s["BlockChanceMax"] = percent(cap)
 	s["BlockChanceUncapped"] = raw
-	s["BlockChanceOverCap"] = max(0, raw-s["BlockChanceMax"])
-	s["BlockChance"] = min(raw, s["BlockChanceMax"])
+	s["BlockChanceOverCap"] = rules.Number("excess", raw, s["BlockChanceMax"])
+	s["BlockChance"] = rules.Number("capped", raw, s["BlockChanceMax"])
 	if e.Conditions["stunned"] || e.Conditions["heavyStunned"] || e.Conditions["frozen"] {
 		s["BlockChance"] = 0
 	}

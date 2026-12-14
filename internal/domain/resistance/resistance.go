@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
@@ -78,14 +79,14 @@ func Calculate(areaLevel int, mods *modifier.List) (map[string]float64, error) {
 		mods.Add(key+"Penalty", modifier.Base, penalty, source)
 		mods.Add(key+"Max", modifier.Base, client.Base, "client.character")
 		total := mods.Resolve(key, nil).Apply(0, modifier.Exact)
-		uncapped := total + penalty
-		limit := min(client.Limit, mods.Resolve(key+"Max", nil).Apply(0, modifier.Exact))
+		uncapped := rules.Number("resistance_raw", total, penalty)
+		limit := rules.Number("capped", mods.Resolve(key+"Max", nil).Apply(0, modifier.Exact), client.Limit)
 		stats[key+"Total"] = total
 		stats[key+"Penalty"] = penalty
 		stats[key+"Uncapped"] = uncapped
 		stats[key+"Max"] = limit
-		stats[key] = min(uncapped, limit)
-		stats[key+"OverCap"] = max(0, uncapped-limit)
+		stats[key] = rules.Number("capped", uncapped, limit)
+		stats[key+"OverCap"] = rules.Number("excess", uncapped, limit)
 	}
 	return stats, nil
 }

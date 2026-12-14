@@ -2,6 +2,7 @@ package resource
 
 import (
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
@@ -51,13 +52,15 @@ func Calculate(class string, level int, strength, intelligence float64, list *mo
 	}
 	list.Add("Life", modifier.Base, b.Life, "class."+class)
 	list.Add("Mana", modifier.Base, b.Mana, "class."+class)
-	list.Add("Life", modifier.Base, client.LifePerLevel*float64(level), "level")
-	list.Add("Mana", modifier.Base, client.ManaPerLevel*float64(level), "level")
-	list.Add("Life", modifier.Base, client.LifePerStrength*strength, "attribute.Str")
-	list.Add("Mana", modifier.Base, client.ManaPerIntelligence*intelligence, "attribute.Int")
+	list.Add("Life", modifier.Base, rules.Number("life_from_level", client.LifePerLevel, float64(level)), "level")
+	list.Add("Mana", modifier.Base, rules.Number("mana_from_level", client.ManaPerLevel, float64(level)), "level")
+	list.Add("Life", modifier.Base, rules.Number("life_from_strength", client.LifePerStrength, strength), "attribute.Str")
+	list.Add("Mana", modifier.Base, rules.Number("mana_from_intelligence", client.ManaPerIntelligence, intelligence), "attribute.Int")
 
 	life := maximum(*list, "Life")
-	addFromLife(list, life)
+	if err := addFromLife(list, life); err != nil {
+		return Pools{}, err
+	}
 	mana, spirit := maximum(*list, "Mana"), maximum(*list, "Spirit")
 	if !finite(life, mana, spirit) {
 		return Pools{}, fmt.Errorf("недопустимый максимум ресурса")
@@ -72,7 +75,7 @@ func maximum(list modifier.List, name string) float64 {
 		return override.Base
 	}
 	bonus := list.Resolve(name+"Bonus", nil).Base
-	return max(0, list.Resolve(name, nil).Apply(bonus, modifier.Floor))
+	return rules.Number("pool_max", list.Resolve(name, nil).Apply(bonus, modifier.Floor))
 }
 
 func finite(values ...float64) bool {
@@ -84,15 +87,19 @@ func finite(values ...float64) bool {
 	return true
 }
 
-func addFromLife(list *modifier.List, life float64) {
+func addFromLife(list *modifier.List, life float64) error {
 	for _, m := range *list {
+		if (m.Stat == "ManaPerLife" || m.Stat == "SpiritPerLife") && m.Value <= 0 {
+			return fmt.Errorf("нужен положительный шаг бонуса от здоровья")
+		}
 		switch m.Stat {
 		case "ManaPerLife":
-			list.Add("Mana", modifier.Base, math.Floor(life/m.Value), m.Source)
+			list.Add("Mana", modifier.Base, rules.Number("per_life", life, m.Value), m.Source)
 		case "SpiritPerLife":
-			list.Add("Spirit", modifier.Base, math.Floor(life/m.Value), m.Source)
+			list.Add("Spirit", modifier.Base, rules.Number("per_life", life, m.Value), m.Source)
 		}
 	}
+	return nil
 }
 
 func balance(list modifier.List, name string, maximum float64) Pool {
@@ -100,12 +107,12 @@ func balance(list modifier.List, name string, maximum float64) Pool {
 	for _, m := range list {
 		switch m.Stat {
 		case name + "ReservedPct":
-			reserved += math.Ceil(maximum * m.Value / 100)
+			reserved += rules.Number("reservation", maximum, m.Value, 100)
 		case name + "ReservedPer10000":
-			reserved += math.Ceil(maximum * m.Value / 10000)
+			reserved += rules.Number("reservation", maximum, m.Value, 10000)
 		}
 	}
-	return Pool{Maximum: maximum, Reserved: reserved, Available: max(0, maximum-reserved), Deficit: max(0, reserved-maximum)}
+	return Pool{Maximum: maximum, Reserved: reserved, Available: rules.Number("available", maximum, reserved), Deficit: rules.Number("deficit", maximum, reserved)}
 }
 
 func (r Pools) Warnings() []string {
