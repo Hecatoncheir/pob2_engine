@@ -3,6 +3,7 @@ package mcpapi
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/league"
 	"github.com/Hecatoncheir/pob2_engine/internal/engine"
@@ -20,6 +21,9 @@ const (
 )
 
 func leagueTool(name string) bool {
+	if _, ok := ruleTools[strings.TrimPrefix(name, "pob_rules_")]; strings.HasPrefix(name, "pob_rules_") && ok {
+		return true
+	}
 	switch name {
 	case leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
 		return true
@@ -64,6 +68,7 @@ type leagueCompareInput struct {
 // Эти команды работают только с локальными таблицами и никогда не открывают
 // пользовательскую сессию, даже когда MCP запущен через редактор.
 func addLeagueTools(server *mcp.Server, endpoint string) {
+	addRuleTools(server)
 	archive := leaguefiles.ProfileArchive(endpoint)
 	no := false
 	read := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &no}

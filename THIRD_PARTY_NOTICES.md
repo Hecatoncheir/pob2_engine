@@ -5,6 +5,8 @@ Hecatoncheir. Эта лицензия не заменяет условия ст�
 
 ## Зависимости исполняемого файла
 
+Для чтения пакета правил используется [yaml.v3](.licenses/runtime/modules/gopkg.in/yaml.v3/v3.0.1/LICENSE). [Уведомление](.licenses/runtime/modules/gopkg.in/yaml.v3/v3.0.1/NOTICE) входит в комплект лицензий.
+
 Точный состав Go-модулей CLI для Windows x64, Linux x64 и macOS arm64,
 версии, пути уведомлений и SHA-256 находятся в
 [манифесте](.licenses/runtime/manifest.json). Исходные тексты `LICENSE`,

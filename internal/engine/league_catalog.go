@@ -13,6 +13,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
@@ -301,5 +302,6 @@ func leagueRules() league.Entries {
 		"hazards":        {Name: "Параметры ловушек и состояний", Effects: league.Hash(clientmeta.Hazards())},
 		"encounters":     {Name: "Противники и опорные значения порогов", Effects: clientmeta.EncounterSHA256()},
 		"formulas":       {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
+		"yaml":           {Name: "Пакет формул YAML", Effects: rules.Active().Digest()},
 	}
 }

@@ -1,0 +1,22 @@
+schema: 1
+version: 2.8.0
+client: "27353744"
+rules:
+  - id: leech_percent
+    name: Похищение из десятитысячных долей в проценты
+    inputs: [value]
+    unit: percent
+    formula: value / 100
+    tests:
+      - {input: {value: 1600}, expected: 16}
+      - {input: {value: 250}, expected: 2.5}
+      - {input: {value: 0}, expected: 0}
+  - id: physical_leech
+    name: Похищение от физического урона
+    inputs: [value, physical]
+    unit: points
+    when: physical > 0
+    formula: physical * leech_percent / 100
+    tests:
+      - {input: {value: 1600, physical: 1000}, expected: 160}
+      - {input: {value: 250, physical: 0}, expected: 0}

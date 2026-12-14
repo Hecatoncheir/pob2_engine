@@ -8,6 +8,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 var supportStats = []struct{ key, stat, kind, label string }{
@@ -186,7 +187,7 @@ func applySupport(r *calculation.Result, source string, g build.Gem, rule client
 
 func supportValue(key string, value float64) float64 {
 	if key == "lifeLeechPerMyriad" || key == "manaLeechPerMyriad" {
-		return value / 100
+		return rules.Number("leech_percent", value)
 	}
 	return value
 }
