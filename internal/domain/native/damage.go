@@ -108,6 +108,7 @@ func critical(mods modifier.List, stat string, scope modifier.Scope) float64 {
 func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 	scope := HitScope(kind, element)
 	scope["attackArea"] = scope["attack"] && mods.Resolve("AreaHit", nil).Base > 0
+	scope["area"] = scope["attackArea"] || scope["spell"] && mods.Resolve("AreaSpell", nil).Base > 0
 	lo := mods.Resolve("DamageMin", scope)
 	hi := mods.Resolve("DamageMax", scope)
 	if !lo.Known || !hi.Known {

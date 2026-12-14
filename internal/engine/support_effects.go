@@ -11,6 +11,14 @@ import (
 )
 
 var supportStats = []struct{ key, stat, kind, label string }{
+	{"maxPhysical", "DamageMax.physical", modifier.More, "Максимальный физический урон"},
+	{"projectileVelocity", "ProjectileSpeed", modifier.Increase, "Скорость снарядов"},
+	{"freezeGain", "FreezeBuildup", modifier.More, "Накопление заморозки"},
+	{"freezeTime", "FreezeDuration", modifier.Increase, "Длительность заморозки"},
+	{"areaMore", "SkillArea", modifier.More, "Множитель площади действия"},
+	{"areaDamage", "Damage.area", modifier.More, "Урон по области"},
+	{"commandRecovery", "CommandRecovery", modifier.Increase, "Восстановление команды"},
+	{"commandDamage", "CommandDamage", modifier.More, "Урон команды"},
 	{"breakMore", "ArmourBreak", modifier.More, "Больше разрушения брони, %"},
 	{"breakCharge", "ArmourBreakCharge", modifier.Base, "Шанс заряда выносливости за единицу угрозы при полном разрушении брони, %"},
 	{"consumeBreak", "ConsumeBreak", modifier.Base, "Больше урона при поглощении полного разрушения брони, %"},

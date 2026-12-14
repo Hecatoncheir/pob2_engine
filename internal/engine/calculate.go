@@ -362,6 +362,9 @@ func addSpell(r *calculation.Result, skill build.Gem, source string, damage []an
 		warn(r, source, "Для основного камня нет поддерживаемого диапазона базового урона.")
 		return ""
 	}
+	if isSpellArea(skill.ID, skill.StatSet) {
+		r.Modifiers.Add("AreaSpell", modifier.Base, 1, source)
+	}
 	if skill.ID == arcticID {
 		arcticProperties(r, skill, source)
 		addCritical(r, clientmeta.CritChance(skill.ID, skill.Level), source)

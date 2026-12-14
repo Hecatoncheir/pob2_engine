@@ -214,7 +214,9 @@ func applySkillStats(r *calculation.Result, g build.Gem, source string, pierced 
 		return
 	}
 	if len(v.Quality) == 0 {
-		warnQuality(r, g, source)
+		if !qualityFromAction(r, g, source) {
+			warnQuality(r, g, source)
+		}
 		return
 	}
 	for _, key := range slices.Sorted(maps.Keys(v.Quality)) {

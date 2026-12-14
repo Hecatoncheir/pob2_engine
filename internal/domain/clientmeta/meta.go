@@ -135,6 +135,7 @@ func init() {
 	loadOpponents()
 	graph = loadActions()
 	loadArmourActions()
+	loadDirectEffects()
 }
 
 func ClientBuild() string           { return data.Build }

@@ -108,8 +108,11 @@ func applyManaBonuses(r *calculation.Result) {
 	if v := mods.Resolve("ShockKillES", nil).Base; v > 0 {
 		r.Stats["ESPerShockedKill"] = r.Stats["EnergyShield"] * v / 100
 	}
-	if v := mods.Resolve("SkillArea", nil).Increased; v != 0 {
-		r.Stats["AreaIncreasePct"] = v
+	if v := mods.Resolve("SkillArea", nil); v.Known {
+		r.Stats["AreaIncreasePct"] = v.Apply(100, modifier.Exact) - 100
+	}
+	if v := mods.Resolve("ProjectileSpeed", nil); v.Known {
+		r.Stats["ProjectileSpeedPct"] = v.Apply(100, modifier.Exact) - 100
 	}
 }
 

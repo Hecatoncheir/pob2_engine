@@ -25,6 +25,7 @@ func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]fl
 		if element == "Physical" {
 			lo += d.Stats["WeaponPhysicalMin"]
 			hi += d.Stats["WeaponPhysicalMax"]
+			hi = d.Mods.Resolve("DamageMax", modifier.Scope{"physical": true}).Apply(hi, modifier.Exact)
 		}
 		v[element] = (lo+hi)/2 + h.lucky*(hi-lo)/6
 	}

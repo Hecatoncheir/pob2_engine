@@ -81,7 +81,7 @@ func (f *fight) command(a *specialAttack) {
 		return
 	}
 	a.commands = append(a.commands, f.now)
-	a.ready = f.now + a.rule.CooldownMS/1000
+	a.ready = f.now + a.rule.CooldownMS/1000/a.group.damage.Mods.Resolve("CommandRecovery", nil).Apply(1, modifier.Exact)
 	if !a.detonate {
 		// Несколько газовых облаков на одной цели не суммируют яд.
 		end := min(f.seconds, f.now+a.rule.CloudMS/1000)
@@ -134,7 +134,8 @@ func (a *specialAttack) brute(seconds float64) {
 func (a *specialAttack) sniper(seconds float64) {
 	g := a.group
 	resist := g.damage.Target.Resist
-	hit := g.damage.Stats["MinionAverageDamage"]
+	mult := g.damage.Mods.Resolve("CommandDamage", nil).Apply(1, modifier.Exact)
+	hit := g.damage.Stats["MinionAverageDamage"] * mult
 	fire := 0.0
 	if a.detonate {
 		fire = hit * a.rule.Explosion / 10000 * (1 - resist["Fire"]/100)
@@ -143,7 +144,7 @@ func (a *specialAttack) sniper(seconds float64) {
 	}
 	for _, at := range a.commands {
 		t := g.targetAt(at)
-		a.extra.add(t, g.minionHit(t, a.rule.Hit/10000)/seconds, fire/seconds)
+		a.extra.add(t, g.minionHit(t, a.rule.Hit/10000*mult)/seconds, fire/seconds)
 	}
 }
 
