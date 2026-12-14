@@ -2,6 +2,7 @@ package native
 
 import (
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
@@ -128,8 +129,8 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 		return nil, err
 	}
 	multiplier := damage.Apply(1, modifier.Exact)
-	avg := (h.Min + h.Max) / 2 * multiplier * (1 + h.CritChance*h.CritBonus/10000)
-	rate := speed.Apply(1, modifier.Exact) / h.Seconds
+	avg := rules.Number("average_damage", h.Min, h.Max, multiplier, h.CritChance, h.CritBonus)
+	rate := rules.Number("skill_rate", speed.Apply(1, modifier.Exact), h.Seconds)
 	if !inRange(0, math.MaxFloat64, multiplier, avg, rate, avg*rate, h.Max*multiplier) {
 		return nil, fmt.Errorf("недопустимый результат расчёта попадания")
 	}

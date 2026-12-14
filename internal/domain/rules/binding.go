@@ -8,12 +8,13 @@ import (
 
 // Binding связывает точное свойство клиента с показателем движка.
 type Binding struct {
-	Group   string `yaml:"group" json:"group"`
-	Key     string `yaml:"key" json:"key"`
-	Stat    string `yaml:"stat" json:"stat"`
-	Kind    string `yaml:"kind" json:"kind"`
-	Formula string `yaml:"formula,omitempty" json:"formula,omitempty"`
-	Label   string `yaml:"label,omitempty" json:"label,omitempty"`
+	Condition string `yaml:"condition,omitempty" json:"condition,omitempty"`
+	Group     string `yaml:"group" json:"group"`
+	Key       string `yaml:"key" json:"key"`
+	Stat      string `yaml:"stat" json:"stat"`
+	Kind      string `yaml:"kind" json:"kind"`
+	Formula   string `yaml:"formula,omitempty" json:"formula,omitempty"`
+	Label     string `yaml:"label,omitempty" json:"label,omitempty"`
 }
 
 func (b Binding) id() string {
@@ -37,6 +38,12 @@ func (p *Package) validateBindings() error {
 			return fmt.Errorf("повтор или пустой ключ %s", b.id())
 		}
 		seen[b.id()] = true
+		if b.Group == "support" && b.Label == "" {
+			return fmt.Errorf("нет подписи %s", b.id())
+		}
+		if b.Condition != "" && (b.Group != "support" || b.Condition != "bleeding") {
+			return fmt.Errorf("неверное условие %s", b.id())
+		}
 		if !slices.Contains([]string{"property", "tree", "custom", "equipment", "support"}, b.Group) || !slices.Contains([]string{"BASE", "INC", "MORE"}, b.Kind) {
 			return fmt.Errorf("неверный тип %s", b.id())
 		}
@@ -85,4 +92,14 @@ func diffBindings(a, b *Package) []string {
 	}
 	slices.Sort(diff)
 	return diff
+}
+
+func Group(name string) []Binding {
+	var out []Binding
+	for _, b := range Active().doc.Bindings {
+		if b.Group == name {
+			out = append(out, b)
+		}
+	}
+	return out
 }

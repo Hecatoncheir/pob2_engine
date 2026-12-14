@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"math"
 	"strings"
@@ -27,7 +28,7 @@ func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]fl
 			hi += d.Stats["WeaponPhysicalMax"]
 			hi = d.Mods.Resolve("DamageMax", modifier.Scope{"physical": true}).Apply(hi, modifier.Exact)
 		}
-		v[element] = (lo+hi)/2 + h.lucky*(hi-lo)/6
+		v[element] = rules.Number("linked_range", lo, hi, h.lucky)
 	}
 	base := v["Physical"]
 	for _, element := range damageElements[1:] {
@@ -73,7 +74,7 @@ func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.P
 		}
 	}
 	level := int(orig["LinkedLevel"])
-	mult := p.Damage[level] / 10000 * (1 + d.Stats["CritChance"]*d.Stats["CritBonus"]/10000)
+	mult := rules.Number("linked_factor", p.Damage[level], d.Stats["CritChance"], d.Stats["CritBonus"])
 	// Для малых взрывов клиента шкала своя, преобразование общее.
 	conversion := p
 	if p.ID == "FreezingTrapSecondaryPlayer" {

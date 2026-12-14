@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -42,7 +43,7 @@ func finishArctic(r *calculation.Result, element string) {
 	s["FreezeMultiplier"] *= r.Modifiers.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
 	s["CritChance"], s["CritBonus"] = native.CriticalStats(r.Modifiers, scope)
 	mean := (r.Modifiers.Resolve("DamageMin", scope).Base + r.Modifiers.Resolve("DamageMax", scope).Base) / 2
-	s["ColdAverage"] = r.Modifiers.Resolve("Damage", scope).Apply(mean, modifier.Exact) * (1 + s["CritChance"]*s["CritBonus"]/10000)
+	s["ColdAverage"] = r.Modifiers.Resolve("Damage", scope).Apply(mean, modifier.Exact) * (rules.Number("critical_factor", s["CritChance"], s["CritBonus"]))
 	s["AverageDamage"] = s["ColdAverage"]
 }
 

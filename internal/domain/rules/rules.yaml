@@ -1,5 +1,5 @@
 schema: 1
-version: 2.10.0
+version: 2.11.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -205,6 +205,91 @@ rules:
     tests:
       - {input: {amount: 100, reduction: 60, factor: 1}, expected: 40}
       - {input: {amount: 100, reduction: 0, factor: 0.75}, expected: 75}
+  - id: critical_factor
+    name: Средний множитель критического удара
+    inputs: [chance, bonus]
+    unit: factor
+    formula: "1 + chance * bonus / 10000"
+    tests:
+      - {input: {chance: 10, bonus: 100}, expected: 1.1}
+      - {input: {chance: 100, bonus: 150}, expected: 2.5}
+      - {input: {chance: 0, bonus: 150}, expected: 1}
+  - id: average_damage
+    name: Среднее попадание с критическими ударами
+    inputs: [low, high, multiplier, chance, bonus]
+    unit: damage
+    formula: "(low + high) / 2 * multiplier * critical_factor"
+    tests:
+      - {input: {low: 10, high: 20, multiplier: 2, chance: 50, bonus: 100}, expected: 45}
+      - {input: {low: 0, high: 0, multiplier: 1, chance: 100, bonus: 200}, expected: 0}
+  - id: skill_rate
+    name: Частота применения умения
+    inputs: [speed, seconds]
+    unit: rate
+    when: "seconds > 0"
+    formula: "speed / seconds"
+    tests:
+      - {input: {speed: 1, seconds: 0.8}, expected: 1.25}
+      - {input: {speed: 1.2, seconds: 0.5}, expected: 2.4}
+  - id: linked_factor
+    name: Множитель связанного действия
+    inputs: [coefficient, chance, bonus]
+    unit: factor
+    formula: "coefficient / 10000 * critical_factor"
+    tests:
+      - {input: {coefficient: 12500, chance: 50, bonus: 100}, expected: 1.875}
+  - id: linked_range
+    name: Ожидаемое значение диапазона с учётом удачи
+    inputs: [low, high, weight]
+    unit: damage
+    formula: "(low + high) / 2 + weight * (high - low) / 6"
+    tests:
+      - {input: {low: 10, high: 22, weight: 0}, expected: 16}
+      - {input: {low: 10, high: 22, weight: 1}, expected: 18}
+  - id: linked_hits
+    name: Частота успешных попаданий
+    inputs: [chance, rate]
+    unit: rate
+    formula: "chance / 100 * rate"
+    tests:
+      - {input: {chance: 50, rate: 2}, expected: 1}
+  - id: linked_dps
+    name: Урон связанных попаданий в секунду
+    inputs: [average, chance, rate]
+    unit: dps
+    formula: "average * chance / 100 * rate"
+    tests:
+      - {input: {average: 50, chance: 25, rate: 2}, expected: 25}
+  - id: ailment_chance
+    name: Базовая вероятность состояния
+    inputs: [damage, threshold, step]
+    unit: percent
+    when: "threshold > 0 && step > 0"
+    formula: "damage * 100 / (threshold * step)"
+    tests:
+      - {input: {damage: 100, threshold: 1000, step: 2}, expected: 5}
+      - {input: {damage: 100, threshold: 0, step: 1}, expected: 0}
+  - id: ailment_normal
+    name: Некритическое попадание для состояния
+    inputs: [average, crit, bonus]
+    unit: damage
+    formula: "average / (1 + crit * bonus)"
+    tests:
+      - {input: {average: 150, crit: 0.5, bonus: 1}, expected: 100}
+  - id: ailment_dps
+    name: Урон от состояний с учётом критических наложений
+    inputs: [normal, critical, count, strongest, magnitude, percent, mitigation]
+    unit: dps
+    formula: "(normal * (count - strongest) + critical * strongest) * magnitude * percent / 100 * mitigation"
+    tests:
+      - {input: {normal: 100, critical: 200, count: 2, strongest: 1, magnitude: 1, percent: 20, mitigation: 0.5}, expected: 30}
+  - id: combined_dps
+    name: Совокупный урон в секунду
+    inputs: [hits, dot, ailments]
+    unit: dps
+    formula: "hits + dot + ailments"
+    tests:
+      - {input: {hits: 60, dot: 10, ailments: 5}, expected: 75}
 bindings:
   - {group: property, key: "#% chance for remnants you create to grant their effects twice", stat: "DoubleRemnant", kind: BASE}
   - {group: property, key: "#% chance to bleed on hit", stat: "BleedChance", kind: BASE}
@@ -618,3 +703,88 @@ bindings:
   - {group: custom, key: "уклонения", stat: "Evasion", kind: INC}
   - {group: custom, key: "maximum energy shield", stat: "EnergyShield", kind: INC}
   - {group: custom, key: "максимума энергетического щита", stat: "EnergyShield", kind: INC}
+  - {group: support, key: "maxPhysical", stat: "DamageMax.physical", kind: MORE, label: "Максимальный физический урон"}
+  - {group: support, key: "projectileVelocity", stat: "ProjectileSpeed", kind: INC, label: "Скорость снарядов"}
+  - {group: support, key: "freezeGain", stat: "FreezeBuildup", kind: MORE, label: "Накопление заморозки"}
+  - {group: support, key: "freezeTime", stat: "FreezeDuration", kind: INC, label: "Длительность заморозки"}
+  - {group: support, key: "areaMore", stat: "SkillArea", kind: MORE, label: "Множитель площади действия"}
+  - {group: support, key: "areaDamage", stat: "Damage.area", kind: MORE, label: "Урон по области"}
+  - {group: support, key: "commandRecovery", stat: "CommandRecovery", kind: INC, label: "Восстановление команды"}
+  - {group: support, key: "commandDamage", stat: "CommandDamage", kind: MORE, label: "Урон команды"}
+  - {group: support, key: "breakMore", stat: "ArmourBreak", kind: MORE, label: "Больше разрушения брони, %"}
+  - {group: support, key: "breakCharge", stat: "ArmourBreakCharge", kind: BASE, label: "Шанс заряда выносливости за единицу угрозы при полном разрушении брони, %"}
+  - {group: support, key: "consumeBreak", stat: "ConsumeBreak", kind: BASE, label: "Больше урона при поглощении полного разрушения брони, %"}
+  - {group: support, key: "lightningLevel", stat: "LightningMastery", kind: BASE, label: "Уровень камня молнии"}
+  - {group: support, key: "seals", stat: "Seals", kind: BASE, label: "Максимум печатей"}
+  - {group: support, key: "sealInterval", stat: "SealInterval", kind: BASE, label: "Интервал печатей от времени сотворения"}
+  - {group: support, key: "repeatDamage", stat: "RepeatDamage", kind: BASE, label: "Урон повторов"}
+  - {group: support, key: "wetShock", stat: "ShockDrenched", kind: BASE, label: "Гарантированный шок при промокании"}
+  - {group: support, key: "spreadShock", stat: "ShockSpread", kind: BASE, label: "Шанс распространить шок"}
+  - {group: support, key: "shockExposure", stat: "ShockExposure", kind: BASE, label: "Восприимчивость при шоке, с"}
+  - {group: support, key: "exposure", stat: "ExposureEffect", kind: INC, label: "Эффект восприимчивости"}
+  - {group: support, key: "shockKill", stat: "ShockKillES", kind: BASE, label: "Восстановление энергощита за убийство врага под шоком"}
+  - {group: support, key: "noElementalAilments", stat: "CannotShock", kind: BASE, label: "Нет стихийных состояний"}
+  - {group: support, key: "noElementalAilments", stat: "CannotIgnite", kind: BASE, label: "Нет поджога"}
+  - {group: support, key: "area", stat: "SkillArea", kind: INC, label: "Площадь действия"}
+  - {group: support, key: "clarity", stat: "Clarity", kind: BASE, label: "Скорость регенерации маны"}
+  - {group: support, key: "remnant", stat: "RemnantEffect", kind: INC, label: "Эффект сгустков"}
+  - {group: support, key: "living", stat: "LivingLimit", kind: BASE, label: "Максимум живых молний"}
+  - {group: support, key: "static", stat: "StaticLimit", kind: BASE, label: "Максимум источников статического шока"}
+  - {group: support, key: "lifeLeechPerMyriad", stat: "PhysicalLifeLeech", kind: BASE, formula: leech_percent, label: "Похищение здоровья от физического урона атак"}
+  - {group: support, key: "manaLeechPerMyriad", stat: "PhysicalManaLeech", kind: BASE, formula: leech_percent, label: "Похищение маны от физического урона атак"}
+  - {group: support, key: "retainLifeLeech", stat: "RetainLifeLeech", kind: BASE, label: "Похищение сохраняется при полном здоровье"}
+  - {group: support, key: "elementalManaLeech", stat: "ElementalManaLeech", kind: BASE, label: "Похищение маны от стихийного урона вместо физического"}
+  - {group: support, key: "keepCharge", stat: "KeepCharge", kind: BASE, label: "Шанс сохранить заряд"}
+  - {group: support, key: "extraCharge", stat: "ExtraCharge", kind: BASE, label: "Шанс получить дополнительный заряд"}
+  - {group: support, key: "randomCharge", stat: "RandomCharge", kind: BASE, label: "Шанс получить дополнительный случайный заряд"}
+  - {group: support, key: "doubleCharge", stat: "DoubleCharge", kind: BASE, label: "Шанс удвоить эффект расхода зарядов"}
+  - {group: support, key: "heldChargeDamage", stat: "HeldChargeDamage", kind: BASE, label: "Больше урона при наличии заряда"}
+  - {group: support, key: "noChargeSpend", stat: "NoChargeSpend", kind: BASE, label: "Умение не расходует заряды"}
+  - {group: support, key: "stunCharge", stat: "StunCharge", kind: BASE, label: "Шанс получить заряд выносливости за единицу силы при сильном оглушении"}
+  - {group: support, key: "minionDamage", stat: "MinionDamage", kind: MORE, label: "Множитель урона приспешников"}
+  - {group: support, key: "minionTaken", stat: "MinionDamageTaken", kind: MORE, label: "Изменение урона, получаемого приспешниками"}
+  - {group: support, key: "minionLevel", stat: "MinionLevel", kind: BASE, label: "Уровень камня приспешников"}
+  - {group: support, key: "costMore", stat: "SkillCost", kind: MORE, label: "Изменение затрат умения"}
+  - {group: support, key: "lifeInstead", stat: "LifeInstead", kind: BASE, label: "Доля затрат маны, оплачиваемая здоровьем"}
+  - {group: support, key: "lifeCostMore", stat: "SkillLifeCost", kind: MORE, label: "Изменение затрат здоровья"}
+  - {group: support, key: "energy", stat: "EnergyGain", kind: INC, label: "Получение энергии"}
+  - {group: support, key: "capacity", stat: "EnergyCapacity", kind: INC, label: "Максимум энергии"}
+  - {group: support, key: "refundHalf", stat: "RefundHalf", kind: BASE, label: "Шанс вернуть половину энергии"}
+  - {group: support, key: "cooldown", stat: "CooldownRecovery", kind: INC, label: "Скорость перезарядки"}
+  - {group: support, key: "cast", stat: "Speed.spell", kind: INC, label: "Скорость сотворения чар"}
+  - {group: support, key: "castMore", stat: "Speed.spell", kind: MORE, label: "Множитель скорости сотворения чар"}
+  - {group: support, key: "spellDamage", stat: "Damage.spell", kind: MORE, label: "Множитель урона чар"}
+  - {group: support, key: "attack", stat: "Speed.attack", kind: INC, label: "Скорость атаки"}
+  - {group: support, key: "attackDamage", stat: "Damage.attack", kind: MORE, label: "Множитель урона атак"}
+  - {group: support, key: "elemental", stat: "Damage.elemental", kind: MORE, label: "Множитель стихийного урона"}
+  - {group: support, key: "noCrit", stat: "CannotCrit", kind: BASE, label: "Критические попадания невозможны"}
+  - {group: support, key: "critBonus", stat: "CritBonus", kind: INC, label: "Бонус критического урона"}
+  - {group: support, key: "critMore", stat: "CritChance", kind: MORE, label: "Множитель шанса критического удара"}
+  - {group: support, key: "bonusMore", stat: "CritBonus", kind: MORE, label: "Множитель бонуса критического урона"}
+  - {group: support, key: "penetration", stat: "Penetration.elemental", kind: BASE, label: "Пробитие сопротивлений стихиям"}
+  - {group: support, key: "ignoreFire", stat: "IgnoreFire", kind: BASE, label: "Попадания игнорируют сопротивление огню"}
+  - {group: support, key: "meleePhysical", stat: "Damage.meleePhysical", kind: MORE, label: "Физический урон в ближнем бою"}
+  - {group: support, key: "attackMore", stat: "Speed.attack", kind: MORE, label: "Множитель скорости атаки"}
+  - {group: support, key: "accuracy", stat: "Accuracy", kind: MORE, label: "Множитель меткости"}
+  - {group: support, key: "igniteChance", stat: "IgniteChance", kind: MORE, label: "Множитель шанса поджога"}
+  - {group: support, key: "igniteFaster", stat: "IgniteFaster", kind: INC, label: "Ускорение урона от поджога"}
+  - {group: support, key: "shockChance", stat: "ShockChance", kind: MORE, label: "Множитель шанса шока"}
+  - {group: support, key: "shockDuration", stat: "ShockDuration", kind: INC, label: "Длительность шока"}
+  - {group: support, key: "bleedChance", stat: "BleedChance", kind: BASE, label: "Шанс кровотечения"}
+  - {group: support, key: "poisonChance", stat: "PoisonChance", kind: BASE, label: "Шанс отравления"}
+  - {group: support, key: "hitDamage", stat: "Damage.hit", kind: MORE, label: "Урон от попаданий"}
+  - {group: support, key: "bleedMagnitude", stat: "BleedMagnitude", kind: MORE, label: "Сила кровотечения"}
+  - {group: support, key: "poisonMagnitude", stat: "PoisonMagnitude", kind: MORE, label: "Сила яда"}
+  - {group: support, key: "igniteMagnitude", stat: "IgniteMagnitude", kind: MORE, label: "Сила поджога"}
+  - {group: support, key: "poisonVsBleeding", stat: "PoisonMagnitude", kind: MORE, label: "Сила яда при кровотечении", condition: bleeding}
+  - {group: support, key: "bloodlust", stat: "Damage.meleePhysical", kind: MORE, label: "Физический урон в ближнем бою при кровотечении", condition: bleeding}
+  - {group: support, key: "noBleed", stat: "CannotBleed", kind: BASE, label: "Кровотечение невозможно"}
+  - {group: support, key: "extraPoison", stat: "ExtraPoison", kind: BASE, label: "Дополнительных отравлений"}
+  - {group: support, key: "poisonDuration", stat: "PoisonDuration", kind: MORE, label: "Множитель длительности яда"}
+  - {group: support, key: "igniteDuration", stat: "IgniteDuration", kind: INC, label: "Длительность поджога"}
+  - {group: support, key: "dot", stat: "Damage.dot", kind: MORE, label: "Постепенный урон умения"}
+  - {group: support, key: "ailmentMagnitude", stat: "DamagingMagnitude", kind: MORE, label: "Сила наносящих урон состояний"}
+  - {group: support, key: "bothDurations", stat: "DamagingDuration", kind: MORE, label: "Длительность наносящих урон состояний"}
+  - {group: support, key: "bothDurations", stat: "SkillDuration", kind: MORE, label: "Длительность умения"}
+  - {group: support, key: "duration", stat: "SkillDuration", kind: MORE, label: "Длительность умения"}
+  - {group: support, key: "damage", stat: "Damage", kind: MORE, label: "Множитель урона"}

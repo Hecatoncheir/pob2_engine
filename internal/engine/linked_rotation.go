@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"math"
 	"slices"
@@ -114,8 +115,8 @@ func (g *damageGroup) prepareLinked(r *calculation.Result, m build.Model, hit cl
 	for key, value := range d.Stats {
 		s[key] = value
 	}
-	s["HitDPS"] = s["AverageDamage"] * s["HitChance"] / 100 * s["UsesPerSecond"]
-	s["SuccessfulHitsPerSecond"] = s["HitChance"] / 100 * s["UsesPerSecond"]
+	s["HitDPS"] = rules.Number("linked_dps", s["AverageDamage"], s["HitChance"], s["UsesPerSecond"])
+	s["SuccessfulHitsPerSecond"] = rules.Number("linked_hits", s["HitChance"], s["UsesPerSecond"])
 	if m.MainGroup == g.index {
 		d.Calculate(s["UsesPerSecond"], r.Stats)
 	}

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"strings"
 
@@ -105,7 +106,7 @@ func secondaryStats(d native.SkillDamage, element string, conversion, factor flo
 	s := d.Stats
 	lo, hi := addedRange(d.Mods, "physical")
 	base := (s["WeaponPhysicalMin"] + s["WeaponPhysicalMax"] + lo + hi) / 2
-	factor *= 1 + s["CritChance"]*s["CritBonus"]/10000
+	factor *= rules.Number("critical_factor", s["CritChance"], s["CritBonus"])
 	result := map[string]float64{"HitChance": s["HitChance"], "CritChance": s["CritChance"], "CritBonus": s["CritBonus"]}
 	for _, part := range []string{"physical", "cold", "lightning", "fire", "chaos"} {
 		low, high := addedRange(d.Mods, part)

@@ -1,6 +1,7 @@
 package native
 
 import (
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
 	"strings"
 
@@ -137,7 +138,7 @@ func (p Contribution) report(out map[string]float64, withered float64) {
 	out["EffectiveDotDPS"] = p.Dot * dot
 	out["BleedDPS"], out["PoisonDPS"], out["IgniteDPS"] = p.Bleed*dot, p.Poison*dot, p.Ignite*dot
 	out["AilmentDPS"] = out["BleedDPS"] + out["PoisonDPS"] + out["IgniteDPS"]
-	out["TotalDPS"] = out["EffectiveHitDPS"] + out["EffectiveDotDPS"] + out["AilmentDPS"]
+	out["TotalDPS"] = rules.Number("combined_dps", out["EffectiveHitDPS"], out["EffectiveDotDPS"], out["AilmentDPS"])
 }
 
 // Частота наложения и сила рассчитываются отдельно для обычного и
@@ -159,7 +160,7 @@ func (d SkillDamage) effect(name string, average, duration, step float64) ailmen
 	}
 	crit := d.Stats["CritChance"] / 100
 	bonus := d.Stats["CritBonus"] / 100
-	a.normal = average / (1 + crit*bonus)
+	a.normal = rules.Number("ailment_normal", average, crit, bonus)
 	a.critical = a.normal * (1 + bonus)
 	a.normalChance = d.chance(name, a.normal, step) * (1 - crit) * d.hitProbability()
 	a.criticalChance = d.chance(name, a.critical, step) * crit * d.hitProbability()
@@ -180,7 +181,7 @@ func (d SkillDamage) chance(name string, damage, step float64) float64 {
 	}
 	base := 0.0
 	if step > 0 && d.Target.Threshold > 0 {
-		base = damage * 100 / (d.Target.Threshold * step)
+		base = rules.Number("ailment_chance", damage, d.Target.Threshold, step)
 	}
 	chance := d.Mods.Resolve(name+"Chance", nil)
 	chance.Increased += d.Mods.Resolve("AilmentChance", nil).Increased
@@ -213,7 +214,7 @@ func (a ailment) damage(out map[string]float64, rate, pct, mitigation float64) f
 	if out != nil {
 		out[a.name+"Stacks"] = count
 	}
-	return (a.normal*(count-strongest) + a.critical*strongest) * a.magnitude * pct / 100 * mitigation
+	return rules.Number("ailment_dps", a.normal, a.critical, count, strongest, a.magnitude, pct, mitigation)
 }
 
 // Для равномерной серии попыток считаем вероятность хотя бы одного

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -144,7 +145,7 @@ func spellWithExtra(r *calculation.Result, kind, element string) (*native.Damage
 			continue
 		}
 		amount := mods.Resolve("Damage", native.HitScope(kind, part.name)).Apply(raw*part.pct/100, modifier.Exact)
-		avg := amount * (1 + base.CritChance*base.CritBonus/10000)
+		avg := amount * (rules.Number("critical_factor", base.CritChance, base.CritBonus))
 		r.Stats[damageMetric(part.name)] += avg
 		base.Average += avg
 	}
