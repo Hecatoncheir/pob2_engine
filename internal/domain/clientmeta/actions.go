@@ -1,0 +1,85 @@
+package clientmeta
+
+import (
+	"crypto/sha256"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"slices"
+)
+
+//go:embed actions.json
+var actionsRaw []byte
+
+// Цепочки одного камня могут быть альтернативами. Связь задаёт клиент,
+// а условие запуска проверяет исполнитель конкретного действия.
+type Chain struct {
+	Root   Action
+	Linked []Action
+}
+
+type Action struct {
+	ID       string
+	Tags     []string
+	Parts    []Part
+	Cooldown map[int][2]int
+	Quality  map[string]float64
+}
+
+type Part struct {
+	ID     string
+	Flags  []string
+	Stats  map[string]float64
+	Damage map[int]float64
+	Values map[int]map[string]float64
+}
+
+var graph map[string][]Chain
+
+func loadActions() map[string][]Chain {
+	var db struct {
+		Build   string
+		Actions map[string][]Chain
+	}
+	if err := json.Unmarshal(actionsRaw, &db); err != nil {
+		panic(err)
+	}
+	if db.Build != data.Build || len(db.Actions) == 0 {
+		panic("Версия действий не совпадает с версией клиента")
+	}
+	return db.Actions
+}
+
+func ActionSHA256() string           { return fmt.Sprintf("%x", sha256.Sum256(actionsRaw)) }
+func Actions(id string) []Chain      { return graph[id] }
+func (a Action) Has(tag string) bool { return slices.Contains(a.Tags, tag) }
+func (p Part) Has(flag string) bool  { return slices.Contains(p.Flags, flag) }
+
+// Для автоматического расчёта нужна однозначная связь. Соседние строки
+// таблицы, названия камней и порядок в каталоге не используются.
+func LinkedAttack(id string) (Action, Action, bool) {
+	chains := Actions(id)
+	if len(chains) != 1 {
+		return Action{}, Action{}, false
+	}
+	c := chains[0]
+	if len(c.Root.Parts) == 0 {
+		return Action{}, Action{}, false
+	}
+	if c.Root.Parts[0].Has("skill_is_triggered_when_your_hazard_triggers") && c.Root.Has("Attack") && c.Root.Has("Hit") {
+		return c.Root, c.Root, true
+	}
+	var hit Action
+	if c.Root.Has("ThrowsTrap") && c.Root.Parts[0].Has("base_deal_no_damage") {
+		for _, a := range c.Linked {
+			if !a.Has("TriggeredByTrap") || !a.Has("Attack") || !a.Has("Hit") {
+				continue
+			}
+			if hit.ID != "" {
+				return Action{}, Action{}, false
+			}
+			hit = a
+		}
+	}
+	return c.Root, hit, len(hit.Parts) > 0
+}

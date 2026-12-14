@@ -137,3 +137,8 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 		Average: avg, Rate: rate, DPS: avg * rate,
 	}, nil
 }
+
+// CriticalStats учитывает заданные пользователем итоговые значения.
+func CriticalStats(mods modifier.List, scope modifier.Scope) (float64, float64) {
+	return min(100, critical(mods, "CritChance", scope)), critical(mods, "CritBonus", scope)
+}

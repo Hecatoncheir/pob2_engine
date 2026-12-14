@@ -125,6 +125,20 @@ func (f *fight) summon(slot *summonSlot) {
 
 func (f *fight) act(g *damageGroup) {
 	cast := 1 / g.damage.Stats["Speed"]
+	if g.link != nil {
+		end := f.now + cast
+		if end > f.seconds+1e-9 {
+			f.until(f.seconds)
+			return
+		}
+		paid := g.spendUse(f)
+		f.until(min(f.seconds, end))
+		if paid {
+			g.uses++
+			f.activate(g)
+		}
+		return
+	}
 	if !f.startAction(g) {
 		f.until(min(f.seconds, f.now+cast))
 		return
@@ -179,6 +193,10 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 		}
 		nextCycle = f.now + period
 		f.cycle(manual)
+		if f.hazards.active {
+			nextCycle = f.nextUse(manual)
+		}
+
 	}
 	for _, g := range manual {
 		g.rate = g.strikes / f.seconds
@@ -191,6 +209,17 @@ func (f *fight) cycle(manual []*damageGroup) {
 			return
 		}
 		f.steps++
+		if g.link != nil {
+			g.link.refill(f.now, g.damage.Stats)
+			if g.link.stock <= 0 {
+				continue
+			}
+		} else if f.hazards.active && g.ready > f.now+1e-9 {
+			continue
+		}
+		if f.hazards.active && g.link == nil && g.charge.Kind != "warcry" {
+			g.ready = f.now + g.damage.Stats["Cooldown"]
+		}
 		f.act(g)
 	}
 }
@@ -211,6 +240,9 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	s["TriggerCooldownMisses"] = f.blocked
 	for _, g := range groups {
 		prefix := fmt.Sprintf("Group%d", g.index)
+		if g.link != nil {
+			g.link.report(s, g.index, f.seconds)
+		}
 		s[prefix+"Uses"] += g.uses
 		if g.chargedUses > 0 {
 			s["ChargedUses"] += g.chargedUses

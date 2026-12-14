@@ -83,7 +83,7 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 		if g.minion {
 			continue
 		}
-		attack, spell := len(clientmeta.Attacks(g.id)) > 0, clientmeta.IsSpell(g.id)
+		attack, spell := g.link != nil || len(clientmeta.Attacks(g.id)) > 0, clientmeta.IsSpell(g.id)
 		g.life = g.damage.LeechSource("Life", configured(m, "lifeLeechPct", 0), attack, spell)
 		g.mana = g.damage.LeechSource("Mana", configured(m, "manaLeechPct", 0), attack, spell)
 		anyLeech = anyLeech || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0

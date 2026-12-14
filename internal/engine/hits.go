@@ -42,6 +42,18 @@ func skillDetails(id string, level int) []row {
 	if v.Speed != 0 {
 		add(fmt.Sprintf("Множитель скорости атаки — %g%%", 100+v.Speed))
 	}
+	if root, hit, ok := clientmeta.LinkedAttack(id); ok {
+		add(fmt.Sprintf("Запас применений — %d", root.Cooldown[level][0]))
+		for i, part := range hit.Parts {
+			label := "Первое попадание"
+			if i > 0 {
+				label = linkedPartName(part.ID)
+			}
+			if damage := part.Damage[level]; damage > 0 {
+				add(fmt.Sprintf("%s — %g%% урона атаки", label, damage/100))
+			}
+		}
+	}
 	attackDetails(add, id, level)
 	return lines
 }

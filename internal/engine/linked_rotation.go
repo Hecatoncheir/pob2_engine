@@ -1,0 +1,364 @@
+package engine
+
+import (
+	"fmt"
+	"maps"
+	"math"
+	"slices"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type linkedAction struct {
+	seconds                     float64
+	hit                         clientmeta.Action
+	stock                       int
+	next                        float64
+	total, secondary, ice, fire float64
+}
+type delayedAction struct {
+	at     float64
+	group  *damageGroup
+	hit    linkedHit
+	weight float64
+}
+
+// Восьмисекундное окно применяется как к урону, так и к восстановлению.
+type hazardRegen struct{ base, per float64 }
+
+func regenFor(s map[string]float64, mods modifier.List, pool string) hazardRegen {
+	base := s[pool+"RegenPerSecond"]
+	inc := mods.Resolve(pool+"RegenRate", nil).Increased
+	gain := mods.Resolve("Hazard"+pool+"Regen", nil).Increased
+	return hazardRegen{base, base * gain / max(1, 100+inc)}
+}
+
+func (f *fight) refreshHazards() {
+	h := &f.hazards
+	for len(h.history) > 0 && h.history[0] <= f.now-8+1e-9 {
+		h.history = h.history[1:]
+	}
+	n := float64(min(3, len(h.history)))
+	f.life.regen = h.life.base + n*h.life.per
+	f.mana.regen = h.mana.base + n*h.mana.per
+}
+
+func (f *fight) externalFreeze() {
+	h := &f.hazards
+	count := math.Floor(f.now * h.externalRate)
+	if count <= h.externalCount {
+		return
+	}
+	h.externalCount = count
+	f.frost.until = count/h.externalRate + clientmeta.Ailments().FreezeSeconds
+	h.freezeUses = 0
+}
+
+type hazardState struct {
+	life, mana                  hazardRegen
+	externalRate, externalCount float64
+	active                      bool
+	linkedHit
+	ignited, stealth, unique     bool
+	secondaryHits, extraAttempts float64
+	history                      []float64
+	triggered, freezeUses        int
+	darts                        []*damageGroup
+	delayed                      []delayedAction
+	buff, expires                float64
+}
+
+func newHazards(m build.Model) hazardState {
+	enabled := func(key string) bool { return m.Config[key].Value == "true" }
+	return hazardState{
+		linkedHit: linkedHit{
+			frozen:    enabled("enemyFrozen"),
+			chilled:   enabled("trapChilled"),
+			detonated: enabled("trapDetonate"),
+		},
+		ignited:       enabled("enemyIgnited"),
+		stealth:       enabled("trapStealth"),
+		unique:        enabled("enemyUnique"),
+		secondaryHits: configured(m, "trapSecondaryHits", 0),
+		extraAttempts: configured(m, "trapRearms", 0),
+	}
+}
+
+func (g *damageGroup) prepareLinked(r *calculation.Result, m build.Model, hit clientmeta.Action) bool {
+	s := g.damage.Stats
+	if s["Speed"] <= 0 || s["StoredUses"] <= 0 || s["Cooldown"] <= 0 {
+		return false
+	}
+	g.link = &linkedAction{hit: hit, stock: int(s["StoredUses"])}
+	g.automatic = s["HazardTrigger"] > 0
+	g.damage.Target.HitsPerUse = 1
+	h := newHazards(m)
+	h.detonated = h.detonated && !g.automatic
+	if s["AlwaysPoison"] > 0 {
+		g.damage.Target.Chance = maps.Clone(g.damage.Target.Chance)
+		g.damage.Target.Chance["Poison"] = 100
+	}
+	d := h.hit(g.damage, hit, hit.Parts[0])
+	for key, value := range d.Stats {
+		s[key] = value
+	}
+	s["HitDPS"] = s["AverageDamage"] * s["HitChance"] / 100 * s["UsesPerSecond"]
+	s["SuccessfulHitsPerSecond"] = s["HitChance"] / 100 * s["UsesPerSecond"]
+	if m.MainGroup == g.index {
+		d.Calculate(s["UsesPerSecond"], r.Stats)
+	}
+	return true
+}
+
+func (a *linkedAction) refill(now float64, s map[string]float64) {
+	for a.stock < int(s["StoredUses"]) && a.next <= now+1e-9 {
+		a.stock++
+		a.next += s["Cooldown"]
+	}
+}
+func (g *damageGroup) spendUse(f *fight) bool {
+	s := g.damage.Stats
+	a := g.link
+	a.refill(f.now, s)
+	if a.stock <= 0 || !f.pay(g) {
+		return false
+	}
+	if a.stock == int(s["StoredUses"]) {
+		a.next = f.now + s["Cooldown"]
+	}
+	a.stock--
+	return true
+}
+
+func (f *fight) hitState(g *damageGroup) linkedHit {
+	h := &f.hazards
+	if h.externalRate > 0 {
+		f.externalFreeze()
+	}
+	hit := h.linkedHit
+	hit.frozen = hit.frozen || f.now+1e-9 < f.frost.until
+	hit.ambush = h.stealth && !g.automatic && h.triggered < 3
+	hit.detonated = hit.detonated && !g.automatic
+	if hit.ambush && g.damage.Mods.Resolve("StealthLuck", nil).Known {
+		hit.lucky = []float64{.11, .33, .66}[h.triggered]
+	}
+	if h.expires > f.now {
+		hit.extraCold = h.buff
+	}
+	for len(h.history) > 0 && h.history[0] <= f.now-8 {
+		h.history = h.history[1:]
+	}
+	hit.recent = min(50, float64(len(h.history))*g.damage.Mods.Resolve("RecentHazard", nil).Increased)
+	return hit
+}
+
+// Одно применение оплачивает бросок. События попадания не списывают
+// его стоимость ещё раз и не могут рекурсивно бросать другие ловушки.
+func (f *fight) activate(g *damageGroup) {
+	h := &f.hazards
+	hit := f.hitState(g)
+	n := 1 + int(g.damage.Mods.Resolve("ExtraTraps", nil).Base)
+	for range n {
+		chance := g.damage.Stats["RearmChance"]
+		if hit.ambush && g.damage.Mods.Resolve("StealthRearm", nil).Known {
+			chance += []float64{10, 20, 40}[h.triggered]
+		}
+		f.triggerTrap(g, hit, 1+chance*h.extraAttempts/100)
+		hit = f.hitState(g)
+	}
+}
+
+func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
+	state := &f.hazards
+	state.triggered++
+	state.history = append(state.history, f.now)
+	f.refreshHazards()
+	f.linkedStrike(g, h, 0, weight)
+	for i, p := range g.link.hit.Parts[1:] {
+		switch p.ID {
+		case "ConcussiveTrapFrozenExplosionPlayer":
+			if h.frozen && g.damage.Stats["HitChance"] > 0 {
+				f.linkedStrike(g, h, i+1, weight)
+				g.link.ice += weight
+				f.consumeFreeze()
+			}
+		case "ConcussiveTrapFireExplosionPlayer":
+			if state.ignited && g.damage.Stats["HitChance"] > 0 {
+				f.linkedStrike(g, h, i+1, weight)
+				g.link.fire += weight
+			}
+		case "FreezingTrapSecondaryPlayer":
+			f.scheduleSecondary(g, h, weight)
+		}
+	}
+	for _, dart := range state.darts {
+		if !dart.spendUse(f) {
+			f.blocked++
+			continue
+		}
+		dart.uses++
+		f.linkedStrike(dart, f.hitState(dart), 0, 1)
+	}
+}
+
+func (f *fight) consumeFreeze() {
+	if f.hazards.frozen || f.now >= f.frost.until {
+		return
+	}
+	if f.hazards.freezeUses > 0 {
+		f.hazards.freezeUses--
+		return
+	}
+	f.frost.uptime = max(0, f.frost.uptime-(min(f.seconds, f.frost.until)-f.now))
+	f.frost.until = f.now
+}
+
+func (f *fight) scheduleSecondary(g *damageGroup, h linkedHit, weight float64) {
+	dt := g.link.hit.Parts[0].Stats["freezing_trap_secondary_explosion_interval_ms"] / 1000
+	if dt <= 0 {
+		return
+	}
+	n := int(min(f.hazards.secondaryHits, g.damage.Stats["SecondaryCount"]))
+	for i := 1; i <= n; i++ {
+		at := f.now + float64(i)*dt
+		if at > f.seconds+1e-9 {
+			break
+		}
+		f.hazards.delayed = append(f.hazards.delayed, delayedAction{at, g, h, weight})
+	}
+	slices.SortStableFunc(f.hazards.delayed, func(a, b delayedAction) int {
+		if a.at < b.at {
+			return -1
+		}
+		if a.at > b.at {
+			return 1
+		}
+		return 0
+	})
+}
+
+func (f *fight) processDelayed() {
+	for len(f.hazards.delayed) > 0 && f.hazards.delayed[0].at <= f.now+1e-9 && f.steps < eventLimit {
+		e := f.hazards.delayed[0]
+		f.hazards.delayed = f.hazards.delayed[1:]
+		state := f.hitState(e.group)
+		state.lucky, state.ambush = e.hit.lucky, e.hit.ambush
+		f.linkedStrike(e.group, state, 1, e.weight)
+		e.group.link.secondary += e.weight
+		f.steps++
+	}
+}
+
+func (f *fight) linkedStrike(g *damageGroup, h linkedHit, index int, weight float64) {
+	a := g.link
+	d := h.hit(g.damage, a.hit, a.hit.Parts[index])
+	a.total += d.Calculate(1, nil).Hits * weight
+	g.strikes += weight
+	g.weight += weight
+	original := g.damage
+	g.damage = d
+	before := f.frost.count
+	prior := f.stack(g)
+	f.drain(g, d)
+	f.direct(g, prior)
+	if f.frost.count > before {
+		f.onFreeze(d)
+	}
+	g.damage = original
+}
+
+func (f *fight) onFreeze(d native.SkillDamage) {
+	state := &f.hazards
+	state.freezeUses = int(d.Mods.Resolve("ExtraFreezeUses", nil).Base)
+	if pct := d.Mods.Resolve("BiteCold", nil).Base; pct > 0 {
+		state.buff = pct
+		ms := d.Mods.Resolve("BiteMS", nil).Base
+		if state.unique {
+			ms = d.Mods.Resolve("BiteUnique", nil).Apply(ms, modifier.Exact)
+		}
+		state.expires = f.now + ms/1000
+	}
+}
+
+func (a *linkedAction) report(s map[string]float64, index int, seconds float64) {
+	prefix := fmt.Sprintf("Group%d", index)
+	s[prefix+"SecondaryHits"] = a.secondary
+	s[prefix+"FrozenExplosions"] = a.ice
+	s[prefix+"FireExplosions"] = a.fire
+	s["FrozenExplosions"] += a.ice
+	s["FireExplosions"] += a.fire
+	s["SecondaryHits"] += a.secondary
+	s[prefix+"LinkedHitDPS"] = a.total / seconds
+}
+
+func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, target native.Target) {
+	hasFreeze := false
+	for _, g := range p.groups {
+		if g.link == nil {
+			continue
+		}
+		g.link.seconds = p.fight.seconds
+		if !g.automatic {
+			p.fight.hazards.active = true
+		}
+		if g.damage.Stats["SecondaryCount"] > 0 {
+			hasFreeze = true
+		}
+	}
+	if !p.fight.hazards.active {
+		if len(p.fight.hazards.darts) > 0 {
+			missing(r, "hazard", "Для запуска дротиков включите в итоговый DPS хотя бы одну ловушку.")
+		}
+		return
+	}
+	h := &p.fight.hazards
+	h.life = regenFor(r.Stats, r.Modifiers, "Life")
+	h.mana = regenFor(r.Stats, r.Modifiers, "Mana")
+	h.externalRate = configured(m, "freezeRate", 0)
+	if h.extraAttempts > 0 {
+		assumption(r, "rotation.rearm", "Для повторного взведения рассчитывается средний прямой урон по числу возможностей. Дополнительные состояния и запуски дротиков от повторов не моделируются.")
+	}
+	if target.HitsPerUse != 1 {
+		assumption(r, "config.hitsPerUse", "У ловушек число попаданий определяется отдельными срабатываниями. Общий множитель попаданий не применяется.")
+	}
+	assumption(r, "rotation.traps", "Оценка для одной цели рядом с ловушкой. Срабатывание сразу после броска. Повторная активация и попадания малых взрывов задаются в условиях.")
+	if hasFreeze && p.fight.frost.threshold == 0 && m.Config["freezeRate"].Value == "" {
+		if estimateEnabled(m) && target.Threshold > 0 {
+			p.fight.frost.threshold = target.Threshold
+			assumption(r, "config.freezeThreshold", "Для заморозки приближённо использован порог состояний цели. Точный порог можно задать отдельно.")
+		} else if !p.fight.hazards.frozen {
+			missing(r, "freezeThreshold", "Для накопления заморозки задайте порог цели.")
+		}
+	}
+	if hasFreeze {
+		slices.SortStableFunc(p.manual, func(a, b *damageGroup) int {
+			first := func(g *damageGroup) bool { return g.link != nil && g.damage.Stats["SecondaryCount"] > 0 }
+			if first(a) == first(b) {
+				return 0
+			}
+			if first(a) {
+				return -1
+			}
+			return 1
+		})
+	}
+}
+
+func (f *fight) nextUse(groups []*damageGroup) float64 {
+	next := f.seconds
+	for _, g := range groups {
+		if g.link == nil {
+			next = min(next, max(g.ready, f.now))
+			continue
+		}
+		if g.link.stock > 0 {
+			return f.now
+		}
+		next = min(next, max(f.now, g.link.next))
+	}
+	return next
+}

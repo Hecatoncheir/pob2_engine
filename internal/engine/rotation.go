@@ -13,6 +13,7 @@ import (
 )
 
 type damageGroup struct {
+	link                         *linkedAction
 	effects                      chargeEffects
 	life, mana                   native.LeechSource
 	charge                       clientmeta.ChargeSkill
@@ -54,6 +55,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 			return r, err
 		}
 	}
+	plan.prepareLinked(m, &r, target)
 	plan.fight.prepareRecovery(m, &r, plan.groups)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
@@ -99,6 +101,10 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 		return err
 	}
 	p.groups = append(p.groups, &part)
+	if part.link != nil && part.automatic {
+		p.fight.hazards.darts = append(p.fight.hazards.darts, &part)
+		return nil
+	}
 	if part.id == stormID || part.id == boltID {
 		part.automatic = true
 		return nil
@@ -151,6 +157,10 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		appendSkillIssues(r, skill, index)
 	}
 	g := damageGroup{index: index, id: m.Groups[index-1].Gems[0].ID, damage: native.SkillDamage{Target: target, Stats: skill.Stats, Mods: skill.Modifiers}}
+	if _, attack, linked := clientmeta.LinkedAttack(g.id); linked {
+		ok := g.prepareLinked(r, m, attack)
+		return g, ok, nil
+	}
 	g.charge = clientmeta.ChargeAction(g.id)
 	g.variant = m.Groups[index-1].Gems[0].StatSet
 	if g.charge.Kind == "shock" && target.Shocked {
@@ -210,7 +220,7 @@ func cycle(groups []*damageGroup) float64 {
 	var seconds, cooldown float64
 	for _, g := range groups {
 		seconds += 1 / g.damage.Stats["Speed"]
-		if g.charge.Kind != "warcry" {
+		if g.link == nil && g.charge.Kind != "warcry" {
 			cooldown = max(cooldown, g.damage.Stats["Cooldown"])
 		}
 	}
@@ -281,6 +291,9 @@ func contributions(groups []*damageGroup) ([]native.Contribution, map[string]str
 	var common native.Contribution
 	for i, g := range groups {
 		p := g.meanDamage().Calculate(g.rate, nil)
+		if g.link != nil {
+			p.Hits = g.link.total / g.link.seconds
+		}
 		if g.minion {
 			p = g.minionPart()
 			if g.special != nil && g.special.gasDPS > best["gas"].value {

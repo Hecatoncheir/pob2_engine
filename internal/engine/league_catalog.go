@@ -16,12 +16,12 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "11"
+const formulaVersion = "12"
 
 const gemFormat = 2
 
 var revision = sync.OnceValue(func() string {
-	return league.Hash([]string{formulaVersion, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256()})
+	return league.Hash([]string{formulaVersion, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
 })
 
 // Пересчёт предыдущих формул этого же снимка разрешён только при полном
@@ -39,8 +39,12 @@ var sameInputsV10 = sync.OnceValue(func() string {
 	return league.Hash([]string{"10", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), "ce63530ffdebf81394682ef92a597df88a5a327bd6e8dc42015add699b195ee0"})
 })
 
+var sameInputsV11 = sync.OnceValue(func() string {
+	return league.Hash([]string{"11", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256()})
+})
+
 func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
-	compatible := formulaVersion == "11" && wantRevision == revision() && (d.DataRevision() == sameInputsV8() || d.DataRevision() == sameInputsV9() || d.DataRevision() == sameInputsV10())
+	compatible := formulaVersion == "12" && wantRevision == revision() && (d.DataRevision() == sameInputsV8() || d.DataRevision() == sameInputsV9() || d.DataRevision() == sameInputsV10() || d.DataRevision() == sameInputsV11())
 	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision && !compatible) {
 		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
 	}
@@ -111,7 +115,7 @@ func gemRecord(g gem) league.Entry {
 	if g.RU != "" {
 		e.Details = []string{g.RU}
 	}
-	e.Effects = league.Hash([]any{g, clientmeta.SkillParameters(g.ID), resource.Skill(g.ID), resource.Reservations(g.ID)})
+	e.Effects = league.Hash([]any{g, clientmeta.SkillParameters(g.ID), resource.Skill(g.ID), resource.Reservations(g.ID), clientmeta.Actions(g.ID)})
 	return e
 }
 

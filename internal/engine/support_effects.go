@@ -106,7 +106,9 @@ func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.
 		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
 		if reason != "" {
 			warn(r, source, g.Name+" ("+g.ID+"). "+reason)
-			known = false
+			if r.Stats["LinkedLevel"] == 0 {
+				known = false
+			}
 			continue
 		}
 		used[c.family(g.ID)] = true
@@ -121,6 +123,9 @@ func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.
 		}
 		mana *= float64(percent) / 100
 		r.Modifiers.Add("ManaCost", modifier.More, float64(percent)-100, source)
+		if r.Stats["LinkedLevel"] > 0 && linkedSupport(r, g, source) {
+			continue
+		}
 		applySupport(r, source, g, rule, bleeding)
 	}
 	if known {

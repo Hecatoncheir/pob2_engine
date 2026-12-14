@@ -104,6 +104,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	}
 	r.Modifiers = tree.Modifiers
 	addCharacterStats(&r, tree)
+	c.linkedSkill(m, &r)
 	addResources(m, &r)
 	c.persistentSkills(m, &r)
 	applyManaBonuses(&r)
@@ -116,6 +117,9 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
 	applyTiming(&r)
+	if valid && kind != "" {
+		finishLinked(&r, encounter)
+	}
 	addPointBudget(m, &r)
 	estimateOngoing(&r, primaryGem(m))
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
@@ -242,6 +246,10 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 	if e.unverified {
 		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
 	}
+	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
+	if linked && slot == "Body Armour" {
+		r.Modifiers.Add("BodyBaseEvasion", modifier.Base, e.mods.Resolve("Evasion", nil).Base, source)
+	}
 	for _, mod := range e.mods {
 		if mod.Stat == "EnergyShield" && mod.Kind == modifier.Base && mod.Source == "base" {
 			if slot == "Helmet" {
@@ -255,6 +263,13 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		r.Modifiers = append(r.Modifiers, mod)
 	}
 	for _, line := range e.unknown {
+		if linked && line.Line == "Blind Chilled Enemies on Hit" {
+			r.Modifiers.Add("BlindChilled", modifier.Base, 1, source+"."+line.Source)
+			continue
+		}
+		if linked && addLinkedItem(&r.Modifiers, line.Line, source+"."+line.Source, slot) {
+			continue
+		}
 		warn(r, source+"."+line.Source, fmt.Sprintf("%s — не учтено свойство «%s»", e.name, line.Line))
 	}
 }
@@ -280,6 +295,9 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		return ""
 	}
 	if _, ok := clientmeta.Automatic(skill.ID); ok || clientmeta.ChargeAction(skill.ID).Kind == "freeze" {
+		return ""
+	}
+	if _, _, ok := clientmeta.LinkedAttack(skill.ID); ok {
 		return ""
 	}
 	skill = c.lightningLevel(group, r)

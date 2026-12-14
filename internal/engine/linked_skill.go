@@ -1,0 +1,181 @@
+package engine
+
+import (
+	"fmt"
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+var linkedFlat = regexp.MustCompile("^[Aa]dds ([0-9]+) to ([0-9]+) (Physical|Fire|Cold|Lightning|Chaos) Damage( to Attacks)?$")
+var linkedPercent = regexp.MustCompile("^([0-9]+)% (of Lightning Damage Converted to Cold Damage|increased Freeze Buildup)$")
+
+func addLinkedItem(mods *modifier.List, line, source, slot string) bool {
+	if x := linkedFlat.FindStringSubmatch(line); x != nil {
+		if x[4] == "" && !strings.HasPrefix(slot, "Weapon 1") {
+			return false
+		}
+		lo, _ := strconv.ParseFloat(x[1], 64)
+		hi, _ := strconv.ParseFloat(x[2], 64)
+		if hi < lo {
+			return false
+		}
+		mods.Add("AddedMin."+strings.ToLower(x[3]), modifier.Base, lo, source)
+		mods.Add("AddedMax."+strings.ToLower(x[3]), modifier.Base, hi, source)
+		return true
+	}
+	if x := linkedPercent.FindStringSubmatch(line); x != nil {
+		value, _ := strconv.ParseFloat(x[1], 64)
+		if x[2] == "increased Freeze Buildup" {
+			mods.Add("FreezeBuildup", modifier.Increase, value, source)
+		} else {
+			mods.Add("LightningToCold", modifier.Base, value, source)
+		}
+		return true
+	}
+	if line == "Hits treat Frozen Enemy Monster Elemental Resistance values as inverted" {
+		mods.Add("InvertFrozen", modifier.Base, 1, source)
+		return true
+	}
+	return false
+}
+
+func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
+	gem := primaryGem(m)
+	root, hit, ok := clientmeta.LinkedAttack(gem.ID)
+	if !ok || !gem.Enabled || !m.Groups[m.MainGroup-1].Enabled {
+		return
+	}
+	source := gemSource(m.MainGroup, 1, gem)
+	w := c.held(m, "Weapon 1")
+	if w.unverified || w.weapon == nil || w.weapon.Speed <= 0 || !strings.Contains(w.definition.ID, "/Traps/") {
+		warn(r, source, "В активном наборе требуется оружие типа «Ловушка».")
+		return
+	}
+	s := r.Stats
+	if root.Has("ThrowsTrap") {
+		gem.Level += int(r.Modifiers.Resolve("TrapLevel", nil).Base)
+		s["TrapThrow"] = 1
+	} else {
+		s["HazardTrigger"] = 1
+	}
+	cooldown := root.Cooldown[gem.Level]
+	if hit.Parts[0].Damage[gem.Level] <= 0 || cooldown[0] <= 0 || cooldown[1] <= 0 {
+		warn(r, source, "Для этого уровня нет полной шкалы срабатывания или перезарядки.")
+		return
+	}
+	s["LinkedLevel"] = float64(gem.Level)
+	s["StoredUses"] = float64(cooldown[0]) + s["TrapThrow"]*r.Modifiers.Resolve("TrapUses", nil).Base
+	s["WeaponPhysicalMin"], s["WeaponPhysicalMax"], s["WeaponSpeed"] = w.weapon.Min, w.weapon.Max, w.weapon.Speed
+	addCritical(r, w.weapon.Crit, source)
+	addSkillCosts(r, gem, source)
+	c.addSupports(r, m.MainGroup, m.Groups[m.MainGroup-1].Gems, false)
+	if s["ElementalFocus"] > 0 {
+		for _, key := range []string{"CannotIgnite", "CannotShock"} {
+			r.Modifiers.Add(key, modifier.Base, 1, source)
+		}
+	}
+	s["AttackDamagePct"] = hit.Parts[0].Damage[gem.Level] / 100
+	for _, key := range []string{"BlindEffect", "ChillDuration", "ChillMagnitude", "AilmentChance"} {
+		if mod := r.Modifiers.Resolve(key, nil); mod.Known {
+			s[key+"Pct"] = mod.Increased
+		}
+	}
+	if s["ChillDurationPct"] > 0 || s["ChillMagnitudePct"] > 0 {
+		assumption(r, source, "Показаны прибавки к охлаждению. Фактическое замедление и его длительность зависят от цели.")
+	}
+	if s["TrapThrow"] > 0 && m.Config["trapStealth"].Value == "true" {
+		assumption(r, source, "Первые три ловушки срабатывают при выходе из скрытности. Порядок определяется ротацией. Затраты на вход в скрытность и урон тьмы не рассчитаны.")
+	}
+	if s["TrapThrow"] > 0 && m.Config["trapDetonate"].Value == "true" {
+		assumption(r, source, "Ловушки активирует детонатор извне. Учитывается усиление от пассивных умений, без отдельной оплаты и времени применения детонатора.")
+	}
+	addLinkedProperties(r, hit, gem, source)
+	if s["TrapThrow"] > 0 {
+		s["TrapLimitBonus"] = r.Modifiers.Resolve("TrapLimitBonus", nil).Base
+		s["RearmChance"] = r.Modifiers.Resolve("Rearm", nil).Base
+		s["TrapAreaPct"] = 100 * (r.Modifiers.Resolve("TrapArea", nil).Apply(1, modifier.Exact) - 1)
+	}
+	diagnostic(r, "calculated", source, fmt.Sprintf("Действие %s → %s, уровень %d. Коэффициент первого попадания %.2f%%.", root.ID, hit.ID, gem.Level, s["AttackDamagePct"]))
+}
+
+func linkedPartName(id string) string {
+	switch id {
+	case "ConcussiveTrapFrozenExplosionPlayer":
+		return "Взрыв по замороженной цели"
+	case "ConcussiveTrapFireExplosionPlayer":
+		return "Взрыв по подожжённой цели"
+	case "FreezingTrapSecondaryPlayer":
+		return "Малый взрыв"
+	default:
+		return "Дополнительная часть"
+	}
+}
+
+func addLinkedProperties(r *calculation.Result, a clientmeta.Action, g build.Gem, source string) {
+	s := r.Stats
+	part := a.Parts[0]
+	if part.Has("never_freeze") {
+		s["CannotFreeze"] = 1
+	}
+	if part.Has("never_ignite") {
+		r.Modifiers.Add("CannotIgnite", modifier.Base, 1, source)
+	}
+	if part.Has("global_poison_on_hit") {
+		s["AlwaysPoison"] = 1
+	}
+	for _, key := range []string{"base_skill_area_of_effect_+%", "freezing_trap_number_of_secondary_explosions"} {
+		amount := a.Quality[key] * float64(g.Quality) / 1000
+		if key == "base_skill_area_of_effect_+%" {
+			r.Modifiers.Add("TrapArea", modifier.Increase, amount, source)
+		} else if part.Values[g.Level][key] > 0 {
+			s["SecondaryCount"] = part.Values[g.Level][key] + math.Floor(amount)
+		}
+	}
+	if g.Quality > 0 && a.Quality["base_skill_area_of_effect_+%"] == 0 && a.Quality["freezing_trap_number_of_secondary_explosions"] == 0 {
+		warnQuality(r, g, source)
+	}
+	r.Modifiers.Add("FreezeBuildup", modifier.More, part.Stats["active_skill_hit_damage_freeze_multiplier_+%_final"], source)
+	switch a.ID {
+	case "ConcussiveTrapPlayer":
+		assumption(r, source, "Ледяной взрыв требует заморозки, огненный — поджога. Считаются попадания по одной цели без урона земли.")
+	case "FreezingTrapPlayer":
+		assumption(r, source, "Число малых взрывов по одной цели задаётся в условиях. Ледяные осколки требуют извлечения прокола.")
+	case "ShrapnelTrapPlayer":
+		warn(r, source, "Учтён прямой удар. Накопление и извлечение прокола не моделируются.")
+	case "ReleaseDartsPlayer":
+		warn(r, source, "Учтён один дротик по цели при срабатывании выбранной опасности. Замедление и добивание не моделируются.")
+	default:
+		warn(r, source, "Оценён первый удар ловушки. Специальные эффекты и вторичные поражения этой ловушки пока не учтены.")
+	}
+}
+
+func finishLinked(r *calculation.Result, e native.Encounter) {
+	s := r.Stats
+	if s["LinkedLevel"] == 0 || s["Cooldown"] <= 0 {
+		return
+	}
+	scope := modifier.Scope{"attack": true, "hit": true}
+	s["CritChance"], s["CritBonus"] = native.CriticalStats(r.Modifiers, scope)
+	s["HitChance"] = e.AttackChance(s, r.Modifiers)
+	s["Speed"] = s["WeaponSpeed"] * r.Modifiers.Resolve("Speed", scope).Apply(1, modifier.Exact)
+	s["UsesPerSecond"] = min(s["Speed"], 1/s["Cooldown"])
+	if s["HazardTrigger"] > 0 {
+		s["UsesPerSecond"] = 0
+	}
+	if pct := r.Modifiers.Resolve("LifeOnKillPct", nil).Base; pct > 0 {
+		s["LifeOnKill"] = math.Floor(s["Life"] * pct / 100)
+		assumption(r, "rotation.kills", "Показано восстановление за одно убийство. В ротации против одной цели до её гибели этот ресурс недоступен.")
+	}
+	if area := r.Modifiers.Resolve("DetonatorArea", nil); area.Known {
+		s["DetonatorAreaPct"] = area.Increased
+	}
+	s["FreezeMultiplier"] = r.Modifiers.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
+}

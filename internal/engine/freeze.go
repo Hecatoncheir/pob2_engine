@@ -20,16 +20,20 @@ func newFrost(m build.Model) frostMeter {
 }
 
 func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
-	if f.threshold <= 0 || now+1e-9 < f.until {
+	if f.threshold <= 0 || now+1e-9 < f.until || d.Stats["CannotFreeze"] > 0 || d.Stats["ElementalFocus"] > 0 {
 		return false
 	}
-	f.amount += d.ColdBuildup()
+	mult, ok := d.Stats["FreezeMultiplier"]
+	if !ok {
+		mult = 1
+	}
+	f.amount += d.ColdBuildup() * mult
 	if f.amount+1e-9 < f.threshold {
 		return false
 	}
 	f.count++
 	f.amount = 0
-	f.until = now + clientmeta.Ailments().FreezeSeconds
+	f.until = now + clientmeta.Ailments().FreezeSeconds*(1+d.Mods.Resolve("FreezeDuration", nil).Increased/100)
 	f.uptime += min(end, f.until) - now
 	return true
 }

@@ -70,9 +70,13 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 	addTextModifiers(m.Config["customMods"].Value, "config.customMods", r)
 	addTextModifiers(m.PartyAura, "party.aura", r)
 	attacks := clientmeta.Attacks(primaryGem(m).ID)
-	attack := len(attacks) > 0
+	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
+	attack := len(attacks) > 0 || linked
 	if !validConditions(m, r, attack) {
 		return ""
+	}
+	if linked {
+		return "attack"
 	}
 	if attack {
 		if attacks[0].Weapon == "bow" || (primaryGem(m).StatSet == 2 && clientmeta.ChargeAction(primaryGem(m).ID).Kind == "thunder") {

@@ -119,6 +119,9 @@ func (r *Result) totals(extra modifier.List) {
 	r.Modifiers = append(r.Modifiers, extra...)
 	r.Modifiers.Add("Evasion", modifier.Base, clientmeta.Evasion(), "client.character")
 	r.applySlotShield()
+	if r.conditions["linkedHazard"] {
+		r.hazardDefence(r.Modifiers.Resolve("Int", nil).Apply(0, modifier.Floor))
+	}
 	r.DefenceBase = map[string]float64{}
 	for _, name := range []string{"Armour", "Evasion", "EnergyShield"} {
 		r.DefenceBase[name] = r.Modifiers.Resolve(name, nil).Base
@@ -135,8 +138,10 @@ func (r *Result) totals(extra modifier.List) {
 		r.Modifiers.Add("Armour", modifier.Base, value("Evasion")*ratio.Base/100, "defence.Evasion")
 	}
 	r.Totals = Base{
-		Attributes: Attributes{Strength: attribute("Str"), Dexterity: attribute("Dex"), Intelligence: attribute("Int")},
-		Armour:     value("Armour"), Evasion: value("Evasion"), EnergyShield: value("EnergyShield") + value("ShieldFromSlots")*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor,
+		Attributes:   Attributes{Strength: attribute("Str"), Dexterity: attribute("Dex"), Intelligence: attribute("Int")},
+		Armour:       value("Armour"),
+		Evasion:      value("Evasion") + value("EvasionFromBody")*r.Modifiers.Resolve("Evasion", nil).MoreFactor,
+		EnergyShield: value("EnergyShield") + value("ShieldFromSlots")*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor,
 	}
 }
 

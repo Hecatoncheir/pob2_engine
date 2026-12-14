@@ -15,6 +15,13 @@ type Support struct {
 func Supports() map[string]Support { return maps.Clone(data.Supports) }
 
 func (s Support) Matches(skill string) bool {
+	for _, chain := range Actions(skill) {
+		for _, action := range chain.Linked {
+			if len(action.Tags) > 0 && matchTags(s.Required, action.Tags, true) && !matchTags(s.Excluded, action.Tags, false) {
+				return true
+			}
+		}
+	}
 	tags, ok := data.Tags[skill]
 	if !ok {
 		return len(s.Required)+len(s.Excluded) == 0

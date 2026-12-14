@@ -118,6 +118,10 @@ func (c *Calculator) encounter(m build.Model, r *calculation.Result) (native.Enc
 	if manual := r.Modifiers.Resolve("HitChance", nil); manual.Known {
 		e.HitChance = &manual.Base
 	}
+	if r.Modifiers.Resolve("BlindChilled", nil).Known && m.Config["enemyChilled"].Value == "true" && m.Config["enemyBlinded"].Value == "" {
+		e.Conditions["enemyBlinded"] = true
+		assumption(r, "enemyBlinded", "После первого попадания по охлаждённой цели учитывается ослепление от предмета.")
+	}
 	e.Conditions.Expand()
 	setWeaponConditions(e.Conditions, c.held(m, "Weapon 1"))
 	e.AddConditions(&r.Modifiers)

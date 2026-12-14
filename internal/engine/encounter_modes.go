@@ -72,6 +72,12 @@ func prepareTimeline(m *build.Model, r *calculation.Result) {
 
 // При нулевой ёмкости щита бонус за полный щит не действует.
 func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*native.Result, error) {
+	if _, _, ok := clientmeta.LinkedAttack(primaryGem(m).ID); ok {
+		if e.Conditions == nil {
+			e.Conditions = native.Conditions{}
+		}
+		e.Conditions["linkedHazard"] = true
+	}
 	nodes, choices := activeNodes(m)
 	allocate := func() (*native.Result, error) {
 		return native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, e.Conditions)

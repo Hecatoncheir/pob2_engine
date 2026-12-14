@@ -133,6 +133,7 @@ func init() {
 	}
 	lightningSupports(data.Supports)
 	loadOpponents()
+	graph = loadActions()
 }
 
 func ClientBuild() string           { return data.Build }

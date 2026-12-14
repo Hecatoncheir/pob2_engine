@@ -96,8 +96,9 @@ func (e Encounter) Apply(level int, stats map[string]float64, mods modifier.List
 	stats["EnemyEvasion"] = valueOr(e.EnemyEvasion, base[0])
 	stats["EnemyAccuracy"] = valueOr(e.EnemyAccuracy, base[1])
 	if e.Conditions["enemyBlinded"] {
-		stats["EnemyEvasion"] *= 1 - c.BlindPct/100
-		stats["EnemyAccuracy"] *= 1 - c.BlindPct/100
+		blind := min(100, mods.Resolve("BlindEffect", nil).Apply(c.BlindPct, modifier.Exact))
+		stats["EnemyEvasion"] *= 1 - blind/100
+		stats["EnemyAccuracy"] *= 1 - blind/100
 	}
 	stats["Distance"] = e.Distance
 	if mods.Resolve("EnemyDistancePenalty", nil).Known {

@@ -1,0 +1,86 @@
+package engine
+
+import (
+	"maps"
+	"math"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type linkedHit struct {
+	frozen, detonated, ambush, chilled bool
+	lucky, extraCold, recent           float64
+}
+
+var damageElements = []string{"Physical", "Cold", "Fire", "Lightning", "Chaos"}
+
+func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]float64 {
+	v := map[string]float64{}
+	for _, element := range damageElements {
+		scope := modifier.Scope{strings.ToLower(element): true}
+		lo, hi := d.Mods.Resolve("AddedMin", scope).Base, d.Mods.Resolve("AddedMax", scope).Base
+		if element == "Physical" {
+			lo += d.Stats["WeaponPhysicalMin"]
+			hi += d.Stats["WeaponPhysicalMax"]
+		}
+		v[element] = (lo+hi)/2 + h.lucky*(hi-lo)/6
+	}
+	base := v["Physical"]
+	for _, element := range damageElements[1:] {
+		fraction := p.Stats["active_skill_base_physical_damage_%_to_convert_to_"+strings.ToLower(element)] / 100
+		amount := min(base*fraction, v["Physical"])
+		v["Physical"] -= amount
+		v[element] += amount
+	}
+	moved := v["Lightning"] * min(1, d.Mods.Resolve("LightningToCold", nil).Base/100)
+	v["Cold"] += moved
+	v["Lightning"] -= moved
+	total := v["Physical"] + v["Cold"] + v["Fire"] + v["Lightning"] + v["Chaos"]
+	v["Cold"] += total * (h.extraCold + d.Mods.Resolve("GainCold", nil).Base) / 100
+	v["Chaos"] += total * d.Mods.Resolve("GainChaos", nil).Base / 100
+	return v
+}
+
+func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.Part) native.SkillDamage {
+	orig := d.Stats
+	d.Stats = map[string]float64{}
+	for _, key := range []string{"HitChance", "CritChance", "CritBonus", "ElementalFocus", "CannotFreeze", "FreezeMultiplier"} {
+		d.Stats[key] = orig[key]
+	}
+	d.Target.HitsPerUse = 1
+	if h.frozen && d.Mods.Resolve("InvertFrozen", nil).Known {
+		d.Target.Resist = maps.Clone(d.Target.Resist)
+		for _, element := range []string{"Cold", "Fire", "Lightning"} {
+			d.Target.Resist[element] *= -1
+		}
+	}
+	level := int(orig["LinkedLevel"])
+	mult := p.Damage[level] / 10000 * (1 + orig["CritChance"]*orig["CritBonus"]/10000)
+	// Для малых взрывов клиента шкала своя, преобразование общее.
+	conversion := p
+	if p.ID == "FreezingTrapSecondaryPlayer" {
+		conversion = a.Parts[0]
+	}
+	values := h.ranges(native.SkillDamage{Stats: orig, Mods: d.Mods}, conversion)
+	for _, element := range damageElements {
+		if values[element] == 0 {
+			continue
+		}
+		scope := native.HitScope("attack", strings.ToLower(element))
+		scope["attack"], scope["elementalAttack"] = true, scope["elemental"]
+		scope["trap"], scope["hazard"] = orig["TrapThrow"] > 0, orig["TrapThrow"] > 0
+		scope["attackArea"], scope["projectile"] = a.Has("Area"), a.Has("Projectile")
+		scope["fireOrLightning"] = element == "Fire" || element == "Lightning"
+		scope["ambush"], scope["frozen"], scope["detonated"] = h.ambush, h.frozen, h.detonated
+		scope["recentChill"] = h.chilled && scope["elemental"]
+		bonus := d.Mods.Resolve("Damage", scope)
+		bonus.Increased += h.recent
+		damage := mult * math.Max(0, bonus.Apply(values[element], modifier.Exact))
+		d.Stats[element+"Average"] = damage
+		d.Stats["AverageDamage"] += damage
+	}
+	return d
+}

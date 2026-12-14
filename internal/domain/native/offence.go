@@ -172,7 +172,9 @@ func (d SkillDamage) chance(name string, damage, step float64) float64 {
 	if step > 0 && d.Target.Threshold > 0 {
 		base = damage * 100 / (d.Target.Threshold * step)
 	}
-	value := d.scale(name+"Chance", base)
+	chance := d.Mods.Resolve(name+"Chance", nil)
+	chance.Increased += d.Mods.Resolve("AilmentChance", nil).Increased
+	value := max(0, chance.Apply(base, modifier.Exact))
 	if name == "Ignite" && d.PriorFlammability != nil {
 		value += *d.PriorFlammability
 	}

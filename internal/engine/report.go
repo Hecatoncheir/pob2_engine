@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -23,9 +24,25 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 	groups, selector := c.groups(m)
 	info := row{"name": name, "level": m.Level, "class": m.Class, "ascendancy": m.Ascendancy, "groups": selector, "skills": row{"selected": 1, "entries": []row{{"id": 1, "label": r.Skill}}}}
 	addVariants(info, primaryGem(m))
+	active := map[int]string{}
+	for slot, id := range c.equipped(m) {
+		active[id] = slot
+	}
+	applied := map[string]bool{}
+	for _, mod := range r.Modifiers {
+		applied[mod.Source] = true
+	}
 	items := []row{}
 	for _, it := range m.Items {
-		items = append(items, c.parseItem(it.Raw).summary(it))
+		item := c.parseItem(it.Raw)
+		slot, ok := active[it.ID]
+		if ok {
+			source := fmt.Sprintf("item.%d.%s.", it.ID, slot)
+			item.unknown = slices.DeleteFunc(slices.Clone(item.unknown), func(line unsupportedLine) bool { return applied[source+line.Source] })
+		}
+		summary := item.summary(it)
+		summary["active"] = ok
+		items = append(items, summary)
 	}
 	equipment := []row{}
 	for _, s := range slots {

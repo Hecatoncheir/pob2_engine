@@ -15,6 +15,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	hazards    hazardState
 	charges    chargeSet
 	resistance float64
 	specials   []*specialAttack
@@ -31,7 +32,7 @@ type fireEntry struct{ expires, amount float64 }
 func budget(m build.Model, s map[string]float64) *fight {
 	mana := s["ManaUnreserved"]
 	life := max(0, s["LifeUnreserved"]-1)
-	return &fight{frost: newFrost(m), seconds: configured(m, "rotationSeconds", 10),
+	return &fight{hazards: newHazards(m), frost: newFrost(m), seconds: configured(m, "rotationSeconds", 10),
 		mana: poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"]},
 		life: poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
 	}
@@ -83,7 +84,14 @@ func (f *fight) report(s map[string]float64) {
 // После каждого срабатывания заново учитываем остаток и возврат энергии.
 func (f *fight) until(next float64) {
 	for f.now < next && f.steps < eventLimit {
-		dt := next - f.now
+		limit := next
+		if len(f.hazards.delayed) > 0 {
+			limit = min(next, f.hazards.delayed[0].at)
+		}
+		if len(f.hazards.history) > 0 {
+			limit = min(limit, f.hazards.history[0]+8)
+		}
+		dt := limit - f.now
 		for _, b := range f.banks {
 			if speed := b.external * b.gain; speed > 0 {
 				dt = min(dt, max(0, b.capacity-b.energy)/speed)
@@ -95,6 +103,10 @@ func (f *fight) until(next float64) {
 				f.charge(b, b.external*dt)
 			}
 		}
+		if f.hazards.active {
+			f.refreshHazards()
+		}
+		f.processDelayed()
 		f.steps++
 	}
 }
