@@ -19,6 +19,18 @@ local function read(name)
  return text
 end
 
+-- Параметры одного действия для отдельного расчёта на конечном интервале.
+local function action(kind,i,output)
+ local row={kind,i}
+ for _,key in ipairs({"Time","AverageDamage","ManaUnreserved","ManaRegen","ManaCost","Cooldown","TotalDot","IgniteDPS","HitSpeed","Duration"}) do
+  table.insert(row,output[key] or 0)
+ end
+ local minion=output.Minion or {}
+ table.insert(row,minion.Speed or 0)
+ table.insert(row,minion.AverageDamage or 0)
+ print(table.concat(row,"\t"))
+end
+
 for i=0,tonumber(read("count"))-1 do
  loadBuildFromXML(read("case"..i..".xml"),"case"..i)
  runCallback("OnFrame")
@@ -30,4 +42,13 @@ for i=0,tonumber(read("count"))-1 do
   table.insert(row,output[key] or "")
  end
  print(table.concat(row,"\t"))
+ action("ACTION",i,output)
+ local extra=io.open("/sample/extra"..i..".xml","rb")
+ if extra then
+  local xml=extra:read("*a")
+  extra:close()
+  loadBuildFromXML(xml,"extra"..i)
+  runCallback("OnFrame")
+  action("EXTRA",i,build.calcsTab.mainOutput)
+ end
 end

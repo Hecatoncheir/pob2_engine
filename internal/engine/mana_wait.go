@@ -12,10 +12,7 @@ func (f *fight) waitMana(g *damageGroup) bool {
 		return true
 	}
 	start := f.now
-	until := start + (cost-p.current)/p.regen
-	if until+g.attackTime() > f.seconds+1e-9 {
-		until = f.seconds
-	}
+	until := min(start+(cost-p.current)/p.regen, f.seconds)
 	f.until(until)
 	f.manaWait += f.now - start
 	return f.now+1e-9 < f.seconds

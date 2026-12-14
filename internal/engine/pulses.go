@@ -12,6 +12,7 @@ type pulsePlan struct {
 	limit                     int
 }
 type pulseStream struct {
+	count           int
 	group           *damageGroup
 	at, end, factor float64
 }
@@ -77,7 +78,7 @@ func (f *fight) replaceStreams(g *damageGroup, start float64) {
 	}
 }
 func (p pulseStream) pending(seconds float64) bool {
-	return p.at < p.end-1e-9 && p.at <= seconds+1e-9
+	return (p.count > 0 || p.at < p.end-1e-9) && p.at <= seconds+1e-9
 }
 func (f *fight) nextPulse(limit float64) float64 {
 	for _, p := range f.pulses {
@@ -98,6 +99,9 @@ func (f *fight) processPulses() {
 		}
 		if p.at <= f.now+1e-9 {
 			due = append(due, p)
+			if p.count > 0 {
+				continue
+			}
 			p.at += p.group.pulses.interval
 		}
 		if p.pending(f.seconds) {
@@ -106,6 +110,12 @@ func (f *fight) processPulses() {
 	}
 	f.pulses = rest
 	for _, p := range due {
+		f.deliver(p)
+	}
+}
+
+func (f *fight) deliver(p pulseStream) {
+	for range max(1, p.count) {
 		if f.steps >= eventLimit {
 			return
 		}

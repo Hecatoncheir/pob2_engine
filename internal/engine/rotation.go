@@ -3,7 +3,6 @@ package engine
 import (
 	"context"
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"strings"
 
@@ -12,9 +11,14 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 type damageGroup struct {
+	ignitions                    []native.FireAttempt
+	unfinished                   float64
+	crystals                     *crystalPlan
+	firstHit, lastHit            float64
 	pulses                       *pulsePlan
 	armour                       armourStrike
 	dot                          *dotWindow
@@ -216,8 +220,7 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		return g, false, nil
 	}
 	g.prepareSeries(m, r)
-	g.preparePulses(m, r)
-	g.prepareBomb(r)
+	g.prepareSpellEvents(m, r)
 	warnThreshold(r, skill.Stats, target)
 	if index == m.MainGroup {
 		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
@@ -349,6 +352,11 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	}
 	d := g.meanDamage()
 	p := d.Calculate(g.rate, nil)
+	if len(g.ignitions) > 0 {
+		var active float64
+		p.Ignite, active = d.PulseIgnite(g.ignitions, s["RotationSeconds"])
+		s[fmt.Sprintf("Group%dIgniteSeconds", g.index)] += active
+	}
 	if g.link != nil {
 		p.Hits = g.link.total / g.link.seconds
 		p.BreakBonus = g.link.breakBonus / g.link.seconds

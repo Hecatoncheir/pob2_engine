@@ -24,7 +24,11 @@ func (g *damageGroup) prepareDot(m build.Model, r *calculation.Result) {
 	if g.damage.DotType == "" || g.damage.Stats["DotDPS"] <= 0 {
 		return
 	}
-	a := clientmeta.Actions(g.id)[0].Root
+	chains := clientmeta.Actions(g.id)
+	if len(chains) == 0 {
+		return
+	}
+	a := chains[0].Root
 	level := m.Groups[g.index-1].Gems[0].Level
 	v := &dotWindow{}
 	for _, p := range a.Parts {

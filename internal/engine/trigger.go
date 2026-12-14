@@ -145,11 +145,13 @@ func (c *Calculator) triggerSpell(ctx context.Context, m build.Model, b *trigger
 		return nil, err
 	}
 	appendSkillIssues(r, result, b.index)
-	g := &damageGroup{index: b.index, id: spell.ID, automatic: true, damage: native.SkillDamage{Target: target, Stats: result.Stats, Mods: result.Modifiers}}
+	g := &damageGroup{index: b.index, id: spell.ID, variant: spell.StatSet, automatic: true, damage: native.SkillDamage{Target: target, Stats: result.Stats, Mods: result.Modifiers}}
 	if !g.prepare() || clientmeta.CastSeconds(spell.ID) <= 0 {
 		warn(r, gemSource(b.index, 1, spell), "Для вложенных чар неизвестны урон или базовое время применения.")
 		return nil, nil
 	}
+	g.prepareSpellEvents(m, r)
+	g.prepareDot(m, r)
 	warnThreshold(r, result.Stats, target)
 	return g, nil
 }

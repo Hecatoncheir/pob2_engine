@@ -99,7 +99,8 @@ func TestRotationBudgets(t *testing.T) {
 	w, m := rotationModel(t)
 	m.Config = map[string]build.ConfigValue{"initialMana": {Value: "0"}, "rotationSeconds": {Value: "3"}}
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"ResourceMisses": 0, "Group1Uses": 1, "RotationManaSpent": 20, "FullDPS": 52.64 / 3})
+	// Мана списывается при старте. Вторые чары начаты, но не попали за три секунды.
+	checkValues(t, r, map[string]float64{"ResourceMisses": 0, "Group1Uses": 1, "Group1Unfinished": 1, "RotationManaSpent": 40, "FullDPS": 52.64 / 3})
 	if r.Stats["ManaWaitSeconds"] <= 0 || r.Stats["RotationManaRemaining"] < 0 {
 		t.Fatal("Пропущено время ожидания маны")
 	}

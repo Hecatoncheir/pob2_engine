@@ -8,6 +8,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import rotation
+
 METRICS = ("Life", "Mana", "EnergyShield", "Armour", "Evasion", "CritChance", "Speed", "AverageDamage", "FullDPS")
 
 
@@ -128,19 +130,26 @@ def prepare(src, inputs, out):
         raise ValueError("Нет исходных XML")
     (out / "cases.json").write_text(json.dumps(names))
     (out / "count").write_text(str(len(names)))
+    rotation.prepare(out, inputs, names)
 
 
-def compare(folder, reports, output, parts=False):
+def compare(folder, reports, output, parts=False, seconds=None):
     names = json.loads((folder / "cases.json").read_text())
     records = {}
+    rows = {}
     for line in sys.stdin:
+        if seconds is not None and line.startswith(("ACTION\t", "EXTRA\t")):
+            kind, idx, *data = line.rstrip("\n").split("\t")
+            rows[kind, int(idx)] = dict(zip(rotation.FIELDS, map(float, data), strict=True))
         if line.startswith("CASE\t"):
             _, idx, hero, branch, level, allocated, *values = line.rstrip("\n").split("\t")
             records[int(idx)] = (hero, branch, level, allocated, values)
     if len(records) != len(names):
         raise ValueError("Не все сценарии прошли в PoB")
+    refs = rotation.references(folder, rows, seconds) if seconds is not None else {}
     writer = csv.writer(output)
-    writer.writerow(["Сценарий", "Проверка импорта", "Показатель", "Go", "PoB", "Разница"])
+    title = "Контроль за интервал" if seconds is not None else "PoB"
+    writer.writerow(["Сценарий", "Проверка импорта", "Показатель", "Go", title, "Разница"])
     for idx, name in enumerate(names):
         hero, branch, level, allocated, values = records[idx]
         doc = ET.parse(folder / f"case{idx}.xml")
@@ -155,6 +164,10 @@ def compare(folder, reports, output, parts=False):
                 key = "SkillPartDPS"
             current = stats.get(key)
             external = float(value) if value else None
+            if seconds is not None and key == "FullDPS":
+                if current is not None and stats.get("RotationSeconds") != seconds:
+                    raise ValueError(f"{name}: длительность боя в MCP и проверке различается")
+                external = refs.get(idx)
             if key in ("FullDPS", "SkillPartDPS") and doc.find("Skills/SkillSet/Skill/Gem") is None:
                 external = None
             delta = None if not passed or current is None or external is None else current - external
@@ -167,9 +180,11 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("cases", type=Path)
     parser.add_argument("--src", type=Path)
-    parser.add_argument("--parts", action="store_true", help="Сравнить DPS части основного умения")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--rotation", type=float, metavar="SECONDS", help="Сопоставить ротацию за заданный интервал")
+    mode.add_argument("--parts", action="store_true", help="Сравнить DPS части основного умения")
     args = parser.parse_args()
     if args.command == "prepare":
         prepare(args.src, args.cases, args.folder)
     else:
-        compare(args.folder, args.cases, sys.stdout, args.parts)
+        compare(args.folder, args.cases, sys.stdout, args.parts, args.rotation)

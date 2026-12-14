@@ -94,7 +94,7 @@ func (d SkillDamage) hitProbability() float64 {
 
 func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contribution {
 	rate := d.applicationRate(uses)
-	result := Contribution{Hits: d.hits(rate * d.hitProbability()), BreakBonus: d.breakBonus() * d.ExpectedHits(), Dot: d.ongoing(uses)}
+	result := Contribution{Hits: d.hits(rate * d.hitProbability()), BreakBonus: d.breakBonus() * rate * d.hitProbability(), Dot: d.ongoing(uses)}
 	rules := clientmeta.Ailments()
 	d = d.withStacks(rate, out)
 	ignite := d.effect("Ignite", d.Stats["FireAverage"], rules.IgniteSeconds, rules.FlammabilityStep)

@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"strings"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 type attackSeries struct {
@@ -89,7 +89,11 @@ func (a *attackSeries) configure(g *damageGroup, r *calculation.Result) {
 		targets := int(a.part.Values[a.level]["lightning_arrow_maximum_number_of_extra_targets"])
 		a.spread = min(a.nearby, targets*(1+int(a.other.Stats["number_of_chains"])))
 	case "VaultingImpactPlayer":
-		s["Speed"] = min(s["Speed"], 1000/a.part.Stats["skill_minimum_use_time_ms"])
+		limit := 1000 / a.part.Stats["skill_minimum_use_time_ms"]
+		s["Speed"] = min(s["Speed"], limit)
+		s["UsesPerSecond"] = min(s["UsesPerSecond"], limit)
+		s["HitDPS"] = s["AverageDamage"] * s["UsesPerSecond"] * s["HitChance"] / 100
+		s["HitDPSBeforeAccuracy"] = s["AverageDamage"] * s["UsesPerSecond"]
 	case "WaveOfFrostPlayer":
 		s["FreezeMultiplier"] = 1 + a.part.Values[a.level]["active_skill_hit_damage_freeze_multiplier_+%_final"]/100
 	case "ShieldWallPlayer":
@@ -161,6 +165,10 @@ func (g *damageGroup) attackTime() float64 {
 }
 
 func (f *fight) strike(g *damageGroup, factor float64) {
+	if g.crystals != nil {
+		f.placeCrystals(g, factor)
+		return
+	}
 	if g.pulses != nil {
 		f.beginPulses(g, factor)
 		return

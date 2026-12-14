@@ -2,11 +2,12 @@ package engine
 
 import (
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 const eventLimit = 20000
@@ -59,6 +60,10 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	if g.dot != nil {
 		g.dot.apply(f.now, g.damage.Stats["Duration"], f.seconds)
 	}
+	if g.strikes == 0 {
+		g.firstHit = f.now
+	}
+	g.lastHit = f.now
 	g.strikes++
 	g.weight += factor
 	original := g.damage
@@ -70,6 +75,9 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 		f.hitArmour(g, g.damage, 1)
 	}
 	prior := f.stack(g)
+	if g.pulses != nil && g.damage.Stats["FireAverage"] > 0 {
+		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
+	}
 	f.drain(g, g.damage)
 	if g.automatic {
 		if f.frost.hit(g.damage, f.now, f.seconds) {
@@ -164,6 +172,9 @@ func (f *fight) act(g *damageGroup) {
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
 		g.ready = f.now + g.damage.Stats["Cooldown"]
 	}
+	if f.now+cast > f.seconds+1e-9 {
+		g.unfinished++
+	}
 	plan := f.charges.plan(g)
 	if g.charge.Kind == "repeat" {
 		f.charges.pools[power].paused = true
@@ -216,8 +227,12 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 			f.until(at)
 			continue
 		}
+		// Восстановление начинается при оплате. Ожидание маны перед
+		// единственным ручным умением сдвигает и начало следующего цикла.
+		before := f.manaWait
 		nextCycle = f.now + period
 		f.cycle(manual)
+		nextCycle += f.manaWait - before
 		if f.hazards.active || f.independent {
 			nextCycle = f.nextUse(manual)
 		}
@@ -305,6 +320,10 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 		g.link.report(s, g.index, seconds)
 	}
 	s[prefix+"Uses"] += g.uses
+	if g.unfinished > 0 {
+		s[prefix+"Unfinished"] += g.unfinished
+	}
+	g.reportHits(s, prefix)
 	if g.pulses != nil {
 		s[prefix+"PulseHits"] = g.strikes
 		s[prefix+"PulseInterval"] = g.pulses.interval
@@ -330,4 +349,26 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 		prior := g.fireSum / math.Max(1, g.strikes)
 		g.damage.PriorFlammability = &prior
 	}
+}
+
+func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
+	if g.dot != nil {
+		s[prefix+"DotSeconds"] += g.dot.seconds
+	}
+	if g.crystals != nil {
+		s["CrystalExplosions"] += g.strikes
+		s[prefix+"CrystalExplosions"] += g.strikes
+	}
+	_, hit := g.damage.Stats["HitDPS"]
+	if !hit || g.link != nil || g.minion || g.blades != nil {
+		return
+	}
+	s[prefix+"Strikes"] += g.strikes
+	if g.strikes <= 0 {
+		return
+	}
+	if prev, ok := s[prefix+"FirstHitSeconds"]; !ok || g.firstHit < prev {
+		s[prefix+"FirstHitSeconds"] = g.firstHit
+	}
+	s[prefix+"LastHitSeconds"] = max(s[prefix+"LastHitSeconds"], g.lastHit)
 }

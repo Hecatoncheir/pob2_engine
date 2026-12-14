@@ -1,0 +1,15 @@
+{
+  "client": "27353744",
+  "tree": "1.0.0",
+  "formula": "31",
+  "cases": [
+    {"name":"FrostWall","element":"cold","low":50,"high":76,"expected":{"FullDPS":0,"SkillPartDPS":23.31,"CrystalExplosions":0,"Group1Uses":4}},
+    {"name":"FrostWall","element":"cold","low":50,"high":76,"config":{"iceCrystalDelay":"0.2"},"expected":{"FullDPS":5.5944,"CrystalDamagePct":20,"CrystalExplosions":4,"Group1FirstHitSeconds":1,"Group1LastHitSeconds":10}},
+    {"name":"FrostWall","element":"cold","low":50,"high":76,"config":{"iceCrystalDelay":"0.2","iceCrystalSelf":"true"},"expected":{"FullDPS":27.972,"CrystalExplosions":4}},
+    {"name":"FrostWall","element":"cold","low":50,"high":76,"config":{"iceCrystalDelay":"0.5","wallSegments":"2"},"expected":{"FullDPS":41.958,"CrystalExplosions":6,"Group1FirstHitSeconds":1.3,"Group1LastHitSeconds":7.3}},
+    {"name":"FrostWall","element":"cold","low":50,"high":76,"config":{"iceCrystalDelay":"9"},"expected":{"FullDPS":0,"CrystalExplosions":0}},
+    {"name":"Firestorm","element":"fire","low":32,"high":48,"config":{"rotationSeconds":"1.9"},"expected":{"FullAilmentDPS":0,"Group1FirstHitSeconds":1.9,"Group1Strikes":1}},
+    {"name":"EssenceDrain","element":"chaos","low":34,"high":64,"expected":{"Group1Uses":12,"Group1Unfinished":1,"DotActiveSeconds":9.2,"FullHitDPS":62.916,"FullDotDPS":77.86266666667}},
+    {"name":"FrostBomb","element":"cold","low":57,"high":86,"config":{"initialMana":"0","rotationSeconds":"12"},"expected":{"Group1Uses":2,"Group1PulseHits":1}}
+  ]
+}
