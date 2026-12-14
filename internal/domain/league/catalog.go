@@ -10,6 +10,7 @@ import (
 )
 
 type Version struct {
+	Rules    string `json:"rules,omitempty"`
 	League   string `json:"league"`
 	Tree     string `json:"tree"`
 	Client   string `json:"client,omitempty"`

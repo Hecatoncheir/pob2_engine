@@ -7,6 +7,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,6 +43,35 @@ type leagueStep struct {
 type LeagueStageReview struct {
 	Resolve func(Model) (LeagueEdit, error)
 	Check   func(Model) error
+}
+
+// VisitLeagueStages читает исходные этапы для снимка без переноса их узлов.
+func (d *Document) VisitLeagueStages(visit func(Model) error) error {
+	if d.progression == "" {
+		return nil
+	}
+	parent, err := d.Model()
+	if err != nil {
+		return err
+	}
+	plan, err := decodeLeaguePlan(d.progression, parent)
+	if err != nil {
+		return err
+	}
+	for i, s := range plan.Steps {
+		f, err := s.fragments(parent)
+		if err == nil {
+			var m Model
+			m, err = s.model(parent, f)
+			if err == nil {
+				err = visit(m)
+			}
+		}
+		if err != nil {
+			return fmt.Errorf("этап %d, уровень %d — %w", i+1, s.Level, err)
+		}
+	}
+	return nil
 }
 
 func (d *Document) WithLeaguePlan(change LeagueEdit, review LeagueStageReview) (*Document, int, error) {
@@ -114,7 +144,8 @@ func (s *leagueStep) move(parent Model, review LeagueStageReview) error {
 	if err = fragments.apply(s, change); err != nil {
 		return err
 	}
-	if err = m.readTree(wrapStage(fragments.spec)); err != nil {
+	m, err = s.model(parent, fragments)
+	if err != nil {
 		return err
 	}
 	return review.Check(m)
@@ -168,7 +199,7 @@ func wrapStage(node *element) *element {
 }
 
 func (s *leagueStep) model(parent Model, f stageFragments) (Model, error) {
-	m := Model{Class: parent.Class, Level: s.Level, Ascendancy: parent.Ascendancy, WeaponSet: 1, Slots: make(map[string]int)}
+	m := Model{Class: parent.Class, Level: s.Level, Config: maps.Clone(parent.Config), PartyAura: parent.PartyAura, MainGroup: 1, Ascendancy: parent.Ascendancy, WeaponSet: 1, Slots: make(map[string]int)}
 	if err := m.readTree(wrapStage(f.spec)); err != nil {
 		return m, err
 	}
@@ -176,6 +207,11 @@ func (s *leagueStep) model(parent Model, f stageFragments) (Model, error) {
 		m.Ascendancy = "None"
 	}
 	if f.skills != nil {
+		group, err := mainGroup(f.skills)
+		if err != nil {
+			return m, err
+		}
+		m.MainGroup = group
 		if err := m.readSkills(wrapStage(f.skills)); err != nil {
 			return m, err
 		}
@@ -186,6 +222,10 @@ func (s *leagueStep) model(parent Model, f stageFragments) (Model, error) {
 			return m, fmt.Errorf("нужен один комплект экипировки")
 		}
 		collection := &element{parts: f.equipment.parts}
+		if sockets := readTreeJewels(f.equipment); len(sockets) > 0 {
+			m.PassiveJewels = sockets
+		}
+		collection.set("useSecondWeaponSet", f.equipment.attr("useSecondWeaponSet", "false"))
 		collection.set("activeItemSet", sets[0].attr("id", "1"))
 		if err := m.readItems(collection); err != nil {
 			return m, err

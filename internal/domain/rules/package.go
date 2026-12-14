@@ -136,6 +136,28 @@ func Load(raw []byte) (*Package, error) {
 	}
 	return p, nil
 }
+
+// Dependencies возвращает прямые ссылки выражения и условия в порядке имён.
+func (p *Package) Dependencies(id string) []string {
+	if entry := p.index[id]; entry != nil {
+		return slices.Clone(entry.deps)
+	}
+	return nil
+}
+
+// Connections отделяет привязки и события от версии и оформления файла.
+func (p *Package) Connections() (map[string]Binding, map[string]Event) {
+	bindings := make(map[string]Binding)
+	for _, b := range p.doc.Bindings {
+		bindings[b.id()] = b
+	}
+	events := make(map[string]Event)
+	for _, event := range p.doc.Events {
+		events[event.Skill] = event
+	}
+	return bindings, events
+}
+
 func (p *Package) compile(r *compiled) error {
 	if r.Name == "" || !slices.Contains(units, r.Unit) || len(r.Inputs) > 32 {
 		return fmt.Errorf("проверьте имя, единицу и входы")

@@ -12,6 +12,7 @@ import (
 )
 
 type LeagueReport struct {
+	Stages           []StageComparison      `json:"stages,omitempty"`
 	ProgressionSteps int                    `json:"progressionSteps,omitempty"`
 	Page             *league.Page           `json:"page,omitempty"`
 	From             league.Version         `json:"from"`
@@ -199,7 +200,7 @@ func (m *migration) stageReview(ctx context.Context, c *Calculator) build.League
 			if len(detached) > 0 {
 				return fmt.Errorf("узел %d потерял путь от старта", detached[0])
 			}
-			return nil
+			return m.compareStage(ctx, c, model)
 		},
 	}
 }
@@ -233,7 +234,7 @@ func (m *migration) calculate(ctx context.Context, c *Calculator, doc *build.Doc
 	m.Warnings = append(m.Warnings, messages(result.Issues)...)
 	m.ProgressionSteps = steps
 	m.Copy = data
-	m.Preview = league.Hash([]any{m.old, m.To, data, m.Before, m.After, m.Affected, m.Warnings})
+	m.Preview = league.Hash([]any{m.old, m.To, data, m.Before, m.After, m.Stages, m.Affected, m.Warnings})
 	return nil
 }
 
@@ -250,6 +251,9 @@ func CompareCatalogs(source, target league.Catalog) LeagueReport {
 	r := LeagueReport{From: source.Version, To: target.Version, Changes: league.Compare(source, target)}
 	if r.From.Client == r.To.Client && r.From.Revision != r.To.Revision {
 		r.Warnings = append(r.Warnings, "Версия клиента совпадает. В отчёте показаны изменения расчёта и распознанных свойств.")
+	}
+	if r.From.Rules != "" && r.To.Rules != "" && r.From.Rules != r.To.Rules {
+		r.Warnings = append(r.Warnings, "Выбраны разные пакеты YAML. Проверьте раздел правил и числовые изменения.")
 	}
 	if r.From.Client == "" || r.To.Client == "" {
 		r.Warnings = append(r.Warnings, "Архив содержит только дерево GGG. Камни, предметы и правила расчёта не сравнивались.")

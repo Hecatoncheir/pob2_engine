@@ -167,6 +167,7 @@ func gemRecord(g gem) league.Entry {
 }
 
 type Baseline struct {
+	Stages  []StageEstimate    `json:"stages,omitempty"`
 	Catalog league.Catalog     `json:"catalog"`
 	XML     string             `json:"xml,omitempty"`
 	Stats   map[string]float64 `json:"stats,omitempty"`
@@ -208,7 +209,13 @@ func (b *Baseline) attach(ctx context.Context, c *Calculator, xml []byte) error 
 	for _, it := range m.Items {
 		b.Items[it.ID] = c.parseItem(it.Raw).baseID
 	}
-	return nil
+	return doc.VisitLeagueStages(func(model build.Model) error {
+		result, err := c.estimateStage(ctx, model)
+		if err == nil {
+			b.Stages = append(b.Stages, result)
+		}
+		return err
+	})
 }
 
 func ReadLeagueSnapshot(raw []byte) (Baseline, error) {
@@ -278,7 +285,7 @@ func gemLevelLine(g gem, lvl int) string {
 }
 
 func LeagueVersion() league.Version {
-	return league.Version{League: clientmeta.League(), Tree: native.CurrentVersion(), Client: clientmeta.ClientBuild(), Revision: revision()}
+	return league.Version{Rules: rules.Active().Digest(), League: clientmeta.League(), Tree: native.CurrentVersion(), Client: clientmeta.ClientBuild(), Revision: revision()}
 }
 
 func attackDescriptions(id string, level int) []string {
@@ -315,10 +322,42 @@ func leagueRules() league.Entries {
 		"hazards":        {Name: "Параметры ловушек и состояний", Effects: league.Hash(clientmeta.Hazards())},
 		"encounters":     {Name: "Противники и опорные значения порогов", Effects: clientmeta.EncounterSHA256()},
 		"formulas":       {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
-		"yaml":           {Name: "Пакет формул YAML", Effects: rules.Active().Digest()},
 	}
-	for _, rule := range rules.Active().Definitions() {
-		entries["yaml."+rule.ID] = league.Entry{Name: rule.Name, Effects: league.Hash(rule), Details: []string{rule.Formula, rule.Unit}}
-	}
+	addRuleEntries(entries, rules.Active())
 	return entries
+}
+
+// Формулы сравниваются и по выражению, и по вызываемым правилам.
+// Старый отпечаток сохраняется для снимков без отдельных параметров.
+func addRuleEntries(entries league.Entries, p *rules.Package) {
+	bindings, events := p.Connections()
+	entries["yaml"] = league.Entry{Name: "Привязки свойств и события YAML", Effects: p.Digest(), Parameters: league.Hash([]any{bindings, events}), Details: []string{fmt.Sprintf("Привязок %d, событий %d", len(bindings), len(events))}}
+	definitions := map[string]rules.Rule{}
+	for _, rule := range p.Definitions() {
+		definitions[rule.ID] = rule
+	}
+	computed := map[string]string{}
+	var digest func(string) string
+	digest = func(id string) string {
+		if h, ok := computed[id]; ok {
+			return h
+		}
+		rule := definitions[id]
+		deps := map[string]string{}
+		for _, dep := range p.Dependencies(id) {
+			deps[dep] = digest(dep)
+		}
+		computed[id] = league.Hash([]any{rule.Inputs, rule.When, rule.Formula, rule.Unit, deps})
+		return computed[id]
+	}
+	for _, rule := range p.Definitions() {
+		lines := []string{rule.Formula, rule.Unit}
+		if rule.When != "" {
+			lines = append(lines, "Условие · "+rule.When)
+		}
+		if deps := p.Dependencies(rule.ID); len(deps) > 0 {
+			lines = append(lines, "Зависимости · "+strings.Join(deps, ", "))
+		}
+		entries["yaml."+rule.ID] = league.Entry{Name: rule.Name, Effects: league.Hash(rule), Parameters: digest(rule.ID), Details: lines}
+	}
 }
