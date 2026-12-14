@@ -156,6 +156,9 @@ func (f *fight) act(g *damageGroup) {
 		f.until(min(f.seconds, f.now+cast))
 		return
 	}
+	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
+		g.ready = f.now + g.damage.Stats["Cooldown"]
+	}
 	plan := f.charges.plan(g)
 	if g.charge.Kind == "repeat" {
 		f.charges.pools[power].paused = true
@@ -210,7 +213,7 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 		}
 		nextCycle = f.now + period
 		f.cycle(manual)
-		if f.hazards.active {
+		if f.hazards.active || f.independent {
 			nextCycle = f.nextUse(manual)
 		}
 
@@ -226,19 +229,25 @@ func (f *fight) cycle(manual []*damageGroup) {
 			return
 		}
 		f.steps++
-		if g.link != nil {
-			g.link.refill(f.now, g.damage.Stats)
-			if g.link.stock <= 0 {
-				continue
-			}
-		} else if f.hazards.active && g.ready > f.now+1e-9 {
+		if !f.readyFor(g) {
 			continue
-		}
-		if f.hazards.active && g.link == nil && g.charge.Kind != "warcry" {
-			g.ready = f.now + g.damage.Stats["Cooldown"]
 		}
 		f.act(g)
 	}
+}
+
+func (f *fight) readyFor(g *damageGroup) bool {
+	if g.link != nil {
+		g.link.refill(f.now, g.damage.Stats)
+		return g.link.stock > 0
+	}
+	if !f.hazards.active && !f.independent {
+		return true
+	}
+	if g.charge.Kind == "warcry" && f.independent && f.charges.pools[endurance].current >= 1 && g.bonus("NoChargeSpend") == 0 {
+		return true
+	}
+	return g.ready <= f.now+1e-9
 }
 
 func earliest(groups []*summonSlot) *summonSlot {

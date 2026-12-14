@@ -17,6 +17,7 @@ func (p *poolBudget) spend(n float64) {
 type fight struct {
 	armour      *armourEvents
 	ice         barrier
+	independent bool
 	waitForMana bool
 	stance      brokenStance
 	walls       []wallEvent
@@ -39,7 +40,7 @@ type fireEntry struct{ expires, amount float64 }
 func budget(m build.Model, s map[string]float64) *fight {
 	mana := s["ManaUnreserved"]
 	life := max(0, s["LifeUnreserved"]-1)
-	return &fight{hazards: newHazards(m), frost: newFrost(m), seconds: configured(m, "rotationSeconds", 10),
+	return &fight{independent: m.Config["independentCooldowns"].Value == "true", hazards: newHazards(m), frost: newFrost(m), seconds: configured(m, "rotationSeconds", 10),
 		mana: poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"]},
 		life: poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
 	}

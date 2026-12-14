@@ -1,0 +1,76 @@
+package engine
+
+import (
+	"math"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+)
+
+// Контрольный сценарий защиты без расхода на умения и без похищения.
+// Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
+type defenceSeries struct {
+	life, mana, shield float64
+	at, recharge       float64
+}
+
+func (p *defenceSeries) recover(at float64, s map[string]float64) {
+	elapsed := at - p.at
+	p.life = min(s["LifeUnreserved"], p.life+elapsed*s["LifeRegenPerSecond"])
+	p.mana = min(s["ManaUnreserved"], p.mana+elapsed*s["ManaRegenPerSecond"])
+	charge := max(0, at-max(p.recharge, p.at))
+	p.shield = min(s["EnergyShield"], p.shield+charge*s["EnergyShieldRechargePerSecond"])
+	p.at = at
+}
+
+func (p *defenceSeries) take(s map[string]float64) {
+	hit := s["EstimatedHitTaken"]
+	if hit <= 0 {
+		return
+	}
+	cost := 1 + (clientmeta.Defence().ChaosShieldCost-1)*s["EstimatedChaosHitTaken"]/hit
+	blocked := min(p.shield/cost, hit*(1-s["ShieldBypassPct"]/100))
+	p.shield = max(0, p.shield-blocked*cost)
+	hit -= blocked
+	mana := min(p.mana, hit*s["ManaBeforeLifePct"]/100)
+	p.mana -= mana
+	p.life = max(0, p.life-hit+mana)
+	p.recharge = p.at + s["EnergyShieldRechargeDelay"]
+}
+
+func defenceWindow(m build.Model, r *calculation.Result) {
+	s := r.Stats
+	interval := configured(m, "incomingInterval", 0)
+	seconds := configured(m, "rotationSeconds", 10)
+	_, known := s["EstimatedHitTaken"]
+	if !known || interval < 0.1 || interval > 120 || seconds < 1 || seconds > 120 || s["LifeUnreserved"] <= 0 || s["StormTrials"] > 0 {
+		return
+	}
+	if s["ReferencePhysicalHit"] > 0 {
+		missing(r, "physicalHit", "Для серии входящих попаданий задайте урон хотя бы одного типа.")
+		return
+	}
+	p := defenceSeries{
+		life:   min(s["LifeUnreserved"], configured(m, "initialLife", s["LifeUnreserved"])),
+		mana:   min(s["ManaUnreserved"], configured(m, "initialMana", s["ManaUnreserved"])),
+		shield: min(s["EnergyShield"], configured(m, "initialShield", s["EnergyShield"])),
+	}
+	if m.Config["hitRecently"].Value == "true" {
+		p.recharge = s["EnergyShieldRechargeDelay"]
+	}
+	for i := 1; i <= int(math.Floor((seconds+1e-9)/interval)); i++ {
+		p.recover(min(seconds, float64(i)*interval), s)
+		p.take(s)
+		s["DefenceHits"] = float64(i)
+		if p.life <= 0 {
+			s["DefenceDeathSeconds"] = p.at
+			break
+		}
+	}
+	if p.life > 0 {
+		p.recover(seconds, s)
+	}
+	s["DefenceShieldLeft"], s["DefenceLifeLeft"], s["DefenceManaLeft"] = p.shield, p.life, p.mana
+	assumption(r, "defence.series", "Серия прошедших ударов рассчитана отдельно от ротации. Учтены регенерация и перезарядка щита при начальных свойствах защиты. Затраты умений и похищение исключены.")
+}

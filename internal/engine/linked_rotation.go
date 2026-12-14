@@ -408,6 +408,9 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 	next := f.seconds
 	for _, g := range groups {
 		if g.link == nil {
+			if f.independent && f.readyFor(g) {
+				return f.now
+			}
 			next = min(next, max(g.ready, f.now))
 			continue
 		}

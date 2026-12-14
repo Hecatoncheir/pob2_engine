@@ -42,6 +42,7 @@ func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.
 	m = prepareOpponent(m, &r)
 	r, err := c.evaluateRotation(ctx, m, r)
 	if err == nil {
+		defenceWindow(m, &r)
 		finishOpponent(m, &r)
 	}
 	return r, err
@@ -170,6 +171,11 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	}
 	p.fight.finish(p.groups, r)
 	rotation(p.groups, seconds, r)
+	if p.fight.independent {
+		delete(r.Stats, "CycleSeconds")
+		r.Stats["IndependentCooldowns"] = 1
+		assumption(r, "rotation.groups", "Группы проверяются в порядке списка. Умения на перезарядке пропускаются до ближайшего доступного применения.")
+	}
 }
 
 func included(g build.Group, main bool) bool {
