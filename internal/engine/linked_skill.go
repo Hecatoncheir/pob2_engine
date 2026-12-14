@@ -14,23 +14,9 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
-var linkedFlat = regexp.MustCompile("^[Aa]dds ([0-9]+) to ([0-9]+) (Physical|Fire|Cold|Lightning|Chaos) Damage( to Attacks)?$")
 var linkedPercent = regexp.MustCompile("^([0-9]+)% (of Lightning Damage Converted to Cold Damage|increased Freeze Buildup)$")
 
-func addLinkedItem(mods *modifier.List, line, source, slot string) bool {
-	if x := linkedFlat.FindStringSubmatch(line); x != nil {
-		if x[4] == "" && !strings.HasPrefix(slot, "Weapon 1") {
-			return false
-		}
-		lo, _ := strconv.ParseFloat(x[1], 64)
-		hi, _ := strconv.ParseFloat(x[2], 64)
-		if hi < lo {
-			return false
-		}
-		mods.Add("AddedMin."+strings.ToLower(x[3]), modifier.Base, lo, source)
-		mods.Add("AddedMax."+strings.ToLower(x[3]), modifier.Base, hi, source)
-		return true
-	}
+func addLinkedItem(mods *modifier.List, line, source string) bool {
 	if x := linkedPercent.FindStringSubmatch(line); x != nil {
 		value, _ := strconv.ParseFloat(x[1], 64)
 		if x[2] == "increased Freeze Buildup" {

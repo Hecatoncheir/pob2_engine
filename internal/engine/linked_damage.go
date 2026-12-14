@@ -21,8 +21,7 @@ var damageElements = []string{"Physical", "Cold", "Fire", "Lightning", "Chaos"}
 func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]float64 {
 	v := map[string]float64{}
 	for _, element := range damageElements {
-		scope := modifier.Scope{strings.ToLower(element): true}
-		lo, hi := d.Mods.Resolve("AddedMin", scope).Base, d.Mods.Resolve("AddedMax", scope).Base
+		lo, hi := addedRange(d.Mods, strings.ToLower(element))
 		if element == "Physical" {
 			lo += d.Stats["WeaponPhysicalMin"]
 			hi += d.Stats["WeaponPhysicalMax"]

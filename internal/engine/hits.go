@@ -194,11 +194,7 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	addCritical(r, w.Crit, item)
 	r.Stats["AttackDamagePct"] = multiplier
 	r.Stats["AttackSeconds"] = r.Modifiers.Resolve("Seconds", nil).Base
-	addRange(r, "physical", w, 1-a.Conversion/100, item)
-	if a.Conversion > 0 {
-		r.Stats["ConversionPct"] = a.Conversion
-		addRange(r, a.Element, w, a.Conversion/100, source+".conversion")
-	}
+	addAttackRanges(r, w, a.Element, a.Conversion, source, item)
 	if attackRule(a.Effect) {
 		diagnostic(r, "calculated", source, a.Label+" — базовый удар. Последовательность попаданий учитывается в ротации.")
 	} else {

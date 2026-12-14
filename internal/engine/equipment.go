@@ -98,6 +98,7 @@ func (c *Calculator) parseItem(raw string) equipment {
 	e.applyShield()
 	e.globalBonuses()
 	e.applyWeapon()
+	e.attackBonuses()
 	e.addSpirit()
 	return e
 }

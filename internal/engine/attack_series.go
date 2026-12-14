@@ -96,6 +96,32 @@ func (a *attackSeries) configure(g *damageGroup, r *calculation.Result) {
 	}
 }
 
+func secondaryStats(d native.SkillDamage, element string, conversion, factor float64) map[string]float64 {
+	s := d.Stats
+	lo, hi := addedRange(d.Mods, "physical")
+	base := (s["WeaponPhysicalMin"] + s["WeaponPhysicalMax"] + lo + hi) / 2
+	factor *= 1 + s["CritChance"]*s["CritBonus"]/10000
+	result := map[string]float64{"HitChance": s["HitChance"], "CritChance": s["CritChance"], "CritBonus": s["CritBonus"]}
+	for _, part := range []string{"physical", "cold", "lightning", "fire", "chaos"} {
+		low, high := addedRange(d.Mods, part)
+		raw := (low + high) / 2
+		switch part {
+		case "physical":
+			raw = base * (1 - conversion)
+		case element:
+			raw += base * conversion
+		}
+		if raw <= 0 {
+			continue
+		}
+		mods := d.Mods.Resolve("Damage", native.HitScope("projectileAttack", part))
+		damage := mods.Apply(raw, modifier.Exact) * factor
+		result[damageMetric(part)] = damage
+		result["AverageDamage"] += damage
+	}
+	return result
+}
+
 // Дополнительная конверсия осколка или разряда относится к исходному урону оружия.
 func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 	if a.spread == 0 {
@@ -106,17 +132,13 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 	if a.id == "LightningArrowPlayer" {
 		element = "Lightning"
 	}
-	scope := native.HitScope("projectileAttack", strings.ToLower(element))
-	mods := d.Mods.Resolve("Damage", scope)
 	s := d.Stats
 	converted := min(100, s["ConversionPct"]+a.other.Stats["active_skill_base_physical_damage_%_to_convert_to_"+strings.ToLower(element)])
-	avg := (s["WeaponPhysicalMin"] + s["WeaponPhysicalMax"]) / 2
-	damage := mods.Apply(avg*converted/100, modifier.Exact) * a.ratio * factor
-	damage *= 1 + s["CritChance"]*s["CritBonus"]/10000
+	damage := secondaryStats(d, strings.ToLower(element), converted/100, a.ratio*factor)
 	// Стрела должна попасть, инициируя отдельную проверку попадания по соседу.
 	chance := s["HitChance"] / 100
 	a.secondaryHits += float64(a.spread) * chance * chance
-	d.Stats = map[string]float64{element + "Average": damage, "AverageDamage": damage, "HitChance": s["HitChance"]}
+	d.Stats = damage
 	d.Target.HitsPerUse = 1
 	a.secondaryDamage += d.Calculate(float64(a.spread)*chance, nil).Hits
 }

@@ -198,8 +198,15 @@ func activeNodes(m build.Model) ([]int, map[int]string) {
 
 func (c *Calculator) addGear(m build.Model, r *calculation.Result) {
 	equipped := c.equipped(m)
+	seen := map[int]string{}
 	for _, slot := range slices.Sorted(maps.Keys(equipped)) {
-		c.applyItem(m, r, slot, equipped[slot])
+		id := equipped[slot]
+		if first, ok := seen[id]; ok {
+			warn(r, fmt.Sprintf("item.%d.%s", id, slot), "Предмет уже учтён в слоте "+first+". Повторное применение пропущено.")
+			continue
+		}
+		seen[id] = slot
+		c.applyItem(m, r, slot, id)
 	}
 }
 
@@ -272,7 +279,7 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 			r.Modifiers.Add("BlindChilled", modifier.Base, 1, source+"."+line.Source)
 			continue
 		}
-		if linked && addLinkedItem(&r.Modifiers, line.Line, source+"."+line.Source, slot) {
+		if linked && addLinkedItem(&r.Modifiers, line.Line, source+"."+line.Source) {
 			continue
 		}
 		warn(r, source+"."+line.Source, fmt.Sprintf("%s — не учтено свойство «%s»", e.name, line.Line))

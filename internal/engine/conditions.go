@@ -204,7 +204,7 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 	}
 	r.Stats["UsesPerSecond"] = rate
 	r.Stats["SuccessfulHitsPerSecond"] = rate * (chance / 100)
-	if r.Stats["ConversionPct"] == 0 && r.Stats["ExtraLightningPct"] == 0 && r.Stats["LightningAsColdPct"] == 0 {
+	if r.Stats["AddedAttackDamage"] == 0 && r.Stats["ConversionPct"] == 0 && r.Stats["ExtraLightningPct"] == 0 && r.Stats["LightningAsColdPct"] == 0 {
 		r.Stats[damageMetric(element)] = result.Average
 	}
 	r.Stats["HitDPS"] = result.Average * rate * (chance / 100)
@@ -214,15 +214,15 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 // Преобразованная часть получает модификаторы конечного типа урона.
 // Скорость, вероятность попадания и перезарядка общие для всего удара.
 func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, error) {
-	if r.Stats["ConversionPct"] == 0 {
+	if r.Stats["ConversionPct"] == 0 && r.Stats["AddedAttackDamage"] == 0 {
 		return spellWithExtra(r, kind, element)
 	}
 	result, err := native.Estimate(kind, element, r.Modifiers)
-	if err != nil || r.Stats["ConversionPct"] == 0 {
+	if err != nil {
 		return result, err
 	}
 	r.Stats["PhysicalAverage"] = result.Average
-	for _, part := range []string{"cold", "lightning"} {
+	for _, part := range []string{"cold", "lightning", "fire", "chaos"} {
 		if !r.Modifiers.Resolve("DamageMin", modifier.Scope{part: true}).Known {
 			continue
 		}
