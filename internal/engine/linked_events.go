@@ -10,6 +10,8 @@ import (
 )
 
 type killEvents struct {
+	fullChance                                                      float64
+	fullProgress                                                    remainder
 	next, interval, life, restored, probability, progress, returned float64
 	mana, manaRestored, criticalRate                                float64
 	perKill                                                         float64
@@ -18,6 +20,7 @@ type killEvents struct {
 }
 
 func (k *killEvents) prepare(m build.Model, r *calculation.Result, manual []*damageGroup) {
+	k.fullChance = min(1, r.Modifiers.Resolve("FullLifeOnKillChance", nil).Base/100)
 	k.life = r.Stats["LifeOnKill"] + r.Modifiers.Resolve("LifeGainKill", nil).Base
 	k.perKill = math.Floor(r.Stats["Mana"] * r.Modifiers.Resolve("ManaGainKillPct", nil).Base / 100)
 	chance := r.Modifiers.Resolve("TrapUsePerAilment", nil).Base
@@ -47,7 +50,11 @@ func (k *killEvents) process(f *fight) {
 		return
 	}
 	k.next += k.interval
-	heal := min(k.life, max(0, f.life.cap-f.life.current))
+	amount := k.life
+	if k.fullProgress.take(k.fullChance) > 0 {
+		amount = f.life.cap
+	}
+	heal := min(amount, max(0, f.life.cap-f.life.current))
 	f.life.current += heal
 	k.restored += heal
 	mana := min(k.perKill+k.mana*k.critical.take(k.criticalRate), max(0, f.mana.cap-f.mana.current))

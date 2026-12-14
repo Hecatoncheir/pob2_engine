@@ -88,20 +88,57 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 	}
 }
 
+// Сначала определяем общую стоимость с поддержками. Перенос в здоровье
+// уменьшает расход маны, дополнительная стоимость кровью — нет.
+func finalSkillCosts(r *calculation.Result) {
+	mods, s := r.Modifiers, r.Stats
+	efficiency := mods.Resolve("ManaCostEfficiency", nil).Increased
+	convert := min(100, max(0, mods.Resolve("LifeInstead", nil).Base)) / 100
+	blood := mods.Resolve("AdditionalLifeCost", nil).Known
+	if efficiency == 0 && convert == 0 && !blood {
+		return
+	}
+	s["ManaCostEfficiency"] = efficiency
+	if _, known := s["ManaCost"]; !known {
+		return
+	}
+	amount := mods.Resolve("ManaCost", nil).Apply(s["BaseManaCost"], modifier.Exact)
+	amount = mods.Resolve("SkillCost", nil).Apply(amount, modifier.Exact)
+	life := amount * convert
+	if blood {
+		life += amount
+	}
+	if life > 0 {
+		s["LifeCost"] = mods.Resolve("SkillLifeCost", nil).Apply(life, modifier.Floor)
+	}
+	mana := max(0, amount*(1-convert)) / max(.01, 1+efficiency/100)
+	s["ManaCost"] = math.Floor(math.Nextafter(mana, math.Inf(1)))
+}
+
+func applyArcaneEffect(mods modifier.List) {
+	pct := mods.Resolve("ArcaneSurgeEffect", nil).Increased
+	if pct == 0 {
+		return
+	}
+	sources := map[string]bool{}
+	for _, mod := range mods {
+		if mod.Stat == "ArcaneSurge" {
+			sources[mod.Source] = true
+		}
+	}
+	for i, mod := range mods {
+		if sources[mod.Source] && (mod.Stat == "Speed.spell" || mod.Stat == "ManaRegenRate") {
+			mods[i].Value *= 1 + pct/100
+		}
+	}
+}
+
 func applyManaBonuses(r *calculation.Result) {
 	mods := &r.Modifiers
 	if pct := mods.Resolve("SpellPerMana", nil).Increased; pct > 0 {
 		mods.Add("Damage.spell", modifier.Increase, pct*math.Floor(r.Stats["Mana"]/100), "attribute.Mana")
 	}
-	if efficiency := mods.Resolve("ManaCostEfficiency", nil).Increased; efficiency != 0 {
-		r.Stats["ManaCostEfficiency"] = efficiency
-		if _, ok := r.Stats["ManaCost"]; ok {
-			amount := mods.Resolve("ManaCost", nil).Apply(r.Stats["BaseManaCost"], modifier.Exact)
-			amount = mods.Resolve("SkillCost", nil).Apply(amount, modifier.Exact)
-			amount *= 1 - mods.Resolve("LifeInstead", nil).Base/100
-			r.Stats["ManaCost"] = math.Floor(math.Nextafter(max(0, amount)/(1+efficiency/100), math.Inf(1)))
-		}
-	}
+	finalSkillCosts(r)
 	if mods.Resolve("ArcaneSurge", nil).Known {
 		r.Stats["ArcaneSurge"] = 1
 	}
@@ -123,7 +160,13 @@ func shieldThresholds(r *calculation.Result) {
 		return
 	}
 	stun := life + es*mods.Resolve("ShieldToStun", nil).Base/100
+	stun += s["Str"]*mods.Resolve("StunPerStrength", nil).Base + mods.Resolve("ItemArmour", nil).Base*mods.Resolve("StunFromItems", nil).Base/100
 	s["StunThreshold"] = mods.Resolve("StunThreshold", nil).Apply(stun, modifier.Floor)
-	s["AilmentThreshold"] = math.Floor(life/2 + es*mods.Resolve("ShieldToAilment", nil).Base/100)
+	if pct := s["ActionStunThresholdPct"]; pct != 0 {
+		during := mods.Resolve("StunThreshold", nil)
+		during.Increased += pct
+		s["StunThresholdDuringAction"] = during.Apply(stun, modifier.Floor)
+	}
+	s["AilmentThreshold"] = math.Floor(life/2 + es*mods.Resolve("ShieldToAilment", nil).Base/100 + s["Dex"]*mods.Resolve("AilmentPerDexterity", nil).Base)
 	s["ReceivedShockPct"] = mods.Resolve("ShockReceived", nil).Apply(clientmeta.Ailments().ShockPct, modifier.Exact)
 }

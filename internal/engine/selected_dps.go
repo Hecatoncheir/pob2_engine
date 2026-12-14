@@ -54,7 +54,7 @@ func (g *damageGroup) selectedDPS(r *calculation.Result) {
 
 // Морозная бомба взрывается однократно по окончании задержки.
 // Принимаем, что неподвижная цель получила восприимчивость от импульсов.
-func (g *damageGroup) prepareBomb(r *calculation.Result) {
+func (g *damageGroup) prepareBomb(r *calculation.Result, pulses float64) {
 	if g.id != "Metadata/Items/Gems/SkillGemFrostBomb" || g.variant > 1 {
 		return
 	}
@@ -67,12 +67,20 @@ func (g *damageGroup) prepareBomb(r *calculation.Result) {
 	if delay <= 0 {
 		return
 	}
-	exposure := g.damage.Mods.Resolve("ExposureEffect", nil).Apply(stats["active_skill_all_elemental_exposure_magnitude"], modifier.Exact)
+	base := stats["active_skill_all_elemental_exposure_magnitude"]
+	limit := stats["active_skill_all_elemental_exposure_compounding_magnitude_cap"] + g.damage.Stats["BombExtraCap"]
+	g.damage.Stats["BombExposureCapPct"] = limit
+	step := stats["active_skill_all_elemental_exposure_compounding_magnitude"]
+	effect := g.damage.Mods.Resolve("ExposureEffect", nil)
+	exposure := effect.Apply(min(limit, base+max(0, pulses-1)*step), modifier.Exact)
+	g.damage.Stats["BombFirstExposurePct"] = effect.Apply(base, modifier.Exact)
+	g.damage.Stats["BombPulses"] = pulses
+	g.damage.Stats["BombExposureStepPct"] = effect.Apply(step, modifier.Exact)
 	g.pulses = &pulsePlan{delay: delay, duration: delay, interval: delay, limit: int(stats["base_maximum_number_of_frost_bombs"])}
 	g.damage = withExposure(g.damage, exposure)
 	duration := stats["base_secondary_skill_effect_duration"] / 1000
 	g.damage.Stats["BombExposureSeconds"] = g.damage.Mods.Resolve("SkillDuration", nil).Apply(duration, modifier.Exact)
 	g.damage.Stats["BombExposurePct"] = exposure
 	g.damage.Stats["BombDelaySeconds"] = delay
-	assumption(r, "target.bomb", "Цель остаётся в области до взрыва. Базовая восприимчивость действует с момента установки на прямые попадания. Повторные импульсы и усиление состояний не моделируются.")
+	assumption(r, "target.bomb", "Цель остаётся в области до взрыва. Базовая восприимчивость действует с момента установки на прямые попадания. Указанное число импульсов распределено равномерно до взрыва, по умолчанию учитывается один. Усиление состояний не моделируется.")
 }

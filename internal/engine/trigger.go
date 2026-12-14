@@ -139,6 +139,7 @@ func (c *Calculator) triggerSpell(ctx context.Context, m build.Model, b *trigger
 	m.Groups = slices.Clone(m.Groups)
 	m.Groups[b.index-1].Gems = append([]build.Gem{spell}, supports...)
 	skill := calculation.Result{Stats: map[string]float64{}}
+	skill.Modifiers.Add("Triggered", modifier.Base, 1, "trigger.spell")
 	skill.Modifiers.Add("Damage", modifier.More, b.profile.Damage, fmt.Sprintf("gem.%d.trigger", b.index))
 	result, err := c.evaluateSkill(ctx, m, skill)
 	if err != nil {

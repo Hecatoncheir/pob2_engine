@@ -39,7 +39,7 @@ func (p *rotationPlan) bombEstimate(main int, r *calculation.Result) {
 	assumption(r, "target.exposure", "В длительном расчёте выбранного умения цель уже под действием Морозной бомбы. В ротации учитывается момент установки.")
 }
 
-type bombWindow struct{ until, pct float64 }
+type bombWindow struct{ until, pct, startTime, first, interval, pulses, step float64 }
 
 func (w *bombWindow) start(g *damageGroup, now float64) {
 	s := g.damage.Stats
@@ -47,6 +47,9 @@ func (w *bombWindow) start(g *damageGroup, now float64) {
 		return
 	}
 	w.pct = s["BombExposurePct"]
+	w.startTime, w.first, w.pulses = now, s["BombFirstExposurePct"], s["BombPulses"]
+	w.interval = s["BombDelaySeconds"] / max(1, w.pulses)
+	w.step = s["BombExposureStepPct"]
 	w.until = now + s["BombExposureSeconds"]
 }
 
@@ -57,6 +60,11 @@ func (w bombWindow) apply(g *damageGroup, now float64) {
 		return
 	}
 	before := g.damage
-	g.damage = withExposure(before, w.pct)
+	pct := w.pct
+	if w.interval > 0 && w.pulses > 1 {
+		steps := min(w.pulses-1, float64(int((now-w.startTime)/w.interval)))
+		pct = min(pct, w.first+steps*w.step)
+	}
+	g.damage = withExposure(before, pct)
 	g.exposureHitBonus += g.damage.DirectHits() - before.DirectHits()
 }

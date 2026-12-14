@@ -161,6 +161,7 @@ func (c *chargeSet) frozen(now float64) {
 }
 
 type chargeEffects struct {
+	specific                                  [3]remainder
 	extra, random, keep, twice, stun, success remainder
 	next                                      int
 }
@@ -172,7 +173,8 @@ func (c *chargeSet) grant(now float64, g *damageGroup, kind int, n float64) {
 		return
 	}
 	e := &g.effects
-	c.pools[kind].add(now, n+e.extra.take(g.bonus("ExtraCharge")/100))
+	extra := e.specific[kind].take(g.bonus("Extra"+chargeNames[kind]+"Charge") / 100)
+	c.pools[kind].add(now, n+extra+e.extra.take(g.bonus("ExtraCharge")/100))
 	if e.random.take(g.bonus("RandomCharge")/100) > 0 {
 		c.pools[e.next].add(now, 1)
 		e.next = (e.next + 1) % len(c.pools)
@@ -242,6 +244,10 @@ func (c *chargeSet) plan(g *damageGroup) strikePlan {
 		n := c.consume(g, power, math.Inf(1))
 		if g.variant == 2 {
 			action.factor = g.chargeMultiplier(n)
+		} else if a := g.series; a != nil {
+			a.spread = min(a.nearby, int(n*a.other.Stats["lightning_strike_base_number_of_projectiles_per_power_charge"]))
+			a.ratio = 1
+			a.charged = g.chargeMultiplier(n)
 		}
 	case "shock":
 		if g.variant == 2 && !g.damage.Target.Shocked {
@@ -262,5 +268,5 @@ func (g *damageGroup) chargeMultiplier(n float64) float64 {
 	if n == 0 {
 		return 0
 	}
-	return (1 + g.charge.Charged/100) * (1 + g.enhance(n)*g.charge.PerCharge/100)
+	return (1 + g.charge.Charged/100) * (1 + g.enhance(n)*(g.charge.PerCharge+g.damage.Stats["ThunderMorePerCharge"])/100)
 }

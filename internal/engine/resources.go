@@ -93,6 +93,9 @@ func reserveCount(r *calculation.Result, index int, gems []build.Gem, count int)
 		addGemCost(r, rule, &costs, g, gemSource(index, i+1, g))
 	}
 	local := append(modifier.List(nil), r.Modifiers...)
+	if a, ok := utilityAction(gems[0].ID); ok && a.Root.ID == "GhostDancePlayer" {
+		local.Add("SpiritEfficiency", modifier.Increase, a.Root.Quality["base_reservation_efficiency_+%"]*float64(gems[0].Quality)/1000, source+".quality")
+	}
 	if t, ok := clientmeta.Automatic(gems[0].ID); ok {
 		local.Add("SpiritEfficiency", modifier.Increase, t.Quality["reservation"]*float64(gems[0].Quality)/1000, source+".quality")
 	}

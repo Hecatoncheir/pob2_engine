@@ -40,9 +40,6 @@ func bladeProperties(m build.Model, r *calculation.Result, e native.Encounter) {
 	s["ManaOnCriticalKill"] = base("ManaOnCriticalKill")
 	s["IncomingUnluckyPct"] = base("IncomingUnlucky")
 	s["ExtraCooldownUses"] = base("ExtraCooldownUses")
-	if e.Conditions["enemyLowLife"] {
-		r.Modifiers.Add("CritChance", modifier.Increase, mods.Resolve("CritLowLife", nil).Increased, "condition.lowLife")
-	}
 	s["ComboChancePct"] = mods.Resolve("ComboChance", nil).Increased
 	s["ComboLossFactor"] = mods.Resolve("ComboLoss", nil).Apply(1, modifier.Exact)
 	s["DaggerReachBonus"] = base("DaggerReach")

@@ -1,5 +1,5 @@
 schema: 1
-version: 3.6.0
+version: 3.7.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -474,6 +474,125 @@ bindings:
   - {group: property, key: "recover #% of maximum life on kill", stat: "LifeOnKillPct", kind: BASE}
   - {group: property, key: "recover #% of maximum mana on kill", stat: "ManaGainKillPct", kind: BASE}
   - {group: property, key: "#% reduced movement speed penalty from using skills while moving", stat: "MovingSkillPenalty", kind: INC, formula: opposite}
+  - {group: property, key: "#% chance to recover all life when you kill an enemy", stat: "FullLifeOnKillChance", kind: BASE}
+  - {group: property, key: "#% chance when you gain a endurance charge to gain an additional endurance charge", stat: "ExtraEnduranceCharge", kind: BASE}
+  - {group: property, key: "#% chance when you gain a frenzy charge to gain an additional frenzy charge", stat: "ExtraFrenzyCharge", kind: BASE}
+  - {group: property, key: "#% chance when you gain a power charge to gain an additional power charge", stat: "ExtraPowerCharge", kind: BASE}
+  - {group: property, key: "#% increased area of effect while wielding a two handed melee weapon", stat: "SkillArea", kind: INC, condition: "twoHandedMelee"}
+  - {group: property, key: "#% increased blind duration", stat: "BlindDuration", kind: INC}
+  - {group: property, key: "#% increased blind effect", stat: "BlindEffect", kind: INC}
+  - {group: property, key: "#% increased charm charges gained", stat: "CharmCharges", kind: INC}
+  - {group: property, key: "#% increased chill and freeze duration on enemies", stat: "ChillDuration FreezeDuration", kind: INC}
+  - {group: property, key: "#% increased chill duration on enemies", stat: "ChillDuration", kind: INC}
+  - {group: property, key: "#% increased cooldown recovery rate for throwing traps", stat: "CooldownRecovery.trap", kind: INC}
+  - {group: property, key: "#% increased curse magnitudes", stat: "CurseMagnitude", kind: INC}
+  - {group: property, key: "#% increased damage with ambushing skills", stat: "Damage.ambush", kind: INC}
+  - {group: property, key: "#% increased damage with plant skills", stat: "PlantDamage", kind: INC}
+  - {group: property, key: "#% increased decay inflicted", stat: "DecayInflicted", kind: INC}
+  - {group: property, key: "#% increased effect of your mark skills", stat: "MarkEffect", kind: INC}
+  - {group: property, key: "#% increased flask charges gained on kill from high alert enemies", stat: "FlaskChargesOnKill", kind: INC, condition: "enemyHighAlert"}
+  - {group: property, key: "#% increased grenade damage", stat: "GrenadeDamage", kind: INC}
+  - {group: property, key: "#% increased hazard area of effect", stat: "TrapArea", kind: INC}
+  - {group: property, key: "#% increased hazard damage", stat: "Damage.hazard", kind: INC}
+  - {group: property, key: "#% increased immobilisation buildup with ambushing skills", stat: "AmbushImmobilisation", kind: INC}
+  - {group: property, key: "#% increased impale magnitude", stat: "ImpaleMagnitude", kind: INC}
+  - {group: property, key: "#% increased life recovery from flasks used when on low life", stat: "LifeFlaskAmount", kind: INC, condition: "lowLife"}
+  - {group: property, key: "#% increased magnitude of chill you inflict", stat: "ChillMagnitude", kind: INC}
+  - {group: property, key: "#% increased parry damage", stat: "ParryDamage", kind: INC}
+  - {group: property, key: "#% increased parry hit area of effect", stat: "ParryArea", kind: INC}
+  - {group: property, key: "#% increased skill speed with channelling skills", stat: "ChannelSpeed", kind: INC}
+  - {group: property, key: "#% increased stun buildup against enemies within 2 metres", stat: "StunBuildup", kind: INC, condition: "withinTwoMetres"}
+  - {group: property, key: "#% increased stun buildup with melee damage", stat: "MeleeStunBuildup", kind: INC}
+  - {group: property, key: "#% increased stun recovery", stat: "StunRecovery", kind: INC}
+  - {group: property, key: "#% increased totem damage", stat: "TotemDamage", kind: INC}
+  - {group: property, key: "#% increased totem life", stat: "TotemLife", kind: INC}
+  - {group: property, key: "#% increased totem placement speed", stat: "TotemPlacementSpeed", kind: INC}
+  - {group: property, key: "#% increased trap damage", stat: "Damage.trap", kind: INC}
+  - {group: property, key: "#% increased warcry speed", stat: "WarcrySpeed", kind: INC}
+  - {group: property, key: "#% more immobilisation buildup", stat: "ImmobilisationBuildup", kind: MORE}
+  - {group: property, key: "#% of skill mana costs converted to life costs", stat: "LifeInstead", kind: BASE}
+  - {group: property, key: "#% reduced duration of ailments on you", stat: "ReceivedAilmentDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced slowing potency of debuffs on you", stat: "ReceivedSlow", kind: INC, formula: opposite}
+  - {group: property, key: "#% surpassing chance to extract an additional impale", stat: "ExtraImpaleChance", kind: BASE}
+  - {group: property, key: "+# metres to melee strike range if you've dealt a projectile attack hit in the past eight seconds", stat: "MeleeRange", kind: BASE, condition: "projectileHitLastEight"}
+  - {group: property, key: "+# to maximum rage", stat: "MaxRageBonus", kind: BASE}
+  - {group: property, key: "attack skills deal #% increased damage while holding a shield", stat: "Damage.attack", kind: INC, condition: "holdingShield"}
+  - {group: property, key: "attacks used by totems have #% increased attack speed", stat: "TotemAttackSpeed", kind: INC}
+  - {group: property, key: "banner skills have #% increased duration", stat: "BannerDuration", kind: INC}
+  - {group: property, key: "buffs on you expire #% slower", stat: "BuffExpiry", kind: INC, formula: opposite}
+  - {group: property, key: "channelling skills deal #% increased damage", stat: "ChannelDamage", kind: INC}
+  - {group: property, key: "charms applied to you have #% increased effect", stat: "CharmEffect", kind: INC}
+  - {group: property, key: "companions deal #% increased damage", stat: "CompanionDamage", kind: INC}
+  - {group: property, key: "companions have #% increased area of effect", stat: "CompanionArea", kind: INC}
+  - {group: property, key: "companions have #% increased maximum life", stat: "CompanionLife", kind: INC}
+  - {group: property, key: "debuffs on you expire #% faster", stat: "DebuffExpiry", kind: INC}
+  - {group: property, key: "debuffs you inflict have #% increased slow magnitude", stat: "SlowMagnitude", kind: INC}
+  - {group: property, key: "detonator skills have #% increased area of effect", stat: "DetonatorArea", kind: INC}
+  - {group: property, key: "equipment and skill gems have #% reduced attribute requirements", stat: "AttributeRequirements", kind: INC, formula: opposite}
+  - {group: property, key: "gain # life on dealing an opening blow", stat: "OpeningLife", kind: BASE}
+  - {group: property, key: "gain # rage on melee hit", stat: "MeleeRage", kind: BASE}
+  - {group: property, key: "hits break #% increased armour on targets with ailments", stat: "ArmourBreak", kind: INC, condition: "enemyAiling"}
+  - {group: property, key: "minions deal #% increased damage if you've hit recently", stat: "MinionDamage", kind: INC, condition: "hitEnemyRecently"}
+  - {group: property, key: "minions revive #% faster", stat: "MinionReviveSpeed", kind: INC}
+  - {group: property, key: "recover # mana when you kill an enemy with a critical hit", stat: "ManaOnCriticalKill", kind: BASE}
+  - {group: property, key: "recover #% of maximum life when one of your minions dies", stat: "LifePerMinionDeathPct", kind: BASE}
+  - {group: property, key: "regenerate #% of maximum life per second while on low life", stat: "LifeRegenPct", kind: BASE, condition: "lowLife"}
+  - {group: property, key: "sealed skills have #% increased seal gain frequency", stat: "SealFrequency", kind: BASE}
+  - {group: property, key: "slam skills have #% increased area of effect", stat: "SlamArea", kind: INC}
+  - {group: property, key: "spells cast by totems have #% increased cast speed", stat: "TotemCastSpeed", kind: INC}
+  - {group: property, key: "totems gain +#% to all elemental resistances", stat: "TotemElementalResist", kind: BASE}
+  - {group: property, key: "warcry skills have #% increased area of effect", stat: "WarcryArea", kind: INC}
+  - {group: property, key: "your heavy stun buildup empties #% faster", stat: "HeavyStunDecay", kind: INC}
+  - {group: property, key: "#% chance for attacks to maim on hit against bleeding enemies", stat: "MaimOnBleed", kind: BASE, condition: "enemyBleeding"}
+  - {group: property, key: "#% chance to hinder enemies on hit with spells", stat: "SpellHinderChance", kind: BASE}
+  - {group: property, key: "#% increased armour, evasion and energy shield from equipped shield", stat: "ShieldDefences", kind: INC}
+  - {group: property, key: "#% increased bonuses gained from equipped quiver", stat: "QuiverEffect", kind: INC}
+  - {group: property, key: "#% increased charm effect duration", stat: "CharmDuration", kind: INC}
+  - {group: property, key: "#% increased cooldown recovery rate for grenade skills", stat: "GrenadeCooldown", kind: INC}
+  - {group: property, key: "#% increased effect of arcane surge on you", stat: "ArcaneSurgeEffect", kind: INC}
+  - {group: property, key: "#% increased grenade area of effect", stat: "GrenadeArea", kind: INC}
+  - {group: property, key: "#% increased hinder duration", stat: "HinderDuration", kind: INC}
+  - {group: property, key: "#% increased maximum runic ward", stat: "RunicWard", kind: INC}
+  - {group: property, key: "#% increased surrounded area of effect", stat: "SurroundedArea", kind: INC}
+  - {group: property, key: "#% increased thorns critical damage bonus", stat: "ThornsCritBonus", kind: INC}
+  - {group: property, key: "#% reduced life regeneration rate of targets per impale you have extracted from them in the past 8 seconds", stat: "RegenReductionPerImpale", kind: BASE}
+  - {group: property, key: "#% reduced spirit", stat: "Spirit", kind: INC, formula: opposite}
+  - {group: property, key: "+# to ailment threshold per dexterity", stat: "AilmentPerDexterity", kind: BASE}
+  - {group: property, key: "+# to stun threshold per strength", stat: "StunPerStrength", kind: BASE}
+  - {group: property, key: "enemies are intimidated for # seconds when you immobilise them", stat: "IntimidateSeconds", kind: BASE}
+  - {group: property, key: "gain additional stun threshold equal to #% of item armour on equipped armour items", stat: "StunFromItems", kind: BASE}
+  - {group: property, key: "inherent rage loss starts # second later", stat: "RageDelay", kind: BASE}
+  - {group: property, key: "inherent rage loss starts # seconds later", stat: "RageDelay", kind: BASE}
+  - {group: property, key: "meta skills gain #% more energy", stat: "EnergyGain", kind: MORE}
+  - {group: property, key: "minions have #% reduced life recovery rate", stat: "MinionLifeRecovery", kind: INC, formula: opposite}
+  - {group: property, key: "projectiles have #% chance to fork if you've dealt a melee hit in the past eight seconds", stat: "ForkChance", kind: BASE, condition: "meleeHitLastEight"}
+  - {group: property, key: "skills that consume darkness count as consuming #% increased amount of darkness", stat: "DarknessConsumed", kind: INC}
+  - {group: property, key: "triggered spells deal #% increased spell damage", stat: "TriggeredSpellDamage", kind: INC}
+# BEGIN reference
+  - {group: property, key: "#% faster start of energy shield recharge if you've been stunned recently", stat: "EnergyShieldRechargeStart", kind: INC, condition: "stunnedRecently"}
+  - {group: property, key: "#% increased area of effect of curses", stat: "CurseArea", kind: INC}
+  - {group: property, key: "#% increased attack damage while dual wielding", stat: "Damage.attack", kind: INC, condition: "dualWielding"}
+  - {group: property, key: "#% increased attack damage while on full life", stat: "Damage.attack", kind: INC, condition: "!notFullLife"}
+  - {group: property, key: "#% increased attack damage while on low life", stat: "Damage.attack", kind: INC, condition: "lowLife"}
+  - {group: property, key: "#% increased attack speed while dual wielding", stat: "Speed.attack", kind: INC, condition: "dualWielding"}
+  - {group: property, key: "#% increased bolt speed", stat: "BoltSpeed", kind: INC}
+  - {group: property, key: "#% increased cost efficiency of attacks", stat: "AttackCostEfficiency", kind: INC}
+  - {group: property, key: "#% increased damage if you've killed recently", stat: "Damage", kind: INC, condition: "killedRecently"}
+  - {group: property, key: "#% increased immobilisation buildup", stat: "ImmobilisationBuildup", kind: INC}
+  - {group: property, key: "#% increased life regeneration rate while on low life", stat: "LifeRegenRate", kind: INC, condition: "lowLife"}
+  - {group: property, key: "#% increased melee damage against heavy stunned enemies", stat: "Damage.melee", kind: INC, condition: "enemyHeavyStunned"}
+  - {group: property, key: "#% increased melee damage if you've dealt a projectile attack hit in the past eight seconds", stat: "Damage.melee", kind: INC, condition: "projectileHitLastEight"}
+  - {group: property, key: "#% increased movement speed if you've pinned an enemy recently", stat: "MovementSpeed", kind: INC, condition: "pinnedRecently"}
+  - {group: property, key: "#% increased parried debuff duration", stat: "ParryDuration", kind: INC}
+  - {group: property, key: "#% increased parried debuff magnitude", stat: "ParryMagnitude", kind: INC}
+  - {group: property, key: "#% increased projectile damage if you've dealt a melee hit in the past eight seconds", stat: "Damage.projectile", kind: INC, condition: "meleeHitLastEight"}
+  - {group: property, key: "#% increased projectile stun buildup", stat: "ProjectileStunBuildup", kind: INC}
+  - {group: property, key: "#% increased stun threshold if you haven't been stunned recently", stat: "StunThreshold", kind: INC, condition: "!stunnedRecently"}
+  - {group: property, key: "#% increased stun threshold while on full life", stat: "StunThreshold", kind: INC, condition: "!notFullLife"}
+  - {group: property, key: "#% increased warcry duration", stat: "WarcryDuration", kind: INC}
+  - {group: property, key: "#% reduced effect of curses on you", stat: "CurseEffectOnSelf", kind: INC, formula: opposite}
+  - {group: property, key: "spell skills have #% increased area of effect", stat: "SpellArea", kind: INC}
+# END reference
   - {group: property, key: "#% increased pin buildup", stat: "PinBuildup", kind: INC}
   - {group: property, key: "#% increased elemental ailment threshold", stat: "ElementalAilmentThreshold", kind: INC}
   - {group: property, key: "hits against you have #% reduced critical damage bonus", stat: "IncomingCritBonus", kind: INC, formula: opposite}

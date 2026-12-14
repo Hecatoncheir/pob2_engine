@@ -80,7 +80,19 @@ func (p *rotationPlan) needsStorms(r *calculation.Result) bool {
 			return true
 		}
 	}
-	return r.Modifiers.Resolve("BoltOnCrit", nil).Known || r.Modifiers.Resolve("StormOnCrit", nil).Known
+	if r.Modifiers.Resolve("BoltOnCrit", nil).Known {
+		return true
+	}
+	if r.Modifiers.Resolve("StormOnCrit", nil).Known {
+		for _, g := range p.groups {
+			if !clientmeta.IsSpell(g.id) || g.damage.Stats["CritChance"] <= 0 {
+				continue
+			}
+			diagnostic(r, "missing", "rotation.storm", "Укажите уровень дарованной «Стихийной бури» в группе умений для расчёта срабатываний от критических ударов чар.")
+			break
+		}
+	}
+	return false
 }
 
 func (p *rotationPlan) setupStorms(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target) (*stormPlan, error) {

@@ -1,16 +1,4 @@
--- LuaJIT не понимает служебную первую строку файлов среды PoB.
-function loadfile(path)
- local f,err=io.open(path,"rb")
- if not f then return nil,err end
- local source=f:read("*a")
- f:close()
- return loadstring((source:gsub("^#[^\n]*","")),"@"..path)
-end
-function dofile(path)
- return assert(loadfile(path))()
-end
-dofile("HeadlessWrapper.lua")
-newBuild()
+dofile("/checks/loader.lua")
 -- Ожидается загруженный HeadlessWrapper, рабочая папка PoB — src.
 local function read(name)
  local f=assert(io.open("/sample/"..name))
@@ -33,22 +21,49 @@ end
 
 -- В начале боя щит полон, только если он есть. Ёмкость берём
 -- из самого PoB до сверки с движком.
-local function openingShield(xml)
+local function openingResources(xml)
  if not xml:find('name="combatMode" string="opening"',1,true) then return end
- if (build.calcsTab.mainOutput.EnergyShield or 0)<=0 then return end
  local config=build.configTab
- config.input.conditionHaveEnergyShield=true
- config.input.conditionFullEnergyShield=true
+ -- В режиме начала боя с неполным здоровьем эффект полной жизни выключен.
+ config.input.conditionFullLife=not (xml:find('name="notFullLife" boolean="true"',1,true) or xml:find('name="lowLife" boolean="true"',1,true))
+ if (build.calcsTab.mainOutput.EnergyShield or 0)>0 then
+  config.input.conditionHaveEnergyShield=true
+  config.input.conditionFullEnergyShield=true
+ end
  config:BuildModList()
  build.buildFlag=true
  runCallback("OnFrame")
+end
+
+local function emit(kind,i,...)
+ local fields={"POB",kind,i}
+ for j=1,select("#",...) do
+  local value=select(j,...)
+  fields[#fields+1]=tostring(value or ""):gsub("[\t\n\r]"," ")
+ end
+ print(table.concat(fields,"\t"))
+end
+local function tree(i)
+ local ids={}
+ for _,node in pairs(build.spec.allocNodes) do
+  ids[#ids+1]=node.id
+  for index,desc in ipairs(node.sd or {}) do
+   local m=node.mods and node.mods[index]
+   if m and not m.isVariantName and desc~=" " and not node.allMasteryOptions then
+    local status=m.extra and "extra" or not m.list and "unknown" or (m.combined and "joined" or (#m.list==0 and "empty" or "parsed"))
+    if status~="parsed" then emit("tree",i,node.id,node.dn,index,status,desc) end
+   end
+  end
+ end
+ table.sort(ids)
+ emit("ids",i,table.concat(ids,","))
 end
 
 for i=0,tonumber(read("count"))-1 do
  local xml=read("case"..i..".xml")
  loadBuildFromXML(xml,"case"..i)
  runCallback("OnFrame")
- openingShield(xml)
+ openingResources(xml)
  local allocated={}
  for _,node in pairs(build.spec.allocNodes) do table.insert(allocated,node.id) end
  local row={"CASE",i,build.spec.curClassName,build.spec.curAscendClassName or "None",build.characterLevel,table.concat(allocated,",")}
@@ -74,6 +89,8 @@ for i=0,tonumber(read("count"))-1 do
  local recent=db:GetCondition("HitRecently") and 1 or 0
  print(table.concat({"SCOPE",i,spirit,recent,output.HitSpeed or 0,build.calcsTab.mainEnv.enemyLevel},"\t"))
  action("ACTION",i,output)
+ tree(i)
+ emit("done",i)
  local extra=io.open("/sample/extra"..i..".xml","rb")
  if extra then
   local xml=extra:read("*a")

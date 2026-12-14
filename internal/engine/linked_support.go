@@ -11,6 +11,10 @@ import (
 )
 
 var linkedStats = map[string][2]string{
+	"non_skill_base_all_damage_%_to_gain_as_fire": {"GainFire", modifier.Base},
+	"support_cold_and_lightning_damage_+%_final":  {"Damage.coldOrLightning", modifier.More},
+	"inflict_exposure_for_x_ms_on_ignite":         {"ExposureOnIgniteMS", modifier.Base},
+
 	"support_concentrated_effect_skill_area_of_effect_+%_final": {"TrapArea", modifier.More},
 	"support_area_concentrate_area_damage_+%_final":             {"Damage.attackArea", modifier.More},
 	"support_attack_skills_elemental_damage_+%_final":           {"Damage.elementalAttack", modifier.More},
@@ -35,6 +39,9 @@ func linkedSupport(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	p := chains[0].Root.Parts[0]
+	if p.Stats["supported_fire_skill_gem_level_+"] > 0 && r.Stats["LinkedFireBonus"] > 0 {
+		return true
+	}
 	if r.Stats["HazardTrigger"] > 0 && (p.ID == "SupportChainPlayerTwo" || p.ID == "SupportForkPlayer") {
 		assumption(r, source, g.Name+" меняет последующие попадания по другим целям. В расчёте один первичный снаряд.")
 		return true

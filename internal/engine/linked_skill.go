@@ -17,6 +17,10 @@ import (
 var linkedPercent = regexp.MustCompile("^([0-9]+)% (of Lightning Damage Converted to Cold Damage|increased Freeze Buildup)$")
 
 func addLinkedItem(mods *modifier.List, line, source string) bool {
+	if line == "Skills which Throw Traps have +1 Cooldown Uses" || line == "Skills which Throw Traps have +1 Cooldown Use" {
+		mods.Add("TrapUses", modifier.Base, 1, source)
+		return true
+	}
 	if x := linkedPercent.FindStringSubmatch(line); x != nil {
 		value, _ := strconv.ParseFloat(x[1], 64)
 		if x[2] == "increased Freeze Buildup" {
@@ -31,6 +35,27 @@ func addLinkedItem(mods *modifier.List, line, source string) bool {
 		return true
 	}
 	return false
+}
+
+func (c *Calculator) fireBonus(gems []build.Gem) float64 {
+	used := map[string]bool{}
+	for _, g := range gems[1:] {
+		if !g.Enabled {
+			continue
+		}
+		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
+		if reason != "" || rule.Costs[g.Level] <= 0 {
+			continue
+		}
+		used[c.family(g.ID)] = true
+		a := clientmeta.Actions(g.ID)
+		if len(a) == 1 && len(a[0].Root.Parts) == 1 {
+			if n := a[0].Root.Parts[0].Stats["supported_fire_skill_gem_level_+"]; n > 0 {
+				return n
+			}
+		}
+	}
+	return 0
 }
 
 func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
@@ -52,13 +77,17 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 	} else {
 		s["HazardTrigger"] = 1
 	}
+	if root.Has("Fire") {
+		s["LinkedFireBonus"] = c.fireBonus(m.Groups[m.MainGroup-1].Gems)
+		gem.Level += int(s["LinkedFireBonus"])
+	}
 	cooldown := root.Cooldown[gem.Level]
 	if hit.Parts[0].Damage[gem.Level] <= 0 || cooldown[0] <= 0 || cooldown[1] <= 0 {
 		warn(r, source, "Для этого уровня нет полной шкалы срабатывания или перезарядки.")
 		return
 	}
 	s["LinkedLevel"] = float64(gem.Level)
-	s["StoredUses"] = float64(cooldown[0]) + s["TrapThrow"]*r.Modifiers.Resolve("TrapUses", nil).Base
+	s["StoredUses"] = float64(cooldown[0]) + s["TrapThrow"]*(r.Modifiers.Resolve("TrapUses", nil).Base+r.Modifiers.Resolve("ExtraCooldownUses", nil).Base)
 	s["WeaponPhysicalMin"], s["WeaponPhysicalMax"], s["WeaponSpeed"] = w.weapon.Min, w.weapon.Max, w.weapon.Speed
 	addCritical(r, w.weapon.Crit, source)
 	addSkillCosts(r, gem, source)
@@ -92,6 +121,9 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 			area.Increased += r.Modifiers.Resolve("AttackArea", nil).Increased
 		}
 		s["TrapAreaPct"] = 100 * (area.Apply(1, modifier.Exact) - 1)
+	}
+	if s["GasSeconds"] > 0 {
+		return
 	}
 	diagnostic(r, "calculated", source, fmt.Sprintf("Действие %s → %s, уровень %d. Коэффициент первого попадания %.2f%%.", root.ID, hit.ID, gem.Level, s["AttackDamagePct"]))
 }
@@ -128,6 +160,10 @@ func addLinkedProperties(r *calculation.Result, a clientmeta.Action, g build.Gem
 		} else if part.Stats["freezing_trap_secondary_explosion_interval_ms"] > 0 && part.Values[g.Level][key] > 0 {
 			s["SecondaryCount"] = part.Values[g.Level][key] + math.Floor(amount)
 		}
+	}
+	if a.ID == "FireTrapPlayer" || a.ID == "PoisonTrapPlayer" {
+		elementalTrap(r, a, g, source)
+		return
 	}
 	if g.Quality > 0 && a.Quality["maim_effect_+%"] == 0 && a.Quality["active_skill_electrocutes_as_though_dealt_damage_+%_final"] == 0 && a.Quality["base_skill_area_of_effect_+%"] == 0 && a.Quality["freezing_trap_number_of_secondary_explosions"] == 0 {
 		warnQuality(r, g, source)

@@ -112,6 +112,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 		return r, err
 	}
 	r.Modifiers = tree.Modifiers
+	applyArcaneEffect(r.Modifiers)
 	skillBuffs(m, &r, kind)
 	closeProjectile(m, &r, kind)
 	addCharacterStats(&r, tree)
@@ -120,7 +121,9 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	}
 	c.linkedSkill(m, &r)
 	addResources(m, &r)
+	c.utilitySkills(m, &r)
 	c.persistentSkills(m, &r)
+	applySkillScope(&r, primaryGem(m))
 	applyManaBonuses(&r)
 	conduit(m, &r)
 	shieldThresholds(&r)
@@ -130,6 +133,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	addResistances(m, &r)
 	if valid {
 		linkedPresence(m, &r, &encounter)
+		reportIncoming(m, &r)
 		encounter.Apply(m.Level, r.Stats, r.Modifiers)
 		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
@@ -278,6 +282,17 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 			r.Modifiers.Add("BodyBase"+k, modifier.Base, e.mods.Resolve(k, nil).Base, source)
 		}
 	}
+	if strings.Contains(e.definition.ID, "/Quivers/") {
+		source += ".quiver"
+	}
+	if strings.Contains(e.definition.ID, "/Shields/") {
+		for _, k := range []string{"Armour", "Evasion", "EnergyShield"} {
+			r.Modifiers.Add("ShieldItem"+k, modifier.Base, e.mods.Resolve(k, nil).Base, source)
+		}
+	}
+	if strings.Contains(e.definition.ID, "/Armours/") {
+		r.Modifiers.Add("ItemArmour", modifier.Base, e.mods.Resolve("Armour", nil).Base, source)
+	}
 	for _, mod := range e.mods {
 		if mod.Stat == "EnergyShield" && mod.Kind == modifier.Base && mod.Source == "base" {
 			if slot == "Helmet" {
@@ -315,6 +330,32 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 	return true
 }
 
+func applySkillScope(r *calculation.Result, skill build.Gem) {
+	if r.Modifiers.Resolve("Triggered", nil).Known && clientmeta.IsSpell(skill.ID) {
+		r.Modifiers.Add("Damage.spell", modifier.Increase, r.Modifiers.Resolve("TriggeredSpellDamage", nil).Increased, "trigger.spell")
+	}
+	for _, rule := range []struct{ tag, from, to string }{
+		{"Grenade", "GrenadeCooldown", "CooldownRecovery"}, {"Grenade", "GrenadeArea", "SkillArea"},
+		{"Slam", "SlamArea", "SkillArea"}, {"Plant", "PlantDamage", "Damage"}, {"Grenade", "GrenadeDamage", "Damage"},
+		{"Warcry", "WarcryArea", "SkillArea"}, {"Warcry", "WarcrySpeed", "Speed"}, {"Banner", "BannerDuration", "SkillDuration"},
+		{"Channel", "ChannelDamage", "Damage"}, {"Channel", "ChannelSpeed", "Speed"},
+	} {
+		if v := r.Modifiers.Resolve(rule.from, nil); v.Known && clientmeta.HasTag(skill.ID, rule.tag) {
+			r.Modifiers.Add(rule.to, modifier.Increase, v.Increased, "skill."+rule.tag)
+		}
+	}
+	_, _, linked := clientmeta.LinkedAttack(skill.ID)
+	if linked || len(clientmeta.Attacks(skill.ID)) > 0 {
+		if v := r.Modifiers.Resolve("AttackCostEfficiency", nil); v.Known {
+			r.Modifiers.Add("ManaCostEfficiency", modifier.Increase, v.Increased, "attack.cost")
+		}
+		return
+	}
+	if v := r.Modifiers.Resolve("SpellArea", nil); v.Known && clientmeta.HasTag(skill.ID, "Spell") && clientmeta.HasTag(skill.ID, "Area") {
+		r.Modifiers.Add("SkillArea", modifier.Increase, v.Increased, "spell.area")
+	}
+}
+
 func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	if m.MainGroup < 1 || m.MainGroup > len(m.Groups) {
 		return ""
@@ -341,11 +382,17 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	if _, _, ok := clientmeta.LinkedAttack(skill.ID); ok {
 		return ""
 	}
+	if _, ok := utilityAction(skill.ID); ok {
+		return ""
+	}
 	skill = c.lightningLevel(group, r)
 	if _, ok := clientmeta.Summon(skill.ID); ok {
 		skill = leveledSummon(group.Gems)
 	} else {
 		applySkillStats(r, skill, source, m.Config["piercedEnemy"].Value == "true")
+		if bonus := r.Stats["MoreAgainstChilled"]; bonus > 0 && m.Config["enemyChilled"].Value == "true" {
+			r.Modifiers.Add("Damage.hit", modifier.More, bonus, source+".quality")
+		}
 	}
 	addSkillCosts(r, skill, source)
 	c.addSupports(r, m.MainGroup, group.Gems, m.Config["enemyBleeding"].Value == "true")

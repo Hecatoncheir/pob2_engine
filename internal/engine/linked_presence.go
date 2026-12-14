@@ -100,7 +100,6 @@ func linkedPresence(m build.Model, r *calculation.Result, e *native.Encounter) {
 	if e.Conditions["enemyBlinded"] {
 		applySight(r, near)
 	}
-	reportIncoming(m, r)
 }
 
 func blindAfterHit(m build.Model, r *calculation.Result, e *native.Encounter) {
@@ -135,7 +134,9 @@ func applySight(r *calculation.Result, near bool) {
 
 func reportIncoming(m build.Model, r *calculation.Result) {
 	s := r.Stats
-	if m.Config["enemyBaseCrit"].Value != "" {
+	if r.Modifiers.Resolve("CannotTakeCritical", nil).Known {
+		s["EnemyCritChance"] = 0
+	} else if m.Config["enemyBaseCrit"].Value != "" {
 		s["EnemyCritChance"] = min(100, configured(m, "enemyBaseCrit", 0)*(1+s["EnemyBlindCritPct"]/100))
 	}
 	if a := r.Modifiers.Resolve("LifeRecovery", nil); a.Known {

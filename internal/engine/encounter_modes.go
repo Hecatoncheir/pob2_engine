@@ -73,16 +73,57 @@ func prepareTimeline(m *build.Model, r *calculation.Result) {
 	}
 }
 
+// В начале боя учитываем явно заданные события и состояние жизни.
+// В ручном режиме отсутствие ввода не эквивалентно отключённому флагу.
+func targetConditions(m build.Model, flags native.Conditions) {
+	active := func(key string) bool { return m.Config[key].Value == "true" }
+	flags["enemyUnique"] = active("enemyUnique")
+	flags["enemyBurning"] = flags["enemyBurning"] || active("enemyIgnited")
+	flags["enemyElementalAilment"] = flags["enemyElementalAilment"] || active("enemyIgnited") || active("enemyShocked") || active("enemyChilled") || active("enemyFrozen")
+	flags["enemyAiling"] = flags["enemyElementalAilment"] || flags["enemyBleeding"] || flags["enemyPoisoned"]
+	flags["enemyImmobilised"] = flags["enemyImmobilised"] || flags["enemyPinned"] || active("enemyFrozen") || active("enemyHeavyStunned")
+}
+
+func initialConditions(m build.Model, flags native.Conditions) {
+	targetConditions(m, flags)
+	if flags["lowLife"] {
+		flags["notFullLife"] = true
+	}
+	if flags["dagger"] || m.Config["enemyRare"].Value != "" || m.Config["enemyUnique"].Value != "" {
+		flags["rareOrUnique"] = m.Config["enemyRare"].Value == "true" || m.Config["enemyUnique"].Value == "true"
+	}
+	if v := m.Config["enemyHeavyStunned"].Value; v != "" {
+		flags["enemyHeavyStunned"] = v == "true"
+	}
+	if m.Config["combatMode"].Value != "opening" {
+		return
+	}
+	for _, key := range []string{"enemyUndead", "enemyHindered", "parrying", "inStealth", "stealthBrokenRecently", "enemyHighAlert", "enemyLowLife", "shapeshifted", "impaleLastEight", "damagingAilmentLastEight", "powerSpentRecently", "frenzySpent", "minionDiedRecently", "manaFlaskUsed", "allyNearby",
+		"shieldRechargeStarted", "lowLife", "notFullLife", "stunnedRecently", "killedRecently", "pinnedRecently", "meleeHitLastEight", "projectileHitLastEight", "enemyHeavyStunned"} {
+		if _, ok := flags[key]; !ok {
+			flags[key] = false
+		}
+	}
+}
+
 // При нулевой ёмкости щита бонус за полный щит не действует.
 func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*native.Result, error) {
-	if _, _, ok := clientmeta.LinkedAttack(primaryGem(m).ID); ok {
-		if e.Conditions == nil {
-			e.Conditions = native.Conditions{}
+	if e.Conditions == nil {
+		e.Conditions = native.Conditions{}
+	}
+	for _, group := range m.Groups {
+		if !included(group, true) {
+			continue
 		}
-		e.Conditions["linkedHazard"] = true
+		id := group.Gems[0].ID
+		if id == decoyID || id == "Metadata/Items/Gems/SkillGemShroud" {
+			e.Conditions["hasShades"] = true
+		}
+		if _, _, ok := clientmeta.LinkedAttack(id); ok {
+			e.Conditions["linkedHazard"] = true
+		}
 	}
 	if e.Conditions["dagger"] {
-		e.Conditions["rareOrUnique"] = m.Config["enemyRare"].Value == "true" || m.Config["enemyUnique"].Value == "true"
 		for _, key := range []string{"critLastEight", "hitRecently"} {
 			if _, ok := e.Conditions[key]; !ok {
 				e.Conditions[key] = false

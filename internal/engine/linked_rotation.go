@@ -20,6 +20,7 @@ type useStock struct {
 }
 
 type linkedAction struct {
+	cloud   cloudTime
 	seconds float64
 	hit     clientmeta.Action
 	useStock
@@ -65,6 +66,8 @@ func (f *fight) externalFreeze() {
 }
 
 type hazardState struct {
+	clouds                      []gasCloud
+	exposures                   []burnWindow
 	kills                       killEvents
 	electric                    shockEvents
 	rareUses                    int
@@ -120,6 +123,21 @@ func (g *damageGroup) prepareLinked(r *calculation.Result, m build.Model, hit cl
 		g.damage.Target.Chance = maps.Clone(g.damage.Target.Chance)
 		g.damage.Target.Chance["Poison"] = 100
 	}
+	if s["GasSeconds"] > 0 {
+		d := h.hit(g.damage, hit, hit.Parts[1])
+		for key, value := range d.Stats {
+			s[key] = value
+		}
+		s["GasPoisonDPS"] = cloudDamage(g, h.linkedHit)
+		s["GasExplosionAverage"] = s["AverageDamage"]
+		s["HitDPS"] = 0
+		s["SuccessfulHitsPerSecond"] = 0
+		if m.MainGroup == g.index {
+			r.Stats["GasPoisonDPS"] = s["GasPoisonDPS"]
+			r.Stats["GasExplosionAverage"] = s["GasExplosionAverage"]
+		}
+		return true
+	}
 	d := h.hit(g.damage, hit, hit.Parts[0])
 	for key, value := range d.Stats {
 		s[key] = value
@@ -161,11 +179,26 @@ func (f *fight) hitState(g *damageGroup) linkedHit {
 		f.externalFreeze()
 	}
 	hit := h.linkedHit
+	hit.recent = 0
 	hit.opening = h.triggered == 0
 	hit.maimed = f.now < h.darts.maimedUntil
 	hit.frozen = hit.frozen || f.now+1e-9 < f.frost.until
 	hit.ambush = h.stealth && !g.automatic && h.triggered < 3
 	hit.detonated = hit.detonated && !g.automatic
+	if hit.ambush {
+		pct := g.damage.Mods.Resolve("CarefulPlanning", nil).Increased
+		switch h.triggered {
+		case 0:
+			hit.recent += pct
+		case 1:
+			hit.buildup = pct
+		case 2:
+			hit.magnitude = pct
+		}
+	}
+	if hit.ambush {
+		hit.buildup += g.damage.Mods.Resolve("AmbushImmobilisation", nil).Increased
+	}
 	if hit.ambush && g.damage.Mods.Resolve("StealthLuck", nil).Known {
 		hit.lucky = []float64{.11, .33, .66}[h.triggered]
 	}
@@ -175,7 +208,7 @@ func (f *fight) hitState(g *damageGroup) linkedHit {
 	for len(h.history) > 0 && h.history[0] <= f.now-8 {
 		h.history = h.history[1:]
 	}
-	hit.recent = min(50, float64(len(h.history))*g.damage.Mods.Resolve("RecentHazard", nil).Increased)
+	hit.recent += min(50, float64(len(h.history))*g.damage.Mods.Resolve("RecentHazard", nil).Increased)
 	return hit
 }
 
@@ -200,7 +233,14 @@ func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 	state.triggered++
 	state.history = append(state.history, f.now)
 	f.refreshHazards()
+	if g.damage.Stats["GasSeconds"] > 0 {
+		f.createCloud(g, h, weight)
+		return
+	}
 	f.linkedStrike(g, h, 0, weight)
+	if g.link.hit.Has("Detonator") {
+		f.explodeClouds()
+	}
 	h.opening = false
 	for i, p := range g.link.hit.Parts[1:] {
 		switch p.ID {
@@ -288,6 +328,7 @@ func (f *fight) linkedStrike(g *damageGroup, h linkedHit, index int, weight floa
 func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, index int, weight float64) {
 	a := g.link
 	d := h.hit(f.againstArmour(g), act, act.Parts[index])
+	d = f.fireExposure(d)
 	d = g.armour.empower(d)
 	if weight < 1 {
 		// Средний урон вероятностного взрыва не создаёт гарантированное
@@ -314,6 +355,7 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 	g.damage = d
 	before := f.frost.count
 	prior := f.stack(g)
+	f.igniteExposure(d, prior)
 	f.drain(g, d)
 	f.direct(g, prior)
 	if f.frost.count > before {
@@ -337,6 +379,12 @@ func (f *fight) onFreeze(d native.SkillDamage) {
 
 func (a *linkedAction) report(s map[string]float64, index int, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", index)
+	if a.hit.ID == "PoisonTrapPlayer" {
+		a.cloud.advance(seconds)
+		s[prefix+"CloudSeconds"] = a.cloud.seconds
+		s[prefix+"GasExplosions"] = a.cloud.explosions
+		s[prefix+"CloudDPS"] = a.cloud.damage / seconds
+	}
 	s[prefix+"SecondaryHits"] = a.secondary
 	s[prefix+"FrozenExplosions"] = a.ice
 	s[prefix+"FireExplosions"] = a.fire

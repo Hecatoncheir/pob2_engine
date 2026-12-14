@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	proc                         remainder
 	ammoCredit                   float64
 	presence                     *presenceTimeline
 	grenade                      *useStock
@@ -110,6 +111,9 @@ type rotationPlan struct {
 
 func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target, index int) error {
 	g := m.Groups[index-1]
+	if _, ok := utilityAction(g.Gems[0].ID); ok {
+		return nil
+	}
 	if skill := clientmeta.ChargeAction(g.Gems[0].ID); skill.Kind == "freeze" {
 		if spiritAvailable(r, index) {
 			p.fight.charges.frenzyCooldown = skill.CooldownMS[g.Gems[0].Level] / 1000
@@ -399,6 +403,9 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	}
 	if g.link != nil {
 		p.Hits = g.link.total / g.link.seconds
+		if g.link.hit.ID == "PoisonTrapPlayer" {
+			p.Poison = g.link.cloud.damage / g.link.seconds
+		}
 		p.BreakBonus = g.link.breakBonus / g.link.seconds
 	}
 	// Удары серии проходят проверку брони по отдельности.

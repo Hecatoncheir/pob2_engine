@@ -13,6 +13,8 @@ var fixedProtection = map[string][]struct {
 	stat, kind string
 	value      float64
 }{
+	"skills gain a base life cost equal to base mana cost":                   {{"AdditionalLifeCost", modifier.Base, 1}},
+	"cannot be critically hit":                                               {{"CannotTakeCritical", modifier.Base, 1}},
 	"maximum life is 1\nimmune to chaos damage and bleeding":                 {{"ChaosImmune", modifier.Base, 1}, {"BleedImmune", modifier.Base, 1}},
 	"all damage is taken from mana before life\n50% less mana recovery rate": {{"ManaBeforeLife", modifier.Base, 100}, {"ManaRegenRate", modifier.More, -50}},
 	"accuracy rating is doubled\nnever deal critical hits":                   {{"Accuracy", modifier.More, 100}, {"CannotCrit", modifier.Base, 1}},

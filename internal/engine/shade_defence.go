@@ -125,6 +125,11 @@ func (p *defenceSeries) createDecoy(s map[string]float64) {
 		p.triggerReady = p.at + cooldown
 	}
 	p.stock--
+	if _, ok := s["ScapegoatShadeDuration"]; ok {
+		p.shadeLife = s["ScapegoatShadeLife"]
+		p.shadeUntil = p.at + s["ScapegoatShadeDuration"]
+		return
+	}
 	p.setShade(s)
 }
 

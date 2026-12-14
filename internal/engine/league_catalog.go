@@ -17,7 +17,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "37"
+const formulaVersion = "38"
 
 const gemFormat = 2
 
@@ -36,7 +36,12 @@ func formulaRevision(number string) string {
 	if number == "33" {
 		return bolts
 	}
-	return league.Hash([]string{bolts, clientmeta.AttributeSHA256()})
+	attributes := league.Hash([]string{bolts, clientmeta.AttributeSHA256()})
+	switch number {
+	case "34", "35", "36", "37":
+		return attributes
+	}
+	return league.Hash([]string{attributes, clientmeta.UtilitySHA256()})
 }
 func revisionForMeta(number, meta string) string {
 	return league.Hash([]string{number, native.TreeDigest(), clientHash, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
@@ -81,7 +86,7 @@ func sameSource(rev string) bool {
 	if clientmeta.SHA256() != "a01fc9703ee403807d0f86f4c8fcc9d43628ab5874ca09b987351b2b1570bc2b" {
 		return false
 	}
-	if rev == formulaRevision("30") || rev == formulaRevision("31") || rev == formulaRevision("32") || rev == formulaRevision("33") || rev == formulaRevision("34") || rev == formulaRevision("35") || rev == formulaRevision("36") {
+	if rev == formulaRevision("30") || rev == formulaRevision("31") || rev == formulaRevision("32") || rev == formulaRevision("33") || rev == formulaRevision("34") || rev == formulaRevision("35") || rev == formulaRevision("36") || rev == formulaRevision("37") {
 		return true
 	}
 	// Редакции со снимком 27353744 и теми же таблицами действий.

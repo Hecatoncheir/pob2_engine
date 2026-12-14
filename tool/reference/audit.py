@@ -1,5 +1,6 @@
 """Проверка через MCP без открытия профиля. Эталонный журнал можно пропустить."""
 import argparse
+from passives import compare_trees
 import collections
 import csv
 import hashlib
@@ -147,6 +148,8 @@ def run(args, client):
                     d['reason'] = 'Разница в пределах округления до целого'
                 stats['differentMetrics'] += 1
                 writer.writerow([path.stem,key,d['expected'],d.get('actual'),d.get('delta'),d['reason']])
+    if args.passives:
+        compare_trees(args, files)
     print(json.dumps(dict(stats,total=len(files),unique=len(seen))))
 
 
@@ -159,7 +162,10 @@ if __name__ == '__main__':
     parser.add_argument('--prepared',type=Path)
     parser.add_argument('--direct', action='store_true',
                         help='Сравнить прямые попадания при одинаковых условиях по журналу со строками SCOPE')
+    parser.add_argument('--passives', action='store_true', help='Сравнить неподдержанные узлы дерева по ID')
     args = parser.parse_args()
+    if args.passives and not args.log:
+        parser.error('Для --passives нужен внешний журнал')
     if args.direct and not args.log:
         parser.error('Для --direct нужен внешний журнал')
     if args.log and not args.prepared:

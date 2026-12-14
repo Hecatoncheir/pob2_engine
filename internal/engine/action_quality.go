@@ -8,6 +8,7 @@ import (
 )
 
 var qualityByAction = map[string]struct{ stat, kind, metric string }{
+	"active_skill_ignite_chance_+%_final":   {"IgniteChance", modifier.More, "QualityIgniteChanceMore"},
 	"shade_duration_+%":                     {"ShadeDuration", modifier.Increase, "QualityShadeDuration"},
 	"active_skill_cast_speed_+%_final":      {"Speed.spell", modifier.More, "QualityCastSpeedMore"},
 	"base_cast_speed_+%":                    {"Speed.spell", modifier.Increase, "QualityCastSpeed"},
@@ -15,6 +16,17 @@ var qualityByAction = map[string]struct{ stat, kind, metric string }{
 	"active_skill_ignite_duration_+%_final": {"IgniteDuration", modifier.More, "QualityIgniteDuration"},
 	"active_skill_area_of_effect_+%_final":  {"SkillArea", modifier.More, "QualityAreaMore"},
 	"base_projectile_speed_+%":              {"ProjectileSpeed", modifier.Increase, "QualityProjectileSpeed"},
+}
+
+// Эти эффекты относятся к отдельному событию, а не ко всем ударам группы.
+var eventQuality = map[string]string{
+	"lightning_rod_%_chance_for_additional_burst_on_landing":        "RodExtraBurstChance",
+	"lightning_strike_damage_+%_final_per_power_charge":             "ThunderMorePerCharge",
+	"earthshatter_damage_+%_final_per_spike":                        "SpikeMorePerSpike",
+	"active_skill_stun_threshold_+%_while_performing_action":        "ActionStunThresholdPct",
+	"active_skill_damage_+%_final_vs_chilled_enemies":               "MoreAgainstChilled",
+	"active_skill_all_elemental_exposure_compounding_magnitude_cap": "BombExtraCap",
+	"base_spell_%_chance_to_echo":                                   "EchoChance",
 }
 
 // Для простых прибавок берём масштаб качества непосредственно из действия
@@ -38,6 +50,13 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 			r.Stats["BaseRadiusWithQuality"] = base + value
 			r.Stats["QualityRadius"] = value
 			assumption(r, source+".quality", "Радиус рассчитан в единицах клиента. Число целей и повторов от площади не выводится.")
+			return true
+		}
+		if metric := eventQuality[key]; metric != "" {
+			r.Stats[metric] = value
+			if metric == "EchoChance" {
+				assumption(r, source+".quality", "Шанс эха накапливается между ручными сотворениями. Повтор занимает время и не оплачивается второй раз.")
+			}
 			return true
 		}
 		effect, ok := qualityByAction[key]

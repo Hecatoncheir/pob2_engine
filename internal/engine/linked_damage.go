@@ -4,6 +4,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
@@ -12,6 +13,7 @@ import (
 )
 
 type linkedHit struct {
+	buildup, magnitude                 float64
 	opening, maimed                    bool
 	frozen, detonated, ambush, chilled bool
 	lucky, extraCold, recent           float64
@@ -56,6 +58,16 @@ func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.P
 	for _, key := range []string{"HitChance", "CritChance", "CritBonus", "ElementalFocus", "CannotFreeze", "FreezeMultiplier"} {
 		d.Stats[key] = orig[key]
 	}
+	if h.buildup > 0 {
+		v := d.Mods.Resolve("FreezeBuildup", nil)
+		v.Increased += h.buildup
+		d.Stats["FreezeMultiplier"] = v.Apply(1, modifier.Exact)
+	}
+	if h.magnitude > 0 {
+		d.Mods = slices.Clone(d.Mods)
+		d.Mods.Add("ShockMagnitude", modifier.Increase, h.magnitude, "trap.order")
+		d.Mods.Add("ChillMagnitude", modifier.Increase, h.magnitude, "trap.order")
+	}
 	if h.maimed && orig["MaimScale"] > 0 {
 		d.Stats["HitChance"] = orig["MaimedHitChance"]
 	}
@@ -84,6 +96,7 @@ func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.P
 		scope["trap"], scope["hazard"] = orig["TrapThrow"] > 0, orig["TrapThrow"] > 0
 		scope["attackArea"], scope["projectile"] = a.Has("Area"), a.Has("Projectile")
 		scope["fireOrLightning"] = element == "Fire" || element == "Lightning"
+		scope["coldOrLightning"] = element == "Cold" || element == "Lightning"
 		scope["ambush"], scope["frozen"], scope["detonated"] = h.ambush, h.frozen, h.detonated
 		scope["recentChill"] = h.chilled && scope["elemental"]
 		bonus := d.Mods.Resolve("Damage", scope)

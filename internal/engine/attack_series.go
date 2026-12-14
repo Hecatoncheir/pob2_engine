@@ -14,6 +14,7 @@ import (
 )
 
 type attackSeries struct {
+	charged                                           float64
 	id                                                string
 	part, other                                       clientmeta.Part
 	level                                             int
@@ -27,6 +28,8 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
+	case "FallingThunderPlayer", "LightningRodPlayer":
+		return true
 	case "ShadowAssaultPlayer", "ViperStrikePlayer", "BladeOfNightPlayer":
 		return true
 	case "ArmourBreakerPlayer", "SunderPlayer", "BoneshatterPlayer", "BoneshatterShockwavePlayer", "EarthshatterPlayer", "EarthshatterSpikePlayer",
@@ -69,6 +72,13 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 		g.prepareBlades(m, r, a)
 	}
 	g.series = a
+	if a.id == "LightningRodPlayer" {
+		a.spread = int(min(a.part.Stats["lightning_rod_number_of_chains_allowed"], configured(m, "rodChains", 0)))
+		assumption(r, "attack.rod", "Вспышка при приземлении и заданные цепные разряды отнесены к моменту попадания. Без настройки цепей учитывается только приземление и шанс второй вспышки.")
+	}
+	if a.id == "FallingThunderPlayer" {
+		assumption(r, "attack.thunder", "По основной цели учитывается удар. Снаряды от потраченных зарядов рассчитаны отдельно по соседним противникам, по одному на цель.")
+	}
 	a.configure(g, r)
 }
 
@@ -139,7 +149,7 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 	}
 	d := g.damage
 	element := "Cold"
-	if a.id == "LightningArrowPlayer" {
+	if a.id == "LightningArrowPlayer" || a.id == "FallingThunderPlayer" {
 		element = "Lightning"
 	}
 	s := d.Stats
@@ -147,10 +157,14 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 	damage := secondaryStats(d, strings.ToLower(element), converted/100, a.ratio*factor)
 	// Стрела должна попасть, инициируя отдельную проверку попадания по соседу.
 	chance := s["HitChance"] / 100
-	a.secondaryHits += float64(a.spread) * chance * chance
+	origin := chance
+	if a.id == "FallingThunderPlayer" {
+		origin = 1
+	}
+	a.secondaryHits += float64(a.spread) * origin * chance
 	d.Stats = damage
 	d.Target.HitsPerUse = 1
-	a.secondaryDamage += d.Calculate(float64(a.spread)*chance, nil).Hits
+	a.secondaryDamage += d.Calculate(float64(a.spread)*origin, nil).Hits
 }
 
 func (g *damageGroup) attackTime() float64 {
@@ -188,6 +202,13 @@ func (f *fight) strike(g *damageGroup, factor float64) {
 		f.strikeOnce(g, factor)
 		return
 	}
+	if a.id == "LightningRodPlayer" {
+		bursts := a.spread + int(g.proc.take(g.damage.Stats["RodExtraBurstChance"]/100))
+		for range bursts {
+			f.extraStrike(g, factor)
+			a.secondaryHits++
+		}
+	}
 	switch a.id {
 	case "IceStrikePlayer":
 		if int(g.uses)%3 == 0 {
@@ -212,6 +233,10 @@ func (f *fight) strike(g *damageGroup, factor float64) {
 	case "ShieldWallPlayer":
 		f.placeWall(g, factor)
 		return
+	case "FallingThunderPlayer":
+		if a.charged > 0 {
+			a.projectile(g, factor*a.charged)
+		}
 	case "IceShotPlayer", "LightningArrowPlayer":
 		a.projectile(g, factor)
 	}

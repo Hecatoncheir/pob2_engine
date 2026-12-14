@@ -267,7 +267,7 @@ func applyTiming(r *calculation.Result) {
 	if !known {
 		return
 	}
-	rate := r.Modifiers.Resolve("CooldownRecovery", nil).Apply(1, modifier.Exact)
+	rate := r.Modifiers.Resolve("CooldownRecovery", modifier.Scope{"trap": r.Stats["TrapThrow"] > 0}).Apply(1, modifier.Exact)
 	if rate <= 0 {
 		warn(r, "Cooldown", "Скорость перезарядки должна быть положительной.")
 		return

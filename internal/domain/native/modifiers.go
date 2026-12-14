@@ -6,6 +6,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
@@ -53,8 +54,29 @@ func (b Base) modifiers() modifier.List {
 	return list
 }
 
+// Масштабируем только числовые свойства самого колчана. Отдельная
+// прибавка от щита складывается с общей, не усиливая другие слоты.
+func (r *Result) itemBonuses() {
+	if pct := r.Modifiers.Resolve("QuiverEffect", nil).Increased; pct != 0 {
+		for i, m := range r.Modifiers {
+			if strings.Contains(m.Source, ".quiver.") && (m.Kind == modifier.Base || m.Kind == modifier.Increase) {
+				r.Modifiers[i].Value = math.Trunc(m.Value*(100+pct)) / 100
+			}
+		}
+	}
+	if pct := r.Modifiers.Resolve("ShieldDefences", nil).Increased; pct != 0 {
+		for _, k := range []string{"Armour", "Evasion", "EnergyShield"} {
+			base := r.Modifiers.Resolve("ShieldItem"+k, nil).Base
+			if base > 0 {
+				r.Modifiers.Add(k+"FromShield", modifier.Base, base*pct/100, "defence.shield")
+			}
+		}
+	}
+}
+
 func (r *Result) totals(extra modifier.List) {
 	r.Modifiers = append(r.Modifiers, extra...)
+	r.itemBonuses()
 	r.Modifiers.Add("Evasion", modifier.Base, clientmeta.Evasion(), "client.character")
 	r.applySlotShield()
 	if r.conditions["linkedHazard"] || r.conditions["dagger"] {
@@ -73,9 +95,9 @@ func (r *Result) totals(extra modifier.List) {
 	}
 	r.Totals = Base{
 		Attributes:   Attributes{Strength: attribute("Str"), Dexterity: attribute("Dex"), Intelligence: attribute("Int")},
-		Armour:       math.Round(r.armour()),
-		Evasion:      math.Round(value("Evasion") + value("EvasionFromBody")*r.Modifiers.Resolve("Evasion", nil).MoreFactor),
-		EnergyShield: math.Round(value("EnergyShield") + value("ShieldFromSlots")*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor),
+		Armour:       math.Round(r.armour() + value("ArmourFromShield")*r.Modifiers.Resolve("Armour", nil).MoreFactor),
+		Evasion:      math.Round(value("Evasion") + (value("EvasionFromBody")+value("EvasionFromShield"))*r.Modifiers.Resolve("Evasion", nil).MoreFactor),
+		EnergyShield: math.Round(value("EnergyShield") + (value("ShieldFromSlots")+value("EnergyShieldFromShield"))*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor),
 	}
 }
 

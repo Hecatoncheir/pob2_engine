@@ -31,6 +31,26 @@ func (b Binding) Apply(v float64) float64 {
 	return Number(b.Formula, v)
 }
 
+func validCondition(b Binding) bool {
+	if b.Condition == "" {
+		return true
+	}
+	if b.Group == "support" {
+		return b.Condition == "bleeding"
+	}
+	if b.Group != "property" {
+		return false
+	}
+	switch b.Condition {
+	case "enemyBleeding", "holdingShield", "enemyAiling", "withinTwoMetres", "enemyHighAlert", "twoHandedMelee", "hitEnemyRecently":
+		return true
+	case "dualWielding", "killedRecently", "pinnedRecently", "meleeHitLastEight", "projectileHitLastEight",
+		"lowLife", "!notFullLife", "stunnedRecently", "!stunnedRecently", "enemyHeavyStunned":
+		return true
+	}
+	return false
+}
+
 func (p *Package) validateBindings() error {
 	seen := map[string]bool{}
 	for _, b := range p.doc.Bindings {
@@ -47,7 +67,7 @@ func (p *Package) validateBindings() error {
 		if b.Group == "support" && b.Label == "" {
 			return fmt.Errorf("нет подписи %s", b.id())
 		}
-		if b.Condition != "" && (b.Group != "support" || b.Condition != "bleeding") {
+		if !validCondition(b) {
 			return fmt.Errorf("неверное условие %s", b.id())
 		}
 		if !slices.Contains([]string{"property", "tree", "custom", "equipment", "support"}, b.Group) || !slices.Contains([]string{"BASE", "INC", "MORE"}, b.Kind) {

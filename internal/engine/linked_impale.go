@@ -4,10 +4,13 @@ import (
 	"slices"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
 type impaleEvents struct {
+	recent                                                      []float64
+	bonus                                                       remainder
 	stored                                                      []float64
 	poisonUntil, applied, extracted, extra, eruption, fragments float64
 }
@@ -54,10 +57,25 @@ func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part,
 	level := int(g.damage.Stats["LinkedLevel"])
 	if count := int(p.Values[level]["inflict_impale_X_times_on_hit"]); count > 0 {
 		scale := 1 + p.Stats["active_skill_impale_magnitude_+%_final"]/100
+		scale = d.Mods.Resolve("ImpaleMagnitude", nil).Apply(scale, modifier.Exact)
 		v.add(d.Stats["PhysicalAverage"]*clientmeta.Hazards().ImpalePct/100*scale, count)
 		return
 	}
-	damage, count := v.take(f.now, 1+int(p.Stats["extract_up_to_X_additional_impale_stacks_on_hit"]))
+	limit := 1 + int(p.Stats["extract_up_to_X_additional_impale_stacks_on_hit"])
+	if len(v.stored) > 0 {
+		limit += int(v.bonus.take(g.bonus("ExtraImpaleChance") / 100))
+	}
+	damage, count := v.take(f.now, limit)
+	if per := g.bonus("RegenReductionPerImpale"); per > 0 && count > 0 {
+		for len(v.recent) > 0 && v.recent[0] <= f.now-8 {
+			v.recent = v.recent[1:]
+		}
+		for range count {
+			v.recent = append(v.recent, f.now)
+		}
+		reduction := min(100, per*float64(len(v.recent)))
+		g.damage.Stats["PeakEnemyRegenReduction"] = max(g.damage.Stats["PeakEnemyRegenReduction"], reduction)
+	}
 	// Не применяем к извлечённому урону повторно конверсию, крит и усиления.
 	d.AddFixedPhysical(damage)
 	if count > 0 && p.ID == "FreezingTrapPlayer" {

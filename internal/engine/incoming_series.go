@@ -89,7 +89,7 @@ func defenceWindow(m build.Model, r *calculation.Result) {
 		s["DefenceWardLeft"] = p.ward
 		s["WardSpent"] = p.wardSpent
 	}
-	if s["ShadeLife"] > 0 {
+	if s["ShadeLife"] > 0 || s["ScapegoatShadeLife"] > 0 {
 		s["ShadeIntercepted"] = p.intercepted
 		assumption(r, "defence.shades", "Для защитной серии учитывается ближайшая тень в начале боя и замены от «Козла отпущения». Тени от атак в эту отдельную серию не добавлены.")
 	}

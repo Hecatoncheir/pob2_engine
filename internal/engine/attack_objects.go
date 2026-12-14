@@ -67,8 +67,9 @@ func (a *attackSeries) placeSpike(f *fight, g *damageGroup) {
 func (f *fight) breakSpikes(g *damageGroup) {
 	a := g.series
 	a.clearSpikes(f.now)
+	factor := a.ratio * (1 + float64(len(a.spikes))*g.damage.Stats["SpikeMorePerSpike"]/100)
 	for range a.spikes {
-		f.extraStrike(g, a.ratio)
+		f.extraStrike(g, factor)
 		a.secondaryHits++
 	}
 	a.spikes = nil

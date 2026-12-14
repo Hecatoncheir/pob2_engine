@@ -128,7 +128,7 @@ func (p *stormPlan) reportConditions(r *calculation.Result) {
 		missing(r, "electrocutionThreshold", "Учтён урон для накопления электризации. Чтобы рассчитать срабатывания, укажите в условиях урон до электризации цели.")
 	}
 	if s["ResourceMisses"] > 0 {
-		warn(r, "rotation.cost", "Часть применений пропущена из-за нехватки ресурсов.")
+		diagnostic(r, "resource", "rotation.cost", "Часть применений пропущена из-за нехватки ресурсов.")
 	}
 }
 
@@ -305,7 +305,7 @@ func (b *stormRun) place(cast float64) {
 	s := b.orb
 	seals := int(s.bonus("Seals"))
 	if b.orbCasts > 0 && seals > 0 {
-		interval := cast * s.bonus("SealInterval") / 100
+		interval := cast * s.bonus("SealInterval") / (100 + s.bonus("SealFrequency"))
 		seals = min(seals, int((b.f.now-b.lastOrb+timeEpsilon)/interval))
 	}
 	b.orbCasts++

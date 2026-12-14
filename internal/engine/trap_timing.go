@@ -54,6 +54,7 @@ func (f *fight) checkTraps(fire bool) {
 }
 
 func (f *fight) detonate() {
+	f.explodeClouds()
 	h := &f.hazards
 	h.detonated = true
 	f.checkTraps(true)

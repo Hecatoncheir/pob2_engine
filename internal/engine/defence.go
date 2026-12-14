@@ -22,8 +22,19 @@ var localPercentages = map[string][]string{
 	"evasion rating and energy shield": {"Evasion", "EnergyShield"}, "уклонения и энергетического щита": {"Evasion", "EnergyShield"},
 }
 
+var pairedDefence = regexp.MustCompile(`^\+([0-9]+) (to armour|to evasion rating) and \+([0-9]+) (to evasion rating|to maximum energy shield)$`)
+
 func (e *equipment) localProperty(line, source string) bool {
 	line = trimImplicit(line)
+	if p := pairedDefence.FindStringSubmatch(line); p != nil && p[2] != p[4] {
+		a, b := flatProperty(localStats[p[2]], p[1], source), flatProperty(localStats[p[4]], p[3], source)
+		if len(a) == 0 || len(b) == 0 {
+			return false
+		}
+		e.local = append(e.local, a...)
+		e.local = append(e.local, b...)
+		return true
+	}
 	if p := bonus.FindStringSubmatch(line); p != nil {
 		stats := flatProperty(localStats[strings.TrimSpace(p[2])], p[1], source)
 		e.local = append(e.local, stats...)

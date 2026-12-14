@@ -9,17 +9,25 @@ import (
 
 func passiveStats(r *calculation.Result) {
 	s := r.Stats
-	for _, key := range []string{"LifeOnKillPct", "ManaGainKillPct", "MeleeRange", "AdditionalProjectiles"} {
+	for _, key := range []string{"IntimidateSeconds", "RageDelay", "RegenReductionPerImpale", "LifeOnKillPct", "ManaGainKillPct", "MeleeRange", "AdditionalProjectiles", "ManaOnCriticalKill", "MaxRageBonus", "MeleeRage", "OpeningLife", "TotemElementalResist", "SealFrequency", "LifePerMinionDeathPct", "ExtraImpaleChance"} {
 		if value := r.Modifiers.Resolve(key, nil); value.Known {
 			s[key] = value.Base
 		}
 	}
-	for _, key := range []string{"PierceChance", "TerrainChainChance", "SaveFlaskCharge"} {
+	for _, key := range []string{"MaimOnBleed", "ForkChance", "SpellHinderChance", "PierceChance", "TerrainChainChance", "SaveFlaskCharge", "FullLifeOnKillChance"} {
 		if value := r.Modifiers.Resolve(key, nil); value.Known {
 			s[key] = min(100, max(0, value.Base))
 		}
 	}
-	for _, key := range []string{"MovingSkillPenalty", "IncomingCritBonus", "TerrainArrowChance", "PinBuildup"} {
+	for _, key := range []string{"MovingSkillPenalty", "IncomingCritBonus", "TerrainArrowChance", "PinBuildup",
+		"CurseEffectOnSelf", "ParryDuration", "ParryMagnitude", "BoltSpeed", "CurseArea", "SpellArea",
+		"WarcryDuration",
+		"AttributeRequirements", "ImpaleMagnitude", "AmbushImmobilisation", "ChillMagnitude", "ChillDuration", "FreezeDuration", "BlindEffect", "BlindDuration",
+		"ParryDamage", "ParryArea", "DecayInflicted", "StunRecovery", "StunBuildup", "MeleeStunBuildup", "CharmCharges", "CharmEffect",
+		"TotemPlacementSpeed", "TotemLife", "TotemDamage", "TotemAttackSpeed", "TotemCastSpeed", "MarkEffect", "CurseMagnitude", "WarcrySpeed", "BannerDuration",
+		"SlamArea", "WarcryArea", "MinionReviveSpeed", "HeavyStunDecay", "ReceivedAilmentDuration", "ReceivedSlow", "BuffExpiry", "DebuffExpiry", "SlowMagnitude",
+		"CompanionArea", "CompanionLife", "CompanionDamage", "PresenceArea", "SurroundedArea", "HinderDuration", "MinionLifeRecovery", "DarknessConsumed", "ThornsCritBonus", "CharmDuration", "RunicWard", "ArcaneSurgeEffect", "FlaskChargesOnKill",
+		"ImmobilisationBuildup", "ProjectileStunBuildup", "AttackCostEfficiency"} {
 		if value := r.Modifiers.Resolve(key, nil); value.Known {
 			s[key+"Pct"] = value.Apply(100, modifier.Exact) - 100
 		}
@@ -35,6 +43,33 @@ func passiveStats(r *calculation.Result) {
 	}
 	if s["AdditionalProjectiles"] > 0 && s["BoltProjectiles"] > 0 {
 		s["BoltProjectiles"] += s["AdditionalProjectiles"]
+	}
+	for _, key := range []string{"MinionReviveSpeed", "HeavyStunDecay", "TotemPlacementSpeed", "StunRecovery", "BuffExpiry", "DebuffExpiry"} {
+		if pct := s[key+"Pct"]; pct != 0 && pct > -100 {
+			s[key+"TimeFactor"] = 100 / (100 + pct)
+		}
+	}
+	if pct := s["LifePerMinionDeathPct"]; pct > 0 {
+		s["LifePerMinionDeath"] = math.Floor(s["Life"] * pct / 100)
+	}
+	if s["FullLifeOnKillChance"] > 0 {
+		s["FullLifeOnKillInterval"] = 100 / s["FullLifeOnKillChance"]
+	}
+	if s["MeleeStunBuildupPct"] != 0 || s["ProjectileStunBuildupPct"] != 0 || s["StunBuildupPct"] != 0 {
+		s["MeleeStunFactor"] = 1 + (s["MeleeStunBuildupPct"]+s["StunBuildupPct"])/100
+		s["ProjectileStunFactor"] = 1 + (s["ProjectileStunBuildupPct"]+s["StunBuildupPct"])/100
+	}
+	if s["SpellHinderChance"] > 0 {
+		s["HitsPerHinder"] = 100 / s["SpellHinderChance"]
+	}
+	if s["MaimOnBleed"] > 0 {
+		s["HitsPerMaimOnBleed"] = 100 / s["MaimOnBleed"]
+	}
+	for _, key := range []string{"IntimidateSeconds", "SpellHinderChance", "MaimOnBleed", "ForkChance", "ParryDamagePct", "DecayInflictedPct", "TotemDamagePct", "TotemLifePct", "MinionReviveSpeedPct", "MeleeRage", "OpeningLife", "CompanionDamagePct", "StunBuildupPct", "MarkEffectPct", "CurseMagnitudePct", "LifePerMinionDeathPct"} {
+		if s[key] != 0 {
+			assumption(r, "tree.effects", "Отдельно показаны параметры условных действий дерева. Урон парирования, тотемов, спутников, события оглушения, ярости и возрождения не выводятся из одних процентных бонусов.")
+			break
+		}
 	}
 	recoupStats(r)
 }

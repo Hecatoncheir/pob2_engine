@@ -11,8 +11,8 @@ import (
 func (n *Node) effects(flags Conditions) modifier.List {
 	mods := n.additional()
 	mods = append(mods, n.protection(flags)...)
-	if flags["dagger"] {
-		mods = append(mods, n.blades()...)
+	if flags["dagger"] || flags["hasShades"] {
+		mods = append(mods, n.blades(flags["dagger"])...)
 	}
 	if flags["linkedHazard"] {
 		mods = append(mods, n.hazards()...)

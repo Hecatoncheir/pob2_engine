@@ -33,6 +33,12 @@ var encounterFields = []encounterField{
 	{"rolledRecently", "Персонаж недавно совершил перекат", "check"},
 	{"enduranceSpent", "За последние 8 с потрачен заряд выносливости", "check"},
 	{"shieldRechargeStarted", "За последние 2 с началась перезарядка щита", "check"},
+	{"lowLife", "Здоровье персонажа на низком уровне", "check"},
+	{"killedRecently", "Недавно убит противник", "check"},
+	{"pinnedRecently", "Недавно обездвижен противник", "check"},
+	{"meleeHitLastEight", "За последние 8 с нанесён удар в ближнем бою", "check"},
+	{"projectileHitLastEight", "За последние 8 с нанесён удар снарядом атаки", "check"},
+	{"stunnedRecently", "Персонаж недавно был оглушён", "check"},
 	{"notFullLife", "Здоровье персонажа неполное", "check"},
 	{"enemyBrokenArmour", "Броня противника полностью разрушена", "check"},
 	{"sprinting", "Персонаж бежит спринтом", "check"},
@@ -66,6 +72,20 @@ var encounterFields = []encounterField{
 	{"stealthBrokenRecently", "Герой недавно вышел из скрытности", "check"},
 	{"enemyBlinded", "Противник ослеплён", "check"},
 	{"enemyPinned", "Противник пригвождён", "check"},
+	{"enemyUndead", "Цель относится к нежити", "check"},
+	{"enemyHindered", "На цель действует помеха", "check"},
+	{"parrying", "Персонаж парирует удар", "check"},
+	{"enemyBurning", "Цель горит", "check"},
+	{"enemyHighAlert", "Цель в состоянии повышенной готовности", "check"},
+	{"enemyImmobilised", "Цель обездвижена", "check"},
+	{"enemyPoisoned", "Цель отравлена", "check"},
+	{"enemyElementalAilment", "На цели есть стихийное состояние", "check"},
+	{"impaleLastEight", "За последние 8 с извлечён прокол", "check"},
+	{"damagingAilmentLastEight", "За последние 8 с наложено наносящее урон состояние", "check"},
+	{"powerSpentRecently", "Недавно потрачен заряд энергии", "check"},
+	{"frenzySpent", "За последние 8 с потрачен заряд ярости", "check"},
+	{"minionDiedRecently", "Недавно погиб приспешник", "check"},
+	{"allyNearby", "В присутствии героя есть союзник", "check"},
 	{"enemyBleeding", "У противника кровотечение", "check"},
 }
 
@@ -138,6 +158,13 @@ func (c *Calculator) encounter(m build.Model, r *calculation.Result) (native.Enc
 	}
 	e.Conditions.Expand()
 	setWeaponConditions(e.Conditions, c.held(m, "Weapon 1"))
+	off := native.Conditions{}
+	second := c.held(m, "Weapon 2")
+	setWeaponConditions(off, second)
+	e.Conditions["holdingShield"] = !second.unverified && strings.Contains(second.definition.ID, "/Shields/")
+	e.Conditions["withinTwoMetres"] = e.Distance <= 2
+	e.Conditions["dualWielding"] = e.Conditions["oneHanded"] && off["oneHanded"]
+	initialConditions(m, e.Conditions)
 	e.AddConditions(&r.Modifiers)
 	return e, valid
 }

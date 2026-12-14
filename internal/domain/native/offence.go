@@ -265,3 +265,14 @@ func (d SkillDamage) frozenResistance(value float64) float64 {
 	}
 	return value
 }
+
+// CloudPoison возвращает урон в секунду от одного отравления без попадания.
+// Время, проведённое целью в облаке, определяет ротация.
+func (d SkillDamage) CloudPoison() float64 {
+	data := clientmeta.Ailments()
+	a := d.effect("Poison", d.Stats["PhysicalAverage"]+d.Stats["ChaosAverage"], data.PoisonSeconds, 0)
+	if a.seconds <= 0 {
+		return 0
+	}
+	return rules.Number("ailment_dps", a.normal, a.critical, 1, 0, a.magnitude, data.PoisonPct, d.mitigation("Chaos", false))
+}

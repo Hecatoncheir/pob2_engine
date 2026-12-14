@@ -17,7 +17,7 @@ type crystalPlan struct {
 // Ручное и автоматическое сотворение запускают одинаковые эффекты.
 func (g *damageGroup) prepareSpellEvents(m build.Model, r *calculation.Result) {
 	g.preparePulses(m, r)
-	g.prepareBomb(r)
+	g.prepareBomb(r, configured(m, "bombPulses", 1))
 	if g.id != frostWallID || g.variant > 1 {
 		return
 	}

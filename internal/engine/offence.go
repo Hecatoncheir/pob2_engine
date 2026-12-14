@@ -21,6 +21,7 @@ type offenceField struct {
 var offenceFields = []offenceField{
 	{"criticalKillsPerSecond", "Убийств критическим ударом в секунду из общего числа", "float", 0, 100},
 	{"incomingMinimumPct", "Минимальный входящий урон в процентах от максимального", "float", 0, 100},
+	{"windStages", "Стадии Танцующего с ветром перед ударом", "integer", 0, 3},
 	{"initialShades", "Тени в начале боя", "integer", 0, 100},
 	{"initialDarkness", "Мрак перед нападением из засады", "integer", 0, 100},
 	{"shadeLifetime", "Время жизни тени до гибели от ударов, с", "float", 0.01, 120},
@@ -52,6 +53,8 @@ var offenceFields = []offenceField{
 	{"enemyDazed", "Цель оцепенела перед первым ударом", "check", 0, 1},
 	{"enemyHeavyStunned", "Цель сильно оглушена", "check", 0, 1},
 	{"nearbyEnemies", "Дополнительные цели для осколков и разрядов", "integer", 0, 100},
+	{"bombPulses", "Импульсов Морозной бомбы по цели до взрыва", "integer", 1, 40},
+	{"rodChains", "Цепных разрядов на один Громоотвод за время его действия", "integer", 0, 8},
 	{"spikeDetonateEvery", "Разломов до внешнего клича для взрыва шипов", "integer", 0, 100},
 	{"wallSegments", "Участков стены, задевающих цель", "integer", 1, 100},
 	{"iceCrystalDelay", "До разрушения кристаллов Стены льда, с", "float", 0, 120},
@@ -209,7 +212,9 @@ func applySkillStats(r *calculation.Result, g build.Gem, source string, pierced 
 		return
 	}
 	if g.StatSet > 1 {
-		warnQuality(r, g, source)
+		if g.Quality > 0 && !qualityFromAction(r, g, source) {
+			warnQuality(r, g, source)
+		}
 		return
 	}
 	switch g.ID {

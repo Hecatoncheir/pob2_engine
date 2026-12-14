@@ -28,7 +28,7 @@ type Attack struct {
 func Attacks(id string) []Attack {
 	a := data.Attacks[id]
 	if len(a) == 0 {
-		return bladeAttacks(id)
+		return actionAttacks(id)
 	}
 	if len(a) != 2 || a[1].Effect != "FallingThunderProjectilePlayer" || len(a[1].Damage) != 1 {
 		return a

@@ -14,6 +14,29 @@ import (
 type Conditions map[string]bool
 
 var conditionalSuffixes = []struct{ suffix, key string }{
+	{" against undead enemies", "enemyUndead"},
+	{" against hindered enemies", "enemyHindered"},
+	{" while parrying", "parrying"},
+	{" if stealth has broken recently", "stealthBrokenRecently"},
+	{" while in stealth", "inStealth"},
+	{" against burning enemies", "enemyBurning"},
+	{" against enemies that are on low life", "enemyLowLife"},
+	{" against targets that are on low life", "enemyLowLife"},
+	{" against enemies affected by elemental ailments", "enemyElementalAilment"},
+	{" against enemies affected by ailments", "enemyAiling"},
+	{" against high alert enemies", "enemyHighAlert"},
+	{" against immobilised enemies", "enemyImmobilised"},
+	{" against unique enemies", "enemyUnique"},
+	{" if your hits have extracted impale in the past 8 seconds", "impaleLastEight"},
+	{" if you've inflicted a damaging ailment in the past 8 seconds", "damagingAilmentLastEight"},
+	{" if you've used a mana flask in the past 8 seconds", "manaFlaskUsed"},
+	{" if you've consumed a power charge recently", "powerSpentRecently"},
+	{" if you've consumed a frenzy charge in the past 8 seconds", "frenzySpent"},
+	{" if you've been stunned recently", "stunnedRecently"},
+	{" if you've killed recently", "killedRecently"},
+	{" if a minion has been killed recently", "minionDiedRecently"},
+	{" while you have an ally in your presence", "allyNearby"},
+	{" when on full life", "!notFullLife"},
 	{" while moving", "moving"},
 	{" if you've blocked a hit with a blocking skill recently", "blockedRecently"},
 	{" if you've\nused a mana flask in the past 8 seconds", "manaFlaskUsed"},
@@ -71,6 +94,8 @@ func (c Conditions) active(key string) bool {
 // Только безусловный текст до одного из известных окончаний.
 // Неизвестный остаток не превращается в постоянное свойство.
 var conditionalStats = map[string]string{
+	"stun threshold": "StunThreshold", "skill speed": "Speed", "area of effect": "SkillArea",
+
 	"critical damage bonus": "CritBonus",
 	"critical hit chance":   "CritChance",
 	"block chance":          "BlockChance", "chance to block": "BlockChance",
@@ -167,6 +192,21 @@ func (n *Node) needsCondition(line, source string, c Conditions) bool {
 	return false
 }
 
+func (n *Node) conditionalProperty(line, source string, c Conditions) (modifier.List, bool) {
+	mods, key := modifier.Property(line, source)
+	if key == "" || c == nil {
+		return nil, false
+	}
+	k := strings.TrimPrefix(key, "!")
+	if _, known := c[k]; !known {
+		n.Missing = append(n.Missing, k)
+	}
+	if !c.active(key) {
+		return nil, true
+	}
+	return mods, true
+}
+
 func (n *Node) protection(c Conditions) modifier.List {
 	if n.Unknown == 0 {
 		return nil
@@ -174,6 +214,14 @@ func (n *Node) protection(c Conditions) modifier.List {
 	var result modifier.List
 	source := fmt.Sprintf("tree.%d", n.Position)
 	for _, line := range n.Lines {
+		if mods, ok := n.conditionalProperty(line, source, c); ok {
+			result = append(result, mods...)
+			n.Unknown--
+			if n.Unknown == 0 {
+				break
+			}
+			continue
+		}
 		if n.needsCondition(line, source, c) {
 			n.Unknown--
 			if n.Unknown == 0 {

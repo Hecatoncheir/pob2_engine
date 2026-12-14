@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
@@ -11,7 +12,6 @@ import (
 // Правила для свойств, требующих расчёта серии ударов или параметров теней.
 var bladePercent = map[string]string{
 	"increased Shade duration":                           "ShadeDuration",
-	"increased maximum Runic Ward":                       "RunicWard",
 	"increased Light Radius":                             "LightRadius",
 	"increased Projectile Speed while wielding a Dagger": "ProjectileSpeed",
 	"Chance to build an additional Combo on Hit":         "ComboChance",
@@ -45,10 +45,6 @@ func sharedBladeLine(line string) (string, string, float64) {
 		return "KalguurGrant", modifier.Base, 1
 	case "Grants Skill: <underline>{Scapegoat}":
 		return "Scapegoat", modifier.Base, 1
-	case "10% increased Critical Hit Chance against targets that are on Low Life":
-		return "CritLowLife", modifier.Increase, 10
-	case "Recover 10 Mana when you Kill an Enemy with a Critical Hit":
-		return "ManaOnCriticalKill", modifier.Base, 10
 	case "25% chance for Damage of Enemies Hitting you to be Unlucky":
 		return "IncomingUnlucky", modifier.Base, 25
 	case "Non-Instant Skills with Cooldowns have +1 Cooldown Use":
@@ -68,19 +64,22 @@ func sharedBladeLine(line string) (string, string, float64) {
 	}
 	key, kind, val := hazardLine(line)
 	switch key {
-	case "BlindEffect", "Damage.ambush", "ShieldPerTwelveEvasion", "BodyEvasion", "EnemyBlindCrit", "StolenSight", "LifeOnKillPct":
+	case "ShieldPerTwelveEvasion", "BodyEvasion", "EnemyBlindCrit", "StolenSight", "LifeOnKillPct":
 		return key, kind, val
 	}
 	return "", "", 0
 }
 
-func (n *Node) blades() modifier.List {
+func (n *Node) blades(dagger bool) modifier.List {
 	var result modifier.List
 	for _, line := range n.Lines {
 		if n.Unknown <= 0 {
 			break
 		}
 		key, kind, val := bladeLine(line)
+		if !dagger && !strings.HasPrefix(key, "Shade") && key != "Scapegoat" {
+			continue
+		}
 		if key != "" {
 			result.Add(key, kind, val, fmt.Sprintf("tree.%d", n.Position))
 			n.Unknown--

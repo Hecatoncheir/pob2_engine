@@ -1,0 +1,220 @@
+package engine
+
+import (
+	"maps"
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+)
+
+// Отдельные эффекты срабатывают только при получении удара, перемещении
+// или убийстве. Они не расходуют время каждого цикла атак по одной цели.
+func utilityAction(id string) (clientmeta.Chain, bool) {
+	chains := clientmeta.Actions(id)
+	if len(chains) != 1 || len(chains[0].Root.Parts) == 0 {
+		return clientmeta.Chain{}, false
+	}
+	a := chains[0]
+	switch a.Root.ID {
+	case "GhostDancePlayer", "ShroudPlayer":
+		return a, true
+	case "ScapegoatPlayer", "WindDancerPlayer":
+		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) > 0
+	case "HeraldOfAshPlayer":
+		return a, len(a.Root.Parts) > 1
+	}
+	return clientmeta.Chain{}, false
+}
+
+func (c *Calculator) utilitySkills(m build.Model, r *calculation.Result) {
+	seen := map[string]bool{}
+	for i, group := range m.Groups {
+		if !included(group, true) {
+			continue
+		}
+		g := group.Gems[0]
+		chain, ok := utilityAction(g.ID)
+		if !ok || (chain.Root.Has("HasReservation") && r.Stats["SpiritReservationDeficit"] > 0) {
+			continue
+		}
+		source := gemSource(i+1, 1, g)
+		if seen[g.ID] {
+			warn(r, source, "Повторное вспомогательное умение не складывается с первым.")
+			continue
+		}
+		seen[g.ID] = true
+		mods := c.utilitySupports(r, group.Gems, i+1, chain.Root.ID)
+		applyUtility(m, r, g, chain, mods, source)
+	}
+}
+
+// Прибавки от камней основной группы действуют только внутри неё.
+func utilityModifiers(r *calculation.Result) modifier.List {
+	var result modifier.List
+	for _, m := range r.Modifiers {
+		if !strings.HasPrefix(m.Source, "gem.") {
+			result = append(result, m)
+		}
+	}
+	return result
+}
+
+func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clientmeta.Chain, mods modifier.List, source string) {
+	a := chain.Root
+	p := a.Parts[0]
+	s := r.Stats
+	switch a.ID {
+	case "GhostDancePlayer":
+		s["GhostShroudsMax"] = p.Stats["ghost_dance_max_stacks"]
+		rate := utilityModifiers(r).Resolve("CooldownRecovery", nil).Apply(1, modifier.Exact)
+		if rate > 0 {
+			s["GhostShroudInterval"] = clientmeta.UtilityValue(a.ID, g.Level) / 1000 / rate
+		}
+		s["GhostDanceRegenPerSecond"] = s["Evasion"] * p.Stats["skill_base_ghost_dance_grants_%_evasion_as_es_regeneration_per_minute_if_have_lost_ghost_dance_shroud_recently"] / 6000
+		assumption(r, source, "Восстановление щита после потери покрова показано отдельно. Расход и повторное получение покровов в серии ударов не моделируются.")
+	case "WindDancerPlayer":
+		windStages(m, r, g, chain, source)
+	case "HeraldOfAshPlayer":
+		key := "herald_of_ash_%_overkill_damage_as_fire_attack_damage"
+		s["HeraldOverkillThresholdPct"] = p.Stats["herald_of_ash_overkill_threshold_%"]
+		s["HeraldOverkillAsFirePct"] = a.Parts[1].Values[g.Level][key] + a.Quality[key]*float64(g.Quality)/1000
+		assumption(r, source, "Для Вестника огня показаны порог и доля избыточного урона. Взрыв от убийства соседней цели не включён в урон по одной цели.")
+	case "ShroudPlayer", "ScapegoatPlayer":
+		utilityShade(r, g, chain, mods, source)
+	}
+}
+
+func windStages(m build.Model, r *calculation.Result, g build.Gem, c clientmeta.Chain, source string) {
+	props := c.Root.Parts[0].Stats
+	n := float64(buffCount(m, r, "windStages", int(props["wind_dancer_maximum_number_of_stages"])))
+	s := r.Stats
+	s["WindStageInterval"] = clientmeta.UtilityValue(c.Root.ID, g.Level) / 1000
+	s["WindStages"] = n
+	s["WindEvasionMorePct"] = n * props["wind_dancer_evasion_rating_+%_final_per_stage"]
+	s["Evasion"] = math.Floor(s["Evasion"] * (1 + s["WindEvasionMorePct"]/100))
+	trigger := c.Linked[0]
+	part := trigger.Parts[0]
+	key := "active_skill_base_area_of_effect_radius"
+	s["WindRadiusBase"] = (part.Stats[key] + float64(g.Quality)*trigger.Quality[key]/1000) / 10
+	s["WindAreaMorePct"] = n * part.Stats["wind_dancer_area_of_effect_+%_final_per_stage"]
+	s["WindDamagePct"] = part.Damage[g.Level] / 100 * (1 + n*part.Stats["wind_dancer_damage_+%_final_per_stage"]/100)
+	assumption(r, source, "Уклонение рассчитано для заданного числа стадий (по умолчанию 0). Ответный удар при потере стадий не входит в ротацию.")
+}
+
+func utilityShade(r *calculation.Result, g build.Gem, c clientmeta.Chain, local modifier.List, source string) {
+	a := c.Root
+	prefix := "Shroud"
+	if a.ID == "ScapegoatPlayer" {
+		prefix = "Scapegoat"
+		a = c.Linked[0]
+	}
+	mods := append(local, utilityModifiers(r)...)
+	mods.Add("ShadeLife", modifier.Increase, c.Root.Quality["shade_maximum_life_+%"]*float64(g.Quality)/1000, source)
+	s := r.Stats
+	cooldown := a.Cooldown[g.Level]
+	rate := mods.Resolve("CooldownRecovery", nil).Apply(1, modifier.Exact)
+	if rate > 0 {
+		s[prefix+"Cooldown"] = float64(cooldown[1]) / 1000 / rate
+	}
+	s[prefix+"Uses"] = float64(cooldown[0])
+	if !a.Has("Instant") {
+		s[prefix+"Uses"] += mods.Resolve("ExtraCooldownUses", nil).Base
+	}
+	s[prefix+"ShadeResistance"] = mods.Resolve("ShadeElementalResistance", nil).Base
+	duration := mods.Resolve("SkillDuration", nil)
+	duration.Increased += mods.Resolve("ShadeDuration", nil).Increased
+	s[prefix+"ShadeDuration"] = duration.Apply(6, modifier.Exact)
+	s["ShadeInterceptPct"] = mods.Resolve("ShadeIntercept", nil).Base
+	s["ShadeRecoupPct"] = mods.Resolve("ShadeRecoup", nil).Base
+	life := a.Parts[0].Values[g.Level]["skill_shade_base_maximum_life"]
+	if prefix == "Scapegoat" {
+		life = clientmeta.UtilityValue(a.ID, g.Level)
+	}
+	if life <= 0 {
+		warn(r, source, "Нет базового здоровья тени, созданной при получении удара. Её поглощение урона не рассчитано.")
+		return
+	}
+	s[prefix+"ShadeLife"] = mods.Resolve("ShadeLife", nil).Apply(life, modifier.Floor)
+	if mods.Resolve("DoubleCooldownUses", nil).Known {
+		s[prefix+"Uses"] *= 2
+	}
+	if prefix == "Shroud" {
+		s["ShroudBlindEffectPct"] = mods.Resolve("BlindEffect", nil).Increased
+		s["ShroudDarknessOnStealth"] = min(30+mods.Resolve("MaxDarkness", nil).Base, mods.Resolve("DarknessOnStealth", nil).Base)
+		s["ShadeLife"] = s["ShroudShadeLife"]
+		s["ShadeDuration"] = s["ShroudShadeDuration"]
+		s["ShroudAttackPct"] = a.Parts[0].Damage[g.Level] / 100
+		assumption(r, source, "Завеса используется для перемещения. Её удар и ослепление не включены в повторяющуюся ротацию.")
+	}
+}
+
+// Локальные прибавки конкретной тени не должны усиливать каждую атаку игрока.
+var utilityStats = map[string][2]string{
+	"support_enter_shadow_gain_darkness_on_entering_stealth": {"DarknessOnStealth", modifier.Base},
+	"blind_effect_+%":                                      {"BlindEffect", modifier.Increase},
+	"support_precision_accuracy_rating_+%":                 {"Accuracy", modifier.Increase},
+	"support_clarity_mana_regeneration_rate_+%":            {"ManaRegenRate", modifier.Increase},
+	"support_shade_maximum_life_+%_final":                  {"ShadeLife", modifier.More},
+	"support_shade_all_elemental_resistance_%":             {"ShadeElementalResistance", modifier.Base},
+	"support_more_duration_skill_effect_duration_+%_final": {"SkillDuration", modifier.More},
+	"support_cooldown_reduction_cooldown_recovery_+%":      {"CooldownRecovery", modifier.Increase},
+}
+
+func (c *Calculator) utilitySupports(r *calculation.Result, gems []build.Gem, index int, action string) modifier.List {
+	used := map[string]bool{}
+	var mods modifier.List
+	for j, g := range gems[1:] {
+		if !g.Enabled {
+			continue
+		}
+		source := gemSource(index, j+2, g)
+		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
+		if reason != "" || rule.Costs[g.Level] <= 0 {
+			warn(r, source, g.Name+" — поддержка не применена. "+reason)
+			continue
+		}
+		used[c.family(g.ID)] = true
+		supportQuality(r, g, source)
+		if !applyUtilitySupport(r, &mods, g.ID, action, source) {
+			warn(r, source, "Не учтено действие поддержки "+g.ID)
+		}
+	}
+	return mods
+}
+
+func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action, source string) bool {
+	chains := clientmeta.Actions(id)
+	if len(chains) != 1 || len(chains[0].Root.Parts) != 1 {
+		return false
+	}
+	p := chains[0].Root.Parts[0]
+	if action == "ShroudPlayer" && p.Has("support_double_number_of_cooldown_uses") && len(p.Flags) == 1 && len(p.Stats) == 1 && p.Stats["base_cooldown_speed_+%_final"] < 0 {
+		local.Add("DoubleCooldownUses", modifier.Base, 1, source)
+		local.Add("CooldownRecovery", modifier.More, p.Stats["base_cooldown_speed_+%_final"], source)
+		return true
+	}
+	if len(p.Stats) == 0 || len(p.Flags) > 0 {
+		return false
+	}
+	for k := range p.Stats {
+		key := utilityStats[k][0]
+		if key == "" || (key != "Accuracy" && key != "ManaRegenRate" && action != "ShroudPlayer" && action != "ScapegoatPlayer") {
+			return false
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(p.Stats)) {
+		v := p.Stats[k]
+		rule := utilityStats[k]
+		out := local
+		if rule[0] == "Accuracy" || rule[0] == "ManaRegenRate" {
+			out = &r.Modifiers
+		}
+		out.Add(rule[0], rule[1], v, source)
+	}
+	return true
+}

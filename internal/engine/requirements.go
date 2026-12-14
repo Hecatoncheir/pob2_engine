@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -66,6 +67,7 @@ func (c *Calculator) checkAttributes(ctx context.Context, m build.Model, slot st
 func requirements(stats map[string]float64, required [3]int, set int) error {
 	names := []string{"силы", "ловкости", "интеллекта"}
 	for i, key := range []string{"Str", "Dex", "Int"} {
+		required[i] = int(math.Floor(float64(required[i]) * max(0, 1+stats["AttributeRequirementsPct"]/100)))
 		if stats[key] < float64(required[i]) {
 			return fmt.Errorf("набор %d требует %d %s, доступно %g", set, required[i], names[i], stats[key])
 		}

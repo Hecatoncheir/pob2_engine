@@ -12,16 +12,10 @@ import (
 // Правила сопоставляются с текстом GGG. При смене механики незнакомая
 // строка остаётся в отчёте даже при совпадающем идентификаторе узла.
 var hazardPercent = map[string]string{
-	"increased Blind Effect":                                                                 "BlindEffect",
-	"increased Chill Duration on Enemies":                                                    "ChillDuration",
-	"increased Magnitude of Chill you inflict":                                               "ChillMagnitude",
-	"increased Trap Damage":                                                                  "Damage.trap",
-	"increased Hazard Damage":                                                                "Damage.hazard",
-	"increased Cooldown Recovery Rate for throwing Traps":                                    "CooldownRecovery",
-	"increased Hazard Area of Effect":                                                        "TrapArea",
-	"increased Damage with Hits against Frozen Enemies":                                      "Damage.frozen",
-	"increased Elemental Damage if you've Chilled an Enemy Recently":                         "Damage.recentChill",
-	"increased Damage with Ambushing Skills":                                                 "Damage.ambush",
+
+	"increased Damage with Hits against Frozen Enemies":              "Damage.frozen",
+	"increased Elemental Damage if you've Chilled an Enemy Recently": "Damage.recentChill",
+
 	"increased Damage for each Hazard triggered in the last 8 seconds, up to 50%":            "RecentHazard",
 	"increased Life Regeneration rate per Hazard Triggered in the past 8 seconds, up to 30%": "HazardLifeRegen",
 	"increased Mana Regeneration rate per Hazard Triggered in the past 8 seconds, up to 30%": "HazardManaRegen",
@@ -52,11 +46,9 @@ func hazardLine(line string) (string, string, float64) {
 		return "SelfWitherEffect", modifier.Increase, -50
 	case "Electrocute you inflict with Hazards can be Consumed an additional time":
 		return "ExtraElectrocuteUses", modifier.Base, 1
-	case "30% increased Evasion Rating if Stealth has broken Recently":
-		return "EvasionAfterStealth", modifier.Increase, 30
-	case "6% increased Movement Speed while in Stealth":
-		return "StealthSpeed", modifier.Increase, 6
-	case "Skills which Throw Traps have +1 Cooldown Use", "Non-Instant Skills with Cooldowns have +1 Cooldown Use":
+	case "Non-Instant Skills with Cooldowns have +1 Cooldown Use":
+		return "ExtraCooldownUses", modifier.Base, 1
+	case "Skills which Throw Traps have +1 Cooldown Use":
 		return "TrapUses", modifier.Base, 1
 	case "+1 to Level of all Trap Skills":
 		return "TrapLevel", modifier.Base, 1
@@ -66,8 +58,6 @@ func hazardLine(line string) (string, string, float64) {
 		return "Damage.detonated", modifier.More, 20
 	case "Freeze you inflict with Hazards can be Consumed an additional time":
 		return "ExtraFreezeUses", modifier.Base, 1
-	case "Detonator skills have 10% increased Area of Effect":
-		return "DetonatorArea", modifier.Increase, 10
 	case "3% increased Evasion Rating per 10 Intelligence":
 		return "EvasionPerTenInt", modifier.Base, 3
 	case "+1 to Maximum Energy Shield per 12 Item Evasion on Equipped Body Armour":
@@ -80,6 +70,8 @@ func hazardLine(line string) (string, string, float64) {
 		return "Rearm", modifier.Base, 10
 	case "Hazards have 15% Surpassing Chance to Rearm":
 		return "Rearm", modifier.Base, 15
+	case "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:\n•First Trap: 50% increased Damage\n•Second Trap: 50% increased Immobilisation Buildup\n•Third Trap: 50% increased Magnitude of Non-Damaging Ailments":
+		return "CarefulPlanning", modifier.Increase, 50
 	case "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:\n•First Trap: 11% chance for Damage with Hits to be Lucky\n•Second Trap: 33% chance for Damage with Hits to be Lucky\n•Third Trap: 66% chance for Damage with Hits to be Lucky":
 		return "StealthLuck", modifier.Base, 1
 	case "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:\n•First Trap: +10% Surpassing chance to Rearm\n•Second Trap: +20% Surpassing chance to Rearm\n•Third Trap: +40% Surpassing chance to Rearm":
@@ -104,12 +96,6 @@ func (n *Node) hazards() modifier.List {
 }
 
 func (r *Result) hazardDefence(intelligence float64) {
-	if r.conditions["inStealth"] {
-		r.Modifiers.Add("MovementSpeed", modifier.Increase, r.Modifiers.Resolve("StealthSpeed", nil).Increased, "condition.stealth")
-	}
-	if r.conditions["stealthBrokenRecently"] {
-		r.Modifiers.Add("Evasion", modifier.Increase, r.Modifiers.Resolve("EvasionAfterStealth", nil).Increased, "condition.stealthBroken")
-	}
 	base := r.Modifiers.Resolve("BodyBaseEvasion", nil).Base
 	shield := r.Modifiers.Resolve("ShieldPerTwelveEvasion", nil).Base
 	bonus := r.Modifiers.Resolve("BodyEvasion", nil).Increased

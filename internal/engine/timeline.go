@@ -204,6 +204,9 @@ func (f *fight) act(g *damageGroup) {
 		g.unfinished++
 	}
 	plan := f.charges.plan(g)
+	if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {
+		plan.repeats++
+	}
 	if g.charge.Kind == "repeat" {
 		f.charges.pools[power].paused = true
 		defer func() { f.charges.pools[power].paused = false }()
@@ -219,6 +222,8 @@ func (f *fight) act(g *damageGroup) {
 		}
 		if g.detonator {
 			f.detonate()
+		} else if len(f.hazards.clouds) > 0 && clientmeta.HasTag(g.id, "Detonator") {
+			f.explodeClouds()
 		}
 		f.breakObjects(g)
 		f.strike(g, plan.factor)
@@ -327,13 +332,13 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	}
 	if f.manaWait > 0 {
 		if len(groups) > 0 && groups[0].uses == 0 {
-			warn(r, "rotation.cost", "За время боя маны не хватило ни на одно завершённое применение.")
+			diagnostic(r, "resource", "rotation.cost", "За время боя маны не хватило ни на одно завершённое применение.")
 		} else {
 			diagnostic(r, "calculated", "rotation.cost", fmt.Sprintf("Из-за нехватки маны герой ждал восстановления %.2f с. За это время урон от новых применений не начислялся.", f.manaWait))
 		}
 	}
 	if f.missed > 0 {
-		warn(r, "rotation.cost", "Часть применений пропущена из-за нехватки маны или здоровья. Увеличьте восстановление или уменьшите затраты.")
+		diagnostic(r, "resource", "rotation.cost", "Часть применений пропущена из-за нехватки маны или здоровья. Увеличьте восстановление или уменьшите затраты.")
 	}
 }
 
