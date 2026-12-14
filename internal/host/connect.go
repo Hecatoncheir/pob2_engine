@@ -63,6 +63,17 @@ func Connect(ctx context.Context, options ConnectOptions) (*grpcapi.Client, erro
 	return ensure(ctx, profile, options)
 }
 
+var errOldServer = errors.New("работает другая версия движка")
+
+// Во время перезапуска старое окно ещё может удерживать аренду. Ждём
+// штатного выхода сервера, не закрывая чужие сессии и не открывая базу дважды.
+func checkServerVersion(o ConnectOptions, version string) error {
+	if o.Kind != "ui" || !o.StartServer || version == buildinfo.Version {
+		return nil
+	}
+	return fmt.Errorf("%w (%s, требуется %s). Закройте другие окна и повторите подключение", errOldServer, version, buildinfo.Version)
+}
+
 func tryConnect(ctx context.Context, profile discovery.Profile, options ConnectOptions) (*grpcapi.Client, bool, error) {
 	record, err := profile.Read()
 	if err != nil {
@@ -82,6 +93,9 @@ func tryConnect(ctx context.Context, profile discovery.Profile, options ConnectO
 	}
 	if info.GetState() != "ready" {
 		return nil, true, lifecycle.ErrDraining
+	}
+	if err := checkServerVersion(options, info.GetVersion()); err != nil {
+		return nil, true, err
 	}
 	if !options.AllowMemory && (info.GetStorageMode() != "disk" || info.GetStoragePath() == "") {
 		return nil, true, fmt.Errorf("сервер профиля не поддерживает сохранение; завершите его и запустите новую версию")
@@ -110,6 +124,7 @@ func samePath(first, second string) bool {
 func ensure(ctx context.Context, profile discovery.Profile, options ConnectOptions) (*grpcapi.Client, error) {
 	ticker := time.NewTicker(25 * time.Millisecond)
 	defer ticker.Stop()
+	deadline := time.Now().Add(8 * time.Second)
 	var process *child
 	for {
 		if err := ctx.Err(); err != nil {
@@ -121,6 +136,14 @@ func ensure(ctx context.Context, profile discovery.Profile, options ConnectOptio
 		}
 		if err := ctx.Err(); err != nil {
 			return nil, err
+		}
+		if errors.Is(err, errOldServer) && time.Now().Before(deadline) {
+			select {
+			case <-ctx.Done():
+				return nil, err
+			case <-time.After(200 * time.Millisecond):
+				continue
+			}
 		}
 		if process == nil {
 			var startErr error
