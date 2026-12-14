@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -13,6 +14,9 @@ import (
 )
 
 type damageGroup struct {
+	dot                          *dotWindow
+	series                       *attackSeries
+	stanceBonus                  float64
 	detonator                    bool
 	link                         *linkedAction
 	effects                      chargeEffects
@@ -56,6 +60,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 			return r, err
 		}
 	}
+	plan.prepareCold(m, &r, target)
 	plan.prepareLinked(m, &r, target)
 	plan.fight.prepareRecovery(m, &r, plan.groups)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
@@ -101,6 +106,17 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 	if err != nil || !ok || g.ExcludeFromDPS {
 		return err
 	}
+	if part.id == arcticID {
+		p.prepareBarrier(m, r, &part)
+		if part.automatic {
+			p.groups = append(p.groups, &part)
+		}
+		return nil
+	}
+	part.prepareDot(m, r)
+	if part.series != nil && part.series.id == "EarthshatterPlayer" {
+		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)
+	}
 	p.groups = append(p.groups, &part)
 	if part.link != nil && part.automatic {
 		if p.fight.hazards.darts.skill == nil {
@@ -138,6 +154,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 		return
 	}
 	seconds := cycle(p.manual)
+	p.fight.waitForMana = len(p.manual) == 1 && len(p.summons) == 0 && len(p.fight.banks) == 0 && !p.fight.hazards.active && p.manual[0].charge.Kind != "warcry"
 	p.fight.run(p.manual, p.summons, seconds)
 	if p.fight.steps >= eventLimit {
 		warn(r, "rotation", "Превышен предел числа событий. Сократите длительность боя.")
@@ -166,6 +183,9 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		ok := g.prepareLinked(r, m, attack)
 		return g, ok, nil
 	}
+	if g.id == arcticID {
+		return g, g.damage.Stats["ArcticStageLimit"] > 0, nil
+	}
 	g.charge = clientmeta.ChargeAction(g.id)
 	g.variant = m.Groups[index-1].Gems[0].StatSet
 	if g.charge.Kind == "shock" && target.Shocked {
@@ -178,6 +198,7 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 	if !g.prepare() {
 		return g, false, nil
 	}
+	g.prepareSeries(m, r)
 	warnThreshold(r, skill.Stats, target)
 	if index == m.MainGroup {
 		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
@@ -224,7 +245,7 @@ func (g *damageGroup) prepare() bool {
 func cycle(groups []*damageGroup) float64 {
 	var seconds, cooldown float64
 	for _, g := range groups {
-		seconds += 1 / g.damage.Stats["Speed"]
+		seconds += g.attackTime()
 		if g.link == nil && g.charge.Kind != "warcry" {
 			cooldown = max(cooldown, g.damage.Stats["Cooldown"])
 		}
@@ -241,7 +262,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	s := r.Stats
 	s["CycleSeconds"] = seconds
 	assumption(r, "FullDPS", "Оценка на одной цели. Умения применяются по очереди. Учитываются завершённые применения и известные затраты за время боя. Урон состояний и сила событий усредняются.")
-	parts, best, common := contributions(groups)
+	parts, best, common := contributions(groups, s)
 	hit, dot := common.Multipliers(groups[0].damage.Target.Withered)
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
 	for i, g := range groups {
@@ -287,10 +308,16 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	if g.strikes == 0 {
 		return g.damage
 	}
-	return g.damage.Scaled(g.weight / g.strikes)
+	d := g.damage.Scaled(g.weight / g.strikes)
+	if g.stanceBonus > 0 {
+		d.Stats = maps.Clone(d.Stats)
+		d.Stats["PhysicalAverage"] += g.stanceBonus / g.strikes
+		d.Stats["AverageDamage"] += g.stanceBonus / g.strikes
+	}
+	return d
 }
 
-func contributions(groups []*damageGroup) ([]native.Contribution, map[string]strongest, native.Contribution) {
+func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contribution, map[string]strongest, native.Contribution) {
 	parts := make([]native.Contribution, len(groups))
 	best := map[string]strongest{}
 	var common native.Contribution
@@ -307,6 +334,9 @@ func contributions(groups []*damageGroup) ([]native.Contribution, map[string]str
 			if g.damage.Target.Shocked {
 				p.Shock = clientmeta.Ailments().ShockPct
 			}
+		}
+		if g.dot != nil {
+			p.Dot = g.dotDPS(s)
 		}
 		parts[i] = p
 		common.Shock = max(common.Shock, p.Shock)

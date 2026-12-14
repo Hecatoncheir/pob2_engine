@@ -51,14 +51,18 @@ func (f *fight) charge(b *triggerBank, base float64) {
 	}
 }
 
-func (f *fight) strike(g *damageGroup, factor float64) {
+func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	if factor <= 0 {
 		return
+	}
+	if g.dot != nil {
+		g.dot.apply(f.now, g.damage.Stats["Duration"], f.seconds)
 	}
 	g.strikes++
 	g.weight += factor
 	original := g.damage
 	g.damage = original.Scaled(factor)
+	f.applyStance(g)
 	prior := f.stack(g)
 	f.drain(g, g.damage)
 	if g.automatic {
@@ -107,24 +111,25 @@ func (f *fight) summon(slot *summonSlot) {
 		}
 		return
 	}
-	duration := s["Duration"]
-	slot.ready = max(f.now, start+duration)
-	weight := 1.0
+	duration := s["MinionLifetime"]
+	slot.ready = f.now + duration
+	weight, count := 1.0, 1.0
 	if charged {
 		weight += g.enhance(1) * s["EmpowermentBonus"]
 		for _, other := range slot.companions {
 			if other.ready <= start+1e-9 {
+				count++
 				weight++
 				other.ready = slot.ready
 			}
 		}
 	}
 	g.uses++
-	g.rate += min(f.seconds-f.now, duration) * weight / (s["MinionWeight"] * f.seconds)
+	g.summonedHits(min(f.seconds-f.now, duration), weight, count, f.seconds)
 }
 
 func (f *fight) act(g *damageGroup) {
-	cast := 1 / g.damage.Stats["Speed"]
+	cast := g.attackTime()
 	if g.link != nil {
 		end := f.now + cast
 		if end > f.seconds+1e-9 {
@@ -137,6 +142,9 @@ func (f *fight) act(g *damageGroup) {
 			g.uses++
 			f.place(g)
 		}
+		return
+	}
+	if !f.waitMana(g) {
 		return
 	}
 	if !f.startAction(g) {
@@ -160,6 +168,7 @@ func (f *fight) act(g *damageGroup) {
 		if g.detonator {
 			f.detonate()
 		}
+		f.breakObjects(g)
 		f.strike(g, plan.factor)
 		cast = 1 / (g.damage.Stats["Speed"] * (1 + g.charge.RepeatSpeed/100))
 	}
@@ -242,31 +251,51 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	f.report(s)
 	s["TriggerCooldownMisses"] = f.blocked
 	for _, g := range groups {
-		prefix := fmt.Sprintf("Group%d", g.index)
-		if g.link != nil {
-			g.link.report(s, g.index, f.seconds)
-		}
-		s[prefix+"Uses"] += g.uses
-		if g.chargedUses > 0 {
-			s["ChargedUses"] += g.chargedUses
-		}
-		if g.strikes > g.uses {
-			s["RepeatedStrikes"] += g.strikes - g.uses
-		}
-		if g.special != nil {
-			g.special.finish(s, f.seconds)
-		}
-		if g.automatic {
-			g.rate = g.strikes / f.seconds
-			s["TriggeredCasts"] += g.uses
-			s[prefix+"TriggeredCasts"] += g.uses
-		}
-		if g.damage.FireStack() > 0 {
-			prior := g.fireSum / math.Max(1, g.strikes)
-			g.damage.PriorFlammability = &prior
+		g.reportTimeline(s, f.seconds)
+	}
+	if f.manaWait > 0 {
+		if len(groups) > 0 && groups[0].uses == 0 {
+			warn(r, "rotation.cost", "За время боя маны не хватило ни на одно завершённое применение.")
+		} else {
+			diagnostic(r, "calculated", "rotation.cost", fmt.Sprintf("Из-за нехватки маны герой ждал восстановления %.2f с. За это время урон от новых применений не начислялся.", f.manaWait))
 		}
 	}
 	if f.missed > 0 {
 		warn(r, "rotation.cost", "Часть применений пропущена из-за нехватки маны или здоровья. Увеличьте восстановление или уменьшите затраты.")
+	}
+}
+
+func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
+	prefix := fmt.Sprintf("Group%d", g.index)
+	if g.minion && g.damage.Stats["SummonSeconds"] > 0 {
+		s[prefix+"SummonedAttacks"] = g.damage.Stats["SummonedAttacks"]
+	}
+	if g.series != nil {
+		g.series.report(s, g, seconds)
+	}
+	if g.stanceBonus > 0 {
+		s["BrokenStanceDamage"] += g.stanceBonus
+	}
+	if g.link != nil {
+		g.link.report(s, g.index, seconds)
+	}
+	s[prefix+"Uses"] += g.uses
+	if g.chargedUses > 0 {
+		s["ChargedUses"] += g.chargedUses
+	}
+	if g.strikes > g.uses {
+		s["RepeatedStrikes"] += g.strikes - g.uses
+	}
+	if g.special != nil {
+		g.special.finish(s, seconds)
+	}
+	if g.automatic {
+		g.rate = g.strikes / seconds
+		s["TriggeredCasts"] += g.uses
+		s[prefix+"TriggeredCasts"] += g.uses
+	}
+	if g.damage.FireStack() > 0 {
+		prior := g.fireSum / math.Max(1, g.strikes)
+		g.damage.PriorFlammability = &prior
 	}
 }

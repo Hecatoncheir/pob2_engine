@@ -194,7 +194,7 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 		chance = encounter.AttackChance(r.Stats, r.Modifiers)
 		r.Stats["HitChance"] = chance
 		if _, estimated := r.Stats["EstimatedHitChance"]; estimated {
-			warn(r, "HitChance", "Шанс попадания оценён по меткости, расстоянию и уклонению цели. Итоговый шанс из игры можно задать в условиях.")
+			assumption(r, "HitChance", "Шанс попадания оценён по меткости, расстоянию и уклонению цели. Итоговый шанс из игры можно задать в условиях.")
 		}
 	}
 	r.Stats["UsesPerSecond"] = rate

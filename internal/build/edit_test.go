@@ -167,3 +167,26 @@ func TestGemsEquipmentPassivesAndSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestStatSetIndexForGrantedEffect(t *testing.T) {
+	gem := newElement("Gem")
+	gem.set("gemId", "attack")
+	gem.set("statSetIndex", "1")
+	if err := applyGemChoice(gem, SkillChoiceEdit{OptionID: 2}, SkillChoiceChange{Effect: "attack"}); err != nil {
+		t.Fatal(err)
+	}
+	gem.set("statSetIndex", "1")
+	got, err := readGem(gem)
+	if err != nil || got.StatSet != 2 {
+		t.Fatal(got, err)
+	}
+	var m Model
+	inspectExtensions(gem, "/Gem", &m, true)
+	if len(m.Issues) > 0 {
+		t.Fatal(m.Issues)
+	}
+	gem.children("StatSetIndex")[0].set("index", "-2")
+	if _, err := readGem(gem); err == nil {
+		t.Fatal("Допущен неверный индекс части")
+	}
+}

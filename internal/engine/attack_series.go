@@ -1,0 +1,262 @@
+package engine
+
+import (
+	"fmt"
+	"maps"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type attackSeries struct {
+	id                                                string
+	part, other                                       clientmeta.Part
+	level                                             int
+	ratio, finalSpeed, secondaryHits, secondaryDamage float64
+	primed, stunned, unique, dazed                    bool
+	nearby, spread, spikeEvery                        int
+	spikes                                            []float64
+	wallDelay, segments                               float64
+	slam                                              bool
+}
+
+func attackRule(effect string) bool {
+	switch effect {
+	case "BoneshatterPlayer", "BoneshatterShockwavePlayer", "EarthshatterPlayer", "EarthshatterSpikePlayer",
+		"RollingSlamFirstSlamPlayer", "RollingSlamSecondSlamPlayer", "IceStrikePlayer", "IceStrikeThirdAttackPlayer",
+		"IceShotPlayer", "LightningArrowPlayer", "VaultingImpactPlayer", "WaveOfFrostPlayer", "ShieldWallPlayer":
+		return true
+	}
+	return false
+}
+
+func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
+	choices := clientmeta.Attacks(g.id)
+	index := max(1, g.variant) - 1
+	if index >= len(choices) || !attackRule(choices[index].Effect) {
+		return
+	}
+	gem := m.Groups[g.index-1].Gems[0]
+	parts := clientmeta.Actions(g.id)[0].Root.Parts
+	enabled := func(k string) bool { return m.Config[k].Value == "true" }
+	a := &attackSeries{id: choices[index].Effect, level: gem.Level, primed: enabled("enemyPrimedForStun"),
+		stunned: enabled("enemyHeavyStunned"), unique: enabled("enemyUnique"), dazed: enabled("enemyDazed"),
+		nearby: int(configured(m, "nearbyEnemies", 0)), spikeEvery: int(configured(m, "spikeDetonateEvery", 0)),
+		segments: configured(m, "wallSegments", 1), slam: enabled("wallSlam")}
+	for i, p := range parts {
+		if p.ID != a.id {
+			continue
+		}
+		a.part = p
+		if i+1 < len(parts) {
+			a.other = parts[i+1]
+		}
+	}
+	if a.part.Damage[gem.Level] <= 0 {
+		warn(r, "attack.parts", "Для выбранной части атаки нет параметров этого уровня.")
+		return
+	}
+	a.ratio = a.other.Damage[gem.Level] / a.part.Damage[gem.Level]
+	a.wallDelay = configured(m, "wallBreakDelay", a.part.Stats["base_skill_effect_duration"]/1000)
+	g.series = a
+	a.configure(g, r)
+}
+
+func (a *attackSeries) configure(g *damageGroup, r *calculation.Result) {
+	s := g.damage.Stats
+	switch a.id {
+	case "IceStrikePlayer":
+		a.finalSpeed = 1 + a.other.Stats["supplementary_stat_container_attack_speed_+%_final"]/100
+		assumption(r, "attack.combo", "При непрерывной серии каждый третий ледяной удар медленнее и сильнее. Прерывания серии при смене цели не моделируются.")
+	case "IceShotPlayer":
+		a.spread = min(a.nearby, int(a.other.Stats["base_number_of_projectiles"]))
+		s["FreezeMultiplier"] = 1 + a.part.Stats["active_skill_hit_damage_freeze_multiplier_+%_final"]/100
+	case "LightningArrowPlayer":
+		targets := int(a.part.Values[a.level]["lightning_arrow_maximum_number_of_extra_targets"])
+		a.spread = min(a.nearby, targets*(1+int(a.other.Stats["number_of_chains"])))
+	case "VaultingImpactPlayer":
+		s["Speed"] = min(s["Speed"], 1000/a.part.Stats["skill_minimum_use_time_ms"])
+	case "WaveOfFrostPlayer":
+		s["FreezeMultiplier"] = 1 + a.part.Values[a.level]["active_skill_hit_damage_freeze_multiplier_+%_final"]/100
+	case "ShieldWallPlayer":
+		assumption(r, "attack.wall", "Учитывается заданное число участков стены. Без раннего разрушения участок взрывается при окончании действия или замене стены.")
+	case "EarthshatterSpikePlayer", "RollingSlamSecondSlamPlayer", "BoneshatterShockwavePlayer", "IceStrikeThirdAttackPlayer":
+		assumption(r, "attack.variant", "Выбрана отдельная часть атаки. Показан её вклад при выполнении условий срабатывания без добавления первого удара.")
+	}
+	if a.id == "LightningArrowPlayer" || a.id == "IceShotPlayer" {
+		assumption(r, "attack.spread", "Дополнительные цели считаются отдельными противниками с такой же защитой. Урон по ним показан отдельно от DPS основной цели.")
+	}
+}
+
+// Дополнительная конверсия осколка или разряда относится к исходному урону оружия.
+func (a *attackSeries) projectile(g *damageGroup, factor float64) {
+	if a.spread == 0 {
+		return
+	}
+	d := g.damage
+	element := "Cold"
+	if a.id == "LightningArrowPlayer" {
+		element = "Lightning"
+	}
+	scope := native.HitScope("projectileAttack", strings.ToLower(element))
+	mods := d.Mods.Resolve("Damage", scope)
+	s := d.Stats
+	converted := min(100, s["ConversionPct"]+a.other.Stats["active_skill_base_physical_damage_%_to_convert_to_"+strings.ToLower(element)])
+	avg := (s["WeaponPhysicalMin"] + s["WeaponPhysicalMax"]) / 2
+	damage := mods.Apply(avg*converted/100, modifier.Exact) * a.ratio * factor
+	damage *= 1 + s["CritChance"]*s["CritBonus"]/10000
+	// Стрела должна попасть, инициируя отдельную проверку попадания по соседу.
+	chance := s["HitChance"] / 100
+	a.secondaryHits += float64(a.spread) * chance * chance
+	d.Stats = map[string]float64{element + "Average": damage, "AverageDamage": damage, "HitChance": s["HitChance"]}
+	d.Target.HitsPerUse = 1
+	a.secondaryDamage += d.Calculate(float64(a.spread)*chance, nil).Hits
+}
+
+func (g *damageGroup) attackTime() float64 {
+	cast := 1 / g.damage.Stats["Speed"]
+	if g.series != nil && g.series.finalSpeed > 0 && int(g.uses)%3 == 2 {
+		return cast / g.series.finalSpeed
+	}
+	return cast
+}
+
+func (f *fight) strike(g *damageGroup, factor float64) {
+	a := g.series
+	if a == nil {
+		f.strikeOnce(g, factor)
+		return
+	}
+	switch a.id {
+	case "IceStrikePlayer":
+		if int(g.uses)%3 == 0 {
+			factor *= a.ratio
+			a.secondaryHits++
+		}
+	case "RollingSlamFirstSlamPlayer":
+		f.strikeOnce(g, factor)
+		factor *= a.ratio
+		a.secondaryHits++
+		if a.stunned {
+			factor *= 1 + a.other.Stats["active_skill_damage_+%_final_against_heavy_stunned_enemies"]/100
+		}
+	case "RollingSlamSecondSlamPlayer":
+		if a.stunned {
+			factor *= 1 + a.part.Stats["active_skill_damage_+%_final_against_heavy_stunned_enemies"]/100
+		}
+	case "BoneshatterShockwavePlayer":
+		if a.unique {
+			factor *= 1 + a.part.Stats["boneshatter_damage_+%_final_if_created_from_unique"]/100
+		}
+	case "ShieldWallPlayer":
+		f.placeWall(g, factor)
+		return
+	case "IceShotPlayer", "LightningArrowPlayer":
+		a.projectile(g, factor)
+	}
+	f.strikeOnce(g, factor)
+	a.after(f, g, factor)
+}
+
+func (a *attackSeries) after(f *fight, g *damageGroup, factor float64) {
+	switch a.id {
+	case "EarthshatterPlayer":
+		a.placeSpike(f, g)
+	case "BoneshatterPlayer":
+		if !a.primed {
+			return
+		}
+		if a.unique {
+			factor *= 1 + a.other.Stats["boneshatter_damage_+%_final_if_created_from_unique"]/100
+		}
+		chance := g.damage.Stats["HitChance"] / 100
+		a.secondaryHits += chance
+		// Волна не даёт второй комплект зарядов за то же оглушение.
+		f.extraStrike(g, factor*a.ratio*chance)
+	case "VaultingImpactPlayer":
+		if a.dazed && f.now >= f.stance.until && g.damage.Stats["HitChance"] > 0 {
+			s := a.other.Stats
+			f.stance = brokenStance{until: f.now + clientmeta.Hazards().DazeSeconds, remaining: int(s["broken_stance_hit_limit"]), amount: g.damage.Stats["PhysicalAverage"] * factor * s["exploit_debuff_attack_damage_to_convert_to_magnitude_%"] / 100}
+			a.dazed = false
+		}
+	}
+}
+
+func (f *fight) extraStrike(g *damageGroup, factor float64) {
+	before := f.charges.primed
+	f.charges.primed = false
+	f.strikeOnce(g, factor)
+	f.charges.primed = before
+}
+
+type brokenStance struct {
+	until, amount float64
+	remaining     int
+}
+
+func (f *fight) applyStance(g *damageGroup) {
+	b := &f.stance
+	if b.remaining <= 0 || f.now >= b.until {
+		return
+	}
+	if chance, ok := g.damage.Stats["HitChance"]; ok && chance <= 0 {
+		return
+	}
+	if g.damage.Stats["AverageDamage"] <= 0 {
+		return
+	}
+	g.damage.Stats = maps.Clone(g.damage.Stats)
+	g.damage.Stats["PhysicalAverage"] += b.amount
+	g.damage.Stats["AverageDamage"] += b.amount
+	g.stanceBonus += b.amount
+	b.remaining--
+}
+
+func (a *attackSeries) report(s map[string]float64, g *damageGroup, seconds float64) {
+	prefix := fmt.Sprintf("Group%d", g.index)
+	s[prefix+"Followups"] = a.secondaryHits
+	s["FollowupHits"] += a.secondaryHits
+	s["NearbyTargetDPS"] += a.secondaryDamage / seconds
+	s["AttackAttempts"] += g.strikes * g.damage.Target.HitsPerUse
+	s["ExpectedAttackHits"] += g.strikes * g.damage.Target.HitsPerUse * g.damage.Stats["HitChance"] / 100
+}
+
+func freezeRank(m build.Model) int {
+	switch {
+	case m.Config["enemyUnique"].Value == "true":
+		return 3
+	case m.Config["enemyRare"].Value == "true":
+		return 2
+	case opponentKind(m.Config["enemyProfile"].Value) == "magic":
+		return 1
+	default:
+		return 0
+	}
+}
+
+func (p *rotationPlan) prepareCold(m build.Model, r *calculation.Result, t native.Target) {
+	enabled := p.fight.ice.group != nil
+	for _, g := range p.manual {
+		if g.series == nil || g.damage.Stats["FreezeMultiplier"] == 0 {
+			continue
+		}
+		enabled = true
+		g.damage.Stats["FreezeMultiplier"] *= g.damage.Mods.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
+		if g.series.id == "WaveOfFrostPlayer" {
+			g.damage.Stats["FreezeReadyPct"] = clientmeta.Hazards().PrimedFreeze[freezeRank(m)]
+		}
+	}
+	if !enabled || p.fight.frost.threshold > 0 || m.Config["freezeRate"].Value != "" {
+		return
+	}
+	if !estimateEnabled(m) || t.Threshold <= 0 {
+		missing(r, "freezeThreshold", "Для накопления заморозки укажите порог цели или включите оценку.")
+		return
+	}
+	p.fight.frost.threshold = t.Threshold
+	assumption(r, "attack.freeze", "Для накопления заморозки принят оценочный порог состояний. Можно задать точный порог заморозки.")
+}

@@ -159,7 +159,6 @@ func shieldHit(r *calculation.Result, main, off equipment, source string, g buil
 	weapon := weaponStats{Min: float64(stats[0]) + steps*float64(stats[2]), Max: float64(stats[1]) + steps*float64(stats[3]), Crit: float64(stats[4]) / 100, Speed: 1 / base}
 	r.Stats["ShieldArmour"] = armour
 	attackHit(r, weapon, source, "shield."+off.definition.ID, g, a)
-	warn(r, source, "Учтён один взрыв стены без усиления мощным ударом и без штрафа за раннее разрушение.")
 	return "physical"
 }
 
@@ -181,7 +180,11 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 		r.Stats["ConversionPct"] = a.Conversion
 		addRange(r, a.Element, w, a.Conversion/100, source+".conversion")
 	}
-	warn(r, source, a.Label+" — учтено одно попадание выбранной части умения за применение.")
+	if attackRule(a.Effect) {
+		diagnostic(r, "calculated", source, a.Label+" — базовый удар. Последовательность попаданий учитывается в ротации.")
+	} else {
+		warn(r, source, a.Label+" — учтено одно попадание выбранной части умения за применение.")
+	}
 }
 
 func addRange(r *calculation.Result, kind string, w weaponStats, factor float64, source string) {

@@ -67,7 +67,11 @@ func (d SkillDamage) ongoing(rate float64) float64 {
 		return 0
 	}
 	coverage := min(1, d.Stats["Duration"]*rate)
-	return d.Stats["DotDPS"] * coverage * d.mitigation(d.DotType, false)
+	return d.OngoingDPS() * coverage
+}
+
+func (d SkillDamage) OngoingDPS() float64 {
+	return d.Stats["DotDPS"] * d.mitigation(d.DotType, false)
 }
 
 func (d SkillDamage) applicationRate(uses float64) float64 {

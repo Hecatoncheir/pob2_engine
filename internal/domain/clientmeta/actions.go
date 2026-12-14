@@ -35,6 +35,8 @@ type Part struct {
 }
 
 type HazardRules struct {
+	PrimedFreeze                                             [4]float64
+	DazeSeconds                                              float64
 	Presence, ElectrocuteSeconds, ImpalePct, ImpalePoisonPct float64
 	ImpaleLimit                                              int
 	Sight, Maim                                              [3]float64

@@ -122,6 +122,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 		finishLinked(&r, encounter, m)
 	}
 	addPointBudget(m, &r)
+	finishArctic(&r, element)
 	estimateOngoing(&r, primaryGem(m))
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
 		estimateHit(&r, kind, element, encounter, valid)
@@ -353,6 +354,11 @@ func addSpell(r *calculation.Result, skill build.Gem, source string, damage []an
 		}
 		warn(r, source, "Для основного камня нет поддерживаемого диапазона базового урона.")
 		return ""
+	}
+	if skill.ID == arcticID {
+		arcticProperties(r, skill, source)
+		addCritical(r, clientmeta.CritChance(skill.ID, skill.Level), source)
+		return addGemDamage(r, damage, source)
 	}
 	addCastTime(r, skill.ID, source)
 	addCritical(r, clientmeta.CritChance(skill.ID, skill.Level), source)

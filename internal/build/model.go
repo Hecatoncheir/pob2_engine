@@ -399,6 +399,13 @@ func readGem(node *element) (Gem, error) {
 	if value == "nil" {
 		value = "1"
 	}
+	for _, set := range node.children("StatSetIndex") {
+		id := set.attr("grantedEffect", "")
+		if id != "" && (id == gem.ID || id == gem.SkillID) {
+			value = set.attr("index", value)
+			break
+		}
+	}
 	gem.StatSet, err = integer(value, "Gem/statSetIndex", 1, 100)
 	return gem, err
 }

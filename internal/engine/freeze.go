@@ -27,7 +27,11 @@ func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
 	if !ok {
 		mult = 1
 	}
-	f.amount += d.ColdBuildup() * mult
+	gain := d.ColdBuildup() * mult
+	if pct := d.Stats["FreezeReadyPct"]; pct > 0 && gain > 0 && f.amount >= f.threshold*pct/100 {
+		f.amount = f.threshold
+	}
+	f.amount += gain
 	if f.amount+1e-9 < f.threshold {
 		return false
 	}

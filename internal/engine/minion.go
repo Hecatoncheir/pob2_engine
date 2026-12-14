@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -122,8 +123,28 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 			s["TotalDPS"] *= 1 + clientmeta.Ailments().ShockPct/100
 		}
 	}
+	if v.CastMS > 0 {
+		s["MinionTravelSeconds"] = configured(m, "minionTravelSeconds", 0)
+		s["MinionLifetime"] = min(s["Duration"], configured(m, "minionLifetime", s["Duration"]))
+		assumption(r, fmt.Sprintf("gem.%d.minion", g.index), "Атаки отсчитываются после призыва и подхода до гибели или окончания действия. По умолчанию цель рядом и зомби живёт весь срок. В данных клиента есть бонус критического удара, его шанс можно задать отдельно.")
+		return true
+	}
 	warn(r, fmt.Sprintf("gem.%d.minion", g.index), "Оценка базовых атак приспешников по таблицам клиента. Уровень и урон можно уточнить в условиях. Без заданного шанса криты не учитываются. Гибель и поиск цели не моделируются.")
 	return true
+}
+
+// Призыв может закончиться до первого удара. Усиление меняет урон,
+// а число завершённых атак зависит только от времени жизни каждой копии.
+func (g *damageGroup) summonedHits(window, weight, count, seconds float64) {
+	s := g.damage.Stats
+	active := max(0, window-s["MinionTravelSeconds"])
+	rate := s["MinionAttackRate"]
+	hits := math.Floor(active*rate + 1e-9)
+	s["SummonedAttacks"] += count * hits
+	s["SummonedAttackSeconds"] += count * active
+	if rate > 0 {
+		g.rate += hits * weight / (rate * s["MinionWeight"] * seconds)
+	}
 }
 
 func (g *damageGroup) minionPart() native.Contribution {

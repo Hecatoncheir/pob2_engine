@@ -15,10 +15,16 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
-	hazards    hazardState
-	charges    chargeSet
-	resistance float64
-	specials   []*specialAttack
+	ice         barrier
+	waitForMana bool
+	stance      brokenStance
+	walls       []wallEvent
+	spikeGroups []*damageGroup
+	manaWait    float64
+	hazards     hazardState
+	charges     chargeSet
+	resistance  float64
+	specials    []*specialAttack
 
 	frost                                               frostMeter
 	seconds, now, missed, missedTrigger, blocked, steps float64
@@ -71,6 +77,13 @@ func (f *fight) report(s map[string]float64) {
 	s["RotationManaRemaining"], s["RotationLifeRemaining"] = f.mana.current, min(s["LifeUnreserved"], f.life.current+1)
 	s["ResourceMisses"], s["TriggerResourceMisses"] = f.missed, f.missedTrigger
 	s["RotationFlammabilityPct"] = min(100, f.peak)
+	if f.ice.group != nil {
+		s["ArcticStages"] = f.ice.stages
+		s["ArcticExplosions"] = f.ice.group.uses
+	}
+	if f.manaWait > 0 {
+		s["ManaWaitSeconds"] = f.manaWait
+	}
 	f.hazards.report(s)
 	f.frost.report(s, f.seconds)
 	for _, b := range f.banks {
@@ -92,6 +105,10 @@ func (f *fight) until(next float64) {
 		if len(f.hazards.history) > 0 {
 			limit = min(limit, f.hazards.history[0]+8)
 		}
+		if len(f.walls) > 0 {
+			limit = min(limit, f.walls[0].at)
+		}
+		limit = f.ice.boundary(limit)
 		limit = f.hazards.boundary(limit)
 		dt := limit - f.now
 		for _, b := range f.banks {
@@ -110,6 +127,8 @@ func (f *fight) until(next float64) {
 			f.hazards.electric.tryConsume(f.now)
 			f.refreshHazards()
 		}
+		f.ice.tick(f)
+		f.expireWalls()
 		f.processDelayed()
 		f.steps++
 	}

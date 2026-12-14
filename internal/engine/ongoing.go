@@ -26,7 +26,6 @@ func addOngoing(r *calculation.Result, skill build.Gem, source string) bool {
 	}
 	r.Modifiers.Add("DotBase."+effect.Kind, modifier.Base, value/60, source)
 	r.Stats["BaseDotDPS"] = value / 60
-	warn(r, source, "Постепенный урон одного эффекта без защиты цели, распространения и дополнительных стихий.")
 	return true
 }
 

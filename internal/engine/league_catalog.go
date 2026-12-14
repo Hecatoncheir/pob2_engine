@@ -16,7 +16,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "13"
+const formulaVersion = "14"
 
 const gemFormat = 2
 
@@ -47,8 +47,12 @@ var sameInputsV12 = sync.OnceValue(func() string {
 	return league.Hash([]string{"12", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "06813f2ec76475627664dc099449e004c0e5823391da9a615bac1ee5f5ab0a5c"})
 })
 
+var sameInputsV13 = sync.OnceValue(func() string {
+	return league.Hash([]string{"13", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "25b5f7eb382fe727154bdc932c76b471838c403b8e0d65299ab017c7dd9e35d9"})
+})
+
 func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
-	compatible := formulaVersion == "13" && wantRevision == revision() && (d.DataRevision() == sameInputsV8() || d.DataRevision() == sameInputsV9() || d.DataRevision() == sameInputsV10() || d.DataRevision() == sameInputsV11() || d.DataRevision() == sameInputsV12())
+	compatible := formulaVersion == "14" && wantRevision == revision() && (d.DataRevision() == sameInputsV8() || d.DataRevision() == sameInputsV9() || d.DataRevision() == sameInputsV10() || d.DataRevision() == sameInputsV11() || d.DataRevision() == sameInputsV12() || d.DataRevision() == sameInputsV13())
 	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision && !compatible) {
 		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
 	}

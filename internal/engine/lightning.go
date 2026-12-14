@@ -55,6 +55,14 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		active := group.Gems[0]
+		if active.ID == arcticID {
+			aux := calculation.Result{Stats: map[string]float64{}}
+			c.addSupports(&aux, i+1, group.Gems, false)
+			if pct := aux.Modifiers.Resolve("Clarity", nil).Base; pct > 0 {
+				r.Modifiers.Add("ManaRegenRate", modifier.Increase, pct, fmt.Sprintf("gem.%d.clarity", i+1))
+			}
+			continue
+		}
 		if active.ID == blinkID {
 			speed := r.Modifiers.Resolve("CooldownRecovery", nil)
 			speed.Increased += float64(active.Quality) * .5
