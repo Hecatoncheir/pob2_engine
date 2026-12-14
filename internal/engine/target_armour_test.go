@@ -12,7 +12,13 @@ import (
 
 func TestProfileArmour(t *testing.T) {
 	w, m := maceBuild(t)
+	automatic := modelResult(t, w, m)
+	if automatic.Stats["EnemyArmour"] <= 0 {
+		t.Fatal("не применена базовая броня")
+	}
+	m.Config["useEnemyArmour"] = build.ConfigValue{Value: "false"}
 	orig := modelResult(t, w, m).Stats["FullDPS"]
+	delete(m.Config, "useEnemyArmour")
 	m.Config["enemyProfile"] = build.ConfigValue{Value: "normal"}
 	m.Config["enemyLevel"] = build.ConfigValue{Value: "82"}
 	r := modelResult(t, w, m)

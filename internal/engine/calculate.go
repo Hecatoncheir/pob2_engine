@@ -359,8 +359,17 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	}
 	return addSpell(r, skill, source, c.Gems[i].Damage[skill.Level])
 }
+
+const flameWallID = "Metadata/Items/Gems/SkillGemFlameWall"
+
 func addSpell(r *calculation.Result, skill build.Gem, source string, damage []any) string {
 	ongoing := addOngoing(r, skill, source)
+	if skill.ID == flameWallID && ongoing {
+		// Стена накладывает горение. Диапазон урона огнём не является отдельным попаданием.
+		addCastTime(r, skill.ID, source)
+		assumption(r, source+".wall", "Цель остаётся в огне. Учтён постепенный урон стены без дополнительного попадания. Дополнительный урон пролетающих сквозь неё снарядов не учтён.")
+		return ""
+	}
 	if skill.StatSet > 1 {
 		damage = clientmeta.Variants(skill.ID)[skill.StatSet].Damage[skill.Level]
 		warn(r, source, "Для выбранного варианта рассчитано одно попадание за применение. Условия срабатывания и повторы не учтены.")

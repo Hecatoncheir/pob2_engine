@@ -160,7 +160,7 @@ func (e Encounter) AttackChance(s map[string]float64, mods modifier.List) float6
 	if e.Conditions["enemyPinned"] || s["EnemyEvasion"] == 0 {
 		return 100
 	}
-	chance := 100 - avoidance(s["EnemyEvasion"], s["EffectiveAccuracy"], clientmeta.Combat().EvadeCap)
+	chance := rules.Number("player_hit_chance", s["EffectiveAccuracy"], s["EnemyEvasion"])
 	s["EstimatedHitChance"] = chance
 	return chance
 }

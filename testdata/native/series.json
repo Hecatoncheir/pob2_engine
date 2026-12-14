@@ -1,16 +1,16 @@
 {
   "client": "27353744",
   "tree": "1.0.0",
-  "formula": "29",
+  "formula": "30",
   "weapon": "Wooden Club",
   "level": 10,
-  "conditions": {"rotationSeconds": "10", "critChance": "0", "hitChance": "100"},
+  "conditions": {"useEnemyArmour": "false", "rotationSeconds": "10", "critChance": "0", "hitChance": "100"},
   "cases": [
-    {"name": "RollingSlam", "expected": {"Group1Uses": 5, "AttackAttempts": 10, "FullHitDPS": 17.76}},
-    {"name": "RollingSlam", "settings": {"enemyArmour":"100"}, "expected": {"Group1Uses": 5, "FullHitDPS": 11.53393785944855}},
-    {"name": "RollingSlam", "settings": {"enemyHeavyStunned":"true"}, "expected": {"Group1Uses": 5, "FullHitDPS": 23.68}},
-    {"name": "Earthshatter", "settings": {"spikeDetonateEvery":"3"}, "expected": {"Group1Uses": 12, "FollowupHits": 12, "FullHitDPS": 34.848}},
+    {"name": "RollingSlam", "expected": {"Group1Uses": 5, "AttackAttempts": 10, "FullHitDPS": 18}},
+    {"name": "RollingSlam", "settings": {"enemyArmour":"100"}, "expected": {"Group1Uses": 5, "FullHitDPS": 11.74331550802139}},
+    {"name": "RollingSlam", "settings": {"enemyHeavyStunned":"true"}, "expected": {"Group1Uses": 5, "FullHitDPS": 24}},
+    {"name": "Earthshatter", "settings": {"spikeDetonateEvery":"3"}, "expected": {"Group1Uses": 12, "FollowupHits": 12, "FullHitDPS": 35.45581395348838}},
     {"name": "Earthshatter", "settings": {"spikeDetonateEvery":"3","hitChance":"0"}, "expected": {"ExpectedAttackHits": 0, "FullHitDPS": 0}},
-    {"name": "Boneshatter", "settings": {"enemyPrimedForStun":"true"}, "expected": {"Group1Uses": 8, "FollowupHits": 8, "FullHitDPS": 37.504}}
+    {"name": "Boneshatter", "settings": {"enemyPrimedForStun":"true"}, "expected": {"Group1Uses": 8, "FollowupHits": 8, "FullHitDPS": 36.816753926701564}}
   ]
 }

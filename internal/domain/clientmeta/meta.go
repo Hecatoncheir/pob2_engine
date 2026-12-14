@@ -54,6 +54,7 @@ func Level(id string, level int) SkillLevel {
 }
 
 type Ongoing struct {
+	Durations       map[int]float64
 	Kind            string
 	Duration, Limit float64
 	Values          map[int]float64
@@ -188,6 +189,7 @@ func SkillParameters(id string) []any {
 // CombatRatings использует пары [уклонение, меткость] из DefaultMonsterStats.
 // Первый элемент соответствует первому уровню противника.
 type CombatRatings struct {
+	MonsterPhysicalCap, MonsterCritBonus          float64
 	Monsters                                      [100][2]float64
 	EvadeCap, PhysicalCap, DeflectedPct, BlindPct float64
 	NearMetres, FarMetres, PenaltyPct             float64

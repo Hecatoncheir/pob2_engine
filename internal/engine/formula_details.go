@@ -35,6 +35,9 @@ func (f *formulaReport) add(stat, id string, keys map[string]string) {
 
 func formulaDetails(stats rules.Values) []formulaDetail {
 	f := formulaReport{stats: stats, details: []formulaDetail{}}
+	f.add("SkillPartDPS", "part_dps", map[string]string{"hits": "PartHitDPS", "dot": "PartDotDPS", "ailments": "PartAilmentDPS"})
+	f.add("EstimatedHitChance", "player_hit_chance", map[string]string{"accuracy": "EffectiveAccuracy", "evasion": "EnemyEvasion"})
+	f.add("CritChance", "confirmed_crit", map[string]string{"base": "BaseAttackCritChance", "hit_chance": "HitChance"})
 	// Бои с печатями молнии усредняются отдельно в симуляторе.
 	if stats["StormTrials"] == 0 {
 		f.add("FullDPS", "FullDPS", map[string]string{"hits": "FullHitDPS", "dot": "FullDotDPS", "ailments": "FullAilmentDPS"})

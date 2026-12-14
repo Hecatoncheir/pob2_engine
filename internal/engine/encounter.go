@@ -119,6 +119,9 @@ func (c *Calculator) encounter(m build.Model, r *calculation.Result) (native.Enc
 		field := encounterField{key: "enemyLevel"}
 		valid = readField(&e, field, m.Config["areaLevel"].Value) && valid
 	}
+	if e.EnemyLevel == 0 && valid {
+		e.EnemyLevel = profileLevel(m)
+	}
 	if manual := r.Modifiers.Resolve("HitChance", nil); manual.Known {
 		e.HitChance = &manual.Base
 	}

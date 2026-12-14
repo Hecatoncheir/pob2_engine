@@ -217,9 +217,11 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 	}
 	g.prepareSeries(m, r)
 	g.preparePulses(m, r)
+	g.prepareBomb(r)
 	warnThreshold(r, skill.Stats, target)
 	if index == m.MainGroup {
 		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
+		g.selectedDPS(r)
 	}
 	return g, true, nil
 }

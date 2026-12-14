@@ -13,7 +13,7 @@ func trapModel(t *testing.T, names ...string) (*Workbench, build.Model) {
 	w.Items = []baseItem{{Name: "Clay Trap", Slots: []string{"Weapon 1"}, Item: clientmeta.Item{ID: "Metadata/Items/Weapons/TwoHandWeapons/Traps/FourTrap2", Weapon: [4]int{100, 100, 500, 1000}}}}
 	m.Items = []build.Item{{ID: 1, Raw: "Clay Trap"}}
 	m.Slots = map[string]int{"Weapon 1": 1}
-	m.Config = map[string]build.ConfigValue{"hitChance": {Value: "100"}, "critChance": {Value: "0"}, "rotationSeconds": {Value: "2"}}
+	m.Config = map[string]build.ConfigValue{"useEnemyArmour": {Value: "false"}, "hitChance": {Value: "100"}, "critChance": {Value: "0"}, "rotationSeconds": {Value: "2"}}
 	m.Groups = nil
 	for _, name := range names {
 		g := rotationGem("SkillGem"+name, 1)

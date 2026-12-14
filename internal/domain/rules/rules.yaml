@@ -1,5 +1,5 @@
 schema: 1
-version: 3.0.0
+version: 3.0.1
 client: "27353744"
 rules:
   - id: leech_percent
@@ -341,6 +341,66 @@ rules:
     tests:
       - {input: {pool: 100, dps: 50}, expected: 2}
       - {input: {pool: 100, dps: 0}, expected: 0}
+  - id: player_hit_chance
+    name: Шанс попадания атакой по цели
+    inputs: [accuracy, evasion]
+    unit: percent
+    formula: "min(100, max(5, round(125 * accuracy / max(1, accuracy + 0.3 * evasion))))"
+    tests:
+      - {input: {accuracy: 576, evasion: 996}, expected: 82}
+      - {input: {accuracy: 180, evasion: 193}, expected: 95}
+      - {input: {accuracy: 0, evasion: 193}, expected: 5}
+      - {input: {accuracy: 200, evasion: 0}, expected: 100}
+  - id: confirmed_crit
+    name: Шанс подтверждённого критического удара
+    inputs: [base, hit_chance]
+    unit: percent
+    formula: "base * hit_chance / 100"
+    tests:
+      - {input: {base: 5, hit_chance: 82}, expected: 4.1}
+      - {input: {base: 5, hit_chance: 100}, expected: 5}
+      - {input: {base: 55, hit_chance: 0}, expected: 0}
+  - id: attack_mean
+    name: Средний урон атаки до критического удара
+    inputs: [low, high]
+    unit: damage
+    formula: "(round(low) + round(high)) / 2"
+    tests:
+      - {input: {low: 2.7, high: 4.5}, expected: 4}
+      - {input: {low: 5.16, high: 8.6}, expected: 7}
+      - {input: {low: 0, high: 0}, expected: 0}
+  - id: minion_base
+    name: Базовый урон призванного союзника
+    inputs: [ally_damage, damage_pct]
+    unit: damage
+    formula: "floor(ally_damage) * damage_pct / 100"
+    tests:
+      - {input: {ally_damage: 50.39, damage_pct: 75}, expected: 37.5}
+      - {input: {ally_damage: 10.9, damage_pct: 100}, expected: 10}
+  - id: dot_per_second
+    name: Урон в секунду из значения за минуту
+    inputs: [per_minute]
+    unit: dps
+    formula: "per_minute / 60"
+    tests:
+      - {input: {per_minute: 819}, expected: 13.65}
+      - {input: {per_minute: 600}, expected: 10}
+  - id: part_dps
+    name: Урон выбранной части умения в секунду
+    inputs: [hits, dot, ailments]
+    unit: dps
+    formula: "combined_dps"
+    tests:
+      - {input: {hits: 12, dot: 3, ailments: 7}, expected: 22}
+      - {input: {hits: 0, dot: 4, ailments: 0}, expected: 4}
+  - id: summon_mean
+    name: Средний урон с учётом разброса
+    inputs: [amount, spread]
+    unit: damage
+    formula: "(floor(amount * (100 - spread) / 100) + floor(amount * (100 + spread) / 100)) / 2"
+    tests:
+      - {input: {amount: 37.5, spread: 30}, expected: 37}
+      - {input: {amount: 100, spread: 30}, expected: 100}
 events:
   - skill: Metadata/Items/Gems/SkillGemBallLightning
     action: BallLightningPlayer

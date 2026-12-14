@@ -7,7 +7,15 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
+
+func effectDuration(effect clientmeta.Ongoing, level int) float64 {
+	if ms, ok := effect.Durations[level]; ok {
+		return ms
+	}
+	return effect.Duration
+}
 
 // Клиент задаёт постепенный урон за минуту. Его не умножаем на скорость
 // применения или шанс критического удара и не складываем с DPS попадания.
@@ -17,15 +25,16 @@ func addOngoing(r *calculation.Result, skill build.Gem, source string) bool {
 	if !known || skill.StatSet > 1 {
 		return false
 	}
-	r.Stats["BaseDuration"] = (effect.Duration + r.Modifiers.Resolve("DurationMs", nil).Base) / 1000
+	r.Stats["BaseDuration"] = (effectDuration(effect, skill.Level) + r.Modifiers.Resolve("DurationMs", nil).Base) / 1000
 	if effect.Kind == "zombie" {
 		r.Stats["ZombieLimit"] = effect.Limit
 		r.Stats["ChargedZombieHitBonus"] = value
 
 		return true
 	}
-	r.Modifiers.Add("DotBase."+effect.Kind, modifier.Base, value/60, source)
-	r.Stats["BaseDotDPS"] = value / 60
+	dps := rules.Number("dot_per_second", value)
+	r.Modifiers.Add("DotBase."+effect.Kind, modifier.Base, dps, source)
+	r.Stats["BaseDotDPS"] = dps
 	return true
 }
 
@@ -35,6 +44,9 @@ func estimateOngoing(r *calculation.Result, skill build.Gem) {
 	}
 	effect := clientmeta.OngoingEffect(skill.ID)
 	scope := modifier.Scope{"spell": true, "dot": true, effect.Kind: true}
+	if skill.ID == flameWallID {
+		scope = modifier.Scope{"fire": true, "elemental": true, "dot": true, "area": true}
+	}
 	amount := r.Modifiers.Resolve("Damage", scope)
 	r.Stats["DotDPS"] = max(0, amount.Apply(r.Stats["BaseDotDPS"], modifier.Exact))
 }
@@ -45,7 +57,7 @@ func ongoingLines(id string, level int) []string {
 	if !ok {
 		return nil
 	}
-	lines := []string{fmt.Sprintf("Базовая длительность — %g с", effect.Duration/1000)}
+	lines := []string{fmt.Sprintf("Базовая длительность — %g с", effectDuration(effect, level)/1000)}
 	if effect.Kind == "zombie" {
 		return append(lines, fmt.Sprintf("Базовое число зомби — до %g", effect.Limit), fmt.Sprintf("Бонус урона попадания усиленного зомби — %g%%", value))
 	}

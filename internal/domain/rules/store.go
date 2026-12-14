@@ -124,7 +124,9 @@ func (p *Package) compatible(base *Package) error {
 	if p.doc.Client != base.doc.Client {
 		return fmt.Errorf("версия клиента %s, нужна %s", p.doc.Client, base.doc.Client)
 	}
-	for id, r := range base.index {
+	// Порядок YAML определяет первую ошибку одинаково в CLI и MCP.
+	for _, r := range base.doc.Rules {
+		id := r.ID
 		c := p.index[id]
 		if c == nil || c.Unit != r.Unit || !slices.Equal(c.Inputs, r.Inputs) {
 			return fmt.Errorf("нарушен контракт %s", id)

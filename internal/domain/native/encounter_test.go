@@ -117,7 +117,7 @@ func TestAccuracyAndCritical(t *testing.T) {
 	r := passives(t, Conditions{}, 44017, 38969)
 	s := map[string]float64{"Dex": 10, "Int": 24}
 	Rates(10, s, &r.Modifiers)
-	expectStats(t, s, map[string]float64{"Accuracy": 316})
+	expectStats(t, s, map[string]float64{"Accuracy": 303})
 	h := Hit{Min: 10, Max: 10, Seconds: 1, CritChance: 100, CritBonus: 100}
 	h.appendTo(&r.Modifiers)
 	d, err := Estimate("melee", "physical", r.Modifiers)

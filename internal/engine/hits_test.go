@@ -27,19 +27,19 @@ func maceBuild(t *testing.T) (*Workbench, build.Model) {
 func TestAttackSets(t *testing.T) {
 	w, m := maceBuild(t)
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"WeaponPhysicalMin": 6, "WeaponPhysicalMax": 10, "CritChance": 5, "CritBonus": 100, "BaseManaCost": 21, "AttackDamagePct": 86, "AttackSeconds": 0.79, "HitDPS": 8 * 0.86 * 1.05 * 0.8 / 0.79})
+	checkValues(t, r, map[string]float64{"WeaponPhysicalMin": 6, "WeaponPhysicalMax": 10, "CritChance": 4, "CritBonus": 100, "BaseManaCost": 21, "AttackDamagePct": 86, "AttackSeconds": 0.79, "HitDPS": 7 * 1.04 * 0.8 / 0.79})
 	m.WeaponSet = 2
 	m.Groups[0].Gems[0].StatSet = 2
-	checkValues(t, modelResult(t, w, m), map[string]float64{"WeaponPhysicalMin": 18, "WeaponPhysicalMax": 36, "CritChance": 6, "AttackDamagePct": 277, "AttackSeconds": 0.7, "HitDPS": 27 * 2.77 * 1.06 * 0.8 / 0.7})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"WeaponPhysicalMin": 18, "WeaponPhysicalMax": 36, "CritChance": 4.8, "AttackDamagePct": 277, "AttackSeconds": 0.7, "HitDPS": 75 * 1.048 * 0.8 / 0.7})
 	m.Config["hitChance"] = build.ConfigValue{Value: "0"}
-	checkValues(t, modelResult(t, w, m), map[string]float64{"HitDPS": 0, "AverageDamage": 27 * 2.77 * 1.06})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"HitDPS": 0, "AverageDamage": 75})
 }
 
 func TestWeaponHeadersAndMissingBase(t *testing.T) {
 	w, m := maceBuild(t)
 	m.WeaponSet = 2
 	m.Items[1].Raw += "\nФизический урон: 20–40 (увеличено)\nАтак в секунду: 1,50\nШанс критического удара: 7,5%"
-	checkValues(t, modelResult(t, w, m), map[string]float64{"WeaponPhysicalMin": 20, "WeaponPhysicalMax": 40, "WeaponSpeed": 1.5, "CritChance": 7.5})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"WeaponPhysicalMin": 20, "WeaponPhysicalMax": 40, "WeaponSpeed": 1.5, "CritChance": 6, "BaseAttackCritChance": 7.5})
 	delete(m.Slots, "Weapon 1 Swap")
 	if _, ok := modelResult(t, w, m).Stats["HitDPS"]; ok {
 		t.Fatal("Урон неактивного оружия")

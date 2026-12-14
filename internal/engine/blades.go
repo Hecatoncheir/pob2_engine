@@ -81,7 +81,10 @@ func bladeHand(d native.SkillDamage, off, ambush bool) native.SkillDamage {
 		mods.Add("CritChance", modifier.Increase, mods.Resolve("AmbushCrit", nil).Increased, "blade.ambush")
 		mods.Add("Damage", modifier.Increase, mods.Resolve("Damage", modifier.Scope{"ambush": true}).Increased-mods.Resolve("Damage", nil).Increased, "blade.ambush")
 	}
-	r := calculation.Result{Modifiers: mods, Stats: map[string]float64{"AddedAttackDamage": s["AddedAttackDamage"], "HitChance": s["HitChance"]}}
+	r := calculation.Result{Modifiers: mods, Stats: map[string]float64{
+		"AddedAttackDamage": s["AddedAttackDamage"], "HitChance": s["HitChance"],
+		"AttackDamagePct": s["AttackDamagePct"],
+	}}
 	result, err := combinedHit(&r, "melee", "physical")
 	if err != nil {
 		return d

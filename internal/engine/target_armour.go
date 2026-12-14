@@ -6,15 +6,10 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
-// Выбор профиля включает оценку. Без профиля её можно
-// включить отдельно. Явное значение рейтинга, включая ноль, важнее таблицы.
+// Указанные вручную значения, включая ноль, важнее базовой брони.
 func prepareArmour(m *build.Model, r *calculation.Result) {
 	s := r.Stats
-	profile := opponentKind(m.Config["enemyProfile"].Value)
-	enabled := profile != "" && profile != "default" || usesArmourBreak(*m)
-	if flag := m.Config["useEnemyArmour"].Value; flag != "" {
-		enabled = flag == "true"
-	}
+	enabled := m.Config["useEnemyArmour"].Value != "false"
 	lost := configured(*m, "enemyArmourBreak", 0)
 	broken := m.Config["enemyBrokenArmour"].Value == "true"
 	if !enabled && !broken && lost == 0 && m.Config["enemyArmour"].Value == "" {

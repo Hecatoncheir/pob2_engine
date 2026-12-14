@@ -128,8 +128,8 @@ func TestWeaponConversionAndSpeed(t *testing.T) {
 	m.Items[0].Raw = "Crude Bow"
 	m.Config["customMods"] = build.ConfigValue{Value: "100% increased Physical Damage\n50% increased Lightning Damage"}
 	r := modelResult(t, w, m)
-	hit := 7.5 * 1.53 * 1.05
-	checkValues(t, r, map[string]float64{"ConversionPct": 80, "PhysicalAverage": hit * .2 * 2, "LightningAverage": hit * .8 * 1.5, "Speed": 1.15 / .833, "HitDPS": hit * 1.6 * 1.15 / .833 * .8})
+	critical := 1.04
+	checkValues(t, r, map[string]float64{"ConversionPct": 80, "PhysicalAverage": 5 * critical, "LightningAverage": 14 * critical, "Speed": 1.15 / .833, "HitDPS": 19 * critical * 1.15 / .833 * .8})
 }
 
 func TestShieldArmourAndWeaponSwap(t *testing.T) {
@@ -142,7 +142,7 @@ func TestShieldArmourAndWeaponSwap(t *testing.T) {
 	m.Slots["Weapon 2"] = 3
 	m.Config["customMods"] = build.ConfigValue{Value: "100% increased Armour"}
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"ShieldArmour": 18, "AttackDamagePct": 128, "CritChance": 5, "HitDPS": 56 * 1.28 * 1.05 * .8})
+	checkValues(t, r, map[string]float64{"ShieldArmour": 18, "AttackDamagePct": 128, "CritChance": 4, "HitDPS": 72 * 1.04 * .8})
 	m.WeaponSet = 2
 	if _, ok := modelResult(t, w, m).Stats["HitDPS"]; ok {
 		t.Fatal("щит в другом наборе")

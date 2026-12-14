@@ -17,55 +17,65 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "29"
+const formulaVersion = "30"
 
 const gemFormat = 2
 
 var revision = sync.OnceValue(func() string { return formulaRevision(formulaVersion) })
 
+// В редакции 30 заново извлечены коэффициенты той же версии клиента.
+// Сохраняем точные отпечатки прежних входов, включая дерево и таблицы действий.
+const previousMeta = "ecd1302e711331065384f28c18a4f26fe2e59249b716ea8902d88d80336decba"
+
 func formulaRevision(number string) string {
-	return league.Hash([]string{number, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
+	return revisionForMeta(number, clientmeta.SHA256())
+}
+func revisionForMeta(number, meta string) string {
+	return league.Hash([]string{number, native.TreeDigest(), clientHash, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
 }
 
 // Пересчёт предыдущих формул этого же снимка разрешён только при полном
 // совпадении дерева, каталога и исходных таблиц. XML при чтении не меняется.
 var sameInputsV8 = sync.OnceValue(func() string {
-	return league.Hash([]string{"8", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256()})
+	return league.Hash([]string{"8", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256()})
 })
 
 var sameInputsV9 = sync.OnceValue(func() string {
-	return league.Hash([]string{"9", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256()})
+	return league.Hash([]string{"9", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256()})
 })
 
 // В предварительной редакции 10 ещё не было числовых рядов для оценки порогов.
 var sameInputsV10 = sync.OnceValue(func() string {
-	return league.Hash([]string{"10", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), "ce63530ffdebf81394682ef92a597df88a5a327bd6e8dc42015add699b195ee0"})
+	return league.Hash([]string{"10", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), "ce63530ffdebf81394682ef92a597df88a5a327bd6e8dc42015add699b195ee0"})
 })
 
 var sameInputsV11 = sync.OnceValue(func() string {
-	return league.Hash([]string{"11", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256()})
+	return league.Hash([]string{"11", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256()})
 })
 
 var sameInputsV12 = sync.OnceValue(func() string {
-	return league.Hash([]string{"12", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "06813f2ec76475627664dc099449e004c0e5823391da9a615bac1ee5f5ab0a5c"})
+	return league.Hash([]string{"12", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "06813f2ec76475627664dc099449e004c0e5823391da9a615bac1ee5f5ab0a5c"})
 })
 
 var sameInputsV13 = sync.OnceValue(func() string {
-	return league.Hash([]string{"13", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "25b5f7eb382fe727154bdc932c76b471838c403b8e0d65299ab017c7dd9e35d9"})
+	return league.Hash([]string{"13", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "25b5f7eb382fe727154bdc932c76b471838c403b8e0d65299ab017c7dd9e35d9"})
 })
 
 var sameInputsV14 = sync.OnceValue(func() string {
-	return league.Hash([]string{"14", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "822aa515cba458eb3e6e9f74054e1362f0620e3b3fdd28b1d7db3e022519e546"})
+	return league.Hash([]string{"14", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "822aa515cba458eb3e6e9f74054e1362f0620e3b3fdd28b1d7db3e022519e546"})
 })
 
 var sameInputsV15 = sync.OnceValue(func() string {
-	return league.Hash([]string{"15", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "337d465df59da0f142391636e267646bbe9427c26ad2e09f11cbed57da082ae2"})
+	return league.Hash([]string{"15", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "337d465df59da0f142391636e267646bbe9427c26ad2e09f11cbed57da082ae2"})
 })
 
 func sameSource(rev string) bool {
+	if clientmeta.SHA256() != "a01fc9703ee403807d0f86f4c8fcc9d43628ab5874ca09b987351b2b1570bc2b" {
+		return false
+	}
 	// Редакции со снимком 27353744 и теми же таблицами действий.
-	for _, number := range []string{"16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28"} {
-		if rev == formulaRevision(number) {
+	for _, number := range []string{"16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29"} {
+		if rev == revisionForMeta(number, previousMeta) {
 			return true
 		}
 	}

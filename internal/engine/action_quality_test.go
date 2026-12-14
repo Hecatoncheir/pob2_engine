@@ -12,7 +12,7 @@ func TestNumericSupportOrder(t *testing.T) {
 	level := build.Gem{ID: "Metadata/Items/Gem/SupportGemHeft", Level: 1, Enabled: true}
 	area := rotationGem("SupportGemConcentratedEffect", 1)
 	m.Groups[0].Gems = append(m.Groups[0].Gems, level, area)
-	expected := map[string]float64{"AverageDamage": (6 + 10*1.3) / 2 * .86 * 1.3 * 1.05, "ManaCost": 25, "AreaIncreasePct": -50}
+	expected := map[string]float64{"AverageDamage": (7 + 15) / 2 * 1.04, "ManaCost": 25, "AreaIncreasePct": -50}
 	checkValues(t, modelResult(t, w, m), expected)
 	m.Groups[0].Gems[1], m.Groups[0].Gems[2] = area, level
 	checkValues(t, modelResult(t, w, m), expected)

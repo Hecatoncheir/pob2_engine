@@ -18,7 +18,8 @@ func profileLevel(m build.Model) int {
 	if m.Level < 1 || m.Level > 100 {
 		return 0
 	}
-	return m.Level
+	// Для автоматического выбора используем верхнюю границу обычной цели планировщика.
+	return min(m.Level, 85)
 }
 
 // Шаблон задаёт только перечисленные в нём стихии. Значение ноль

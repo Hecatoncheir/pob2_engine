@@ -61,3 +61,14 @@ func TestContract(t *testing.T) {
 		}
 	}
 }
+
+func TestFirstMissingRuleFollowsDocumentOrder(t *testing.T) {
+	base := builtin()
+	empty := Package{doc: document{Client: base.doc.Client}}
+	want := "нарушен контракт " + base.doc.Rules[0].ID
+	for range 20 {
+		if err := empty.compatible(base); err == nil || err.Error() != want {
+			t.Fatalf("ожидается %q, получено %v", want, err)
+		}
+	}
+}

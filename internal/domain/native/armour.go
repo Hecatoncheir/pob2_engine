@@ -37,7 +37,7 @@ func (t Target) physicalAfterReduction(hit float64) float64 {
 	if t.BrokenArmour || t.Armour <= 0 {
 		return hit
 	}
-	reduction := physicalReduction(t.Armour, hit, clientmeta.Combat().PhysicalCap)
+	reduction := physicalReduction(t.Armour, hit, clientmeta.Combat().MonsterPhysicalCap)
 	return hit * (1 - reduction/100)
 }
 

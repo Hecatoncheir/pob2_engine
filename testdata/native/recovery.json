@@ -1,7 +1,7 @@
 {
-  "client": "27353744", "tree": "1.0.0", "formula": "29",
+  "client": "27353744", "tree": "1.0.0", "formula": "30",
   "class": "Witch", "level": 90, "tolerance": 1e-9,
-  "conditions": {"campaignSpirit": "200", "minionBaseHit": "100", "minionSpecial": "true", "critChance": "0", "hitChance": "100", "rotationSeconds": "8", "lifeLeechPct": "10", "enemyLeechResistance": "0"},
+  "conditions": {"useEnemyArmour": "false", "minionCritChance": "0", "campaignSpirit": "200", "minionBaseHit": "100", "minionSpecial": "true", "critChance": "0", "hitChance": "100", "rotationSeconds": "8", "lifeLeechPct": "10", "enemyLeechResistance": "0"},
   "cases": [
     {"gem":"RaiseZombie", "config":{"enemyArmour":"1000", "enemyBrokenArmour":"true", "enemyArmourBreakRemaining":"4"}, "expected":{"ArmourBreakUptimePct":50, "ArmourBreakExpired":1, "FinalEnemyArmour":1000, "FullMinionDPS":50}},
     {"gem":"SkeletalSniper", "config":{"enemyArmour":"1000", "enemyBrokenArmour":"true", "enemyArmourBreakRemaining":"4"}, "expected":{"ArmourBreakUptimePct":50, "ArmourBreakExpired":1, "FinalEnemyArmour":1000, "FullMinionDPS":90.52777777777779}},

@@ -27,16 +27,17 @@ func breakerBuild(t *testing.T, supports ...string) (*Workbench, build.Model) {
 func TestBreakOnHit(t *testing.T) {
 	w, m := breakerBuild(t)
 	r := modelResult(t, w, m)
-	// Два первых удара по 7,92 проходят через 500 и 234 брони.
+	// Первые два удара по 8 проходят через 500 и 234 брони. На первом действует предел 75%.
 	// Девять следующих получают бонус, включая удар после смены состояния.
-	const d = 7.92
-	first := d * 79.2 / (500 + 79.2)
-	second := d * 79.2 / (234 + 79.2)
+	const d = 8.0
+	first := d * .25
+	second := d * 80 / (234 + 80)
 	checkValues(t, r, map[string]float64{"FullDPS": (first + second + 9*d*1.25) / 10, "FullPhysicalBonusDPS": 9 * d * .25 / 10,
 		"ArmourBreakPerHit": 266, "FirstArmourBreakSeconds": 1.68, "ArmourBreakCount": 1, "FinalEnemyArmour": 0, "ArmourBreakUptimePct": 83.2})
 	m.Nodes = []int{15892, 22626}
 	r = modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"FullDPS": (first + second + 9*d*1.25*1.2) / 10, "ArmourBreakSeconds": 30})
+	// После прибавки в 20% границы 7,128 и 11,88 округляются до 7 и 12.
+	checkValues(t, r, map[string]float64{"FullDPS": (first + second + 9*9.5*1.25) / 10, "ArmourBreakSeconds": 30})
 	m.Config["hitChance"] = build.ConfigValue{Value: "0"}
 	checkValues(t, modelResult(t, w, m), map[string]float64{"FullDPS": 0, "ArmourBreakCount": 0, "FinalEnemyArmour": 500})
 }

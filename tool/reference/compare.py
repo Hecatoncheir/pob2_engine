@@ -38,7 +38,41 @@ def quest_keys(src):
             yield "quest" + "".join(values[k] for k in ("Description", "Area", "Info"))
 
 
-def adapt(tree, gems, asc, quests):
+def attack_parts():
+    # Номер в мастерской учитывает только варианты с уроном. В клиенте
+    # первым иногда идёт управляющее действие без собственного удара.
+    folder = Path(__file__).parents[2] / "internal/domain/clientmeta"
+    attacks = json.loads((folder / "client.json").read_text())["attacks"]
+    actions = json.loads((folder / "actions.json").read_text())["actions"]
+    lookup = {}
+    for key, variants in attacks.items():
+        chains = actions.get(key, [])
+        if len(chains) != 1:
+            continue
+        parts = [part["id"] for part in chains[0]["root"].get("parts", [])]
+        for index, variant in enumerate(variants, 1):
+            effect = variant.get("effect")
+            if parts.count(effect) == 1:
+                lookup[key, index] = parts.index(effect) + 1
+    return lookup
+
+
+def select_part(gem, effect, parts):
+    key = gem.get("gemId")
+    entry = next((node for node in gem.findall("StatSetIndex")
+                  if node.get("grantedEffect") in (key, effect)), None)
+    index = gem.get("statSetIndex", "1") if entry is None else entry.get("index")
+    number = parts.get((key, int(index)))
+    if number is None:
+        return
+    if entry is None:
+        entry = ET.SubElement(gem, "StatSetIndex")
+    entry.set("grantedEffect", effect)
+    entry.set("index", str(number))
+    gem.set("statSetIndex", str(number))
+
+
+def adapt(tree, gems, asc, quests, parts):
     # Передаём только параметры персонажа. Пустой URL заставляет PoB пропустить дерево.
     for child in list(tree):
         if child.tag not in ("Build", "Tree", "Items", "Skills", "Config"):
@@ -54,6 +88,7 @@ def adapt(tree, gems, asc, quests):
             spec.set("ascendancyInternalId", asc[info.get("ascendClassName")])
     for gem in tree.iter("Gem"):
         key, variant, effect = gems[gem.get("gemId")]
+        select_part(gem, effect, parts)
         gem.set("gemId", key)
         gem.set("variantId", variant)
         gem.set("skillId", effect)
@@ -81,10 +116,11 @@ def prepare(src, inputs, out):
     asc = {b["name"]: b["id"] for v in classes.values() for b in v["branches"] if b.get("name")}
     check_leech_table(src)
     gems = mapping(src)
+    parts = attack_parts()
     quests = list(quest_keys(src))
     names = []
     for path in sorted(inputs.glob("*.xml")):
-        tree = adapt(ET.parse(path).getroot(), gems, asc, quests)
+        tree = adapt(ET.parse(path).getroot(), gems, asc, quests, parts)
         tree_path = out / f"case{len(names)}.xml"
         tree_path.write_bytes(ET.tostring(tree, encoding="utf-8"))
         names.append(path.stem)
@@ -94,7 +130,7 @@ def prepare(src, inputs, out):
     (out / "count").write_text(str(len(names)))
 
 
-def compare(folder, reports, output):
+def compare(folder, reports, output, parts=False):
     names = json.loads((folder / "cases.json").read_text())
     records = {}
     for line in sys.stdin:
@@ -115,9 +151,11 @@ def compare(folder, reports, output):
                   and nodes.issubset(allocated.split(",")))
         stats = json.loads((reports / (name + ".json")).read_text())["stats"]
         for key, value in zip(METRICS, values, strict=True):
+            if parts and key == "FullDPS":
+                key = "SkillPartDPS"
             current = stats.get(key)
             external = float(value) if value else None
-            if key == "FullDPS" and doc.find("Skills/SkillSet/Skill/Gem") is None:
+            if key in ("FullDPS", "SkillPartDPS") and doc.find("Skills/SkillSet/Skill/Gem") is None:
                 external = None
             delta = None if not passed or current is None or external is None else current - external
             writer.writerow([name, "да" if passed else "проверить", key, current, external, delta])
@@ -129,8 +167,9 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("cases", type=Path)
     parser.add_argument("--src", type=Path)
+    parser.add_argument("--parts", action="store_true", help="Сравнить DPS части основного умения")
     args = parser.parse_args()
     if args.command == "prepare":
         prepare(args.src, args.cases, args.folder)
     else:
-        compare(args.folder, args.cases, sys.stdout)
+        compare(args.folder, args.cases, sys.stdout, args.parts)

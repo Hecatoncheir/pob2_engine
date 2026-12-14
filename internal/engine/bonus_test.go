@@ -36,7 +36,7 @@ func TestCharacterBonuses(t *testing.T) {
 	checkValues(t, r, map[string]float64{
 		"Str": 7, "Dex": 23, "Int": 23, "Mana": 172, "ManaUnreserved": 152, "Life": 318,
 		"ManaRegenPerSecond": (172*0.04 + 2) * 1.5, "LifeRegenPerSecond": 318 * 0.015 * 1.2,
-		"Accuracy": math.Floor((24*6 + 23*6 + 30) * 1.1), "MovementSpeedPct": 4,
+		"Accuracy": math.Floor((23*6 + 23*6 + 30) * 1.1), "MovementSpeedPct": 4,
 		"EnergyShield": 10, "EnergyShieldRechargePerSecond": 1.5, "EnergyShieldRechargeDelay": 3.2,
 		"MinionAttackSpeedPct": 4, "MinionCastSpeedPct": 4, "MinionDamagePct": 8,
 	})
@@ -53,10 +53,10 @@ func TestAttackScopeAndWeaponSwap(t *testing.T) {
 	m.Items = append(m.Items, build.Item{ID: 3, Raw: "Lazuli Ring\n10% increased Attack Speed\n20% increased Physical Damage\n10% increased Critical Hit Chance"})
 	m.Items[1].Raw += "\n30% increased Mana Regeneration Rate"
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"MinionDamagePct": 0, "ManaRegenRatePct": 0, "CritChance": 5.5, "WeaponPhysicalMax": 10, "AverageDamage": 8 * 1.2 * .86 * 1.055, "Speed": 1.1 / .79})
+	checkValues(t, r, map[string]float64{"MinionDamagePct": 0, "ManaRegenRatePct": 0, "CritChance": 4.4, "WeaponPhysicalMax": 10, "AverageDamage": 8 * 1.044, "Speed": 1.1 / .79})
 	m.WeaponSet = 2
 	r = modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"CritChance": 6.6, "WeaponPhysicalMax": 36, "ManaRegenRatePct": 30, "AverageDamage": 27 * 1.2 * .86 * 1.066})
+	checkValues(t, r, map[string]float64{"CritChance": 5.28, "WeaponPhysicalMax": 36, "ManaRegenRatePct": 30, "AverageDamage": 28 * 1.0528})
 	if !hasSource(r, "item.2.Weapon 1 Swap.line.7") {
 		t.Fatal(r.Modifiers)
 	}

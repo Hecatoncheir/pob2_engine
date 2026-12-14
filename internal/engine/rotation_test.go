@@ -114,12 +114,12 @@ func TestRotationSummons(t *testing.T) {
 	w, m := rotationModel(t)
 	m.Groups[0].Gems[0] = rotationGem("SkillGemRaiseZombie", 10)
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"MinionLevel": 20, "MinionBaseHit": 37.29 * .7, "MinionDPS": 20.8824, "SummonedAttacks": 7, "FullMinionDPS": 37.29 * .7 * 7 / 10, "RotationManaSpent": 35})
+	checkValues(t, r, map[string]float64{"MinionLevel": 20, "MinionBaseHit": 37, "MinionDPS": 7.77, "SummonedAttacks": 7, "FullMinionDPS": 37 * 1.05 * .25 * 7 / 10, "RotationManaSpent": 35})
 	if r.Stats["MinionTravelSeconds"] != 0 {
 		t.Fatal("Неожиданная задержка до первого удара")
 	}
 	m.Config = map[string]build.ConfigValue{"minionCount": {Value: "3"}, "empoweredZombies": {Value: "1"}, "initialMana": {Value: "0"}, "rotationSeconds": {Value: "20"}}
-	checkValues(t, modelResult(t, w, m), map[string]float64{"Group1Uses": 1, "ResourceMisses": 4, "RotationManaSpent": 35, "SummonedAttacks": 39, "FullDPS": 37.29 * .7 * 4.55 * 13 / 20})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"Group1Uses": 1, "ResourceMisses": 4, "RotationManaSpent": 35, "SummonedAttacks": 39, "FullDPS": 37 * 1.05 * .25 * 4.55 * 13 / 20})
 	m.Config["campaignSpirit"] = build.ConfigValue{Value: "100"}
 	m.Groups[0].Gems = []build.Gem{rotationGem("SkillGemSkeletalReaver", 10), rotationGem("SupportGemMeatShield", 1)}
 	checkValues(t, modelResult(t, w, m), map[string]float64{"SpiritReserved": 99, "RotationManaSpent": 0, "MinionCount": 3})

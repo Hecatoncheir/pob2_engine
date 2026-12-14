@@ -11,6 +11,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 func configured(m build.Model, name string, fallback float64) float64 {
@@ -94,16 +95,24 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 		warn(r, "minionLevel", "Неизвестна длительность призыва для этого уровня или варианта умения.")
 		return false
 	}
-	rules := clientmeta.Summons()
-	level := int(configured(m, "minionLevel", float64(rules.Levels[int(s["MinionGemLevel"])])))
-	if level < 1 || level > len(rules.Damage) {
+	summons := clientmeta.Summons()
+	level := int(configured(m, "minionLevel", float64(summons.Levels[int(s["MinionGemLevel"])])))
+	if level < 1 || level > len(summons.Damage) {
 		warn(r, "minionLevel", "Нет базового урона для уровня существа.")
 		return false
 	}
 	n := summonCount(m, g.id)
-	base := configured(m, "minionBaseHit", rules.Damage[level-1]*v.DamagePct/100)
-	bonus := d.Mods.Resolve("MinionCritBonus", nil).Apply(rules.CritBonus, modifier.Exact)
-	chance := configured(m, "minionCritChance", 0)
+	base := rules.Number("minion_base", summons.Damage[level-1], v.DamagePct)
+	if s["ZombieLimit"] > 0 && m.Config["minionBaseHit"].Value == "" {
+		base = rules.Number("summon_mean", base, 30)
+		assumption(r, "minion.spread", "Для обычных атак зомби принят разброс урона ±30% с округлением границ вниз. Средний базовый урон можно задать вручную.")
+	}
+	base = configured(m, "minionBaseHit", base)
+	bonus := d.Mods.Resolve("MinionCritBonus", nil).Apply(clientmeta.Combat().MonsterCritBonus+summons.CritBonus, modifier.Exact)
+	chance := configured(m, "minionCritChance", 5)
+	if m.Config["minionCritChance"].Value == "" {
+		assumption(r, "minion.crit", "Для обычной атаки призванного существа принят базовый шанс критического удара 5%. Его можно уточнить в условиях.")
+	}
 	hit := max(0, d.Mods.Resolve("MinionDamage", nil).Apply(base, modifier.Exact)) * (1 + chance*bonus/10000)
 	speed := max(0, d.Mods.Resolve("MinionAttackSpeed", nil).Apply(1000/v.AttackMS, modifier.Exact))
 	weighted := minionWeight(m, d, n)
@@ -124,6 +133,7 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 			taken += clientmeta.Ailments().ShockPct
 		}
 		s["TotalDPS"] = s["MinionDPS"] * (1 + taken/100)
+		s["SkillPartDPS"] = s["TotalDPS"]
 	}
 	if v.CastMS > 0 {
 		s["MinionTravelSeconds"] = configured(m, "minionTravelSeconds", 0)

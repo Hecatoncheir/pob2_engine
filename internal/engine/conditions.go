@@ -11,6 +11,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 type hitParam struct {
@@ -175,6 +176,12 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 			r.Stats["AttackAreaPct"] = a.Increased
 		}
 	}
+	chance := 100.0
+	attack := kind == "melee" || kind == "projectileAttack"
+	if attack && (valid || encounter.HitChance != nil) {
+		chance = encounter.AttackChance(r.Stats, r.Modifiers)
+		r.Stats["HitChance"] = chance
+	}
 	result, err := combinedHit(r, kind, element)
 	if err != nil {
 		warn(r, "HitDPS", err.Error())
@@ -190,14 +197,11 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 		}
 		rate = min(rate, 1/r.Stats["Cooldown"])
 	}
-	chance := 100.0
-	if kind == "melee" || kind == "projectileAttack" {
+	if attack {
 		r.Stats["HitDPSBeforeAccuracy"] = result.Average * rate
 		if !valid && encounter.HitChance == nil {
 			return
 		}
-		chance = encounter.AttackChance(r.Stats, r.Modifiers)
-		r.Stats["HitChance"] = chance
 		if _, estimated := r.Stats["EstimatedHitChance"]; estimated {
 			assumption(r, "HitChance", "Шанс попадания оценён по меткости, расстоянию и уклонению цели. Итоговый шанс из игры можно задать в условиях.")
 		}
@@ -211,13 +215,32 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 	diagnostic(r, "info", "HitDPS", "Базовый DPS основного умения. Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается перезарядка без запаса зарядов.")
 }
 
+// Меткость проверяет подтверждение крита также при успешном попадании.
+// Явное итоговое значение из условий уже учитывает эту проверку.
+func attackRoll(r *calculation.Result, kind, element string) (*native.Damage, error) {
+	result, err := native.Estimate(kind, element, r.Modifiers)
+	if err != nil || r.Stats["AttackDamagePct"] == 0 {
+		return result, err
+	}
+	if element == "physical" {
+		r.Stats["BaseAttackCritChance"] = result.CritChance
+	}
+	if chance, ok := r.Stats["HitChance"]; ok && !r.Modifiers.Resolve("CritChanceFinal", nil).Known {
+		result.CritChance = rules.Number("confirmed_crit", result.CritChance, chance)
+	}
+	mean := rules.Number("attack_mean", result.Min, result.Max)
+	result.Average = mean * rules.Number("critical_factor", result.CritChance, result.CritBonus)
+	result.DPS = result.Average * result.Rate
+	return result, nil
+}
+
 // Преобразованная часть получает модификаторы конечного типа урона.
 // Скорость, вероятность попадания и перезарядка общие для всего удара.
 func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, error) {
-	if r.Stats["ConversionPct"] == 0 && r.Stats["AddedAttackDamage"] == 0 {
+	if r.Stats["AttackDamagePct"] == 0 && r.Stats["ConversionPct"] == 0 && r.Stats["AddedAttackDamage"] == 0 {
 		return spellWithExtra(r, kind, element)
 	}
-	result, err := native.Estimate(kind, element, r.Modifiers)
+	result, err := attackRoll(r, kind, element)
 	if err != nil {
 		return result, err
 	}
@@ -226,7 +249,7 @@ func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, e
 		if !r.Modifiers.Resolve("DamageMin", modifier.Scope{part: true}).Known {
 			continue
 		}
-		extra, err := native.Estimate(kind, part, r.Modifiers)
+		extra, err := attackRoll(r, kind, part)
 		if err != nil {
 			return nil, err
 		}
