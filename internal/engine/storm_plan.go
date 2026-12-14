@@ -16,6 +16,7 @@ import (
 // Профиль хранит неизменную часть попадания. Недавние события, крит и
 // сопротивление цели применяются отдельно в момент попадания.
 type stormSkill struct {
+	chaosInc, chaosPen float64
 	*damageGroup
 	prefix                                                           string
 	level                                                            int
@@ -50,6 +51,9 @@ func stormProfile(g *damageGroup) *stormSkill {
 			p.coldInc, p.coldPen = inc, pen
 		}
 	}
+	chaos := native.HitScope("spell", "chaos")
+	p.chaosInc = 100 + mods.Resolve("Damage", chaos).Increased
+	p.chaosPen = mods.Resolve("Penetration", chaos).Base
 	p.castInc = 100 + mods.Resolve("Speed", modifier.Scope{"spell": true}).Increased
 	return p
 }
@@ -213,6 +217,11 @@ func supportSpell(parent *stormSkill, name string, v [3]float64) *stormSkill {
 	}
 	if _, ok := aux.Stats["LightningAverage"]; !ok {
 		aux.Stats["LightningAverage"] = hit.Average
+	}
+	if threshold, ok := parent.damage.Stats["LowManaThreshold"]; ok {
+		aux.Stats["LowManaThreshold"] = threshold
+		aux.Stats["ConduitActive"] = parent.damage.Stats["ConduitActive"]
+		conduitHit(&aux, "spell")
 	}
 	aux.Stats["CritChance"], aux.Stats["CritBonus"] = hit.CritChance, hit.CritBonus
 	aux.Stats["EffectiveGemLevel"] = float64(parent.level)

@@ -90,7 +90,25 @@ func (b *stormRun) damage(s *stormSkill, crit bool, power, exposure float64) (fl
 	adj := b.protection()
 	lightning := s.lightning * power * (1 + (extra+adj["lightning"])/max(1, s.lightningInc)) * resistFactor(resist, s.pen)
 	cold := s.cold * power * (1 + (extra+adj["cold"])/max(1, s.coldInc)) * resistFactor(b.target.Resist["Cold"], s.coldPen)
-	return lightning + cold, lightning
+	return lightning + cold + b.chaosHit(s, power, adj), lightning
+}
+
+// Дополнительный урон хаосом не участвует в накоплении шока.
+// Средний крит уже входит в профиль. Сейчас известен исход самого удара.
+func (b *stormRun) chaosHit(s *stormSkill, power float64, adj map[string]float64) float64 {
+	average := s.damage.Stats["ChaosAverage"] + s.conduitDelta(b.f.mana.current)
+	if average <= 0 {
+		return 0
+	}
+	extra := adj["chaos"]
+	if b.f.now < b.critUntil {
+		extra += b.effectsByStat["RecentCritSpell"]
+	}
+	if b.f.now < b.infusedUntil {
+		extra += b.effectsByStat["RecentInfusionSpell"]
+	}
+	base := average / (1 + s.crit*s.critBonus)
+	return base * power * (1 + extra/max(1, s.chaosInc)) * resistFactor(b.target.Resist["Chaos"], s.chaosPen)
 }
 
 func resistFactor(resist, pen float64) float64 {

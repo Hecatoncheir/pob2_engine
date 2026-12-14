@@ -76,6 +76,14 @@ func unpackTree(packed []byte) (*tree, error) {
 	if err = json.Unmarshal(data, &t); err != nil {
 		return nil, err
 	}
+	// В PassiveSkills это dummy_master_at_arms_warband_required. Точки
+	// лишь показывают, где откроются умения выбранного отряда.
+	for id, v := range t.Nodes {
+		if strings.HasPrefix(v.ID, "AscendancyDuelist1BlankNotable") && len(v.Stats) == 0 {
+			v.Locked = true
+			t.Nodes[id] = v
+		}
+	}
 	t.starts = map[int]bool{}
 	t.variants = map[string][]branch{}
 	for _, c := range t.Classes {

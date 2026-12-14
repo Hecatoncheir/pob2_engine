@@ -1,5 +1,5 @@
 schema: 1
-version: 3.5.3
+version: 3.5.4
 client: "27353744"
 rules:
   - id: leech_percent
@@ -734,6 +734,7 @@ bindings:
   - {group: property, key: "regenerate # mana per second", stat: "ManaRegenRate", kind: BASE}
   - {group: property, key: "regenerate #% of maximum life per second if you have collected a remnant recently", stat: "RecentRemnantLife", kind: BASE}
   - {group: property, key: "regenerate #% of maximum mana per second", stat: "ManaRegenPct", kind: BASE}
+  - {group: property, key: "lose #% of maximum mana per second", stat: "ManaLossPct", kind: BASE}
   - {group: property, key: "regenerate #% of maximum mana per second if you have collected a remnant recently", stat: "RecentRemnantMana", kind: BASE}
   - {group: property, key: "remnants can be collected from #% further away", stat: "RemnantRange", kind: BASE}
   - {group: property, key: "remnants you create reappear once, # seconds after being collected", stat: "RemnantEcho", kind: BASE}

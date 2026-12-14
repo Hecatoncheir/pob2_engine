@@ -18,6 +18,8 @@ var additional = rules.Table("property")
 func Additional(line, source string) List {
 	line = strings.ToLower(line)
 	switch line {
+	case "while you are not on low mana, you and allies in your presence have unholy might":
+		return armourFlag("Conduit", source)
 	case "enemies in your presence have exposure":
 		return armourFlag("PresenceExposure", source)
 	case "physical damage with hits is lucky":

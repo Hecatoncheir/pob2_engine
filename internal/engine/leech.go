@@ -61,18 +61,25 @@ func (p *poolBudget) refill(from, to float64) {
 		if e.rate > 0 {
 			end = min(end, e.end)
 		}
-		speed := p.regen + e.rate
-		if speed <= 0 || p.current >= p.cap {
-			return
-		}
-		amount := min(p.cap-p.current, (end-from)*speed)
-		p.current = min(p.cap, p.current+amount)
-		p.recovered += amount
-		p.restored += amount * e.rate / speed
+		p.recoverFor(end-from, e.rate)
 		from = end
 	}
 	if p.current >= p.cap {
 		p.strongest(to)
+	}
+}
+
+// Потеря маны продолжается и при полном запасе. Ограничиваем
+// итоговый баланс, а фактическое восстановление считаем отдельно.
+func (p *poolBudget) recoverFor(seconds, leech float64) {
+	speed := p.regen + leech
+	loss := min(p.current+seconds*speed, seconds*p.loss)
+	amount := min(p.cap-p.current+loss, seconds*speed)
+	p.current = max(0, min(p.cap, p.current+amount-loss))
+	p.lost += loss
+	p.recovered += amount
+	if speed > 0 {
+		p.restored += amount * leech / speed
 	}
 }
 

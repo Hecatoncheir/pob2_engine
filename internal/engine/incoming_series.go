@@ -24,7 +24,7 @@ func (p *defenceSeries) recover(at float64, s map[string]float64) {
 	p.ward = min(s["MaxRunicWard"], p.ward+elapsed*s["RunicWardRegen"])
 	p.restoreRecoup(s, at)
 	p.life = min(s["LifeUnreserved"], p.life+elapsed*s["LifeRegenPerSecond"])
-	p.mana = min(s["ManaUnreserved"], p.mana+elapsed*s["ManaRegenPerSecond"])
+	p.mana = max(0, min(s["ManaUnreserved"], p.mana+elapsed*(s["ManaRegenPerSecond"]-s["ManaLossPerSecond"])))
 	charge := max(0, at-max(p.recharge, p.at))
 	p.shield = min(s["EnergyShield"], p.shield+charge*s["EnergyShieldRechargePerSecond"])
 	p.at = at

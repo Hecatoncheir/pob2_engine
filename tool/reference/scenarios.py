@@ -54,6 +54,9 @@ def add_tree(root, tree, hero, index, branch, level, rng):
     nodes = tree['nodes']
     path = route(nodes, hero['start'], level - 5, rng)
     path += route(nodes, branch['start'], 4, rng, branch['id'])
+    # Пустые позиции отряда до выбора умения не дают пассивных свойств.
+    # Убираем их после розыгрыша, сохраняя исходную последовательность генератора.
+    path = [k for k in path if not nodes[str(k)]['id'].startswith('AscendancyDuelist1BlankNotable')]
     spec = ET.SubElement(ET.SubElement(root, 'Tree', activeSpec='1'), 'Spec',
                          classId=str(hero['id']), classInternalId=str(hero['id']),
                          ascendClassId=str(index), treeVersion=tree['version'],
@@ -94,7 +97,7 @@ def add_skills(root, gems, style, level, n):
                           quality=str(5*(n%5)), skillId=key, statSetIndex='1', variantId=key)
 
 
-def generate(client, folder, tree):
+def generate(client, folder, tree, exposure=None):
     rng = random.Random(client['build'])
     gems = {g['name']: g['id'] for g in client['gems']}
     bases = {(b['name'], slot) for b in client['items'] for slot in b['slots']}
@@ -114,6 +117,8 @@ def generate(client, folder, tree):
                 config = ET.SubElement(ET.SubElement(root, 'Config', activeConfigSet='1'), 'ConfigSet', id='1')
                 ET.SubElement(config, 'Input', name='areaLevel', number='82')
                 ET.SubElement(config, 'Input', name='ascendancyTrials', number='2')
+                if exposure is not None:
+                    ET.SubElement(config, 'Input', name='presenceExposureBase', number=str(exposure))
                 ET.ElementTree(root).write(folder/f'{name}-{index}-{n:02}.xml',encoding='utf-8')
 
 
@@ -121,7 +126,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('client',type=Path)
     parser.add_argument('folder',type=Path)
+    parser.add_argument('--presence-exposure-base', type=int, help='Явно указать базу восприимчивости в присутствии, %%')
     args = parser.parse_args()
+    if args.presence_exposure_base is not None and not 0 <= args.presence_exposure_base <= 100:
+        parser.error('Нужна величина восприимчивости от 0 до 100')
     args.folder.mkdir(exist_ok=False)
     with gzip.open(Path(__file__).parents[2]/'internal/domain/native/tree.json.gz') as stream:
-        generate(json.loads(args.client.read_text()),args.folder,json.load(stream))
+        generate(json.loads(args.client.read_text()),args.folder,json.load(stream),args.presence_exposure_base)

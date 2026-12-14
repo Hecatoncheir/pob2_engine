@@ -101,7 +101,8 @@ func presenceExposure(m build.Model, r *calculation.Result, t *native.Target) {
 	if configured(m, "presenceDistance", configured(m, "enemyDistance", 0)) > radius {
 		return
 	}
-	pct := r.Modifiers.Resolve("ExposureEffect", nil).Apply(30, modifier.Exact)
+	base := configured(m, "presenceExposureBase", 30)
+	pct := r.Modifiers.Resolve("ExposureEffect", nil).Apply(base, modifier.Exact)
 	if m.Config["enemyUnique"].Value == "true" {
 		pct *= .5
 	} else if m.Config["enemyRare"].Value == "true" {
@@ -112,5 +113,7 @@ func presenceExposure(m build.Model, r *calculation.Result, t *native.Target) {
 		t.Resist[k] -= pct
 	}
 	r.Stats["PresenceExposurePct"] = pct
-	assumption(r, "target.presenceExposure", "Для восприимчивости в присутствии принят базовый эффект из подсказки клиента (30%). Отдельное значение этого узла не подтверждено.")
+	if m.Config["presenceExposureBase"].Value == "" {
+		assumption(r, "target.presenceExposure", "Для восприимчивости в присутствии принят базовый эффект из подсказки клиента (30%). Отдельное значение этого узла не подтверждено.")
+	}
 }

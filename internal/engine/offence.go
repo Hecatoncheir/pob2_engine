@@ -83,6 +83,7 @@ var offenceFields = []offenceField{
 	{"enemyPower", "Сила противника для получения энергии", "float", 0, 1000},
 	{"triggerEnergyRate", "Базовая энергия в секунду вместо расчёта по событиям", "float", 0, 1e6},
 	{"presenceDistance", "Расстояние от героя до противника, м", "float", 0, 1000},
+	{"presenceExposureBase", "Базовая восприимчивость в присутствии, % (по умолчанию 30)", "float", 0, 100},
 	{"enemyBaseCrit", "Базовый шанс критического удара врага, %", "float", 0, 100},
 	{"selfWitheredStacks", "Заряды Истощения на герое", "integer", 0, 10},
 	{"incomingDot", "Входящий периодический урон в секунду до Истощения", "float", 0, 1e12},

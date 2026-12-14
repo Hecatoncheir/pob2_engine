@@ -121,6 +121,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	addResources(m, &r)
 	c.persistentSkills(m, &r)
 	applyManaBonuses(&r)
+	conduit(m, &r)
 	shieldThresholds(&r)
 	reportFlasks(&r)
 	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)

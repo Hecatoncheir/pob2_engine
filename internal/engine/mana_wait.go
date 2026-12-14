@@ -8,11 +8,11 @@ func (f *fight) waitMana(g *damageGroup) bool {
 	}
 	p := &f.mana
 	cost := g.damage.Stats["ManaCost"]
-	if !f.waitForMana || cost > p.cap || p.regen <= 0 || len(p.effects) > 0 || cost <= p.current+1e-9 {
+	if !f.waitForMana || cost > p.cap || p.regen <= p.loss || len(p.effects) > 0 || cost <= p.current+1e-9 {
 		return true
 	}
 	start := f.now
-	until := min(start+(cost-p.current)/p.regen, f.seconds)
+	until := min(start+(cost-p.current)/(p.regen-p.loss), f.seconds)
 	f.until(until)
 	f.manaWait += f.now - start
 	return f.now+1e-9 < f.seconds
@@ -28,7 +28,7 @@ func (f *fight) waitBladeMana(g *damageGroup) bool {
 	}
 	for cost > p.current+1e-9 && f.now < f.seconds && f.steps < eventLimit {
 		effect := p.strongest(f.now)
-		rate := p.regen + effect.rate
+		rate := p.regen + effect.rate - p.loss
 		if rate <= 0 {
 			return true
 		}

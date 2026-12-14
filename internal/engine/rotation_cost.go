@@ -5,6 +5,7 @@ import "github.com/Hecatoncheir/pob2_engine/internal/build"
 // У здоровья оставляем одну единицу. Восстановление сверх доступного
 // максимума пропадает, а зарезервированный ресурс не оплачивает умения.
 type poolBudget struct {
+	loss, lost float64
 	leechState
 	cap, current, regen, spent, recovered float64
 }
@@ -44,7 +45,7 @@ func budget(m build.Model, s map[string]float64) *fight {
 	mana := s["ManaUnreserved"]
 	life := max(0, s["LifeUnreserved"]-1)
 	return &fight{independent: m.Config["independentCooldowns"].Value == "true", hazards: newHazards(m), frost: newFrost(m), seconds: configured(m, "rotationSeconds", 10),
-		mana: poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"]},
+		mana: poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"], loss: s["ManaLossPerSecond"]},
 		life: poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
 	}
 }
@@ -73,6 +74,9 @@ func (f *fight) pay(g *damageGroup) bool {
 
 func (f *fight) report(s map[string]float64) {
 	s["RotationSeconds"] = f.seconds
+	if f.mana.loss > 0 {
+		s["RotationManaLost"] = f.mana.lost
+	}
 	f.charges.report(s)
 	f.life.reportLeech(s, "Life", f.seconds)
 	f.mana.reportLeech(s, "Mana", f.seconds)

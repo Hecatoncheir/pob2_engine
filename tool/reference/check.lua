@@ -31,9 +31,24 @@ local function action(kind,i,output)
  print(table.concat(row,"\t"))
 end
 
-for i=0,tonumber(read("count"))-1 do
- loadBuildFromXML(read("case"..i..".xml"),"case"..i)
+-- В начале боя щит полон, только если он есть. Ёмкость берём
+-- из самого PoB до сверки с движком.
+local function openingShield(xml)
+ if not xml:find('name="combatMode" string="opening"',1,true) then return end
+ if (build.calcsTab.mainOutput.EnergyShield or 0)<=0 then return end
+ local config=build.configTab
+ config.input.conditionHaveEnergyShield=true
+ config.input.conditionFullEnergyShield=true
+ config:BuildModList()
+ build.buildFlag=true
  runCallback("OnFrame")
+end
+
+for i=0,tonumber(read("count"))-1 do
+ local xml=read("case"..i..".xml")
+ loadBuildFromXML(xml,"case"..i)
+ runCallback("OnFrame")
+ openingShield(xml)
  local allocated={}
  for _,node in pairs(build.spec.allocNodes) do table.insert(allocated,node.id) end
  local row={"CASE",i,build.spec.curClassName,build.spec.curAscendClassName or "None",build.characterLevel,table.concat(allocated,",")}
@@ -50,6 +65,7 @@ for i=0,tonumber(read("count"))-1 do
  -- Сохраняем исходные поля выше без поправок. Изолируем технический
  -- минимум духа лишь при отсутствии всех источников и замены ресурса.
  local db=build.calcsTab.mainEnv.modDB
+ print(table.concat({"STATE",i,output.EnergyShield or 0,db:GetCondition("HaveEnergyShield") and 1 or 0,db:GetCondition("FullEnergyShield") and 1 or 0},"\t"))
  local spirit=output.Spirit
  if spirit==1 and not db:Override(nil,"Spirit") and db:Sum("BASE",nil,"Spirit")==0
     and db:Sum("BASE",nil,"ExtraSpirit")==0 and db:Sum("BASE",nil,"SpiritTotal")==0 then

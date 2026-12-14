@@ -15,6 +15,7 @@ import (
 )
 
 type damageGroup struct {
+	conduitWeight                float64
 	exposureHitBonus             float64
 	ignitions                    []native.FireAttempt
 	unfinished                   float64
@@ -339,6 +340,7 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 		return g.damage
 	}
 	d := g.damage.Scaled(g.weight / g.strikes)
+	d = withChaos(d, g.conduitWeight/g.strikes)
 	if g.stanceBonus > 0 {
 		d.Stats = maps.Clone(d.Stats)
 		d.AddFixedPhysical(g.stanceBonus / g.strikes)

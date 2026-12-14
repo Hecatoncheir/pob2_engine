@@ -1,5 +1,6 @@
 """Локальная сверка снимков MCP с отдельным запуском PoB 0.26.0."""
 import argparse
+from collections import Counter
 import csv
 import gzip
 import hashlib
@@ -75,6 +76,41 @@ def select_part(gem, effect, parts):
     gem.set("statSetIndex", str(number))
 
 
+def branch_ids(classes):
+    # Лич и Бездонный лич имеют общий ID в дереве GGG. В этом случае
+    # оставляем числовой индекс, иначе PoB отдаёт приоритет первому ID.
+    branches = [b for hero in classes.values() for b in hero["branches"] if b.get("name")]
+    counts = Counter(b["id"] for b in branches)
+    return {b["name"]: b["id"] if counts[b["id"]] == 1 else None for b in branches}
+
+
+def combat_inputs(config):
+    fields = {v.get("name"): v for v in config.findall("Input")}
+    def value(key, attr, default):
+        return fields[key].get(attr, default) if key in fields else default
+
+    def put(key, attr, text):
+        if key not in fields:
+            ET.SubElement(config, "Input", name=key, **{attr: text})
+
+    put("companionInPresence", "boolean", value("companionNearby", "boolean", "false"))
+    put("purpleFlameStacks", "number", value("purpleFlames", "number", "0"))
+    demon = float(value("demonFormLevel", "number", "0")) > 0
+    put("inDemonForm", "boolean", str(demon).lower())
+    if demon:
+        put("demonFormStacks", "number", value("demonflame", "number", "0"))
+    mode = value("combatMode", "string", "")
+    if mode == "opening" or not mode and not fields.keys() & {
+        "hasEnergyShield", "fullEnergyShield", "hitRecently", "initialShield", "incomingInterval",
+        "conditionHaveEnergyShield", "conditionFullEnergyShield",
+    }:
+        # Реальную ёмкость узнаём после первого расчёта в check.lua.
+        put("combatMode", "string", "opening")
+    else:
+        put("conditionHaveEnergyShield", "boolean", value("hasEnergyShield", "boolean", "false"))
+        put("conditionFullEnergyShield", "boolean", value("fullEnergyShield", "boolean", "false"))
+
+
 def adapt(tree, gems, asc, quests, parts):
     # Передаём только параметры персонажа. Пустой URL заставляет PoB пропустить дерево.
     for child in list(tree):
@@ -88,7 +124,11 @@ def adapt(tree, gems, asc, quests, parts):
         for link in spec.findall("URL"):
             spec.remove(link)
         if info.get("ascendClassName") in asc:
-            spec.set("ascendancyInternalId", asc[info.get("ascendClassName")])
+            identity = asc[info.get("ascendClassName")]
+            if identity:
+                spec.set("ascendancyInternalId", identity)
+            else:
+                spec.attrib.pop("ascendancyInternalId", None)
     for gem in tree.iter("Gem"):
         key, variant, effect = gems[gem.get("gemId")]
         select_part(gem, effect, parts)
@@ -100,6 +140,7 @@ def adapt(tree, gems, asc, quests, parts):
     for config in tree.findall("Config/ConfigSet"):
         # Движок по умолчанию берёт уровень цели из области. Внешний
         # планировщик без явного enemyLevel подставляет уровень героя.
+        combat_inputs(config)
         area = config.find("Input[@name='areaLevel']")
         level = info.get("level", "1")
         if area is not None:
@@ -121,7 +162,7 @@ def prepare(src, inputs, out):
         raise ValueError("Для каждой серии нужна отдельная пустая папка")
     with gzip.open(Path(__file__).parents[2] / "internal/domain/native/tree.json.gz") as stream:
         classes = json.load(stream)["classes"]
-    asc = {b["name"]: b["id"] for v in classes.values() for b in v["branches"] if b.get("name")}
+    asc = branch_ids(classes)
     check_leech_table(src)
     gems = mapping(src)
     parts = attack_parts()

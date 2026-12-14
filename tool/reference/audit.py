@@ -19,10 +19,13 @@ def read_reference(log):
         return cases, extras
     for line in log.read_text().splitlines():
         fields = line.split('\t')
-        if fields[0] == 'CASE':
-            cases[int(fields[1])] = fields[2:]
-        elif fields[0] == 'RESOURCES':
-            extras[int(fields[1])] = fields[2:]
+        if fields[0] not in ('CASE', 'RESOURCES'):
+            continue
+        rows = cases if fields[0] == 'CASE' else extras
+        idx = int(fields[1])
+        if idx in rows:
+            raise ValueError(f'Повтор строки {fields[0]} для примера {idx}')
+        rows[idx] = fields[2:]
     return cases, extras
 
 
@@ -107,6 +110,8 @@ def run(args, client):
     files = sorted(args.folder.glob('*.xml'))
     refs = read_reference(args.log)
     scopes = read_scopes(args.log) if args.direct else {}
+    if args.direct and set(refs[1]) != set(refs[0]):
+        raise ValueError("Для каждого документа нужна строка RESOURCES из check.lua")
     if args.direct and set(scopes) != set(range(len(files))):
         raise ValueError("Для каждого документа нужна строка SCOPE из check.lua")
     if not files or args.log and set(refs[0]) != set(range(len(files))):
@@ -125,6 +130,8 @@ def run(args, client):
             xml = path.read_text()
             expected, reason = reference(refs,idx,xml)
             if args.direct and not reason:
+                if len(expected) != len(MAIN) + len(EXTRA):
+                    raise ValueError(f"Неполный набор показателей PoB для {path.name}")
                 expected = direct_reference(expected, scopes[idx], xml)
             report = client.check(xml,expected)
             seen.add(report['input'])

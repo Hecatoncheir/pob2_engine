@@ -200,6 +200,7 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 	}
 	r.Stats["CritChance"], r.Stats["CritBonus"] = result.CritChance, result.CritBonus
 	r.Stats["AverageDamage"] = result.Average
+	conduitHit(r, kind)
 	rate := boltRate(r, result.Rate)
 	if rate <= 0 {
 		return

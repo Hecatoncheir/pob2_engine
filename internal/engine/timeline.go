@@ -67,6 +67,7 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	g.strikes++
 	g.weight += factor
 	original := g.damage
+	g.applyConduit(f.mana.current, factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
 	f.exposure.apply(g, f.now)
 	f.applyStance(g)

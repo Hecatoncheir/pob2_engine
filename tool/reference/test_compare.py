@@ -44,3 +44,49 @@ class ComparisonScopeTests(unittest.TestCase):
         self.assertEqual(direct_reference(raw, (1, 0, 0, 82), xml)['DirectHitDPS'], 50)
         with self.assertRaises(ValueError):
             direct_reference(raw, (0, 0, 0, 60), xml)
+
+
+class TreeAndConditionTests(unittest.TestCase):
+    def test_numeric_variant_of_shared_ascendancy(self):
+        from compare import adapt, branch_ids
+        ids = branch_ids({"Witch": {"branches": [
+            {"name": "Lich", "id": "Witch3"}, {"name": "Abyssal Lich", "id": "Witch3"},
+            {"name": "Infernalist", "id": "Witch1"}]}})
+        self.assertEqual(ids["Infernalist"], "Witch1")
+        for idx, name in [(3, "Lich"), (4, "Abyssal Lich")]:
+            doc = ET.fromstring('<Doc><Build/><Tree><Spec ascendancyInternalId="Witch3"/></Tree></Doc>')
+            doc.find("Build").set("ascendClassName", name)
+            spec = doc.find("Tree/Spec")
+            spec.set("ascendClassId", str(idx))
+            adapt(doc, {}, ids, [], {})
+            self.assertNotIn("ascendancyInternalId", spec.attrib)
+            self.assertEqual(spec.get("ascendClassId"), str(idx))
+
+    def test_combat_defaults_and_explicit_inputs(self):
+        from compare import combat_inputs
+        config = ET.Element("ConfigSet")
+        combat_inputs(config)
+        self.assertEqual(config.find("Input[@name='combatMode']").get("string"), "opening")
+        self.assertEqual(config.find("Input[@name='purpleFlameStacks']").get("number"), "0")
+        for key in ["companionInPresence", "inDemonForm"]:
+            self.assertEqual(config.find(f"Input[@name='{key}']").get("boolean"), "false")
+        config = ET.Element("ConfigSet")
+        ET.SubElement(config, "Input", name="companionNearby", boolean="true")
+        ET.SubElement(config, "Input", name="demonFormLevel", number="18")
+        ET.SubElement(config, "Input", name="demonflame", number="6")
+        ET.SubElement(config, "Input", name="purpleFlameStacks", number="5")
+        ET.SubElement(config, "Input", name="hasEnergyShield", boolean="false")
+        combat_inputs(config)
+        self.assertIsNone(config.find("Input[@name='combatMode']"))
+        self.assertEqual(config.find("Input[@name='conditionHaveEnergyShield']").get("boolean"), "false")
+        self.assertEqual(config.find("Input[@name='companionInPresence']").get("boolean"), "true")
+        self.assertEqual(config.find("Input[@name='inDemonForm']").get("boolean"), "true")
+        self.assertEqual(config.find("Input[@name='demonFormStacks']").get("number"), "6")
+        self.assertEqual([x.get("number") for x in config.findall("Input[@name='purpleFlameStacks']")], ["5"])
+
+    def test_reject_missing_passive(self):
+        from audit import reference
+        doc = '<Doc><Build className="Duelist" ascendClassName="Master" level="80"/><Tree><Spec nodes="635,123"/></Tree></Doc>'
+        values, error = reference(({0: ["Duelist", "Master", "80", "635"]}, {}), 0, doc)
+        self.assertFalse(values)
+        self.assertIn("не все узлы", error)
