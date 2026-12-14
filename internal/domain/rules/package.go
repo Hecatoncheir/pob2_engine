@@ -35,6 +35,7 @@ type Rule struct {
 	Tests   []Example `yaml:"tests" json:"tests"`
 }
 type document struct {
+	Events   []Event   `yaml:"events,omitempty"`
 	Bindings []Binding `yaml:"bindings,omitempty"`
 	Schema   int       `yaml:"schema"`
 	Client   string    `yaml:"client"`
@@ -126,6 +127,9 @@ func Load(raw []byte) (*Package, error) {
 		}
 	}
 	if err := p.validateBindings(); err != nil {
+		return nil, err
+	}
+	if err := p.validateEvents(); err != nil {
 		return nil, err
 	}
 	return p, nil

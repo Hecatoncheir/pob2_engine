@@ -14,6 +14,8 @@ type Request struct {
 	Values map[string]float64 `json:"values,omitempty" jsonschema:"Числовые входы для explain"`
 }
 type Response struct {
+	Events         int                `json:"events"`
+	EventsChanged  bool               `json:"eventsChanged,omitempty"`
 	Bindings       int                `json:"bindings"`
 	BindingChanges []string           `json:"bindingChanges,omitempty"`
 	Version        string             `json:"version"`
@@ -44,7 +46,7 @@ func Query(op string, in Request) (Response, error) {
 			return Response{}, err
 		}
 	}
-	out := Response{Bindings: len(p.doc.Bindings), Version: p.doc.Version, Client: p.doc.Client, SHA256: p.sha, Count: len(p.index), Tests: p.tests}
+	out := Response{Events: len(p.doc.Events), Bindings: len(p.doc.Bindings), Version: p.doc.Version, Client: p.doc.Client, SHA256: p.sha, Count: len(p.index), Tests: p.tests}
 	switch op {
 	case "validate", "test":
 	case "list":
@@ -81,6 +83,7 @@ func Query(op string, in Request) (Response, error) {
 
 func (out *Response) compare(p, q *Package) {
 	out.Target = q.sha
+	out.EventsChanged = !reflect.DeepEqual(p.doc.Events, q.doc.Events)
 	out.BindingChanges = diffBindings(p, q)
 	for _, id := range slices.Sorted(maps.Keys(p.index)) {
 		if q.index[id] == nil {

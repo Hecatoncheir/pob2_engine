@@ -69,6 +69,7 @@ var offenceFields = []offenceField{
 	{"minionSpecial", "Особые атаки и команды скелетов", "check", 0, 1},
 	{"detonateGas", "Взрывать газовое облако сразу после выстрела", "check", 0, 1},
 	{"independentCooldowns", "Применять готовые умения без ожидания остальных групп", "check", 0, 1},
+	{"projectileContactSeconds", "Время цели в области разрядов одного снаряда, с", "float", 0, 10},
 	{"rotationSeconds", "Длительность боя для расчёта затрат, с", "float", 1, 120},
 	{"initialMana", "Мана в начале боя", "float", 0, 1e9},
 	{"initialLife", "Здоровье в начале боя", "float", 1, 1e9},

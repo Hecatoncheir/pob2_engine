@@ -1,5 +1,5 @@
 schema: 1
-version: 2.11.0
+version: 2.12.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -290,6 +290,60 @@ rules:
     formula: "hits + dot + ailments"
     tests:
       - {input: {hits: 60, dot: 10, ailments: 5}, expected: 75}
+  - id: pulse_interval
+    name: Интервал попаданий с пределом на одну цель
+    inputs: [period_ms, minimum_ms]
+    unit: seconds
+    formula: "max(period_ms, minimum_ms) / 1000"
+    tests:
+      - {input: {period_ms: 200, minimum_ms: 150}, expected: 0.2}
+      - {input: {period_ms: 100, minimum_ms: 150}, expected: 0.15}
+  - id: pulse_rate
+    name: Попадания за интервал боя в секунду
+    inputs: [hits, seconds]
+    unit: rate
+    when: "seconds > 0"
+    formula: "hits / seconds"
+    tests:
+      - {input: {hits: 46, seconds: 10}, expected: 4.6}
+      - {input: {hits: 0, seconds: 10}, expected: 0}
+  - id: FullDPS
+    name: Сумма урона ротации
+    inputs: [hits, dot, ailments]
+    unit: dps
+    formula: "combined_dps"
+    tests:
+      - {input: {hits: 9, dot: 3, ailments: 2}, expected: 14}
+      - {input: {hits: 0, dot: 0, ailments: 0}, expected: 0}
+  - id: repeat_period
+    name: Время повтора
+    inputs: [speed, bonus]
+    unit: seconds
+    when: "speed > 0 && bonus > -100"
+    formula: "1 / (speed * (1 + bonus / 100))"
+    tests:
+      - {input: {speed: 1, bonus: 100}, expected: 0.5}
+      - {input: {speed: 2, bonus: 0}, expected: 0.5}
+  - id: cycle_time
+    name: Время общего цикла
+    inputs: [cast, cooldown]
+    unit: seconds
+    formula: "max(cast, cooldown)"
+    tests:
+      - {input: {cast: 2, cooldown: 1}, expected: 2}
+      - {input: {cast: 1, cooldown: 3}, expected: 3}
+events:
+  - skill: Metadata/Items/Gems/SkillGemBallLightning
+    action: BallLightningPlayer
+    period: ball_lightning_base_hit_frequency_ms
+    contact: true
+  - skill: Metadata/Items/Gems/SkillGemFirestorm
+    action: FirestormPlayer
+    period: fire_storm_fireball_delay_ms
+    minimum: rain_hit_delay_ms
+    delay: firestorm_fall_time_ms
+    duration: base_skill_effect_duration
+    limit: firestorm_max_number_of_storms
 bindings:
   - {group: property, key: "#% chance for remnants you create to grant their effects twice", stat: "DoubleRemnant", kind: BASE}
   - {group: property, key: "#% chance to bleed on hit", stat: "BleedChance", kind: BASE}

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
@@ -182,7 +183,7 @@ func (f *fight) act(g *damageGroup) {
 		}
 		f.breakObjects(g)
 		f.strike(g, plan.factor)
-		cast = 1 / (g.damage.Stats["Speed"] * (1 + g.charge.RepeatSpeed/100))
+		cast = rules.Number("repeat_period", g.damage.Stats["Speed"], g.charge.RepeatSpeed)
 	}
 }
 
@@ -223,7 +224,7 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 
 	}
 	for _, g := range manual {
-		g.rate = g.strikes / f.seconds
+		g.rate = rules.Number("pulse_rate", g.strikes, f.seconds)
 	}
 }
 
@@ -304,6 +305,10 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 		g.link.report(s, g.index, seconds)
 	}
 	s[prefix+"Uses"] += g.uses
+	if g.pulses != nil {
+		s[prefix+"PulseHits"] = g.strikes
+		s[prefix+"PulseInterval"] = g.pulses.interval
+	}
 	if g.chargedUses > 0 {
 		s["ChargedUses"] += g.chargedUses
 	}
@@ -317,7 +322,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 		g.special.finish(s, seconds)
 	}
 	if g.automatic {
-		g.rate = g.strikes / seconds
+		g.rate = rules.Number("pulse_rate", g.strikes, seconds)
 		s["TriggeredCasts"] += g.uses
 		s[prefix+"TriggeredCasts"] += g.uses
 	}

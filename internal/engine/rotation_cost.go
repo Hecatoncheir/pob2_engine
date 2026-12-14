@@ -15,6 +15,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	pulses      []pulseStream
 	armour      *armourEvents
 	ice         barrier
 	independent bool
@@ -100,9 +101,9 @@ func (f *fight) report(s map[string]float64) {
 // После каждого срабатывания заново учитываем остаток и возврат энергии.
 func (f *fight) until(next float64) {
 	for f.now < next && f.steps < eventLimit {
-		limit := next
+		limit := f.nextPulse(next)
 		if len(f.hazards.delayed) > 0 {
-			limit = min(next, f.hazards.delayed[0].at)
+			limit = min(limit, f.hazards.delayed[0].at)
 		}
 		if len(f.hazards.history) > 0 {
 			limit = min(limit, f.hazards.history[0]+8)
@@ -132,6 +133,7 @@ func (f *fight) until(next float64) {
 		f.ice.tick(f)
 		f.expireWalls()
 		f.processDelayed()
+		f.processPulses()
 		f.steps++
 	}
 }

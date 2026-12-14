@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"strings"
 
@@ -14,6 +15,7 @@ import (
 )
 
 type damageGroup struct {
+	pulses                       *pulsePlan
 	armour                       armourStrike
 	dot                          *dotWindow
 	blades                       *bladeSeries
@@ -214,6 +216,7 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		return g, false, nil
 	}
 	g.prepareSeries(m, r)
+	g.preparePulses(m, r)
 	warnThreshold(r, skill.Stats, target)
 	if index == m.MainGroup {
 		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
@@ -265,7 +268,7 @@ func cycle(groups []*damageGroup) float64 {
 			cooldown = max(cooldown, g.damage.Stats["Cooldown"])
 		}
 	}
-	return max(seconds, cooldown)
+	return rules.Number("cycle_time", seconds, cooldown)
 }
 
 type strongest struct {
@@ -298,7 +301,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 		s["FullAilmentDPS"] += ailments
 		recordContribution(s, g, hits+ongoing+ailments)
 	}
-	s["FullDPS"] = s["FullHitDPS"] + s["FullDotDPS"] + s["FullAilmentDPS"]
+	s["FullDPS"] = rules.Number("FullDPS", s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"])
 }
 
 func recordContribution(s map[string]float64, g *damageGroup, dps float64) {

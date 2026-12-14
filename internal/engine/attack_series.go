@@ -161,6 +161,10 @@ func (g *damageGroup) attackTime() float64 {
 }
 
 func (f *fight) strike(g *damageGroup, factor float64) {
+	if g.pulses != nil {
+		f.beginPulses(g, factor)
+		return
+	}
 	a := g.series
 	if a == nil {
 		f.strikeOnce(g, factor)
