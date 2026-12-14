@@ -63,11 +63,15 @@ type Rounding int
 const (
 	Exact Rounding = iota
 	Floor
+	Nearest
 )
 
 // Apply округляет только итог. Отдельные множители не складываются.
 func (a Amount) Apply(initial float64, rounding Rounding) float64 {
 	value := (initial + a.Base) * (100 + a.Increased) / 100 * a.MoreFactor
+	if rounding == Nearest {
+		return math.Round(value)
+	}
 	if rounding == Floor {
 		// Двоичное представление множителя может дать 114,999… вместо
 		// 115 при 100 × 1,15. Компенсируем только один шаг float64.

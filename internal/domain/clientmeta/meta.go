@@ -139,6 +139,7 @@ func init() {
 	lightningSupports(data.Supports)
 	loadOpponents()
 	graph = loadActions()
+	activeAttributes = loadAttributes()
 	loadBolts()
 	for i, item := range data.Items {
 		data.Items[i].ReloadMS = bolts.ReloadMS[item.ID]

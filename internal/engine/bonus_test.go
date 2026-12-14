@@ -34,8 +34,8 @@ func TestCharacterBonuses(t *testing.T) {
 	// Ветвь 48198 даёт 35% к регенерации маны и 4% к передвижению.
 	// Резерв не уменьшает базу регенерации. Атрибуты округляем до расчёта ресурсов.
 	checkValues(t, r, map[string]float64{
-		"Str": 7, "Dex": 23, "Int": 23, "Mana": 172, "ManaUnreserved": 152, "Life": 318,
-		"ManaRegenPerSecond": (172*0.04 + 2) * 1.5, "LifeRegenPerSecond": 318 * 0.015 * 1.2,
+		"Str": 8, "Dex": 23, "Int": 23, "Mana": 172, "ManaUnreserved": 152, "Life": 320,
+		"ManaRegenPerSecond": (172*0.04 + 2) * 1.5, "LifeRegenPerSecond": 320 * 0.015 * 1.2,
 		"Accuracy": math.Floor((23*6 + 23*6 + 30) * 1.1), "MovementSpeedPct": 4,
 		"EnergyShield": 10, "EnergyShieldRechargePerSecond": 1.5, "EnergyShieldRechargeDelay": 3.2,
 		"MinionAttackSpeedPct": 4, "MinionCastSpeedPct": 4, "MinionDamagePct": 8,

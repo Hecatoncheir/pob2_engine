@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
+	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
@@ -68,6 +69,16 @@ func (v Values) AddTo(mods *modifier.List, suffix, source string) error {
 func Calculate(areaLevel int, mods *modifier.List) (map[string]float64, error) {
 	if areaLevel < 1 || areaLevel > len(client.Penalties) {
 		return nil, fmt.Errorf("уровень области должен быть от 1 до %d", len(client.Penalties))
+	}
+	// Копируем только модификаторы. Штраф области и пределы сюда не входят.
+	if share := mods.Resolve("ShareFireResist", nil).Base; share > 0 {
+		for _, m := range *mods {
+			if m.Stat == "FireResist" && m.Kind == modifier.Base {
+				part := math.Trunc(m.Value * share / 100)
+				mods.Add("ColdResist", modifier.Base, part, m.Source+".fire")
+				mods.Add("LightningResist", modifier.Base, part, m.Source+".fire")
+			}
+		}
 	}
 	stats := map[string]float64{"AreaLevel": float64(areaLevel)}
 	source := fmt.Sprintf("client.area.%d", areaLevel)

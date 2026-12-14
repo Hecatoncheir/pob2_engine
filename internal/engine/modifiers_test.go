@@ -61,7 +61,7 @@ func TestModifierReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkValues(t, r, map[string]float64{"Armour": 121.2, "Evasion": 27, "Int": 7, "tree.melee": 20, "Speed": 1.15, "HitDPS": 88.261488})
+	checkValues(t, r, map[string]float64{"Armour": 121, "Evasion": 27, "Int": 7, "tree.melee": 20, "Speed": 1.15, "HitDPS": 88.228})
 	zero := modifier.Modifier{Stat: "Int", Kind: modifier.Base, Source: "item.3.Helmet.line.3", Value: 0}
 	if !slices.Contains(r.Modifiers, zero) || hasSource(r, "tree.38646") || hasSource(r, "item.2.Weapon 1 Swap.line.2") {
 		t.Fatal(r.Modifiers)
@@ -100,7 +100,7 @@ func TestActiveModifiers(t *testing.T) {
 	}
 	m.WeaponSet = 2
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"Armour": 145.2, "tree.melee": 10, "HitDPS": 101.337264})
+	checkValues(t, r, map[string]float64{"Armour": 145, "tree.melee": 10, "HitDPS": 101.752})
 	if hasSource(r, "tree.46325") || hasSource(r, "item.1.Weapon 1.line.2") {
 		t.Fatal("сохранились бонусы первого набора", r.Modifiers)
 	}
@@ -108,7 +108,7 @@ func TestActiveModifiers(t *testing.T) {
 	m.Config["projectileSpell"] = build.ConfigValue{Value: "false"}
 	m.Groups = append(m.Groups, build.Group{Enabled: true, Gems: []build.Gem{{ID: frostboltID, Enabled: true}, {ID: rapidID, Enabled: true}}})
 	r = modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"HitDPS": 85.2768, "Speed": 1})
+	checkValues(t, r, map[string]float64{"HitDPS": 85.68, "Speed": 1})
 	if hasSource(r, "gem.1.2."+rapidID) || hasSource(r, "gem.2.2."+rapidID) {
 		t.Fatal("учтена отключённая поддержка или другая группа")
 	}
@@ -126,7 +126,7 @@ func TestUnknownModifiers(t *testing.T) {
 	checkValues(t, r, map[string]float64{"QualityPierced": 20})
 	checkWarning(t, r, "gem.1.3.unknown")
 	checkWarning(t, r, "gem.1.4."+rapidID)
-	checkValues(t, r, map[string]float64{"HitDPS": 88.261488})
+	checkValues(t, r, map[string]float64{"HitDPS": 88.228})
 	m.Config["increasedDamage"] = build.ConfigValue{Value: "NaN"}
 	r = modelResult(t, w, m)
 	checkWarning(t, r, "config.increasedDamage")

@@ -40,8 +40,10 @@ var conditionalSuffixes = []struct{ suffix, key string }{
 	{" against pinned enemies", "enemyPinned"},
 	{" with daggers", "dagger"},
 	{" if you've been hit recently", "hitRecently"},
+	{" if you haven't dealt a critical hit recently", "!critRecently"},
 	{" if you've dealt a critical hit in the past 8 seconds", "critLastEight"},
 	{" against rare and unique enemies", "rareOrUnique"},
+	{" with crossbows", "crossbow"},
 	{" with bows", "bow"},
 	{" with quarterstaves", "quarterstaff"},
 	{" with one handed melee weapons", "oneHandedMelee"},
@@ -70,6 +72,7 @@ func (c Conditions) active(key string) bool {
 // Неизвестный остаток не превращается в постоянное свойство.
 var conditionalStats = map[string]string{
 	"critical damage bonus": "CritBonus",
+	"critical hit chance":   "CritChance",
 	"block chance":          "BlockChance", "chance to block": "BlockChance",
 	"armour": "Armour", "evasion rating": "Evasion", "accuracy rating": "Accuracy",
 	"armour and evasion rating":         "Armour Evasion",

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
+	"math"
 	"slices"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
@@ -57,7 +58,7 @@ func (r *Result) totals(extra modifier.List) {
 	r.Modifiers.Add("Evasion", modifier.Base, clientmeta.Evasion(), "client.character")
 	r.applySlotShield()
 	if r.conditions["linkedHazard"] || r.conditions["dagger"] {
-		r.hazardDefence(r.Modifiers.Resolve("Int", nil).Apply(0, modifier.Floor))
+		r.hazardDefence(r.Modifiers.Resolve("Int", nil).Apply(0, modifier.Nearest))
 	}
 	r.DefenceBase = map[string]float64{}
 	for _, name := range []string{"Armour", "Evasion", "EnergyShield"} {
@@ -65,21 +66,28 @@ func (r *Result) totals(extra modifier.List) {
 	}
 	value := func(stat string) float64 { return r.Modifiers.Resolve(stat, nil).Apply(0, modifier.Exact) }
 	attribute := func(stat string) float64 {
-		a := r.Modifiers.Resolve(stat, nil)
-		if a.Increased == 0 {
-			return a.Base
-		}
-		return a.Apply(0, modifier.Floor)
+		return r.Modifiers.Resolve(stat, nil).Apply(0, modifier.Nearest)
 	}
 	if ratio := r.Modifiers.Resolve("ArmourFromEvasion", nil); ratio.Known {
 		r.Modifiers.Add("Armour", modifier.Base, value("Evasion")*ratio.Base/100, "defence.Evasion")
 	}
 	r.Totals = Base{
 		Attributes:   Attributes{Strength: attribute("Str"), Dexterity: attribute("Dex"), Intelligence: attribute("Int")},
-		Armour:       value("Armour"),
-		Evasion:      value("Evasion") + value("EvasionFromBody")*r.Modifiers.Resolve("Evasion", nil).MoreFactor,
-		EnergyShield: value("EnergyShield") + value("ShieldFromSlots")*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor,
+		Armour:       math.Round(r.armour()),
+		Evasion:      math.Round(value("Evasion") + value("EvasionFromBody")*r.Modifiers.Resolve("Evasion", nil).MoreFactor),
+		EnergyShield: math.Round(value("EnergyShield") + value("ShieldFromSlots")*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor),
 	}
+}
+
+// Прибавка к броне нагрудника складывается с общей, отдельный множитель
+// применяется только к доле нагрудника. Его базовая броня уже входит в сумму.
+func (r *Result) armour() float64 {
+	all := r.Modifiers.Resolve("Armour", nil)
+	body := r.Modifiers.Resolve("BodyArmour", nil)
+	base := r.Modifiers.Resolve("BodyBaseArmour", nil).Base
+	other := all.Apply(-base, modifier.Exact)
+	body.Increased += all.Increased
+	return other + body.Apply(base, modifier.Exact)*all.MoreFactor
 }
 
 // Увеличение от конкретного слота складывается с общим увеличением,

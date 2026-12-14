@@ -62,7 +62,7 @@ func TestCastingSupportsAndPreview(t *testing.T) {
 		id              string
 		dps, crit, cost float64
 	}{
-		{rapidID, 75.67, 12, 20}, {rapidTwo, 78.96, 12, 20}, {controlledID, 76.375, 0, 20}, {consideredID, 75.5055, 12, 23},
+		{rapidID, 75.67, 12, 20}, {rapidTwo, 78.96, 12, 20}, {controlledID, 76.25, 0, 20}, {consideredID, 75.565, 12, 23},
 	} {
 		w, m := supportModel(t)
 		before := 65.8

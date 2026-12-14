@@ -64,8 +64,6 @@ func hazardLine(line string) (string, string, float64) {
 		return "TrapLimitBonus", modifier.Base, 1
 	case "Skills detonated by Detonators deal 20% more Damage":
 		return "Damage.detonated", modifier.More, 20
-	case "Gain 5% of Damage as Extra Chaos Damage":
-		return "GainChaos", modifier.Base, 5
 	case "Freeze you inflict with Hazards can be Consumed an additional time":
 		return "ExtraFreezeUses", modifier.Base, 1
 	case "Recover 1% of maximum Life on Kill":

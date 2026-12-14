@@ -68,6 +68,7 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	g.weight += factor
 	original := g.damage
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
+	f.exposure.apply(g, f.now)
 	f.applyStance(g)
 	if f.armour == nil {
 		g.armourLoss += g.damage.PhysicalLoss(1)

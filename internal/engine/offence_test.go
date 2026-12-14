@@ -13,7 +13,7 @@ func TestCriticalSupportsAndQuality(t *testing.T) {
 	}{
 		{"Supercritical", 9.6, 175, 68.62},
 		{"PinpointCritical", 19.2, 70, 66.646},
-		{"ControlledDestruction", 0, 100, 76.375},
+		{"ControlledDestruction", 0, 100, 76.25},
 	} {
 		w, m := supportModel(t)
 		m.Groups[0].Gems = append(m.Groups[0].Gems, build.Gem{ID: "Metadata/Items/Gems/SupportGem" + tc.id, Level: 1, Enabled: true})
@@ -23,7 +23,7 @@ func TestCriticalSupportsAndQuality(t *testing.T) {
 	m.Groups[0].Gems[0].Quality = 20
 	checkValues(t, modelResult(t, w, m), map[string]float64{"TotalDPS": 65.8, "QualityPierced": 20})
 	m.Config = map[string]build.ConfigValue{"piercedEnemy": {Value: "true"}}
-	checkValues(t, modelResult(t, w, m), map[string]float64{"TotalDPS": 78.96})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"TotalDPS": 79.1})
 }
 
 func TestDamageConditions(t *testing.T) {

@@ -77,7 +77,7 @@ func TestItemIdentityAndDefence(t *testing.T) {
 	checkStat(t, w, "ArmourBase", 198)
 	checkStat(t, w, "EvasionBase", 43)
 	call(t, w, "setCustomMods", row{"text": "20% increased Armour\n+20 to maximum Energy Shield\n50% increased maximum Energy Shield"})
-	checkStat(t, w, "Armour", 237.6)
+	checkStat(t, w, "Armour", 238)
 	checkStat(t, w, "EnergyShield", 30)
 	call(t, w, "equipItem", row{"slot": "Helmet", "raw": "Шлем\nБроня: 198 (увеличено)\nКачество: +20%\n+10 к броне\n50% увеличение брони"})
 	checkStat(t, w, "ArmourBase", 198)
@@ -102,15 +102,15 @@ func TestAlternateHit(t *testing.T) {
 	choose := func(id int) { call(t, w, "selectMainSkill", row{"control": "statSets", "id": id}) }
 	choose(2)
 	// Взрыв на уровне 10 имеет границы 62 и 93. Одинаковые множители для обоих вариантов.
-	checkStat(t, w, "HitDPS", 88.261488*77.5/47)
+	checkStat(t, w, "HitDPS", 145.544)
 	xml := call(t, w, "exportBuild", nil)
 	call(t, w, "loadBuild", xml)
-	checkStat(t, w, "HitDPS", 88.261488*77.5/47)
+	checkStat(t, w, "HitDPS", 145.544)
 	if _, err := w.Call(t.Context(), "selectMainSkill", row{"control": "statSets", "id": 3}); err == nil {
 		t.Error("выбран неподдерживаемый вариант")
 	}
 	choose(1)
-	checkStat(t, w, "HitDPS", 88.261488)
+	checkStat(t, w, "HitDPS", 88.228)
 }
 
 func TestCharacterTreeImport(t *testing.T) {

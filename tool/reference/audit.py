@@ -44,6 +44,37 @@ def reference(records, idx, xml):
     return {k:float(v) for k,v in raw.items() if v and math.isfinite(float(v))}, ''
 
 
+def read_scopes(log):
+    scopes = {}
+    for line in log.read_text().splitlines():
+        if not line.startswith("SCOPE\t"):
+            continue
+        _, idx, spirit, recent, frequency, level = line.split('\t')
+        if int(idx) in scopes:
+            raise ValueError(f'Повтор условий для строки {idx}')
+        scopes[int(idx)] = (float(spirit), int(recent), float(frequency), int(level))
+    return scopes
+
+
+def direct_reference(expected, scope, xml):
+    # Контракт сравнения выбираем только по внешнему журналу и XML.
+    # Значения движка ещё не получены. Сохраняем число проверок и допуски.
+    spirit, recent, frequency, level = scope
+    doc = ET.fromstring(xml)
+    inputs = {i.get("name"): i.get("number") for i in doc.findall("Config/ConfigSet/Input")}
+    enemy = inputs.get("enemyLevel") or inputs.get("areaLevel")
+    if enemy and float(enemy) != level:
+        raise ValueError("Разные уровни цели в XML и в журнале")
+    result = expected.copy()
+    result["Spirit"] = spirit
+    if recent:
+        result["EvasionAfterHit"] = result.pop("Evasion")
+    result["DamagePerAttempt"] = result.pop("AverageDamage")
+    target = "SingleStreamDPS" if frequency > 0 else "DirectHitDPS"
+    result[target] = result.pop("SkillPartDPS")
+    return result
+
+
 class Client:
     def __init__(self, path):
         self.p = subprocess.Popen([path, 'workbench'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -75,6 +106,9 @@ class Client:
 def run(args, client):
     files = sorted(args.folder.glob('*.xml'))
     refs = read_reference(args.log)
+    scopes = read_scopes(args.log) if args.direct else {}
+    if args.direct and set(scopes) != set(range(len(files))):
+        raise ValueError("Для каждого документа нужна строка SCOPE из check.lua")
     if not files or args.log and set(refs[0]) != set(range(len(files))):
         raise ValueError('Нужны все XML и ровно одна строка CASE на каждый пример')
     if args.log:
@@ -90,6 +124,8 @@ def run(args, client):
         for idx, path in enumerate(files):
             xml = path.read_text()
             expected, reason = reference(refs,idx,xml)
+            if args.direct and not reason:
+                expected = direct_reference(expected, scopes[idx], xml)
             report = client.check(xml,expected)
             seen.add(report['input'])
             stats[report['status']] += 1
@@ -114,7 +150,11 @@ if __name__ == '__main__':
     parser.add_argument('out',type=Path)
     parser.add_argument('--log',type=Path)
     parser.add_argument('--prepared',type=Path)
+    parser.add_argument('--direct', action='store_true',
+                        help='Сравнить прямые попадания при одинаковых условиях по журналу со строками SCOPE')
     args = parser.parse_args()
+    if args.direct and not args.log:
+        parser.error('Для --direct нужен внешний журнал')
     if args.log and not args.prepared:
         parser.error('Для сверки необходим каталог --prepared')
     args.out.mkdir(exist_ok=False)

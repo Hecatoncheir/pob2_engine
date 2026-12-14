@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -115,7 +116,13 @@ func validConditions(m build.Model, r *calculation.Result, attack bool) bool {
 
 func spellKind(m build.Model, r *calculation.Result) string {
 	switch m.Config["projectileSpell"].Value {
-	case "", "false":
+	case "":
+		gem := primaryGem(m)
+		if spellFlag(gem.ID, gem.StatSet, "base_is_projectile") {
+			return "projectileSpell"
+		}
+		return "spell"
+	case "false":
 		return "spell"
 	case "true":
 		return "projectileSpell"
@@ -215,54 +222,33 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 	}
 	r.Stats["UsesPerSecond"] = rate
 	r.Stats["SuccessfulHitsPerSecond"] = rate * (chance / 100)
-	if r.Stats["AddedAttackDamage"] == 0 && r.Stats["ConversionPct"] == 0 && r.Stats["ExtraLightningPct"] == 0 && r.Stats["LightningAsColdPct"] == 0 {
-		r.Stats[damageMetric(element)] = result.Average
-	}
 	r.Stats["HitDPS"] = result.Average * rate * (chance / 100)
 	diagnostic(r, "info", "HitDPS", "Базовый DPS основного умения. Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается перезарядка без запаса зарядов.")
 }
 
 // Меткость проверяет подтверждение крита также при успешном попадании.
 // Явное итоговое значение из условий уже учитывает эту проверку.
-func attackRoll(r *calculation.Result, kind, element string) (*native.Damage, error) {
+func rollHit(r *calculation.Result, kind, element string) (*native.Damage, error) {
 	result, err := native.Estimate(kind, element, r.Modifiers)
-	if err != nil || r.Stats["AttackDamagePct"] == 0 {
-		return result, err
-	}
-	if element == "physical" {
-		r.Stats["BaseAttackCritChance"] = result.CritChance
-	}
-	if chance, ok := r.Stats["HitChance"]; ok && !r.Modifiers.Resolve("CritChanceFinal", nil).Known {
-		result.CritChance = rules.Number("confirmed_crit", result.CritChance, chance)
-	}
-	mean := rules.Number("attack_mean", result.Min, result.Max)
-	result.Average = mean * rules.Number("critical_factor", result.CritChance, result.CritBonus)
-	result.DPS = result.Average * result.Rate
-	return result, nil
-}
-
-// Преобразованная часть получает модификаторы конечного типа урона.
-// Скорость, вероятность попадания и перезарядка общие для всего удара.
-func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, error) {
-	if r.Stats["AttackDamagePct"] == 0 && r.Stats["ConversionPct"] == 0 && r.Stats["AddedAttackDamage"] == 0 {
-		return spellWithExtra(r, kind, element)
-	}
-	result, err := attackRoll(r, kind, element)
 	if err != nil {
 		return result, err
 	}
-	r.Stats["PhysicalAverage"] = result.Average
-	for _, part := range []string{"cold", "lightning", "fire", "chaos"} {
-		if !r.Modifiers.Resolve("DamageMin", modifier.Scope{part: true}).Known {
-			continue
-		}
-		extra, err := attackRoll(r, kind, part)
-		if err != nil {
-			return nil, err
-		}
-		r.Stats[damageMetric(part)] = extra.Average
-		result.Average += extra.Average
+	if element == "physical" && r.Stats["AttackDamagePct"] > 0 {
+		r.Stats["BaseAttackCritChance"] = result.CritChance
 	}
+	if chance, ok := r.Stats["HitChance"]; ok && r.Stats["AttackDamagePct"] > 0 && !r.Modifiers.Resolve("CritChanceFinal", nil).Known {
+		result.CritChance = rules.Number("confirmed_crit", result.CritChance, chance)
+	}
+	// Ввод произвольного диапазона допускает дробные значения.
+	if r.Stats["AttackDamagePct"] == 0 && !hasGemRange(r.Stats) {
+		return result, nil
+	}
+	mean := rules.Number("attack_mean", result.Min, result.Max)
+	if element == "physical" && r.Modifiers.Resolve("LuckyPhysicalHit", nil).Known {
+		mean += (math.Round(result.Max) - math.Round(result.Min)) / 6
+	}
+	result.Average = mean * rules.Number("critical_factor", result.CritChance, result.CritBonus)
+	result.DPS = result.Average * result.Rate
 	return result, nil
 }
 

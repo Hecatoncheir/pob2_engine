@@ -94,3 +94,7 @@ func (d SkillDamage) breakBonus() float64 {
 	fire := d.Stats["FireAverage"] * d.mitigation("Fire", true)
 	return (d.physicalHit()*t.PhysicalTakenPct() + fire*t.BreakTakenPct("Fire")) / 100
 }
+
+// DirectHits даёт ожидаемый урон прямых попаданий одного применения
+// после защиты, до шока и других общих множителей ротации.
+func (d SkillDamage) DirectHits() float64 { return d.hits(d.ExpectedHits()) }

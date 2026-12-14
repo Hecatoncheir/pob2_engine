@@ -2,14 +2,13 @@ package engine
 
 import (
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
+
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
 const (
@@ -115,41 +114,6 @@ func applyManaBonuses(r *calculation.Result) {
 	if v := mods.Resolve("ProjectileSpeed", nil); v.Known {
 		r.Stats["ProjectileSpeedPct"] = v.Apply(100, modifier.Exact) - 100
 	}
-}
-
-// Каждая прибавка берёт исходный диапазон до модификаторов. Прибавки
-// одновременно рассчитываются из исходного урона и не усиливают друг друга.
-func spellWithExtra(r *calculation.Result, kind, element string) (*native.Damage, error) {
-	mods := r.Modifiers
-	lightning := mods.Resolve("ExtraLightning", nil).Base
-	cold := mods.Resolve("LightningAsCold", nil).Base
-	if element != "lightning" {
-		cold = 0
-	}
-	if lightning == 0 && cold == 0 {
-		return native.Estimate(kind, element, mods)
-	}
-	base, err := native.Estimate(kind, element, mods)
-	if err != nil {
-		return nil, err
-	}
-	r.Stats[damageMetric(element)] = base.Average
-	r.Stats["ExtraLightningPct"], r.Stats["LightningAsColdPct"] = lightning, cold
-	scope := modifier.Scope{element: true}
-	raw := (mods.Resolve("DamageMin", scope).Base + mods.Resolve("DamageMax", scope).Base) / 2
-	for _, part := range []struct {
-		name string
-		pct  float64
-	}{{"lightning", lightning}, {"cold", cold}} {
-		if part.pct == 0 {
-			continue
-		}
-		amount := mods.Resolve("Damage", native.HitScope(kind, part.name)).Apply(raw*part.pct/100, modifier.Exact)
-		avg := amount * (rules.Number("critical_factor", base.CritChance, base.CritBonus))
-		r.Stats[damageMetric(part.name)] += avg
-		base.Average += avg
-	}
-	return base, nil
 }
 
 func shieldThresholds(r *calculation.Result) {

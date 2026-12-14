@@ -10,7 +10,7 @@ import (
 func Rates(level int, stats map[string]float64, mods *modifier.List) {
 	c := clientmeta.Rates()
 	mods.Add("Accuracy", modifier.Base, float64(max(0, level-1))*c.AccuracyPerLevel, "level")
-	mods.Add("Accuracy", modifier.Base, stats["Dex"]*c.AccuracyPerDexterity, "attribute.Dex")
+	mods.Add("Accuracy", modifier.Base, stats["Dex"]*c.AccuracyPerDexterity*mods.Resolve("InherentBonus", nil).Apply(1, modifier.Exact), "attribute.Dex")
 	if ratio := mods.Resolve("AccuracyFromInt", nil); ratio.Known {
 		mods.Add("Accuracy", modifier.Base, stats["Int"]*ratio.Base/100, "attribute.Int")
 	}

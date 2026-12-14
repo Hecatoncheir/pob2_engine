@@ -15,6 +15,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	exposure    bombWindow
 	magazine    magazine
 	pulses      []pulseStream
 	armour      *armourEvents

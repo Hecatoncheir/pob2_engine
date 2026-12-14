@@ -2,8 +2,11 @@ package engine
 
 import (
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
@@ -87,11 +90,18 @@ func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*nat
 			}
 		}
 	}
+	if m.Config["combatMode"].Value == "opening" && m.Config["critRecently"].Value == "" {
+		e.Conditions["critRecently"] = false
+	}
 	nodes, choices := activeNodes(m)
 	allocate := func() (*native.Result, error) {
 		return native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, e.Conditions)
 	}
 	tree, err := allocate()
+	if err == nil && tree.Modifiers.Resolve("VirtuousBarrier", nil).Known {
+		addMotes(m, r)
+		tree, err = allocate()
+	}
 	if err != nil || m.Config["combatMode"].Value != "opening" || tree.Totals.EnergyShield <= 0 {
 		return tree, err
 	}
@@ -159,4 +169,30 @@ func (p *stormPlan) estimateElectrocution(m build.Model, r *calculation.Result) 
 	r.Stats["EstimatedElectrocutionThreshold"] = value
 	r.Stats["TargetElectrocutionThreshold"] = value
 	assumption(r, "target.electrocution", fmt.Sprintf("Урон до электризации ≈ %.0f. Модель делит порог состояний на коэффициент клиента %g. Изменения порога после срабатывания не моделируются.", value, scale))
+}
+
+// Уклонение до первого удара и после успешного попадания — разные состояния.
+// Сохраняем остальные условия боя, исходные модификаторы и набор оружия.
+func afterHitEvasion(m build.Model, r *calculation.Result, tree *native.Result, e native.Encounter) error {
+	r.Stats["EvasionAfterHit"] = tree.Totals.Evasion
+	if e.Conditions["hitEnemyRecently"] {
+		return nil
+	}
+	pending := slices.ContainsFunc(tree.Nodes, func(n native.Node) bool {
+		return slices.Contains(n.Missing, "hitEnemyRecently") || slices.ContainsFunc(n.Lines, func(line string) bool {
+			return strings.HasSuffix(strings.ToLower(line), " if you have hit an enemy recently")
+		})
+	})
+	if !pending {
+		return nil
+	}
+	flags := maps.Clone(e.Conditions)
+	flags["hitEnemyRecently"] = true
+	nodes, choices := activeNodes(m)
+	after, err := native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, flags)
+	if err != nil {
+		return err
+	}
+	r.Stats["EvasionAfterHit"] = after.Totals.Evasion
+	return nil
 }

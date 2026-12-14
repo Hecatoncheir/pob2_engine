@@ -1,13 +1,13 @@
 {
   "client": "27353744",
   "tree": "1.0.0",
-  "formula": "33",
+  "formula": "34",
   "class": "Witch",
   "level": 90,
   "conditions": {"campaignSpirit": "100", "critChance": "100", "enemyAilmentThreshold": "94", "enemyPower": "20", "rotationSeconds": "8"},
   "expected": {
     "TotalDPS": 117.5, "Group1Uses": 10, "Group2Uses": 2, "TriggerEnergyGained": 200,
-    "TriggerEnergyCapacity": 80, "TriggerEnergyRemaining": 40, "TriggeredDPS": 18.8,
-    "RotationManaSpent": 240, "SpiritReserved": 100, "FullDPS": 136.3
+    "TriggerEnergyCapacity": 80, "TriggerEnergyRemaining": 40, "TriggeredDPS": 18.75,
+    "RotationManaSpent": 240, "SpiritReserved": 100, "FullDPS": 136.25
   }
 }

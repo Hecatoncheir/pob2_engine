@@ -68,20 +68,6 @@ func addAttackRanges(r *calculation.Result, w weaponStats, element string, conve
 	lo, hi := addedRange(r.Modifiers, "physical")
 	w.Min += lo
 	w.Max += hi
-	gain := r.Modifiers.Resolve("GainPhysical", nil).Base / 100
-	if gain > 0 {
-		extra := w
-		for _, typ := range []string{"cold", "lightning", "fire", "chaos"} {
-			low, high := addedRange(r.Modifiers, typ)
-			extra.Min += low
-			extra.Max += high
-		}
-		addRange(r, "physical", extra, gain, source+".gainPhysical")
-	}
-	if gainChaos := r.Stats["QualityGainChaos"] / 100; gainChaos > 0 {
-		addRange(r, "chaos", w, gainChaos, source+".quality")
-		r.Stats["AddedAttackDamage"] += (w.Min + w.Max) * gainChaos / 2
-	}
 	addRange(r, "physical", w, 1-conversion/100, item)
 	if conversion > 0 {
 		r.Stats["ConversionPct"] = conversion

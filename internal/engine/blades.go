@@ -71,10 +71,7 @@ func bladeHand(d native.SkillDamage, off, ambush bool) native.SkillDamage {
 		mods.Add("Seconds", modifier.Base, 1/s["OffHandSpeed"]-1/s["WeaponSpeed"], key)
 		for _, side := range []string{"Min", "Max"} {
 			delta := s["OffHandPhysical"+side] - s["WeaponPhysical"+side]
-			mods.Add("Damage"+side+".physical", modifier.Base, delta*(1+mods.Resolve("GainPhysical", nil).Base/100), key)
-			if s["QualityGainChaos"] != 0 {
-				mods.Add("Damage"+side+".chaos", modifier.Base, delta*s["QualityGainChaos"]/100, key)
-			}
+			mods.Add("Damage"+side+".physical", modifier.Base, delta, key)
 		}
 	}
 	if ambush {
@@ -83,7 +80,7 @@ func bladeHand(d native.SkillDamage, off, ambush bool) native.SkillDamage {
 	}
 	r := calculation.Result{Modifiers: mods, Stats: map[string]float64{
 		"AddedAttackDamage": s["AddedAttackDamage"], "HitChance": s["HitChance"],
-		"AttackDamagePct": s["AttackDamagePct"],
+		"AttackDamagePct": s["AttackDamagePct"], "QualityGainChaos": s["QualityGainChaos"],
 	}}
 	result, err := combinedHit(&r, "melee", "physical")
 	if err != nil {

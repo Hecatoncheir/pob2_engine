@@ -81,7 +81,7 @@ func TestChoicesAndUnsupported(t *testing.T) {
 		t.Fatal(r, err)
 	}
 	r = warrior(t, 5710, 7721)
-	if r.Status != "partial" || !slices.ContainsFunc(r.Nodes, func(n Node) bool { return n.Position == 32416 && n.Unknown > 0 }) {
+	if r.Status != "complete" || !slices.ContainsFunc(r.Nodes, func(n Node) bool { return n.Position == 32416 && n.Unknown == 0 }) {
 		t.Fatal(r)
 	}
 	if r.Stats["armourPct"] != 45 {

@@ -63,7 +63,7 @@ func TestInvalidAreaKeepsOtherStats(t *testing.T) {
 		m.Config["areaLevel"] = build.ConfigValue{Value: value}
 		r := modelResult(t, w, m)
 		checkWarning(t, r, "config.areaLevel")
-		checkValues(t, r, map[string]float64{"HitDPS": 88.261488})
+		checkValues(t, r, map[string]float64{"HitDPS": 88.228})
 		if _, ok := r.Stats["FireResist"]; ok {
 			t.Fatal(value, r.Stats)
 		}

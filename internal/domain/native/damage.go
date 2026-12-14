@@ -84,10 +84,11 @@ func HitScope(kind, element string) modifier.Scope {
 	attack := kind == "melee" || kind == "projectileAttack"
 	elemental := element == "fire" || element == "cold" || element == "lightning"
 	return modifier.Scope{
-		"hit":           true,
-		"meleePhysical": kind == "melee" && element == "physical",
-		element:         true,
-		"elemental":     elemental, "attack": attack, "elementalAttack": elemental && attack,
+		"hit":            true,
+		"attackPhysical": attack && element == "physical",
+		"meleePhysical":  kind == "melee" && element == "physical",
+		element:          true,
+		"elemental":      elemental, "attack": attack, "elementalAttack": elemental && attack,
 		"spell":      kind == "spell" || kind == "projectileSpell",
 		"melee":      kind == "melee",
 		"projectile": kind == "projectileAttack" || kind == "projectileSpell",

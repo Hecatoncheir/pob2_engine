@@ -51,14 +51,14 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 	return false
 }
 
-func isSpellArea(id string, variant int) bool {
+func spellFlag(id string, variant int, flag string) bool {
 	chains := clientmeta.Actions(id)
 	if len(chains) != 1 {
 		return false
 	}
 	parts := chains[0].Root.Parts
 	index := max(variant, 1) - 1
-	return index < len(parts) && parts[index].Has("is_area_damage")
+	return index < len(parts) && parts[index].Has(flag)
 }
 
 func bladeQuality(r *calculation.Result, g build.Gem) bool {

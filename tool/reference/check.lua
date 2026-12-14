@@ -47,6 +47,16 @@ for i=0,tonumber(read("count"))-1 do
   table.insert(more,output[key] or "")
  end
  print(table.concat(more,"\t"))
+ -- Сохраняем исходные поля выше без поправок. Изолируем технический
+ -- минимум духа лишь при отсутствии всех источников и замены ресурса.
+ local db=build.calcsTab.mainEnv.modDB
+ local spirit=output.Spirit
+ if spirit==1 and not db:Override(nil,"Spirit") and db:Sum("BASE",nil,"Spirit")==0
+    and db:Sum("BASE",nil,"ExtraSpirit")==0 and db:Sum("BASE",nil,"SpiritTotal")==0 then
+  spirit=0
+ end
+ local recent=db:GetCondition("HitRecently") and 1 or 0
+ print(table.concat({"SCOPE",i,spirit,recent,output.HitSpeed or 0,build.calcsTab.mainEnv.enemyLevel},"\t"))
  action("ACTION",i,output)
  local extra=io.open("/sample/extra"..i..".xml","rb")
  if extra then

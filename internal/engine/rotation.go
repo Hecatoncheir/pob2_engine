@@ -15,6 +15,7 @@ import (
 )
 
 type damageGroup struct {
+	exposureHitBonus             float64
 	ignitions                    []native.FireAttempt
 	unfinished                   float64
 	crystals                     *crystalPlan
@@ -47,6 +48,7 @@ type damageGroup struct {
 
 func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
 	m = prepareOpponent(m, &r)
+	m = withSkillQuality(m, &r)
 	r, err := c.evaluateRotation(ctx, m, r)
 	if err == nil {
 		defenceWindow(m, &r)
@@ -73,6 +75,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 			return r, err
 		}
 	}
+	plan.bombEstimate(m.MainGroup, &r)
 	plan.prepareCold(m, &r, target)
 	plan.prepareLinked(m, &r, target)
 	plan.fight.prepareRecovery(m, &r, plan.groups)
@@ -372,6 +375,9 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	} else if g.armourLoss > 0 && g.strikes > 0 {
 		loss := g.armourLoss * g.rate / g.strikes
 		p.Hits += d.PhysicalLoss(g.rate) - loss
+	}
+	if g.exposureHitBonus > 0 && g.strikes > 0 && g.armour.seconds == 0 {
+		p.Hits += g.exposureHitBonus * g.rate / g.strikes
 	}
 	if g.dot != nil {
 		p.Dot = g.dotDPS(s)

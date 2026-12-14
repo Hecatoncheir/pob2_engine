@@ -207,7 +207,7 @@ func supportSpell(parent *stormSkill, name string, v [3]float64) *stormSkill {
 	if name == "StaticShocks" {
 		aux.Modifiers.Add("CannotShock", modifier.Base, 1, name)
 	}
-	hit, err := spellWithExtra(&aux, "spell", "lightning")
+	hit, err := combinedHit(&aux, "spell", "lightning")
 	if err != nil {
 		return nil
 	}

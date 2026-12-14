@@ -98,7 +98,12 @@ def adapt(tree, gems, asc, quests, parts):
     for group in tree.iter("Skill"):
         group.set("label", "")
     for config in tree.findall("Config/ConfigSet"):
-        level = info.get("level","1")
+        # Движок по умолчанию берёт уровень цели из области. Внешний
+        # планировщик без явного enemyLevel подставляет уровень героя.
+        area = config.find("Input[@name='areaLevel']")
+        level = info.get("level", "1")
+        if area is not None:
+            level = area.get("number", level)
         for entry in list(config.findall("Input")):
             if entry.get("name") == "enemyLevel":
                 level = entry.get("number",level)

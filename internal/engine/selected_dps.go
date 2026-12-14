@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"maps"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
@@ -31,6 +30,15 @@ func (p *pulsePlan) sustainedRate(uses float64) float64 {
 func (g *damageGroup) selectedDPS(r *calculation.Result) {
 	s := r.Stats
 	rate := g.pulses.sustainedRate(s["UsesPerSecond"])
+	// Ожидание на одну попытку с учётом промаха и защиты цели.
+	// Динамические состояния ротации в эти два показателя не входят.
+	if _, ok := s["HitDPS"]; ok {
+		s["DamagePerAttempt"] = g.damage.DamageOnHit() * g.damage.ExpectedHits()
+		s["DirectHitDPS"] = s["DamagePerAttempt"] * rate
+		if event, ok := rules.Periodic(g.id); ok && event.Contact && g.pulses != nil && g.pulses.interval > 0 {
+			s["SingleStreamDPS"] = s["DamagePerAttempt"] / g.pulses.interval
+		}
+	}
 	contribution := g.damage.Calculate(rate, nil)
 	hit, dot := contribution.Multipliers(g.damage.Target.Withered)
 	s["PartHitDPS"] = contribution.Hits*hit + contribution.BreakBonus
@@ -61,13 +69,10 @@ func (g *damageGroup) prepareBomb(r *calculation.Result) {
 	}
 	exposure := g.damage.Mods.Resolve("ExposureEffect", nil).Apply(stats["active_skill_all_elemental_exposure_magnitude"], modifier.Exact)
 	g.pulses = &pulsePlan{delay: delay, duration: delay, interval: delay, limit: int(stats["base_maximum_number_of_frost_bombs"])}
-	resist := make(map[string]float64)
-	maps.Copy(resist, g.damage.Target.Resist)
-	g.damage.Target.Resist = resist
-	for _, key := range []string{"Cold", "Fire", "Lightning"} {
-		g.damage.Target.Resist[key] -= exposure
-	}
+	g.damage = withExposure(g.damage, exposure)
+	duration := stats["base_secondary_skill_effect_duration"] / 1000
+	g.damage.Stats["BombExposureSeconds"] = g.damage.Mods.Resolve("SkillDuration", nil).Apply(duration, modifier.Exact)
 	g.damage.Stats["BombExposurePct"] = exposure
 	g.damage.Stats["BombDelaySeconds"] = delay
-	assumption(r, "target.bomb", "Цель остаётся в области до взрыва. Учтена базовая восприимчивость для взрыва самой бомбы. Усиление повторными импульсами и влияние на другие группы не моделируются.")
+	assumption(r, "target.bomb", "Цель остаётся в области до взрыва. Базовая восприимчивость действует с момента установки на прямые попадания. Повторные импульсы и усиление состояний не моделируются.")
 }

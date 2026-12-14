@@ -17,6 +17,8 @@ var fixedProtection = map[string][]struct {
 	"all damage is taken from mana before life\n50% less mana recovery rate": {{"ManaBeforeLife", modifier.Base, 100}, {"ManaRegenRate", modifier.More, -50}},
 	"accuracy rating is doubled\nnever deal critical hits":                   {{"Accuracy", modifier.More, 100}, {"CannotCrit", modifier.Base, 1}},
 	"gain accuracy rating equal to your intelligence":                        {{"AccuracyFromInt", modifier.Base, 100}},
+	"grants skill: <underline>{virtuous barrier}":                            {{"VirtuousBarrier", modifier.Base, 1}},
+	"inherent bonuses gained from attributes are doubled":                    {{"InherentBonus", modifier.More, 100}},
 	"chance to evade is unlucky\nchance to deflect is lucky":                 {{"UnluckyEvade", modifier.Base, 1}, {"LuckyDeflect", modifier.Base, 1}},
 	"enemies have an accuracy penalty against you based on distance":         {{"EnemyDistancePenalty", modifier.Base, 1}},
 }
@@ -27,6 +29,8 @@ var protectionRules = map[string]struct {
 	stats, kind string
 	sign        float64
 }{
+	"+# to all attributes":                    {"Str Dex Int", modifier.Base, 1},
+	"#% less attributes":                      {"Str Dex Int", modifier.More, -1},
 	"#% increased chance to inflict ailments": {"AilmentChance", modifier.Increase, 1},
 	"gain # life per enemy killed":            {"LifeGainKill", modifier.Base, 1},
 	"recover #% of maximum mana on kill":      {"ManaGainKillPct", modifier.Base, 1},

@@ -45,6 +45,7 @@ func (g *damageGroup) preparePulses(m build.Model, r *calculation.Result) {
 // Оплата происходит при применении. На правой границе длительности
 // попадания уже нет. Попадание точно на границе боя засчитывается.
 func (f *fight) beginPulses(g *damageGroup, factor float64) {
+	f.exposure.start(g, f.now)
 	p := g.pulses
 	if p.duration <= 0 || p.interval <= 0 {
 		return

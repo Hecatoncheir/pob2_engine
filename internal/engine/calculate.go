@@ -107,7 +107,11 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	if err != nil {
 		return r, err
 	}
+	if err := afterHitEvasion(m, &r, tree, encounter); err != nil {
+		return r, err
+	}
 	r.Modifiers = tree.Modifiers
+	closeProjectile(m, &r, kind)
 	addCharacterStats(&r, tree)
 	if encounter.Conditions["dagger"] {
 		bladeProperties(m, &r, encounter)
@@ -264,13 +268,10 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
 	}
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
-	if slot == "Body Armour" && (linked || c.held(m, "Weapon 1").matchesWeapon("dagger")) {
-		if !linked {
-			for _, k := range []string{"EnergyShield", "Armour"} {
-				r.Modifiers.Add("BodyBase"+k, modifier.Base, e.mods.Resolve(k, nil).Base, source)
-			}
+	if slot == "Body Armour" {
+		for _, k := range []string{"Armour", "Evasion", "EnergyShield"} {
+			r.Modifiers.Add("BodyBase"+k, modifier.Base, e.mods.Resolve(k, nil).Base, source)
 		}
-		r.Modifiers.Add("BodyBaseEvasion", modifier.Base, e.mods.Resolve("Evasion", nil).Base, source)
 	}
 	for _, mod := range e.mods {
 		if mod.Stat == "EnergyShield" && mod.Kind == modifier.Base && mod.Source == "base" {
@@ -394,7 +395,7 @@ func addSpell(r *calculation.Result, skill build.Gem, source string, damage []an
 		warn(r, source, "Для основного камня нет поддерживаемого диапазона базового урона.")
 		return ""
 	}
-	if isSpellArea(skill.ID, skill.StatSet) {
+	if spellFlag(skill.ID, skill.StatSet, "is_area_damage") {
 		r.Modifiers.Add("AreaSpell", modifier.Base, 1, source)
 	}
 	if skill.ID == arcticID {

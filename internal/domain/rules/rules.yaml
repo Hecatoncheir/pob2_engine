@@ -1,5 +1,5 @@
 schema: 1
-version: 3.5.1
+version: 3.5.2
 client: "27353744"
 rules:
   - id: leech_percent
@@ -430,6 +430,13 @@ events:
     duration: base_skill_effect_duration
     limit: firestorm_max_number_of_storms
 bindings:
+  - {group: property, key: "#% increased area damage", stat: "Damage.area", kind: INC}
+  - {group: property, key: "#% reduced area damage", stat: "Damage.area", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced attack speed", stat: "Speed.attack", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced cast speed", stat: "Speed.spell", kind: INC, formula: opposite}
+  - {group: property, key: "#% increased armour from equipped body armour", stat: "BodyArmour", kind: INC}
+  - {group: property, key: "#% more armour from equipped body armour", stat: "BodyArmour", kind: MORE}
+  - {group: property, key: "modifiers to fire resistance also grant cold and lightning resistance at #% of their value", stat: "ShareFireResist", kind: BASE}
   - {group: property, key: "#% chance for remnants you create to grant their effects twice", stat: "DoubleRemnant", kind: BASE}
   - {group: property, key: "#% chance to bleed on hit", stat: "BleedChance", kind: BASE}
   - {group: property, key: "#% chance to cause bleeding on hit", stat: "BleedChance", kind: BASE}
@@ -684,6 +691,17 @@ bindings:
   - {group: property, key: "damage penetrates #% lightning resistance", stat: "Penetration.lightning", kind: BASE}
   - {group: property, key: "damage penetrates #% of enemy elemental resistances", stat: "Penetration.elemental", kind: BASE}
   - {group: property, key: "damaging ailments deal damage #% faster", stat: "BleedFaster PoisonFaster IgniteFaster", kind: INC}
+  - {group: property, key: "gain #% of damage as extra cold damage", stat: "GainCold", kind: BASE}
+  - {group: property, key: "gain #% of damage as extra fire damage", stat: "GainFire", kind: BASE}
+  - {group: property, key: "gain #% of damage as extra physical damage", stat: "GainPhysical", kind: BASE}
+  - {group: property, key: "gain #% of damage as extra chaos damage", stat: "GainChaos", kind: BASE}
+  - {group: property, key: "gain #% of damage as extra damage of a random element", stat: "GainRandom", kind: BASE}
+  - {group: property, key: "gain #% of physical damage as extra chaos damage", stat: "PhysicalAsExtraChaos", kind: BASE}
+  - {group: property, key: "#% increased exposure effect", stat: "ExposureEffect", kind: INC}
+  - {group: property, key: "#% increased attack physical damage", stat: "Damage.attackPhysical", kind: INC}
+  - {group: property, key: "projectiles deal #% increased damage with hits against enemies within 2m", stat: "CloseProjectileHit", kind: BASE}
+  - {group: property, key: "+#% to quality of all skills", stat: "SkillQuality", kind: BASE}
+  - {group: property, key: "gain #% of physical damage as extra fire damage", stat: "PhysicalAsExtraFire", kind: BASE}
   - {group: property, key: "gain #% of damage as extra lightning damage", stat: "ExtraLightning", kind: BASE}
   - {group: property, key: "gain #% of lightning damage as extra cold damage", stat: "LightningAsCold", kind: BASE}
   - {group: property, key: "grants skill: level # lightning bolt", stat: "GrantedLightningBolt", kind: BASE}

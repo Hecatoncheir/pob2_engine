@@ -45,6 +45,11 @@ var encounterFields = []encounterField{
 	{"hasEnergyShield", "У персонажа остался энергетический щит", "check"},
 	{"fullEnergyShield", "Энергетический щит полон", "check"},
 	{"enemyLowLife", "У цели осталось не более 35% здоровья", "check"},
+	{"critRecently", "Недавний критический удар", "check"},
+	{"virtuousBarrier", "Барьер добродетели активен", "check"},
+	{"strengthMotes", "Частицы силы", "integer"},
+	{"dexterityMotes", "Частицы ловкости", "integer"},
+	{"intelligenceMotes", "Частицы интеллекта", "integer"},
 	{"critLastEight", "Критический удар за последние 8 секунд", "check"},
 	{"hitRecently", "Персонаж недавно получил удар", "check"},
 	{"hitEnemyRecently", "Персонаж недавно попал по врагу", "check"},
@@ -139,6 +144,7 @@ func setWeaponConditions(flags native.Conditions, main equipment) {
 	}
 	id := main.definition.ID
 	flags["dagger"] = strings.Contains(id, "/Daggers/")
+	flags["crossbow"] = strings.Contains(id, "/Crossbows/")
 	flags["bow"] = strings.Contains(id, "/Bows/")
 	flags["quarterstaff"] = strings.Contains(id, "/Staves/FourQuarterstaff")
 	flags["oneHanded"] = strings.Contains(id, "/OneHandWeapons/")

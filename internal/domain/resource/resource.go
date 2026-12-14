@@ -50,12 +50,13 @@ func Calculate(class string, level int, strength, intelligence float64, list *mo
 	if !ok || level < 1 || level > 100 {
 		return Pools{}, fmt.Errorf("для расчёта ресурсов нужны известный класс и уровень от 1 до 100")
 	}
+	factor := list.Resolve("InherentBonus", nil).Apply(1, modifier.Exact)
 	list.Add("Life", modifier.Base, b.Life, "class."+class)
 	list.Add("Mana", modifier.Base, b.Mana, "class."+class)
 	list.Add("Life", modifier.Base, rules.Number("life_from_level", client.LifePerLevel, float64(level)), "level")
 	list.Add("Mana", modifier.Base, rules.Number("mana_from_level", client.ManaPerLevel, float64(level)), "level")
-	list.Add("Life", modifier.Base, rules.Number("life_from_strength", client.LifePerStrength, strength), "attribute.Str")
-	list.Add("Mana", modifier.Base, rules.Number("mana_from_intelligence", client.ManaPerIntelligence, intelligence), "attribute.Int")
+	list.Add("Life", modifier.Base, rules.Number("life_from_strength", client.LifePerStrength, strength)*factor, "attribute.Str")
+	list.Add("Mana", modifier.Base, rules.Number("mana_from_intelligence", client.ManaPerIntelligence, intelligence)*factor, "attribute.Int")
 
 	life := maximum(*list, "Life")
 	if err := addFromLife(list, life); err != nil {
@@ -75,7 +76,7 @@ func maximum(list modifier.List, name string) float64 {
 		return override.Base
 	}
 	bonus := list.Resolve(name+"Bonus", nil).Base
-	return rules.Number("pool_max", list.Resolve(name, nil).Apply(bonus, modifier.Floor))
+	return rules.Number("pool_max", list.Resolve(name, nil).Apply(bonus, modifier.Nearest))
 }
 
 func finite(values ...float64) bool {

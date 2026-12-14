@@ -45,7 +45,7 @@ func TestAscendancyResources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Totals.Values != (resource.Values{Life: 311, Mana: 148, Spirit: 42}) || r.Reserved != (resource.Values{Life: 103, Mana: 12, Spirit: 40}) || r.Available != (resource.Values{Life: 208, Mana: 136, Spirit: 2}) {
+	if r.Totals.Values != (resource.Values{Life: 312, Mana: 148, Spirit: 42}) || r.Reserved != (resource.Values{Life: 103, Mana: 12, Spirit: 40}) || r.Available != (resource.Values{Life: 209, Mana: 136, Spirit: 2}) {
 		t.Fatal(r.Totals, r.Reserved, r.Available)
 	}
 	if r.Tree != "1.0.0" || r.Status != "complete" || len(r.Issues) != 0 {
