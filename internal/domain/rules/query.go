@@ -14,6 +14,7 @@ type Request struct {
 	Values map[string]float64 `json:"values,omitempty" jsonschema:"Числовые входы для explain"`
 }
 type Response struct {
+	Steps           []Step             `json:"steps,omitempty"`
 	MissingEvents   []string           `json:"missingEvents,omitempty"`
 	Compatible      bool               `json:"compatible"`
 	Reason          string             `json:"reason,omitempty"`
@@ -74,7 +75,7 @@ func Query(op string, in Request) (Response, error) {
 		copy := r.Rule
 		out.Rule = &copy
 		if op == "explain" {
-			out.Values, err = p.Evaluate(in.ID, in.Values)
+			out.Values, out.Steps, err = p.Explain(in.ID, in.Values)
 		}
 	case "coverage", "missing":
 		for _, e := range Active().doc.Events {

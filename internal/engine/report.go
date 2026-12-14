@@ -58,7 +58,7 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 	for k, v := range m.Config {
 		config[k] = configValue(v)
 	}
-	return json.Marshal(row{"rulePackage": rules.Active().Status(), "source": source, "clientBuild": clientmeta.ClientBuild(), "dataLeague": clientmeta.League(), "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "coverage": coverage(r.Issues), "opponent": opponentReport(m, r.Stats), "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
+	return json.Marshal(row{"rulePackage": rules.Active().Status(), "formulaDetails": formulaDetails(r.Stats), "source": source, "clientBuild": clientmeta.ClientBuild(), "dataLeague": clientmeta.League(), "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "coverage": coverage(r.Issues), "opponent": opponentReport(m, r.Stats), "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
 		"pointDisplay": pointDisplay(m, r.Stats), "pointCounts": pointCounts(connected, r.Stats), "disconnectedNodes": detached, "allocatedNodes": m.Nodes,
 		"ascendancyId": m.AscendancyID, "weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
 		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})

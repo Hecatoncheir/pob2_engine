@@ -1,5 +1,5 @@
 schema: 1
-version: 2.13.0
+version: 3.0.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -332,6 +332,15 @@ rules:
     tests:
       - {input: {cast: 2, cooldown: 1}, expected: 2}
       - {input: {cast: 1, cooldown: 3}, expected: 3}
+  - id: kill_time
+    name: Ожидаемое время боя
+    inputs: [pool, dps]
+    unit: seconds
+    when: "dps > 0"
+    formula: "pool / dps"
+    tests:
+      - {input: {pool: 100, dps: 50}, expected: 2}
+      - {input: {pool: 100, dps: 0}, expected: 0}
 events:
   - skill: Metadata/Items/Gems/SkillGemBallLightning
     action: BallLightningPlayer

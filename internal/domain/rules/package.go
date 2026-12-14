@@ -190,6 +190,24 @@ func (p *Package) check(r Rule) error {
 	return nil
 }
 func (p *Package) Evaluate(id string, input Values) (Values, error) {
+	return p.evaluate(id, input, nil)
+}
+
+type Step struct {
+	ID      string  `json:"id"`
+	Formula string  `json:"formula"`
+	When    string  `json:"when,omitempty"`
+	Value   float64 `json:"value"`
+}
+
+// Explain сохраняет фактический порядок зависимостей без повторной обработки YAML.
+func (p *Package) Explain(id string, input Values) (Values, []Step, error) {
+	var steps []Step
+	values, err := p.evaluate(id, input, &steps)
+	return values, steps, err
+}
+
+func (p *Package) evaluate(id string, input Values, trace *[]Step) (Values, error) {
 	r := p.index[id]
 	if r == nil {
 		return nil, fmt.Errorf("нет формулы %q", id)
@@ -208,10 +226,10 @@ func (p *Package) Evaluate(id string, input Values) (Values, error) {
 		}
 		scope[key] = v
 	}
-	return scope, p.walk(r, scope, map[string]bool{})
+	return scope, p.walk(r, scope, map[string]bool{}, trace)
 }
 
-func (p *Package) walk(r *compiled, scope Values, path map[string]bool) error {
+func (p *Package) walk(r *compiled, scope Values, path map[string]bool, trace *[]Step) error {
 	if _, ok := scope[r.ID]; ok {
 		return nil
 	}
@@ -221,7 +239,7 @@ func (p *Package) walk(r *compiled, scope Values, path map[string]bool) error {
 	path[r.ID] = true
 	defer delete(path, r.ID)
 	for _, k := range r.deps {
-		if err := p.walk(p.index[k], scope, path); err != nil {
+		if err := p.walk(p.index[k], scope, path, trace); err != nil {
 			return err
 		}
 	}
@@ -230,6 +248,9 @@ func (p *Package) walk(r *compiled, scope Values, path map[string]bool) error {
 		return fmt.Errorf("%s: %w", r.ID, err)
 	}
 	scope[r.ID] = v
+	if trace != nil {
+		*trace = append(*trace, Step{ID: r.ID, Formula: r.Formula, When: r.When, Value: v})
+	}
 	return nil
 }
 
@@ -269,7 +290,7 @@ func (p *Package) number(id string, args []float64) (float64, error) {
 	for i, k := range r.Inputs {
 		scope[k] = args[i]
 	}
-	if err := p.walk(r, scope, map[string]bool{}); err != nil {
+	if err := p.walk(r, scope, map[string]bool{}, nil); err != nil {
 		return 0, err
 	}
 	return scope[id], nil

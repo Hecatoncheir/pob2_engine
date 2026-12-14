@@ -3,6 +3,7 @@ package engine
 import (
 	"cmp"
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"slices"
 	"strconv"
@@ -163,7 +164,7 @@ func applyTargetLife(m build.Model, r *calculation.Result, level int, kind strin
 func finishOpponent(m build.Model, r *calculation.Result) {
 	s := r.Stats
 	if s["EnemyHitPool"] > 0 && s["FullDPS"] > 0 && s["StormTrials"] == 0 {
-		s["EstimatedKillSeconds"] = s["EnemyHitPool"] / s["FullDPS"]
+		s["EstimatedKillSeconds"] = rules.Number("kill_time", s["EnemyHitPool"], s["FullDPS"])
 		assumption(r, "target.time", "Время убийства оценено по среднему DPS без фаз и восстановления цели.")
 	}
 	if s["StormTrials"] == 0 && combatMode(m) == "combat" && s["DefenceHits"] == 0 && m.Config["incomingInterval"].Value != "" {
