@@ -96,7 +96,7 @@ func (c *Calculator) powerEntry(ctx context.Context, m build.Model, key string, 
 		m.Nodes = append(slices.Clip(m.Nodes), r.ID)
 	}
 	own, ok := c.statDelta(ctx, m, key, base)
-	if !ok || math.Abs(own) < 0.000001 {
+	if !ok {
 		return build.TreePowerEntry{}, false
 	}
 	if taken {
@@ -109,6 +109,9 @@ func (c *Calculator) powerEntry(ctx context.Context, m build.Model, key string, 
 		if !ok {
 			return build.TreePowerEntry{}, false
 		}
+	}
+	if math.Abs(own) < 0.000001 && math.Abs(total) < 0.000001 {
+		return build.TreePowerEntry{}, false
 	}
 	return powerEntry(r.ID, r.Name, r.Kind, taken, r.Points, own, total), true
 }

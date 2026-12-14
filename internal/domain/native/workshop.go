@@ -184,16 +184,15 @@ func (flags Conditions) RouteImpacts(name string, asc int, nodes []int, choices 
 	result := []Impact{}
 	for _, r := range routes {
 		own := value(r.ID)
-		if own == 0 {
-			continue
-		}
 		item := Impact{ID: r.ID, Distance: r.Points, Name: r.Name, Kind: r.Kind, Taken: len(r.Nodes) == 0, Value: own, Total: own}
 		for _, n := range r.Nodes {
 			if n != r.ID {
 				item.Total += value(n)
 			}
 		}
-		result = append(result, item)
+		if own != 0 || item.Total != 0 {
+			result = append(result, item)
+		}
 	}
 	slices.SortFunc(result, compareImpact)
 	return result, nil

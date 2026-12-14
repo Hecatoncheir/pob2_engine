@@ -240,3 +240,23 @@ func TestCooldownLineIsAppliedOnce(t *testing.T) {
 		t.Fatal(mods)
 	}
 }
+
+func TestPowerIncludesNeutralTargetReachedViaEvasion(t *testing.T) {
+	impacts, err := (Conditions{}).Impacts("Ranger", 0, nil, nil, "evasionPct", 12)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, it := range impacts {
+		if it.Value != 0 {
+			continue
+		}
+		if it.Total == 0 || it.Distance < 2 || it.Taken {
+			t.Fatalf("Пустой маршрут %+v", it)
+		}
+		found = true
+	}
+	if !found {
+		t.Fatal("Не найден путь через узел уклонения")
+	}
+}
