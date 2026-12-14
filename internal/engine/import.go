@@ -259,3 +259,41 @@ func passiveImport(m build.Model, ids []int, modes map[int]build.TreeAllocationM
 	}
 	return change
 }
+
+// RefreshCharacter строит копию из ответа GGG. Загружать текущий документ в
+// рабочую сессию для этого не нужно.
+func (c *Calculator) RefreshCharacter(ctx context.Context, payload []byte) (CharacterPreview, error) {
+	var request struct {
+		Build string
+		Data  json.RawMessage
+	}
+	var empty CharacterPreview
+	if len(payload) > build.MaxXMLSize || json.Unmarshal(payload, &request) != nil || request.Build == "" || len(request.Data) == 0 {
+		return empty, fmt.Errorf("нужны XML сборки в build и JSON персонажа в data, всего до 1 МиБ")
+	}
+	source, err := build.Parse([]byte(request.Build))
+	if err != nil {
+		return empty, err
+	}
+	p, err := c.PreviewCharacter(ctx, request.Data)
+	if err != nil {
+		return empty, err
+	}
+	fresh, err := build.Parse([]byte(p.XML))
+	if err != nil {
+		return empty, err
+	}
+	copy, err := source.ConfirmProgression(fresh, fresh, build.ProgressionEdit{})
+	if err != nil {
+		return empty, fmt.Errorf("не удалось перенести план и заметки: %w", err)
+	}
+	xml, err := copy.Export()
+	if err != nil {
+		return empty, err
+	}
+	if len(xml) > build.MaxXMLSize {
+		return empty, fmt.Errorf("копия с планом превышает 1 МиБ")
+	}
+	p.XML = string(xml)
+	return p, nil
+}

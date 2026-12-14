@@ -165,3 +165,30 @@ func TestPairBothSets(t *testing.T) {
 	}
 	call(t, w, "equipItem", row{"slot": "Weapon 2 Swap", "raw": quiver.Name})
 }
+
+func TestRefreshCharacterKeepsOnlyCompatiblePlanAndNotes(t *testing.T) {
+	w := newSession(t)
+	before := w.doc
+	p, err := w.PreviewCharacter(t.Context(), json.RawMessage(`{"class":"Warbringer","level":13}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const marker = "<!-- PoB II progression: YWJj -->"
+	xml := strings.Replace(p.XML, "<Notes></Notes>", "<Notes>Мой план</Notes>", 1) + "\n" + marker
+	refresh := func(class string) (CharacterPreview, error) {
+		data, _ := json.Marshal(row{"build": xml, "data": row{"character": row{"level": 54, "class": class, "name": "private"}}})
+		return w.RefreshCharacter(t.Context(), data)
+	}
+	copy, err := refresh("Warbringer")
+	if err != nil || copy.Level != 54 || !strings.Contains(copy.XML, marker) || !strings.Contains(copy.XML, "Мой план") || strings.Contains(copy.XML, "private") {
+		t.Fatal(err, copy)
+	}
+	for _, class := range []string{"Titan", "Witch"} {
+		if result, err := refresh(class); err == nil || result.XML != "" {
+			t.Fatal(class, err)
+		}
+	}
+	if w.doc != before || w.revision != 1 {
+		t.Fatal("Изменена рабочая сборка")
+	}
+}

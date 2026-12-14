@@ -13,6 +13,7 @@ import (
 const leagueHelp = `league version
 league coverage  (распознавание дерева и параметры каталога)
 league character --file ПЕРСОНАЖ.json  (или - для stdin, возвращает XML копии и предупреждения)
+league character --with-plan --file -  (JSON с полями build — XML и data — ответ GGG)
 league list
 league snapshot --out СНИМОК.json [--file СБОРКА.xml]
 league compare [--from ИСТОЧНИК] [--to ЦЕЛЬ] [--summary] [--category РАЗДЕЛ] [--kind added|removed|changed] [--query ТЕКСТ] [--offset N --limit N]
@@ -178,6 +179,10 @@ func (r runner) leagueInfo(args []string) error {
 }
 
 func (r runner) characterPreview(ctx context.Context, args []string) error {
+	withPlan := len(args) > 0 && args[0] == "--with-plan"
+	if withPlan {
+		args = args[1:]
+	}
 	if len(args) != 2 || args[0] != "--file" {
 		return &UsageError{Err: fmt.Errorf("используйте league character --file ПЕРСОНАЖ.json или - для stdin")}
 	}
@@ -189,7 +194,12 @@ func (r runner) characterPreview(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	preview, err := c.PreviewCharacter(ctx, raw)
+	var preview engine.CharacterPreview
+	if withPlan {
+		preview, err = c.RefreshCharacter(ctx, raw)
+	} else {
+		preview, err = c.PreviewCharacter(ctx, raw)
+	}
 	if err != nil {
 		return err
 	}
