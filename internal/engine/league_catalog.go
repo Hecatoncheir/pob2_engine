@@ -17,7 +17,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "32"
+const formulaVersion = "33"
 
 const gemFormat = 2
 
@@ -28,7 +28,11 @@ var revision = sync.OnceValue(func() string { return formulaRevision(formulaVers
 const previousMeta = "ecd1302e711331065384f28c18a4f26fe2e59249b716ea8902d88d80336decba"
 
 func formulaRevision(number string) string {
-	return revisionForMeta(number, clientmeta.SHA256())
+	base := revisionForMeta(number, clientmeta.SHA256())
+	if number == "30" || number == "31" || number == "32" {
+		return base
+	}
+	return league.Hash([]string{base, clientmeta.BoltSHA256()})
 }
 func revisionForMeta(number, meta string) string {
 	return league.Hash([]string{number, native.TreeDigest(), clientHash, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
@@ -73,7 +77,7 @@ func sameSource(rev string) bool {
 	if clientmeta.SHA256() != "a01fc9703ee403807d0f86f4c8fcc9d43628ab5874ca09b987351b2b1570bc2b" {
 		return false
 	}
-	if rev == formulaRevision("30") || rev == formulaRevision("31") {
+	if rev == formulaRevision("30") || rev == formulaRevision("31") || rev == formulaRevision("32") {
 		return true
 	}
 	// Редакции со снимком 27353744 и теми же таблицами действий.
@@ -140,6 +144,9 @@ func itemDetails(item baseItem) []string {
 	}
 	if item.Block > 0 {
 		lines = append(lines, fmt.Sprintf("Базовый шанс блока %g%%", item.Block))
+	}
+	if item.ReloadMS > 0 {
+		lines = append(lines, fmt.Sprintf("Базовое время перезарядки — %g мс", item.ReloadMS))
 	}
 	if w := item.Weapon; w[2] > 0 {
 		lines = append(lines, fmt.Sprintf("Физический урон %d–%d, время атаки %d мс, шанс крита %g%%", w[0], w[1], w[2], float64(w[3])/100))

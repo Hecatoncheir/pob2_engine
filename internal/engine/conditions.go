@@ -80,7 +80,7 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 		return "attack"
 	}
 	if attack {
-		if attacks[0].Weapon == "bow" || (primaryGem(m).StatSet == 2 && clientmeta.ChargeAction(primaryGem(m).ID).Kind == "thunder") {
+		if projectileWeapon(attacks[0].Weapon, primaryGem(m)) {
 			return "projectileAttack"
 		}
 		return "melee"
@@ -89,6 +89,10 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 		return "secondary"
 	}
 	return spellKind(m, r)
+}
+
+func projectileWeapon(kind string, g build.Gem) bool {
+	return kind == "bow" || kind == "crossbow" || (g.StatSet == 2 && clientmeta.ChargeAction(g.ID).Kind == "thunder")
 }
 
 func validConditions(m build.Model, r *calculation.Result, attack bool) bool {
@@ -189,8 +193,11 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 	}
 	r.Stats["CritChance"], r.Stats["CritBonus"] = result.CritChance, result.CritBonus
 	r.Stats["AverageDamage"] = result.Average
-	r.Stats["Speed"] = result.Rate
-	rate := result.Rate
+	rate := boltRate(r, result.Rate)
+	if rate <= 0 {
+		return
+	}
+	r.Stats["Speed"] = rate
 	if r.Stats["BaseCooldown"] > 0 {
 		if r.Stats["Cooldown"] <= 0 {
 			return

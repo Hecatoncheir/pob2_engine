@@ -195,6 +195,9 @@ var qualityEffects = map[string]struct{ stat, kind string }{
 }
 
 func applySkillStats(r *calculation.Result, g build.Gem, source string, pierced bool) {
+	if _, ok := clientmeta.Ammo(g.ID); ok {
+		return
+	}
 	if g.StatSet > 1 {
 		warnQuality(r, g, source)
 		return

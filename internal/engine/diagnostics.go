@@ -73,3 +73,21 @@ func missingPassives(r *calculation.Result, nodes []native.Node) {
 		}
 	}
 }
+
+// Отсутствие источника урона отличается от нулевого результата короткого боя.
+func describeRotation(m build.Model, r *calculation.Result) {
+	if _, ok := r.Stats["FullDPS"]; ok {
+		return
+	}
+	message := "Для расчёта DPS добавьте атакующее умение или чары на вкладке «Умения»."
+	if len(m.Groups) > 0 {
+		message = "Для расчёта DPS включите хотя бы одну группу умений и её участие в ротации."
+	}
+	for _, g := range m.Groups {
+		if included(g, false) {
+			message = "DPS ротации недоступен. Проверьте выбранное умение, экипировку и условия расчёта."
+			break
+		}
+	}
+	diagnostic(r, "info", "rotation.unavailable", message)
+}

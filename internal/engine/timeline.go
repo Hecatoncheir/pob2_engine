@@ -148,24 +148,31 @@ func (f *fight) summon(slot *summonSlot) {
 	g.summonedHits(f.now, min(f.seconds-f.now, duration), weight, count, f.seconds)
 }
 
+func (f *fight) throwTrap(g *damageGroup, cast float64) {
+	end := f.now + cast
+	if end > f.seconds+1e-9 {
+		f.until(f.seconds)
+		return
+	}
+	paid := g.spendUse(f)
+	f.until(min(f.seconds, end))
+	if paid {
+		g.uses++
+		f.place(g)
+	}
+}
+
 func (f *fight) act(g *damageGroup) {
 	cast := g.attackTime()
 	if g.link != nil {
-		end := f.now + cast
-		if end > f.seconds+1e-9 {
-			f.until(f.seconds)
-			return
-		}
-		paid := g.spendUse(f)
-		f.until(min(f.seconds, end))
-		if paid {
-			g.uses++
-			f.place(g)
-		}
+		f.throwTrap(g, cast)
 		return
 	}
 	if g.blades != nil {
 		f.bladeStep(g)
+		return
+	}
+	if !f.loadBolt(g) {
 		return
 	}
 	if !f.waitMana(g) {
@@ -174,6 +181,9 @@ func (f *fight) act(g *damageGroup) {
 	if !f.startAction(g) {
 		f.until(min(f.seconds, f.now+cast))
 		return
+	}
+	if g.damage.Stats["BoltCount"] > 0 {
+		f.magazine.left--
 	}
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
 		g.ready = f.now + g.damage.Stats["Cooldown"]
@@ -310,6 +320,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
+	reportBolts(s, g.damage.Stats, prefix)
 	if g.minion && g.damage.Stats["SummonSeconds"] == 0 && g.rate > 0 {
 		s[prefix+"MinionActiveSeconds"] = g.aliveUntil(seconds)
 	}

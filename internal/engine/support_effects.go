@@ -20,6 +20,22 @@ func (c *Calculator) family(id string) string {
 	return id
 }
 
+// В импортированной сборке у поддержки может быть указано качество,
+// хотя у её единственного действия нет шкалы GrantedEffectQualityStats.
+func supportQuality(r *calculation.Result, g build.Gem, source string) {
+	if g.Quality == 0 {
+		return
+	}
+	chains := clientmeta.Actions(g.ID)
+	if len(chains) == 1 && len(chains[0].Linked) == 0 && len(chains[0].Root.Quality) == 0 {
+		if _, ok := clientmeta.SupportFor(g.ID); ok {
+			diagnostic(r, "info", source+".quality", "Для этой поддержки в таблице клиента нет прибавок от качества.")
+			return
+		}
+	}
+	warnQuality(r, g, source)
+}
+
 func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.Gem, bleeding bool) {
 	used := map[string]bool{}
 	mana, known := r.Stats["BaseManaCost"]
@@ -28,7 +44,7 @@ func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.
 			continue
 		}
 		source := gemSource(index, i+2, g)
-		warnQuality(r, g, source)
+		supportQuality(r, g, source)
 		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
 		if reason != "" {
 			warn(r, source, g.Name+" ("+g.ID+"). "+reason)

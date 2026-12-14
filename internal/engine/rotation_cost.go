@@ -15,6 +15,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	magazine    magazine
 	pulses      []pulseStream
 	armour      *armourEvents
 	ice         barrier

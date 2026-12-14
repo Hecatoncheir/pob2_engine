@@ -1,5 +1,5 @@
 schema: 1
-version: 3.5.0
+version: 3.5.1
 client: "27353744"
 rules:
   - id: leech_percent
@@ -324,6 +324,22 @@ rules:
     tests:
       - {input: {speed: 1, bonus: 100}, expected: 0.5}
       - {input: {speed: 2, bonus: 0}, expected: 0.5}
+  - id: bolt_rate
+    name: Выстрелы самострела в секунду с учётом перезарядки
+    inputs: [bolts, firing, reload]
+    unit: rate
+    formula: bolts / (bolts / firing + reload)
+    tests:
+      - {input: {bolts: 1, firing: 1.6, reload: 0.8}, expected: 0.7017543859649122}
+      - {input: {bolts: 2, firing: 1.6, reload: 0.8}, expected: 0.9756097560975611}
+  - id: bolt_reload
+    name: Время перезарядки самострела
+    inputs: [seconds, speed, modifier]
+    unit: seconds
+    formula: seconds / (speed * (1 + modifier / 100))
+    tests:
+      - {input: {seconds: 0.8, speed: 1, modifier: -30}, expected: 1.1428571428571428}
+      - {input: {seconds: 0.85, speed: 1.25, modifier: 0}, expected: 0.68}
   - id: cycle_time
     name: Время общего цикла
     inputs: [cast, cooldown]

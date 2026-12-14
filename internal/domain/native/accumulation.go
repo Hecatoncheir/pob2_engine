@@ -8,7 +8,7 @@ import (
 // FireStack возвращает ожидаемый прирост горючести за одну попытку,
 // в процентных пунктах. Указанный итоговый шанс не меняет источник огня.
 func (d SkillDamage) FireStack() float64 {
-	if d.Target.Threshold <= 0 || d.Stats["FireAverage"] <= 0 {
+	if d.Target.Threshold <= 0 || d.Stats["FireAverage"] <= 0 || d.Mods.Resolve("CannotIgnite", nil).Known {
 		return 0
 	}
 	base := 100 * d.Stats["FireAverage"] / (d.Target.Threshold * clientmeta.Ailments().FlammabilityStep)

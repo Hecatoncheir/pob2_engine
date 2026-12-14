@@ -178,7 +178,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 		return
 	}
 	p.fight.finish(p.groups, r)
-	rotation(p.groups, seconds, r)
+	rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
 	if p.fight.independent {
 		delete(r.Stats, "CycleSeconds")
 		r.Stats["IndependentCooldowns"] = 1

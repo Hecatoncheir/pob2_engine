@@ -13,6 +13,7 @@ type Item struct {
 	ID       string
 	Requires [3]int
 	Weapon   [4]int
+	ReloadMS float64 `json:"reloadMS,omitempty"`
 }
 
 type Attack struct {
@@ -138,6 +139,10 @@ func init() {
 	lightningSupports(data.Supports)
 	loadOpponents()
 	graph = loadActions()
+	loadBolts()
+	for i, item := range data.Items {
+		data.Items[i].ReloadMS = bolts.ReloadMS[item.ID]
+	}
 	loadArmourActions()
 	loadDirectEffects()
 }

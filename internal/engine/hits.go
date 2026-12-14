@@ -58,6 +58,7 @@ func skillDetails(id string, level int) []row {
 	return lines
 }
 func attackDetails(add func(string), id string, level int) {
+	boltTip(add, id)
 	for _, a := range clientmeta.Attacks(id) {
 		if damage := a.Damage[level]; damage > 0 {
 			add(fmt.Sprintf("%s — %g%% урона атаки. Требуется %s", a.Label, float64(damage)/100, weaponNames[a.Weapon]))
@@ -108,6 +109,9 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		warn(r, source, "Проверьте предметы в руках активного набора. Для этого умения требуется "+weaponNames[action.Weapon]+".")
 		return ""
 	}
+	if action.Weapon == "crossbow" && !setupBolt(r, main, g, source, index) {
+		return ""
+	}
 	item := "weapon." + main.definition.ID
 	w := main.weapon
 	r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"] = w.Min, w.Max
@@ -119,7 +123,7 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 	return "physical"
 }
 
-var weaponNames = map[string]string{"dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
+var weaponNames = map[string]string{"crossbow": "самострел", "dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
 
 func (e equipment) matchesWeapon(kind string) bool {
 	if e.weapon == nil || e.unverified {
@@ -133,6 +137,8 @@ func (e equipment) matchesWeapon(kind string) bool {
 		return strings.Contains(id, "/OneHandMaces/") || strings.Contains(id, "/TwoHandMaces/")
 	case "staff":
 		return strings.Contains(id, "/Staves/FourQuarterstaff")
+	case "crossbow":
+		return strings.Contains(id, "/Crossbows/")
 	case "bow":
 		return strings.Contains(id, "/Bows/")
 	}
@@ -177,6 +183,9 @@ func isAreaHit(id, effect string) bool {
 	if len(chains) != 1 {
 		return false
 	}
+	if bolt, ok := clientmeta.Ammo(id); ok {
+		return bolt.Shot.Parts[1].ID == effect
+	}
 	parts := chains[0].Root.Parts
 	for _, p := range parts {
 		if p.ID == effect {
@@ -203,6 +212,9 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	r.Stats["AttackDamagePct"] = multiplier
 	r.Stats["AttackSeconds"] = r.Modifiers.Resolve("Seconds", nil).Base
 	addAttackRanges(r, w, a.Element, a.Conversion, source, item)
+	if a.Weapon == "crossbow" {
+		return
+	}
 	if attackRule(a.Effect) {
 		diagnostic(r, "calculated", source, a.Label+" — базовый удар. Последовательность попаданий учитывается в ротации.")
 	} else {

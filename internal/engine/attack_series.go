@@ -157,6 +157,9 @@ func (g *damageGroup) attackTime() float64 {
 	if g.blades != nil {
 		return g.blades.stepTime(g)
 	}
+	if rate := g.damage.Stats["BoltFiringRate"]; rate > 0 {
+		return 1 / rate
+	}
 	cast := 1 / g.damage.Stats["Speed"]
 	if g.series != nil && g.series.finalSpeed > 0 && int(g.uses)%3 == 2 {
 		return cast / g.series.finalSpeed

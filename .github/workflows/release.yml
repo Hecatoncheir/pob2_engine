@@ -17,7 +17,7 @@ jobs:
         include:
           - {os: ubuntu-22.04, target: linux-x64, arch: amd64, suffix: ''}
           - {os: windows-2022, target: windows-x64, arch: amd64, suffix: '.exe'}
-          - {os: macos-15, target: macos-arm64, arch: arm64, suffix: ''}
+          - {os: macos-26, target: macos-arm64, arch: arm64, suffix: ''}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           go test ./internal/domain/... ./internal/engine
-          version=3.5.0
+          version=3.5.1
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" == "v$version" ]]
           fi

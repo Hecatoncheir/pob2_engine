@@ -92,6 +92,7 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	}
 	if err == nil {
 		describeCalculation(&r)
+		describeRotation(m, &r)
 	}
 	return r, err
 }
