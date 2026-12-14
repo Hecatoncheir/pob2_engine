@@ -17,7 +17,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "27"
+const formulaVersion = "28"
 
 const gemFormat = 2
 
@@ -64,7 +64,7 @@ var sameInputsV15 = sync.OnceValue(func() string {
 
 func sameSource(rev string) bool {
 	// Редакции со снимком 27353744 и теми же таблицами действий.
-	for _, number := range []string{"16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26"} {
+	for _, number := range []string{"16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27"} {
 		if rev == formulaRevision(number) {
 			return true
 		}
@@ -288,7 +288,7 @@ func leagueRules() league.Entries {
 	res, resLines := resistance.LeagueParameters()
 	crit, evasion := clientmeta.CritBonus(), clientmeta.Evasion()
 	trials, perTrial := clientmeta.Trials(), clientmeta.PerTrial()
-	return league.Entries{
+	entries := league.Entries{
 		"resources":      {Name: "Ресурсы и резерв", Effects: resource.SHA256(), Parameters: pools, Details: poolLines},
 		"resistances":    {Name: "Сопротивления и штрафы", Effects: resistance.SHA256(), Parameters: res, Details: resLines},
 		"characterRates": characterRateRule(),
@@ -304,4 +304,8 @@ func leagueRules() league.Entries {
 		"formulas":       {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
 		"yaml":           {Name: "Пакет формул YAML", Effects: rules.Active().Digest()},
 	}
+	for _, rule := range rules.Active().Definitions() {
+		entries["yaml."+rule.ID] = league.Entry{Name: rule.Name, Effects: league.Hash(rule), Details: []string{rule.Formula, rule.Unit}}
+	}
+	return entries
 }

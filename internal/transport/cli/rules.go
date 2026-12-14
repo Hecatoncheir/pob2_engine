@@ -10,7 +10,9 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
-const rulesHelp = `rules list | export | validate | test | coverage | missing [--file ПАКЕТ.yaml]
+const rulesHelp = `rules status | rollback | reset
+rules install --file ПАКЕТ.yaml --sha256 ОЖИДАЕМЫЙ_SHA256
+rules list | export | validate | test | coverage | missing [--file ПАКЕТ.yaml]
 rules get ID [--file ПАКЕТ.yaml]
 rules explain ID --values '{"value":1600}' [--file ПАКЕТ.yaml]
 rules compare [ИСТОЧНИК.yaml] ЦЕЛЬ.yaml
@@ -52,6 +54,7 @@ func (r runner) rules(args []string) error {
 	fs := flag.NewFlagSet("rules", flag.ContinueOnError)
 	fs.SetOutput(r.err)
 	file := fs.String("file", "", "пакет YAML")
+	sum := fs.String("sha256", "", "ожидаемая контрольная сумма")
 	values := fs.String("values", "{}", "числовые параметры JSON")
 	if err := fs.Parse(rest); err != nil {
 		return err
@@ -61,6 +64,16 @@ func (r runner) rules(args []string) error {
 	}
 	if err := r.ruleFiles(op, fs.Args(), *file, &in); err != nil {
 		return err
+	}
+	if op == "install" || op == "rollback" || op == "reset" {
+		if op != "install" && (*file != "" || *sum != "") {
+			return fmt.Errorf("лишние параметры")
+		}
+		status, err := rules.Switch(op, []byte(in.YAML), *sum)
+		if err != nil {
+			return err
+		}
+		return r.write(status)
 	}
 	result, err := rules.Query(op, in)
 	if err != nil {

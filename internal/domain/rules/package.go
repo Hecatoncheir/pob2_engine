@@ -55,7 +55,9 @@ type Package struct {
 	tests int
 }
 
-var Active = sync.OnceValue(func() *Package {
+var Active = sync.OnceValue(startup)
+
+var builtin = sync.OnceValue(func() *Package {
 	p, err := Load(embedded)
 	if err != nil {
 		panic(err)
@@ -241,19 +243,34 @@ func (r *compiled) value(scope Values) (float64, error) {
 	return r.calc(scope)
 }
 
-// Number вызывается только из проверенных точек подключения движка.
+// При ошибке дополнительной формулы сохраняем диагностику для отчёта.
 func Number(id string, args ...float64) float64 {
 	p := Active()
+	v, err := p.number(id, args)
+	if err == nil {
+		return v
+	}
+	recordFailure(err)
+	if p != builtin() {
+		v, err = builtin().number(id, args)
+		if err == nil {
+			return v
+		}
+	}
+	return 0
+}
+
+func (p *Package) number(id string, args []float64) (float64, error) {
 	r := p.index[id]
 	if r == nil || len(r.Inputs) != len(args) {
-		panic("Неверная сигнатура формулы " + id)
+		return 0, fmt.Errorf("неверная сигнатура %s", id)
 	}
 	scope := make(Values, len(args)+1)
 	for i, k := range r.Inputs {
 		scope[k] = args[i]
 	}
 	if err := p.walk(r, scope, map[string]bool{}); err != nil {
-		panic(err)
+		return 0, err
 	}
-	return scope[id]
+	return scope[id], nil
 }

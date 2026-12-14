@@ -1,7 +1,7 @@
 {
   "client": "27353744",
   "tree": "1.0.0",
-  "formula": "27",
+  "formula": "28",
   "gem": "Metadata/Items/Gem/SkillGemShadowAssault",
   "level": 20,
   "conditions": {"rotationSeconds":"4", "critChance":"0", "hitChance":"100", "enemyArmour":"0"},

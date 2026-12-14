@@ -38,6 +38,12 @@ func (p *Package) validateBindings() error {
 			return fmt.Errorf("повтор или пустой ключ %s", b.id())
 		}
 		seen[b.id()] = true
+		if b.Group != "property" && len(strings.Fields(b.Stat)) != 1 {
+			return fmt.Errorf("нужен один показатель %s", b.id())
+		}
+		if (b.Group == "custom" || b.Group == "equipment") && b.Kind != "INC" {
+			return fmt.Errorf("ожидается процентное свойство %s", b.id())
+		}
 		if b.Group == "support" && b.Label == "" {
 			return fmt.Errorf("нет подписи %s", b.id())
 		}

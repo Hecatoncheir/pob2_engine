@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"math"
 	"slices"
@@ -86,6 +87,9 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 		warn(&r, fmt.Sprintf("tree.%d", id), fmt.Sprintf("Узел %d отсоединён или недоступен. Его свойства и самоцвет исключены.", id))
 	}
 	r, err := c.evaluate(ctx, m, r)
+	if message := rules.Warning(); message != "" {
+		warn(&r, "rules.package", message)
+	}
 	if err == nil {
 		describeCalculation(&r)
 	}

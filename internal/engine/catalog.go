@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"os"
 	"path/filepath"
 	"slices"
@@ -105,7 +106,7 @@ func load() (*Calculator, error) {
 		return nil, err
 	}
 	c := &Calculator{rules: clientmeta.Supports(), sockets: map[int]bool{}, clientData: data, classes: classes}
-	inputs := revision() + native.SourceSHA256
+	inputs := revision() + native.SourceSHA256 + rules.Active().Digest()
 	if len(data.Gems) > 0 {
 		inputs += clientHash
 	}
