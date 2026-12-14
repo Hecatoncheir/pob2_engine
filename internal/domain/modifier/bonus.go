@@ -29,6 +29,16 @@ func bonusRules() map[string]bonusRule {
 			rules[prefix+ru] = bonusRule{stats, Increase, -1}
 		}
 	}
+	add("FreezeBuildup", "freeze buildup", "накопления заморозки")
+	add("Damage.attackArea", "attack area damage", "урона атаками по области")
+	add("AttackArea", "area of effect for attacks", "области действия атак")
+	add("LifeRecovery", "life recovery rate", "скорости восстановления здоровья")
+	add("LifeFlaskAmount", "life recovery from flasks", "восстановления здоровья от флаконов")
+	add("ManaFlaskAmount", "mana recovery from flasks", "восстановления маны от флаконов")
+	add("LifeFlaskAmount ManaFlaskAmount", "life and mana recovery from flasks", "восстановления здоровья и маны от флаконов")
+	add("LifeFlaskGain ManaFlaskGain", "flask charges gained", "получаемых зарядов флаконов")
+	add("LifeFlaskGain", "life flask charges gained", "получаемых зарядов флаконов жизни")
+	add("ManaFlaskGain", "mana flask charges gained", "получаемых зарядов флаконов маны")
 	add("ManaRegenRate", "mana regeneration rate", "скорости регенерации маны")
 	add("LifeRegenRate", "life regeneration rate", "скорости регенерации здоровья")
 	add("EnergyShieldRechargeRate", "energy shield recharge rate", "скорости перезарядки энергетического щита")
@@ -49,6 +59,8 @@ func bonusRules() map[string]bonusRule {
 		rules[en] = bonusRule{stats, kind, 1}
 		rules[ru] = rules[en]
 	}
+	pair("LifeFlaskRegen", Base, "life flasks gain # charges per second", "флаконы жизни получают # зарядов в секунду")
+	pair("ManaFlaskRegen", Base, "mana flasks gain # charges per second", "флаконы маны получают # зарядов в секунду")
 	pair("ArmourBreak.critical", Increase, "critical hits break #% increased armour", "критические удары разрушают на #% больше брони")
 	pair("ArmourBreak", Increase, "break #% increased armour", "разрушение брони увеличено на #%")
 	pair("ArmourBreakFromHit", Base, "break armour equal to #% of hit damage dealt", "разрушение брони в размере #% от нанесённого ударами урона")

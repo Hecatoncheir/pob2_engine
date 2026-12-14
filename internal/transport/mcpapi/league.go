@@ -10,6 +10,7 @@ import (
 )
 
 const (
+	leagueCoverage = "pob_league_coverage"
 	leagueVersion  = "pob_league_version"
 	leagueList     = "pob_league_list"
 	leagueSnapshot = "pob_league_snapshot"
@@ -18,7 +19,7 @@ const (
 
 func leagueTool(name string) bool {
 	switch name {
-	case leagueVersion, leagueList, leagueSnapshot, leagueCompare:
+	case leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
 		return true
 	}
 	return false
@@ -40,6 +41,11 @@ func addLeagueTools(server *mcp.Server, endpoint string) {
 	archive := leaguefiles.ProfileArchive(endpoint)
 	no := false
 	read := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &no}
+	mcp.AddTool(server, &mcp.Tool{Name: leagueCoverage, Description: "Сводка разбора всех пассивов и наличия данных для умений, поддержек и баз предметов. Не является сверкой с игрой.", Annotations: read},
+		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, engine.CatalogCoverage, error) {
+			result, err := engine.CatalogReport()
+			return nil, result, err
+		})
 	mcp.AddTool(server, &mcp.Tool{Name: leagueVersion, Description: "Получить лигу, версии дерева и клиента и редакцию формул локального движка.", Annotations: read},
 		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, league.Version, error) {
 			return nil, engine.LeagueVersion(), nil

@@ -170,6 +170,11 @@ func addGemDamage(r *calculation.Result, damage []any, source string) string {
 }
 
 func estimateHit(r *calculation.Result, kind, element string, encounter native.Encounter, valid bool) {
+	if r.Modifiers.Resolve("AreaHit", nil).Base > 0 {
+		if a := r.Modifiers.Resolve("AttackArea", nil); a.Known {
+			r.Stats["AttackAreaPct"] = a.Increased
+		}
+	}
 	result, err := combinedHit(r, kind, element)
 	if err != nil {
 		warn(r, "HitDPS", err.Error())

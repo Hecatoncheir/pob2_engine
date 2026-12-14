@@ -162,7 +162,26 @@ func shieldHit(r *calculation.Result, main, off equipment, source string, g buil
 	return "physical"
 }
 
+// В одной группе могут быть удары по области и одиночные снаряды.
+// Тег всего умения не определяет область конкретного попадания.
+func isAreaHit(id, effect string) bool {
+	chains := clientmeta.Actions(id)
+	if len(chains) != 1 {
+		return false
+	}
+	parts := chains[0].Root.Parts
+	for _, p := range parts {
+		if p.ID == effect {
+			return p.Has("is_area_damage") || len(parts) > 0 && parts[0].Has("is_area_damage")
+		}
+	}
+	return false
+}
+
 func attackHit(r *calculation.Result, w weaponStats, source, item string, g build.Gem, a clientmeta.Attack) {
+	if isAreaHit(g.ID, a.Effect) {
+		r.Modifiers.Add("AreaHit", modifier.Base, 1, source+"."+a.Effect)
+	}
 	level := clientmeta.Level(g.ID, g.Level)
 	r.Modifiers.Add("Seconds", modifier.Base, 1/w.Speed, item)
 	r.Modifiers.Add("Seconds", modifier.Base, level.AddedTime, source+".attackTime")

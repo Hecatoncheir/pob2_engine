@@ -16,13 +16,15 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "16"
+const formulaVersion = "17"
 
 const gemFormat = 2
 
-var revision = sync.OnceValue(func() string {
-	return league.Hash([]string{formulaVersion, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
-})
+var revision = sync.OnceValue(func() string { return formulaRevision(formulaVersion) })
+
+func formulaRevision(number string) string {
+	return league.Hash([]string{number, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
+}
 
 // Пересчёт предыдущих формул этого же снимка разрешён только при полном
 // совпадении дерева, каталога и исходных таблиц. XML при чтении не меняется.
@@ -60,6 +62,12 @@ var sameInputsV15 = sync.OnceValue(func() string {
 })
 
 func sameSource(rev string) bool {
+	// Редакции со снимком 27353744 и теми же таблицами действий.
+	for _, number := range []string{"16"} {
+		if rev == formulaRevision(number) {
+			return true
+		}
+	}
 	for _, previous := range []func() string{sameInputsV8, sameInputsV9, sameInputsV10, sameInputsV11, sameInputsV12, sameInputsV13, sameInputsV14, sameInputsV15} {
 		if rev == previous() {
 			return true
@@ -69,7 +77,7 @@ func sameSource(rev string) bool {
 }
 
 func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
-	compatible := formulaVersion == "16" && wantRevision == revision() && sameSource(d.DataRevision())
+	compatible := wantRevision == revision() && sameSource(d.DataRevision())
 	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision && !compatible) {
 		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
 	}

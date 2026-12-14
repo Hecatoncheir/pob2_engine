@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           go test ./internal/domain/... ./internal/engine
-          version=2.0.7
+          version=2.1.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" == "v$version" ]]
           fi

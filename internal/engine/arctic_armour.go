@@ -39,6 +39,7 @@ func finishArctic(r *calculation.Result, element string) {
 	}
 	scope := native.HitScope("spell", element)
 	s := r.Stats
+	s["FreezeMultiplier"] *= r.Modifiers.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
 	s["CritChance"], s["CritBonus"] = native.CriticalStats(r.Modifiers, scope)
 	mean := (r.Modifiers.Resolve("DamageMin", scope).Base + r.Modifiers.Resolve("DamageMax", scope).Base) / 2
 	s["ColdAverage"] = r.Modifiers.Resolve("Damage", scope).Apply(mean, modifier.Exact) * (1 + s["CritChance"]*s["CritBonus"]/10000)

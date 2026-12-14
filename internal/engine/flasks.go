@@ -79,16 +79,30 @@ func (e *equipment) flaskPair(prefix, first, second, x, y, source string) bool {
 
 // Доступное восстановление показываем отдельно. Не расходуем заряды без
 // команды игрока и не превращаем срабатывание оберега в постоянный иммунитет.
+func reportFlaskRecovery(r *calculation.Result, prefix string) {
+	duration := r.Modifiers.Resolve(prefix+"Seconds", nil).Base
+	if duration <= 0 {
+		return
+	}
+	amount := r.Modifiers.Resolve(prefix+"Amount", nil).Apply(0, modifier.Exact)
+	r.Stats[prefix+"Amount"] = amount
+	r.Stats[prefix+"PerSecond"] = amount / duration
+	gain := r.Modifiers.Resolve(prefix+"Gain", nil)
+	if gain.Known {
+		r.Stats[prefix+"ChargesGainedPct"] = gain.Increased
+	}
+	if regen := r.Modifiers.Resolve(prefix+"Regen", nil); regen.Known {
+		r.Stats[prefix+"ChargesPerSecond"] = gain.Apply(regen.Base, modifier.Exact)
+	}
+}
+
 func reportFlasks(r *calculation.Result) {
 	base := func(key string) float64 { return r.Modifiers.Resolve(key, nil).Base }
 	for _, prefix := range []string{"LifeFlask", "ManaFlask"} {
 		if cost := base(prefix + "Cost"); cost > 0 {
 			r.Stats[prefix+"Uses"] = math.Floor(base(prefix+"Capacity") / cost)
 		}
-		if duration := base(prefix + "Seconds"); duration > 0 {
-			r.Stats[prefix+"Amount"] = base(prefix + "Amount")
-			r.Stats[prefix+"PerSecond"] = base(prefix+"Amount") / duration
-		}
+		reportFlaskRecovery(r, prefix)
 	}
 	if slots := base("CharmSlots"); slots > 0 {
 		r.Stats["CharmSlots"] = min(3, slots)

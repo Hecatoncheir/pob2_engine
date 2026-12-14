@@ -101,7 +101,11 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 	if s["TrapThrow"] > 0 {
 		s["TrapLimitBonus"] = r.Modifiers.Resolve("TrapLimitBonus", nil).Base
 		s["RearmChance"] = r.Modifiers.Resolve("Rearm", nil).Base
-		s["TrapAreaPct"] = 100 * (r.Modifiers.Resolve("TrapArea", nil).Apply(1, modifier.Exact) - 1)
+		area := r.Modifiers.Resolve("TrapArea", nil)
+		if hit.Has("Area") {
+			area.Increased += r.Modifiers.Resolve("AttackArea", nil).Increased
+		}
+		s["TrapAreaPct"] = 100 * (area.Apply(1, modifier.Exact) - 1)
 	}
 	diagnostic(r, "calculated", source, fmt.Sprintf("Действие %s → %s, уровень %d. Коэффициент первого попадания %.2f%%.", root.ID, hit.ID, gem.Level, s["AttackDamagePct"]))
 }

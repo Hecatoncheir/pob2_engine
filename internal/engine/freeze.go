@@ -3,6 +3,7 @@ package engine
 import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
@@ -25,7 +26,7 @@ func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
 	}
 	mult, ok := d.Stats["FreezeMultiplier"]
 	if !ok {
-		mult = 1
+		mult = d.Mods.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
 	}
 	gain := d.ColdBuildup() * mult
 	if pct := d.Stats["FreezeReadyPct"]; pct > 0 && gain > 0 && f.amount >= f.threshold*pct/100 {

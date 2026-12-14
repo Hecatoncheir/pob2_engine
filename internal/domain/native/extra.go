@@ -7,6 +7,16 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
+// И подсказка, и итоговый расчёт используют одинаковый набор правил.
+func (n *Node) effects(flags Conditions) modifier.List {
+	mods := n.additional()
+	mods = append(mods, n.protection(flags)...)
+	if flags["linkedHazard"] {
+		mods = append(mods, n.hazards()...)
+	}
+	return mods
+}
+
 // Обогащаем только расчётную копию. Снимки лиги хранят исходные строки
 // и числа GGG, поэтому смена формулы не выглядит как правка дерева.
 func (n *Node) additional() modifier.List {

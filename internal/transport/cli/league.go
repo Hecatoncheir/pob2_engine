@@ -11,6 +11,7 @@ import (
 )
 
 const leagueHelp = `league version
+league coverage  (распознавание дерева и параметры каталога)
 league character --file ПЕРСОНАЖ.json  (или - для stdin, возвращает XML копии и предупреждения)
 league list
 league snapshot --out СНИМОК.json [--file СБОРКА.xml]
@@ -34,7 +35,7 @@ func (r runner) league(ctx context.Context, args []string) error {
 	switch args[0] {
 	case "character":
 		return r.characterPreview(ctx, args[1:])
-	case "version", "list":
+	case "version", "list", "coverage":
 		return r.leagueInfo(args)
 	case "compare", "snapshot":
 	default:
@@ -161,6 +162,13 @@ func (r runner) leagueInfo(args []string) error {
 	}
 	if args[0] == "version" {
 		return r.write(engine.LeagueVersion())
+	}
+	if args[0] == "coverage" {
+		report, err := engine.CatalogReport()
+		if err != nil {
+			return err
+		}
+		return r.write(report)
 	}
 	list, err := leaguefiles.ProfileArchive("").List()
 	if err != nil {

@@ -18,11 +18,8 @@ var hazardPercent = map[string]string{
 	"increased Magnitude of Chill you inflict":                                               "ChillMagnitude",
 	"increased Trap Damage":                                                                  "Damage.trap",
 	"increased Hazard Damage":                                                                "Damage.hazard",
-	"increased Attack Area Damage":                                                           "Damage.attackArea",
 	"increased Cooldown Recovery Rate for throwing Traps":                                    "CooldownRecovery",
 	"increased Hazard Area of Effect":                                                        "TrapArea",
-	"increased Area of Effect for Attacks":                                                   "TrapArea",
-	"increased Freeze Buildup":                                                               "FreezeBuildup",
 	"increased Damage with Hits against Frozen Enemies":                                      "Damage.frozen",
 	"increased Elemental Damage if you've Chilled an Enemy Recently":                         "Damage.recentChill",
 	"increased Damage with Ambushing Skills":                                                 "Damage.ambush",
@@ -38,8 +35,6 @@ func hazardLine(line string) (string, string, float64) {
 		}
 	}
 	switch line {
-	case "6% increased Life Recovery rate":
-		return "LifeRecovery", modifier.Increase, 6
 	case "Hits ignore non-negative Elemental Resistances of Frozen Enemies":
 		return "IgnoreFrozenResists", modifier.Base, 1
 	case "Enemies Blinded by you have 30% reduced Critical Hit Chance":

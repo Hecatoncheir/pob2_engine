@@ -232,11 +232,7 @@ func (r *Result) choose(node Node) error {
 }
 
 func (r *Result) addNode(n Node) {
-	extra := n.additional()
-	extra = append(extra, n.protection(r.conditions)...)
-	if r.conditions["linkedHazard"] {
-		extra = append(extra, n.hazards()...)
-	}
+	extra := n.effects(r.conditions)
 	if n.Unknown > 0 {
 		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d (%s) — не учтено свойств: %d", n.Position, n.Name, n.Unknown))
 	}
