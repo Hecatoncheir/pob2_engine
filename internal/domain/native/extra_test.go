@@ -37,7 +37,7 @@ func checkDuplicates(t *testing.T, p passive, mods modifier.List) {
 	t.Helper()
 	for _, m := range mods {
 		for key := range p.Stats {
-			if effect := treeEffects[key]; effect.stat == m.Stat && effect.kind == m.Kind {
+			if effect := treeEffects[key]; effect.Stat == m.Stat && effect.Kind == m.Kind {
 				t.Errorf("%s — возможный повтор %s", p.ID, key)
 			}
 		}

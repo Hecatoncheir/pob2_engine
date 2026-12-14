@@ -14,20 +14,22 @@ type Request struct {
 	Values map[string]float64 `json:"values,omitempty" jsonschema:"Числовые входы для explain"`
 }
 type Response struct {
-	Version string             `json:"version"`
-	Client  string             `json:"client"`
-	SHA256  string             `json:"sha256"`
-	Count   int                `json:"count"`
-	Tests   int                `json:"tests"`
-	IDs     []string           `json:"ids,omitempty"`
-	Rule    *Rule              `json:"rule,omitempty"`
-	Values  map[string]float64 `json:"values,omitempty"`
-	Missing []string           `json:"missing,omitempty"`
-	Changed []string           `json:"changed,omitempty"`
-	Removed []string           `json:"removed,omitempty"`
-	Added   []string           `json:"added,omitempty"`
-	Target  string             `json:"target,omitempty"`
-	YAML    string             `json:"yaml,omitempty"`
+	Bindings       int                `json:"bindings"`
+	BindingChanges []string           `json:"bindingChanges,omitempty"`
+	Version        string             `json:"version"`
+	Client         string             `json:"client"`
+	SHA256         string             `json:"sha256"`
+	Count          int                `json:"count"`
+	Tests          int                `json:"tests"`
+	IDs            []string           `json:"ids,omitempty"`
+	Rule           *Rule              `json:"rule,omitempty"`
+	Values         map[string]float64 `json:"values,omitempty"`
+	Missing        []string           `json:"missing,omitempty"`
+	Changed        []string           `json:"changed,omitempty"`
+	Removed        []string           `json:"removed,omitempty"`
+	Added          []string           `json:"added,omitempty"`
+	Target         string             `json:"target,omitempty"`
+	YAML           string             `json:"yaml,omitempty"`
 }
 
 func (p *Package) Digest() string { return p.sha }
@@ -42,7 +44,7 @@ func Query(op string, in Request) (Response, error) {
 			return Response{}, err
 		}
 	}
-	out := Response{Version: p.doc.Version, Client: p.doc.Client, SHA256: p.sha, Count: len(p.index), Tests: p.tests}
+	out := Response{Bindings: len(p.doc.Bindings), Version: p.doc.Version, Client: p.doc.Client, SHA256: p.sha, Count: len(p.index), Tests: p.tests}
 	switch op {
 	case "validate", "test":
 	case "list":
@@ -79,6 +81,7 @@ func Query(op string, in Request) (Response, error) {
 
 func (out *Response) compare(p, q *Package) {
 	out.Target = q.sha
+	out.BindingChanges = diffBindings(p, q)
 	for _, id := range slices.Sorted(maps.Keys(p.index)) {
 		if q.index[id] == nil {
 			out.Removed = append(out.Removed, id)

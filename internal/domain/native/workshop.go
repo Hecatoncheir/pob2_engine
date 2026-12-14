@@ -210,7 +210,7 @@ func (t *tree) impactValue(c character, choices map[int]string, stat string, fla
 		mods := n.effects(flags)
 		effect, known := treeEffects[stat]
 		for _, m := range mods {
-			if (known && effect.stat == m.Stat && effect.kind == m.Kind) || (!known && bonusKey(m) == stat) {
+			if (known && effect.Stat == m.Stat && effect.Kind == m.Kind) || (!known && bonusKey(m) == stat) {
 				value += m.Value
 			}
 		}

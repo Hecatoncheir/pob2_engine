@@ -1,0 +1,88 @@
+package rules
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// Binding связывает точное свойство клиента с показателем движка.
+type Binding struct {
+	Group   string `yaml:"group" json:"group"`
+	Key     string `yaml:"key" json:"key"`
+	Stat    string `yaml:"stat" json:"stat"`
+	Kind    string `yaml:"kind" json:"kind"`
+	Formula string `yaml:"formula,omitempty" json:"formula,omitempty"`
+	Label   string `yaml:"label,omitempty" json:"label,omitempty"`
+}
+
+func (b Binding) id() string {
+	if b.Group == "support" {
+		return b.Group + ":" + b.Key + ":" + b.Stat
+	}
+	return b.Group + ":" + b.Key
+}
+
+func (b Binding) Apply(v float64) float64 {
+	if b.Formula == "" {
+		return v
+	}
+	return Number(b.Formula, v)
+}
+
+func (p *Package) validateBindings() error {
+	seen := map[string]bool{}
+	for _, b := range p.doc.Bindings {
+		if seen[b.id()] || b.Key == "" || strings.TrimSpace(b.Stat) == "" {
+			return fmt.Errorf("повтор или пустой ключ %s", b.id())
+		}
+		seen[b.id()] = true
+		if !slices.Contains([]string{"property", "tree", "custom", "equipment", "support"}, b.Group) || !slices.Contains([]string{"BASE", "INC", "MORE"}, b.Kind) {
+			return fmt.Errorf("неверный тип %s", b.id())
+		}
+		if b.Group == "property" && strings.Count(b.Key, "#") != 1 {
+			return fmt.Errorf("в шаблоне нужен один # %s", b.id())
+		}
+		if err := p.bindingFormula(b); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func (p *Package) bindingFormula(b Binding) error {
+	if b.Formula == "" {
+		return nil
+	}
+	r := p.index[b.Formula]
+	if (b.Group != "property" && b.Group != "support") || r == nil || !slices.Equal(r.Inputs, []string{"value"}) {
+		return fmt.Errorf("нужна формула одного значения для %s", b.id())
+	}
+	return nil
+}
+func Table(group string) map[string]Binding {
+	m := map[string]Binding{}
+	for _, b := range Active().doc.Bindings {
+		if b.Group == group {
+			m[b.Key] = b
+		}
+	}
+	return m
+}
+func diffBindings(a, b *Package) []string {
+	old := map[string]Binding{}
+	for _, v := range a.doc.Bindings {
+		old[v.id()] = v
+	}
+	var diff []string
+	for _, v := range b.doc.Bindings {
+		if v != old[v.id()] {
+			diff = append(diff, v.id())
+		}
+		delete(old, v.id())
+	}
+	for k := range old {
+		diff = append(diff, k)
+	}
+	slices.Sort(diff)
+	return diff
+}

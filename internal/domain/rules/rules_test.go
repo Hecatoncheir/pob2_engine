@@ -43,3 +43,15 @@ func TestExpressions(t *testing.T) {
 		}
 	}
 }
+func TestBindingValidation(t *testing.T) {
+	for _, example := range []string{
+		"  - {group: property, key: missing, kind: INC, stat: Mana}",
+		"  - {group: tree, key: life, kind: INC, stat: Mana}",
+		"  - {group: equipment, key: a, kind: OTHER, stat: Life}",
+		"  - {group: property, key: '#% abc', kind: BASE, stat: Life, formula: physical_leech}",
+	} {
+		if _, err := Load([]byte(string(embedded) + example + "\n")); err == nil {
+			t.Error(example)
+		}
+	}
+}

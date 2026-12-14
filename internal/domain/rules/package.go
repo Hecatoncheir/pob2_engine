@@ -35,10 +35,11 @@ type Rule struct {
 	Tests   []Example `yaml:"tests" json:"tests"`
 }
 type document struct {
-	Schema  int    `yaml:"schema"`
-	Client  string `yaml:"client"`
-	Version string `yaml:"version"`
-	Rules   []Rule `yaml:"rules"`
+	Bindings []Binding `yaml:"bindings,omitempty"`
+	Schema   int       `yaml:"schema"`
+	Client   string    `yaml:"client"`
+	Version  string    `yaml:"version"`
+	Rules    []Rule    `yaml:"rules"`
 }
 type compiled struct {
 	Rule
@@ -123,6 +124,9 @@ func Load(raw []byte) (*Package, error) {
 		if err := p.check(r); err != nil {
 			return nil, fmt.Errorf("%s: %w", r.ID, err)
 		}
+	}
+	if err := p.validateBindings(); err != nil {
+		return nil, err
 	}
 	return p, nil
 }

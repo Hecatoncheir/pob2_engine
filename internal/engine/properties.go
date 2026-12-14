@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"regexp"
 	"strconv"
 	"strings"
@@ -14,39 +15,8 @@ var lifeRegen = regexp.MustCompile("^(?:regenerate ([0-9]+(?:[.,][0-9]+)?)% of m
 var percentage = regexp.MustCompile(`^(?:на )?([0-9]+(?:[.,][0-9]+)?)% (increased|reduced|more|less|увеличение|повышение|снижение|больше|меньше) (.+)$`)
 
 // Распознаём только полную строку. Условные свойства требуют своего условия.
-var percentages = map[string]string{
-	"maximum life": "Life", "максимума здоровья": "Life",
-	"maximum mana": "Mana", "максимума маны": "Mana",
-	"spirit": "Spirit", "духа": "Spirit",
-	"damage": "Damage", "урона": "Damage",
-	"spell damage": "Damage.spell", "урона от чар": "Damage.spell",
-	"projectile damage": "Damage.projectile", "урона от снарядов": "Damage.projectile",
-	"attack damage": "Damage.attack", "урона от атак": "Damage.attack",
-	"melee damage": "Damage.melee", "урона в ближнем бою": "Damage.melee",
-	"elemental damage": "Damage.elemental", "урона от стихий": "Damage.elemental",
-	"cold damage": "Damage.cold", "урона от холода": "Damage.cold",
-	"fire damage": "Damage.fire", "урона от огня": "Damage.fire",
-	"lightning damage": "Damage.lightning", "урона от молнии": "Damage.lightning",
-	"chaos damage": "Damage.chaos", "урона хаосом": "Damage.chaos",
-	"critical damage bonus": "CritBonus", "бонуса критического урона": "CritBonus",
-	"шанса критического удара для чар": "CritChance.spell",
-	"critical spell damage bonus":      "CritBonus.spell", "critical damage bonus for attack damage": "CritBonus.attack",
-	"critical hit chance for spells": "CritChance.spell", "шанса критического удара чарами": "CritChance.spell",
-	"global critical hit chance": "CritChance",
-	"cast speed":                 "Speed.spell", "скорости сотворения чар": "Speed.spell",
-	"skill speed": "Speed", "скорости умений": "Speed",
-}
-
-// На предмете эти строки могут менять только сам предмет.
-// Вручную их можно задать как общие свойства в условиях расчёта.
-var customPercentages = map[string]string{
-	"critical hit chance": "CritChance", "шанса критического удара": "CritChance",
-	"physical damage": "Damage.physical", "физического урона": "Damage.physical",
-	"attack speed": "Speed.attack", "скорости атаки": "Speed.attack",
-	"armour": "Armour", "брони": "Armour",
-	"evasion rating": "Evasion", "уклонения": "Evasion",
-	"maximum energy shield": "EnergyShield", "максимума энергетического щита": "EnergyShield",
-}
+var percentages = rules.Table("equipment")
+var customPercentages = rules.Table("custom")
 
 func parseNumber(text string) (float64, bool) {
 	v, err := strconv.ParseFloat(strings.Replace(text, ",", ".", 1), 64)
@@ -58,9 +28,9 @@ func parsePercentage(line, source string, custom bool) modifier.List {
 	if parts == nil {
 		return nil
 	}
-	stat := percentages[parts[3]]
+	stat := percentages[parts[3]].Stat
 	if stat == "" && custom {
-		stat = customPercentages[parts[3]]
+		stat = customPercentages[parts[3]].Stat
 	}
 	value, ok := parseNumber(parts[1])
 	if !ok || stat == "" {

@@ -1,5 +1,5 @@
 schema: 1
-version: 2.8.0
+version: 2.9.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -20,3 +20,424 @@ rules:
     tests:
       - {input: {value: 1600, physical: 1000}, expected: 160}
       - {input: {value: 250, physical: 0}, expected: 0}
+  - id: opposite
+    name: Уменьшение числового свойства
+    inputs: [value]
+    unit: factor
+    formula: "-value"
+    tests:
+      - {input: {value: 15}, expected: -15}
+      - {input: {value: 0}, expected: 0}
+bindings:
+  - {group: property, key: "#% chance for remnants you create to grant their effects twice", stat: "DoubleRemnant", kind: BASE}
+  - {group: property, key: "#% chance to bleed on hit", stat: "BleedChance", kind: BASE}
+  - {group: property, key: "#% chance to cause bleeding on hit", stat: "BleedChance", kind: BASE}
+  - {group: property, key: "#% chance to create an additional remnant", stat: "AdditionalRemnant", kind: BASE}
+  - {group: property, key: "#% chance to inflict bleeding on hit", stat: "BleedChance", kind: BASE}
+  - {group: property, key: "#% chance to poison on hit", stat: "PoisonChance", kind: BASE}
+  - {group: property, key: "#% faster start of energy shield recharge", stat: "EnergyShieldRechargeStart", kind: INC}
+  - {group: property, key: "#% increased accuracy rating", stat: "Accuracy", kind: INC}
+  - {group: property, key: "#% increased amount of life leeched", stat: "LifeLeechAmount", kind: INC}
+  - {group: property, key: "#% increased amount of mana leeched", stat: "ManaLeechAmount", kind: INC}
+  - {group: property, key: "#% increased area of effect for attacks", stat: "AttackArea", kind: INC}
+  - {group: property, key: "#% increased armour break duration", stat: "ArmourBreakDuration", kind: INC}
+  - {group: property, key: "#% increased attack and cast speed", stat: "Speed.attack Speed.spell", kind: INC}
+  - {group: property, key: "#% increased attack area damage", stat: "Damage.attackArea", kind: INC}
+  - {group: property, key: "#% increased attributes", stat: "Str Dex Int", kind: INC}
+  - {group: property, key: "#% increased bleeding duration", stat: "BleedDuration", kind: INC}
+  - {group: property, key: "#% increased cast speed if you've dealt a critical hit recently", stat: "RecentCritCast", kind: INC}
+  - {group: property, key: "#% increased chance to shock", stat: "ShockChance", kind: INC}
+  - {group: property, key: "#% increased cooldown recovery rate", stat: "CooldownRecovery", kind: INC}
+  - {group: property, key: "#% increased damage over time", stat: "Damage.dot", kind: INC}
+  - {group: property, key: "#% increased dexterity", stat: "Dex", kind: INC}
+  - {group: property, key: "#% increased duration of damaging ailments on enemies", stat: "DamagingDuration", kind: INC}
+  - {group: property, key: "#% increased effect of fully broken armour", stat: "ArmourBreakEffect", kind: INC}
+  - {group: property, key: "#% increased elemental damage if you've shocked an enemy recently", stat: "RecentShockElemental", kind: INC}
+  - {group: property, key: "#% increased elemental damage with attacks", stat: "Damage.elementalAttack", kind: INC}
+  - {group: property, key: "#% increased elemental infusion duration", stat: "InfusionDuration", kind: INC}
+  - {group: property, key: "#% increased endurance charge duration", stat: "EnduranceChargeDuration", kind: INC}
+  - {group: property, key: "#% increased endurance, frenzy and power charge duration", stat: "EnduranceChargeDuration FrenzyChargeDuration PowerChargeDuration", kind: INC}
+  - {group: property, key: "#% increased energy shield from equipped focus", stat: "FocusShield", kind: INC}
+  - {group: property, key: "#% increased energy shield from equipped helmet", stat: "HelmetShield", kind: INC}
+  - {group: property, key: "#% increased energy shield recharge rate", stat: "EnergyShieldRechargeRate", kind: INC}
+  - {group: property, key: "#% increased flammability magnitude", stat: "IgniteChance", kind: INC}
+  - {group: property, key: "#% increased flask charges gained", stat: "LifeFlaskGain ManaFlaskGain", kind: INC}
+  - {group: property, key: "#% increased freeze buildup", stat: "FreezeBuildup", kind: INC}
+  - {group: property, key: "#% increased frenzy charge duration", stat: "FrenzyChargeDuration", kind: INC}
+  - {group: property, key: "#% increased ignite duration on enemies", stat: "IgniteDuration", kind: INC}
+  - {group: property, key: "#% increased ignite magnitude", stat: "IgniteMagnitude", kind: INC}
+  - {group: property, key: "#% increased intelligence", stat: "Int", kind: INC}
+  - {group: property, key: "#% increased life and mana recovery from flasks", stat: "LifeFlaskAmount ManaFlaskAmount", kind: INC}
+  - {group: property, key: "#% increased life flask charges gained", stat: "LifeFlaskGain", kind: INC}
+  - {group: property, key: "#% increased life recovery from flasks", stat: "LifeFlaskAmount", kind: INC}
+  - {group: property, key: "#% increased life recovery rate", stat: "LifeRecovery", kind: INC}
+  - {group: property, key: "#% increased life regeneration rate", stat: "LifeRegenRate", kind: INC}
+  - {group: property, key: "#% increased light radius", stat: "LightRadius", kind: INC}
+  - {group: property, key: "#% increased magnitude of bleeding you inflict", stat: "BleedMagnitude", kind: INC}
+  - {group: property, key: "#% increased magnitude of damaging ailments you inflict", stat: "DamagingMagnitude", kind: INC}
+  - {group: property, key: "#% increased magnitude of non-damaging ailments you inflict", stat: "ShockMagnitude", kind: INC}
+  - {group: property, key: "#% increased magnitude of poison you inflict", stat: "PoisonMagnitude", kind: INC}
+  - {group: property, key: "#% increased magnitude of shock you inflict", stat: "ShockMagnitude", kind: INC}
+  - {group: property, key: "#% increased mana cost efficiency", stat: "ManaCostEfficiency", kind: INC}
+  - {group: property, key: "#% increased mana flask charges gained", stat: "ManaFlaskGain", kind: INC}
+  - {group: property, key: "#% increased mana recovery from flasks", stat: "ManaFlaskAmount", kind: INC}
+  - {group: property, key: "#% increased mana regeneration rate", stat: "ManaRegenRate", kind: INC}
+  - {group: property, key: "#% increased mana regeneration rate if you have shocked an enemy recently", stat: "RecentShockMana", kind: INC}
+  - {group: property, key: "#% increased melee attack speed", stat: "Speed.melee", kind: INC}
+  - {group: property, key: "#% increased movement speed", stat: "MovementSpeed", kind: INC}
+  - {group: property, key: "#% increased poison duration", stat: "PoisonDuration", kind: INC}
+  - {group: property, key: "#% increased power charge duration", stat: "PowerChargeDuration", kind: INC}
+  - {group: property, key: "#% increased projectile speed", stat: "ProjectileSpeed", kind: INC}
+  - {group: property, key: "#% increased shock duration", stat: "ShockDuration", kind: INC}
+  - {group: property, key: "#% increased skill effect duration", stat: "SkillDuration", kind: INC}
+  - {group: property, key: "#% increased spell damage if you have consumed an elemental infusion recently", stat: "RecentInfusionSpell", kind: INC}
+  - {group: property, key: "#% increased spell damage if you've dealt a critical hit recently", stat: "RecentCritSpell", kind: INC}
+  - {group: property, key: "#% increased spell damage per 100 maximum mana", stat: "SpellPerMana", kind: INC}
+  - {group: property, key: "#% increased strength", stat: "Str", kind: INC}
+  - {group: property, key: "#% increased stun threshold", stat: "StunThreshold", kind: INC}
+  - {group: property, key: "#% less magnitude of shock you inflict", stat: "ShockMagnitude", kind: MORE, formula: opposite}
+  - {group: property, key: "#% less poison duration", stat: "PoisonDuration", kind: MORE, formula: opposite}
+  - {group: property, key: "#% more ignite duration", stat: "IgniteDuration", kind: MORE}
+  - {group: property, key: "#% of damage leeched as life", stat: "LifeLeech", kind: BASE}
+  - {group: property, key: "#% of damage leeched as mana", stat: "ManaLeech", kind: BASE}
+  - {group: property, key: "#% of physical attack damage leeched as life", stat: "PhysicalLifeLeech", kind: BASE}
+  - {group: property, key: "#% of physical attack damage leeched as mana", stat: "PhysicalManaLeech", kind: BASE}
+  - {group: property, key: "#% of spell damage leeched as life", stat: "SpellLifeLeech", kind: BASE}
+  - {group: property, key: "#% of spell damage leeched as mana", stat: "SpellManaLeech", kind: BASE}
+  - {group: property, key: "#% reduced accuracy rating", stat: "Accuracy", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced area of effect for attacks", stat: "AttackArea", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced armour break duration", stat: "ArmourBreakDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced attack and cast speed", stat: "Speed.attack Speed.spell", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced attack area damage", stat: "Damage.attackArea", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced attributes", stat: "Str Dex Int", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced bleeding duration", stat: "BleedDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced chance to shock", stat: "ShockChance", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced cooldown recovery rate", stat: "CooldownRecovery", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced damage over time", stat: "Damage.dot", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced dexterity", stat: "Dex", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced duration of damaging ailments on enemies", stat: "DamagingDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced effect of fully broken armour", stat: "ArmourBreakEffect", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced effect of shock on you", stat: "ShockReceived", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced elemental damage with attacks", stat: "Damage.elementalAttack", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced energy shield recharge rate", stat: "EnergyShieldRechargeRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced flammability magnitude", stat: "IgniteChance", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced flask charges gained", stat: "LifeFlaskGain ManaFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced freeze buildup", stat: "FreezeBuildup", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced ignite duration on enemies", stat: "IgniteDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced ignite magnitude", stat: "IgniteMagnitude", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced intelligence", stat: "Int", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced life and mana recovery from flasks", stat: "LifeFlaskAmount ManaFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced life flask charges gained", stat: "LifeFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced life recovery from flasks", stat: "LifeFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced life recovery rate", stat: "LifeRecovery", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced life regeneration rate", stat: "LifeRegenRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced magnitude of bleeding you inflict", stat: "BleedMagnitude", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced magnitude of damaging ailments you inflict", stat: "DamagingMagnitude", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced magnitude of non-damaging ailments you inflict", stat: "ShockMagnitude", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced magnitude of poison you inflict", stat: "PoisonMagnitude", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced magnitude of shock you inflict", stat: "ShockMagnitude", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced mana flask charges gained", stat: "ManaFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced mana recovery from flasks", stat: "ManaFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced mana regeneration rate", stat: "ManaRegenRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced melee attack speed", stat: "Speed.melee", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced movement speed", stat: "MovementSpeed", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced poison duration", stat: "PoisonDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced projectile speed", stat: "ProjectileSpeed", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced shock duration", stat: "ShockDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced skill effect duration", stat: "SkillDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced strength", stat: "Str", kind: INC, formula: opposite}
+  - {group: property, key: "#% повышение восстановления здоровья и маны от флаконов", stat: "LifeFlaskAmount ManaFlaskAmount", kind: INC}
+  - {group: property, key: "#% повышение восстановления здоровья от флаконов", stat: "LifeFlaskAmount", kind: INC}
+  - {group: property, key: "#% повышение восстановления маны от флаконов", stat: "ManaFlaskAmount", kind: INC}
+  - {group: property, key: "#% повышение глобальной меткости", stat: "Accuracy", kind: INC}
+  - {group: property, key: "#% повышение длительности разрушения брони", stat: "ArmourBreakDuration", kind: INC}
+  - {group: property, key: "#% повышение длительности эффекта умения", stat: "SkillDuration", kind: INC}
+  - {group: property, key: "#% повышение интеллекта", stat: "Int", kind: INC}
+  - {group: property, key: "#% повышение ловкости", stat: "Dex", kind: INC}
+  - {group: property, key: "#% повышение накопления заморозки", stat: "FreezeBuildup", kind: INC}
+  - {group: property, key: "#% повышение области действия атак", stat: "AttackArea", kind: INC}
+  - {group: property, key: "#% повышение получаемых зарядов флаконов", stat: "LifeFlaskGain ManaFlaskGain", kind: INC}
+  - {group: property, key: "#% повышение получаемых зарядов флаконов жизни", stat: "LifeFlaskGain", kind: INC}
+  - {group: property, key: "#% повышение получаемых зарядов флаконов маны", stat: "ManaFlaskGain", kind: INC}
+  - {group: property, key: "#% повышение постепенного урона", stat: "Damage.dot", kind: INC}
+  - {group: property, key: "#% повышение силы", stat: "Str", kind: INC}
+  - {group: property, key: "#% повышение скорости атаки в ближнем бою", stat: "Speed.melee", kind: INC}
+  - {group: property, key: "#% повышение скорости атаки и сотворения чар", stat: "Speed.attack Speed.spell", kind: INC}
+  - {group: property, key: "#% повышение скорости восстановления здоровья", stat: "LifeRecovery", kind: INC}
+  - {group: property, key: "#% повышение скорости передвижения", stat: "MovementSpeed", kind: INC}
+  - {group: property, key: "#% повышение скорости перезарядки умений", stat: "CooldownRecovery", kind: INC}
+  - {group: property, key: "#% повышение скорости перезарядки энергетического щита", stat: "EnergyShieldRechargeRate", kind: INC}
+  - {group: property, key: "#% повышение скорости регенерации здоровья", stat: "LifeRegenRate", kind: INC}
+  - {group: property, key: "#% повышение скорости регенерации маны", stat: "ManaRegenRate", kind: INC}
+  - {group: property, key: "#% повышение скорости снарядов", stat: "ProjectileSpeed", kind: INC}
+  - {group: property, key: "#% повышение урона атаками по области", stat: "Damage.attackArea", kind: INC}
+  - {group: property, key: "#% повышение урона от стихий от умений атак", stat: "Damage.elementalAttack", kind: INC}
+  - {group: property, key: "#% повышение характеристик", stat: "Str Dex Int", kind: INC}
+  - {group: property, key: "#% повышение эффекта полностью разрушенной брони", stat: "ArmourBreakEffect", kind: INC}
+  - {group: property, key: "#% снижение восстановления здоровья и маны от флаконов", stat: "LifeFlaskAmount ManaFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение восстановления здоровья от флаконов", stat: "LifeFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение восстановления маны от флаконов", stat: "ManaFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение глобальной меткости", stat: "Accuracy", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение длительности разрушения брони", stat: "ArmourBreakDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение длительности эффекта умения", stat: "SkillDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение интеллекта", stat: "Int", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение ловкости", stat: "Dex", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение накопления заморозки", stat: "FreezeBuildup", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение области действия атак", stat: "AttackArea", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение получаемых зарядов флаконов", stat: "LifeFlaskGain ManaFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение получаемых зарядов флаконов жизни", stat: "LifeFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение получаемых зарядов флаконов маны", stat: "ManaFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение постепенного урона", stat: "Damage.dot", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение силы", stat: "Str", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости атаки в ближнем бою", stat: "Speed.melee", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости атаки и сотворения чар", stat: "Speed.attack Speed.spell", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости восстановления здоровья", stat: "LifeRecovery", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости передвижения", stat: "MovementSpeed", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости перезарядки умений", stat: "CooldownRecovery", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости перезарядки энергетического щита", stat: "EnergyShieldRechargeRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости регенерации здоровья", stat: "LifeRegenRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости регенерации маны", stat: "ManaRegenRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение скорости снарядов", stat: "ProjectileSpeed", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение урона атаками по области", stat: "Damage.attackArea", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение урона от стихий от умений атак", stat: "Damage.elementalAttack", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение характеристик", stat: "Str Dex Int", kind: INC, formula: opposite}
+  - {group: property, key: "#% снижение эффекта полностью разрушенной брони", stat: "ArmourBreakEffect", kind: INC, formula: opposite}
+  - {group: property, key: "#% увеличение бонуса к критическому урону приспешников", stat: "MinionCritBonus", kind: INC}
+  - {group: property, key: "#% увеличение восстановления здоровья и маны от флаконов", stat: "LifeFlaskAmount ManaFlaskAmount", kind: INC}
+  - {group: property, key: "#% увеличение восстановления здоровья от флаконов", stat: "LifeFlaskAmount", kind: INC}
+  - {group: property, key: "#% увеличение восстановления маны от флаконов", stat: "ManaFlaskAmount", kind: INC}
+  - {group: property, key: "#% увеличение глобальной меткости", stat: "Accuracy", kind: INC}
+  - {group: property, key: "#% увеличение длительности разрушения брони", stat: "ArmourBreakDuration", kind: INC}
+  - {group: property, key: "#% увеличение длительности эффекта умения", stat: "SkillDuration", kind: INC}
+  - {group: property, key: "#% увеличение интеллекта", stat: "Int", kind: INC}
+  - {group: property, key: "#% увеличение ловкости", stat: "Dex", kind: INC}
+  - {group: property, key: "#% увеличение накопления заморозки", stat: "FreezeBuildup", kind: INC}
+  - {group: property, key: "#% увеличение области действия атак", stat: "AttackArea", kind: INC}
+  - {group: property, key: "#% увеличение получаемых зарядов флаконов", stat: "LifeFlaskGain ManaFlaskGain", kind: INC}
+  - {group: property, key: "#% увеличение получаемых зарядов флаконов жизни", stat: "LifeFlaskGain", kind: INC}
+  - {group: property, key: "#% увеличение получаемых зарядов флаконов маны", stat: "ManaFlaskGain", kind: INC}
+  - {group: property, key: "#% увеличение постепенного урона", stat: "Damage.dot", kind: INC}
+  - {group: property, key: "#% увеличение силы", stat: "Str", kind: INC}
+  - {group: property, key: "#% увеличение скорости атаки в ближнем бою", stat: "Speed.melee", kind: INC}
+  - {group: property, key: "#% увеличение скорости атаки и сотворения чар", stat: "Speed.attack Speed.spell", kind: INC}
+  - {group: property, key: "#% увеличение скорости восстановления здоровья", stat: "LifeRecovery", kind: INC}
+  - {group: property, key: "#% увеличение скорости передвижения", stat: "MovementSpeed", kind: INC}
+  - {group: property, key: "#% увеличение скорости перезарядки умений", stat: "CooldownRecovery", kind: INC}
+  - {group: property, key: "#% увеличение скорости перезарядки энергетического щита", stat: "EnergyShieldRechargeRate", kind: INC}
+  - {group: property, key: "#% увеличение скорости регенерации здоровья", stat: "LifeRegenRate", kind: INC}
+  - {group: property, key: "#% увеличение скорости регенерации маны", stat: "ManaRegenRate", kind: INC}
+  - {group: property, key: "#% увеличение скорости снарядов", stat: "ProjectileSpeed", kind: INC}
+  - {group: property, key: "#% увеличение урона атаками по области", stat: "Damage.attackArea", kind: INC}
+  - {group: property, key: "#% увеличение урона от стихий от умений атак", stat: "Damage.elementalAttack", kind: INC}
+  - {group: property, key: "#% увеличение характеристик", stat: "Str Dex Int", kind: INC}
+  - {group: property, key: "#% увеличение эффекта полностью разрушенной брони", stat: "ArmourBreakEffect", kind: INC}
+  - {group: property, key: "#% уменьшение восстановления здоровья и маны от флаконов", stat: "LifeFlaskAmount ManaFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение восстановления здоровья от флаконов", stat: "LifeFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение восстановления маны от флаконов", stat: "ManaFlaskAmount", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение глобальной меткости", stat: "Accuracy", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение длительности разрушения брони", stat: "ArmourBreakDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение длительности эффекта умения", stat: "SkillDuration", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение интеллекта", stat: "Int", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение ловкости", stat: "Dex", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение накопления заморозки", stat: "FreezeBuildup", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение области действия атак", stat: "AttackArea", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение получаемых зарядов флаконов", stat: "LifeFlaskGain ManaFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение получаемых зарядов флаконов жизни", stat: "LifeFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение получаемых зарядов флаконов маны", stat: "ManaFlaskGain", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение постепенного урона", stat: "Damage.dot", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение силы", stat: "Str", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости атаки в ближнем бою", stat: "Speed.melee", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости атаки и сотворения чар", stat: "Speed.attack Speed.spell", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости восстановления здоровья", stat: "LifeRecovery", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости передвижения", stat: "MovementSpeed", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости перезарядки умений", stat: "CooldownRecovery", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости перезарядки энергетического щита", stat: "EnergyShieldRechargeRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости регенерации здоровья", stat: "LifeRegenRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости регенерации маны", stat: "ManaRegenRate", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение скорости снарядов", stat: "ProjectileSpeed", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение урона атаками по области", stat: "Damage.attackArea", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение урона от стихий от умений атак", stat: "Damage.elementalAttack", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение характеристик", stat: "Str Dex Int", kind: INC, formula: opposite}
+  - {group: property, key: "#% уменьшение эффекта полностью разрушенной брони", stat: "ArmourBreakEffect", kind: INC, formula: opposite}
+  - {group: property, key: "#% ускорение начала перезарядки энергетического щита", stat: "EnergyShieldRechargeStart", kind: INC}
+  - {group: property, key: "#% шанс вызвать кровотечение при нанесении удара", stat: "BleedChance", kind: BASE}
+  - {group: property, key: "#% шанс отравить при нанесении удара", stat: "PoisonChance", kind: BASE}
+  - {group: property, key: "+# to accuracy rating", stat: "Accuracy", kind: BASE}
+  - {group: property, key: "+# to level of all lightning spell skills", stat: "LightningSpellLevel", kind: BASE}
+  - {group: property, key: "+# to limit for elemental skills", stat: "ElementalLimit", kind: BASE}
+  - {group: property, key: "+# to maximum endurance charges", stat: "MaxEnduranceCharges", kind: BASE}
+  - {group: property, key: "+# to maximum frenzy charges", stat: "MaxFrenzyCharges", kind: BASE}
+  - {group: property, key: "+# to maximum lightning infusions", stat: "LightningInfusionLimit", kind: BASE}
+  - {group: property, key: "+# to maximum power charges", stat: "MaxPowerCharges", kind: BASE}
+  - {group: property, key: "+# к меткости", stat: "Accuracy", kind: BASE}
+  - {group: property, key: "+# к уровню всех чар молнии", stat: "LightningSpellLevel", kind: BASE}
+  - {group: property, key: "add #% of maximum energy shield to your ailment threshold", stat: "ShieldToAilment", kind: BASE}
+  - {group: property, key: "add #% of maximum energy shield to your stun threshold", stat: "ShieldToStun", kind: BASE}
+  - {group: property, key: "bleeding you inflict deals damage #% faster", stat: "BleedFaster", kind: INC}
+  - {group: property, key: "break #% increased armour", stat: "ArmourBreak", kind: INC}
+  - {group: property, key: "break armour equal to #% of hit damage dealt", stat: "ArmourBreakFromHit", kind: BASE}
+  - {group: property, key: "critical hits break #% increased armour", stat: "ArmourBreak.critical", kind: INC}
+  - {group: property, key: "damage penetrates #% cold resistance", stat: "Penetration.cold", kind: BASE}
+  - {group: property, key: "damage penetrates #% elemental resistances", stat: "Penetration.elemental", kind: BASE}
+  - {group: property, key: "damage penetrates #% fire resistance", stat: "Penetration.fire", kind: BASE}
+  - {group: property, key: "damage penetrates #% lightning resistance", stat: "Penetration.lightning", kind: BASE}
+  - {group: property, key: "damage penetrates #% of enemy elemental resistances", stat: "Penetration.elemental", kind: BASE}
+  - {group: property, key: "damaging ailments deal damage #% faster", stat: "BleedFaster PoisonFaster IgniteFaster", kind: INC}
+  - {group: property, key: "gain #% of damage as extra lightning damage", stat: "ExtraLightning", kind: BASE}
+  - {group: property, key: "gain #% of lightning damage as extra cold damage", stat: "LightningAsCold", kind: BASE}
+  - {group: property, key: "grants skill: level # lightning bolt", stat: "GrantedLightningBolt", kind: BASE}
+  - {group: property, key: "has # charm slots", stat: "CharmSlots", kind: BASE}
+  - {group: property, key: "ignites you inflict deal damage #% faster", stat: "IgniteFaster", kind: INC}
+  - {group: property, key: "leech #% of physical attack damage as life", stat: "PhysicalLifeLeech", kind: BASE}
+  - {group: property, key: "leech #% of physical attack damage as mana", stat: "PhysicalManaLeech", kind: BASE}
+  - {group: property, key: "leech life #% faster", stat: "LifeLeechSpeed", kind: INC}
+  - {group: property, key: "leech life #% slower", stat: "LifeLeechSpeed", kind: INC, formula: opposite}
+  - {group: property, key: "leech mana #% faster", stat: "ManaLeechSpeed", kind: INC}
+  - {group: property, key: "leech mana #% slower", stat: "ManaLeechSpeed", kind: INC, formula: opposite}
+  - {group: property, key: "leeches #% of physical attack damage as life", stat: "PhysicalLifeLeech", kind: BASE}
+  - {group: property, key: "leeches #% of physical attack damage as mana", stat: "PhysicalManaLeech", kind: BASE}
+  - {group: property, key: "leeches #% of physical damage as life", stat: "PhysicalLifeLeech", kind: BASE}
+  - {group: property, key: "leeches #% of physical damage as mana", stat: "PhysicalManaLeech", kind: BASE}
+  - {group: property, key: "life flasks gain # charges per second", stat: "LifeFlaskRegen", kind: BASE}
+  - {group: property, key: "mana flasks gain # charges per second", stat: "ManaFlaskRegen", kind: BASE}
+  - {group: property, key: "minions deal #% increased damage", stat: "MinionDamage", kind: INC}
+  - {group: property, key: "minions have #% increased attack and cast speed", stat: "MinionAttackSpeed MinionCastSpeed", kind: INC}
+  - {group: property, key: "minions have #% increased attack speed", stat: "MinionAttackSpeed", kind: INC}
+  - {group: property, key: "minions have #% increased cast speed", stat: "MinionCastSpeed", kind: INC}
+  - {group: property, key: "minions have #% increased critical damage bonus", stat: "MinionCritBonus", kind: INC}
+  - {group: property, key: "minions have #% increased maximum life", stat: "MinionLife", kind: INC}
+  - {group: property, key: "minions have #% increased movement speed", stat: "MinionMovementSpeed", kind: INC}
+  - {group: property, key: "poisons you inflict deal damage #% faster", stat: "PoisonFaster", kind: INC}
+  - {group: property, key: "regenerate # life per second", stat: "LifeRegenRate", kind: BASE}
+  - {group: property, key: "regenerate # mana per second", stat: "ManaRegenRate", kind: BASE}
+  - {group: property, key: "regenerate #% of maximum life per second if you have collected a remnant recently", stat: "RecentRemnantLife", kind: BASE}
+  - {group: property, key: "regenerate #% of maximum mana per second", stat: "ManaRegenPct", kind: BASE}
+  - {group: property, key: "regenerate #% of maximum mana per second if you have collected a remnant recently", stat: "RecentRemnantMana", kind: BASE}
+  - {group: property, key: "remnants can be collected from #% further away", stat: "RemnantRange", kind: BASE}
+  - {group: property, key: "remnants you create reappear once, # seconds after being collected", stat: "RemnantEcho", kind: BASE}
+  - {group: property, key: "критические удары разрушают на #% больше брони", stat: "ArmourBreak.critical", kind: INC}
+  - {group: property, key: "приспешники имеют #% повышение скорости атаки", stat: "MinionAttackSpeed", kind: INC}
+  - {group: property, key: "приспешники имеют #% повышение скорости атаки и сотворения чар", stat: "MinionAttackSpeed MinionCastSpeed", kind: INC}
+  - {group: property, key: "приспешники имеют #% повышение скорости передвижения", stat: "MinionMovementSpeed", kind: INC}
+  - {group: property, key: "приспешники имеют #% повышение скорости сотворения чар", stat: "MinionCastSpeed", kind: INC}
+  - {group: property, key: "приспешники имеют #% увеличение максимума здоровья", stat: "MinionLife", kind: INC}
+  - {group: property, key: "приспешники имеют #% увеличение урона", stat: "MinionDamage", kind: INC}
+  - {group: property, key: "разрушение брони в размере #% от нанесённого ударами урона", stat: "ArmourBreakFromHit", kind: BASE}
+  - {group: property, key: "разрушение брони увеличено на #%", stat: "ArmourBreak", kind: INC}
+  - {group: property, key: "регенерация # здоровья в секунду", stat: "LifeRegenRate", kind: BASE}
+  - {group: property, key: "регенерация # маны в секунду", stat: "ManaRegenRate", kind: BASE}
+  - {group: property, key: "регенерация #% маны в секунду", stat: "ManaRegenPct", kind: BASE}
+  - {group: property, key: "флаконы жизни получают # зарядов в секунду", stat: "LifeFlaskRegen", kind: BASE}
+  - {group: property, key: "флаконы маны получают # зарядов в секунду", stat: "ManaFlaskRegen", kind: BASE}
+  - {group: tree, key: "fireResist", stat: "FireResist", kind: BASE}
+  - {group: tree, key: "coldResist", stat: "ColdResist", kind: BASE}
+  - {group: tree, key: "lightningResist", stat: "LightningResist", kind: BASE}
+  - {group: tree, key: "chaosResist", stat: "ChaosResist", kind: BASE}
+  - {group: tree, key: "coldResistMax", stat: "ColdResistMax", kind: BASE}
+  - {group: tree, key: "lightningResistMax", stat: "LightningResistMax", kind: BASE}
+  - {group: tree, key: "chaosResistMax", stat: "ChaosResistMax", kind: BASE}
+  - {group: tree, key: "chaosResistMore", stat: "ChaosResist", kind: MORE}
+  - {group: tree, key: "armourMore", stat: "Armour", kind: MORE}
+  - {group: tree, key: "evasionMore", stat: "Evasion", kind: MORE}
+  - {group: tree, key: "passiveBonus", stat: "PassiveBonus", kind: BASE}
+  - {group: tree, key: "weaponConverted", stat: "WeaponConverted", kind: BASE}
+  - {group: tree, key: "heraldEfficiency", stat: "SpiritEfficiency.Herald", kind: INC}
+  - {group: tree, key: "minionEfficiency", stat: "SpiritEfficiency.Minion", kind: INC}
+  - {group: tree, key: "otherEfficiency", stat: "SpiritEfficiency.NonMinion", kind: INC}
+  - {group: tree, key: "companionEfficiency", stat: "SpiritEfficiency.Companion", kind: INC}
+  - {group: tree, key: "metaEfficiency", stat: "SpiritEfficiency.Meta", kind: INC}
+  - {group: tree, key: "life", stat: "LifeBonus", kind: BASE}
+  - {group: tree, key: "mana", stat: "ManaBonus", kind: BASE}
+  - {group: tree, key: "spirit", stat: "SpiritBonus", kind: BASE}
+  - {group: tree, key: "lifePct", stat: "Life", kind: INC}
+  - {group: tree, key: "manaPct", stat: "Mana", kind: INC}
+  - {group: tree, key: "spiritPct", stat: "Spirit", kind: INC}
+  - {group: tree, key: "lifeMore", stat: "Life", kind: MORE}
+  - {group: tree, key: "manaMore", stat: "Mana", kind: MORE}
+  - {group: tree, key: "spiritEfficiency", stat: "SpiritEfficiency", kind: INC}
+  - {group: tree, key: "lifeReservedPct", stat: "LifeReservedPct", kind: BASE}
+  - {group: tree, key: "manaPerLife", stat: "ManaPerLife", kind: BASE}
+  - {group: tree, key: "spiritPerLife", stat: "SpiritPerLife", kind: BASE}
+  - {group: tree, key: "lifeOverride", stat: "LifeOverride", kind: BASE}
+  - {group: tree, key: "manaOverride", stat: "ManaOverride", kind: BASE}
+  - {group: tree, key: "spiritOverride", stat: "SpiritOverride", kind: BASE}
+  - {group: tree, key: "strength", stat: "Str", kind: BASE}
+  - {group: tree, key: "dexterity", stat: "Dex", kind: BASE}
+  - {group: tree, key: "intelligence", stat: "Int", kind: BASE}
+  - {group: tree, key: "armour", stat: "Armour", kind: BASE}
+  - {group: tree, key: "evasion", stat: "Evasion", kind: BASE}
+  - {group: tree, key: "energyShield", stat: "EnergyShield", kind: BASE}
+  - {group: tree, key: "armourPct", stat: "Armour", kind: INC}
+  - {group: tree, key: "evasionPct", stat: "Evasion", kind: INC}
+  - {group: tree, key: "energyShieldPct", stat: "EnergyShield", kind: INC}
+  - {group: tree, key: "stunPct", stat: "StunBuildup", kind: INC}
+  - {group: tree, key: "regenPct", stat: "LifeRegenPct", kind: BASE}
+  - {group: tree, key: "damage", stat: "Damage", kind: INC}
+  - {group: tree, key: "melee", stat: "Damage.melee", kind: INC}
+  - {group: tree, key: "attack", stat: "Damage.attack", kind: INC}
+  - {group: tree, key: "projectile", stat: "Damage.projectile", kind: INC}
+  - {group: tree, key: "spell", stat: "Damage.spell", kind: INC}
+  - {group: tree, key: "physical", stat: "Damage.physical", kind: INC}
+  - {group: tree, key: "cold", stat: "Damage.cold", kind: INC}
+  - {group: tree, key: "fire", stat: "Damage.fire", kind: INC}
+  - {group: tree, key: "lightning", stat: "Damage.lightning", kind: INC}
+  - {group: tree, key: "chaos", stat: "Damage.chaos", kind: INC}
+  - {group: tree, key: "elemental", stat: "Damage.elemental", kind: INC}
+  - {group: tree, key: "skillSpeed", stat: "Speed", kind: INC}
+  - {group: tree, key: "attackSpeed", stat: "Speed.attack", kind: INC}
+  - {group: tree, key: "critBonus", stat: "CritBonus", kind: INC}
+  - {group: tree, key: "spellCritBonus", stat: "CritBonus.spell", kind: INC}
+  - {group: tree, key: "attackCritBonus", stat: "CritBonus.attack", kind: INC}
+  - {group: tree, key: "critChance", stat: "CritChance", kind: INC}
+  - {group: tree, key: "spellCritChance", stat: "CritChance.spell", kind: INC}
+  - {group: tree, key: "castSpeed", stat: "Speed.spell", kind: INC}
+  - {group: equipment, key: "maximum life", stat: "Life", kind: INC}
+  - {group: equipment, key: "максимума здоровья", stat: "Life", kind: INC}
+  - {group: equipment, key: "maximum mana", stat: "Mana", kind: INC}
+  - {group: equipment, key: "максимума маны", stat: "Mana", kind: INC}
+  - {group: equipment, key: "spirit", stat: "Spirit", kind: INC}
+  - {group: equipment, key: "духа", stat: "Spirit", kind: INC}
+  - {group: equipment, key: "damage", stat: "Damage", kind: INC}
+  - {group: equipment, key: "урона", stat: "Damage", kind: INC}
+  - {group: equipment, key: "spell damage", stat: "Damage.spell", kind: INC}
+  - {group: equipment, key: "урона от чар", stat: "Damage.spell", kind: INC}
+  - {group: equipment, key: "projectile damage", stat: "Damage.projectile", kind: INC}
+  - {group: equipment, key: "урона от снарядов", stat: "Damage.projectile", kind: INC}
+  - {group: equipment, key: "attack damage", stat: "Damage.attack", kind: INC}
+  - {group: equipment, key: "урона от атак", stat: "Damage.attack", kind: INC}
+  - {group: equipment, key: "melee damage", stat: "Damage.melee", kind: INC}
+  - {group: equipment, key: "урона в ближнем бою", stat: "Damage.melee", kind: INC}
+  - {group: equipment, key: "elemental damage", stat: "Damage.elemental", kind: INC}
+  - {group: equipment, key: "урона от стихий", stat: "Damage.elemental", kind: INC}
+  - {group: equipment, key: "cold damage", stat: "Damage.cold", kind: INC}
+  - {group: equipment, key: "урона от холода", stat: "Damage.cold", kind: INC}
+  - {group: equipment, key: "fire damage", stat: "Damage.fire", kind: INC}
+  - {group: equipment, key: "урона от огня", stat: "Damage.fire", kind: INC}
+  - {group: equipment, key: "lightning damage", stat: "Damage.lightning", kind: INC}
+  - {group: equipment, key: "урона от молнии", stat: "Damage.lightning", kind: INC}
+  - {group: equipment, key: "chaos damage", stat: "Damage.chaos", kind: INC}
+  - {group: equipment, key: "урона хаосом", stat: "Damage.chaos", kind: INC}
+  - {group: equipment, key: "critical damage bonus", stat: "CritBonus", kind: INC}
+  - {group: equipment, key: "бонуса критического урона", stat: "CritBonus", kind: INC}
+  - {group: equipment, key: "шанса критического удара для чар", stat: "CritChance.spell", kind: INC}
+  - {group: equipment, key: "critical spell damage bonus", stat: "CritBonus.spell", kind: INC}
+  - {group: equipment, key: "critical damage bonus for attack damage", stat: "CritBonus.attack", kind: INC}
+  - {group: equipment, key: "critical hit chance for spells", stat: "CritChance.spell", kind: INC}
+  - {group: equipment, key: "шанса критического удара чарами", stat: "CritChance.spell", kind: INC}
+  - {group: equipment, key: "global critical hit chance", stat: "CritChance", kind: INC}
+  - {group: equipment, key: "cast speed", stat: "Speed.spell", kind: INC}
+  - {group: equipment, key: "скорости сотворения чар", stat: "Speed.spell", kind: INC}
+  - {group: equipment, key: "skill speed", stat: "Speed", kind: INC}
+  - {group: equipment, key: "скорости умений", stat: "Speed", kind: INC}
+  - {group: custom, key: "critical hit chance", stat: "CritChance", kind: INC}
+  - {group: custom, key: "шанса критического удара", stat: "CritChance", kind: INC}
+  - {group: custom, key: "physical damage", stat: "Damage.physical", kind: INC}
+  - {group: custom, key: "физического урона", stat: "Damage.physical", kind: INC}
+  - {group: custom, key: "attack speed", stat: "Speed.attack", kind: INC}
+  - {group: custom, key: "скорости атаки", stat: "Speed.attack", kind: INC}
+  - {group: custom, key: "armour", stat: "Armour", kind: INC}
+  - {group: custom, key: "брони", stat: "Armour", kind: INC}
+  - {group: custom, key: "evasion rating", stat: "Evasion", kind: INC}
+  - {group: custom, key: "уклонения", stat: "Evasion", kind: INC}
+  - {group: custom, key: "maximum energy shield", stat: "EnergyShield", kind: INC}
+  - {group: custom, key: "максимума энергетического щита", stat: "EnergyShield", kind: INC}
