@@ -34,10 +34,23 @@ type Part struct {
 	Values map[int]map[string]float64
 }
 
+type HazardRules struct {
+	Presence, ElectrocuteSeconds, ImpalePct, ImpalePoisonPct float64
+	ImpaleLimit                                              int
+	Sight, Maim                                              [3]float64
+	AdditionalUses                                           [2]int
+	Cull                                                     [4]float64
+}
+
+var hazardRules HazardRules
+
+func Hazards() HazardRules { return hazardRules }
+
 var graph map[string][]Chain
 
 func loadActions() map[string][]Chain {
 	var db struct {
+		Hazards HazardRules
 		Build   string
 		Actions map[string][]Chain
 	}
@@ -47,6 +60,10 @@ func loadActions() map[string][]Chain {
 	if db.Build != data.Build || len(db.Actions) == 0 {
 		panic("Версия действий не совпадает с версией клиента")
 	}
+	if db.Hazards.Presence <= 0 || db.Hazards.ImpaleLimit <= 0 {
+		panic("Неполные правила ловушек")
+	}
+	hazardRules = db.Hazards
 	return db.Actions
 }
 

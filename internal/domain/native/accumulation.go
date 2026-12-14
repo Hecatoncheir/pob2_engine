@@ -57,3 +57,8 @@ func (d SkillDamage) Events(prior float64) Events {
 func (d SkillDamage) ColdBuildup() float64 {
 	return d.Stats["ColdAverage"] * d.applicationRate(1) * d.hitProbability() * d.mitigation("Cold", true)
 }
+
+// LightningBuildup применяет сопротивление и шанс попадания один раз.
+func (d SkillDamage) LightningBuildup() float64 {
+	return d.Stats["LightningAverage"] * d.applicationRate(1) * d.hitProbability() * d.mitigation("Lightning", true)
+}

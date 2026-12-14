@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
 // Scaled сохраняет исходные показатели умения для самостоятельного DPS.
@@ -35,6 +36,9 @@ func (d SkillDamage) LeechSource(name string, extra float64, attack, spell bool)
 	}
 	if spell {
 		v.All += base("Spell" + name + "Leech")
+	}
+	if name == "Life" {
+		v.Amount *= d.Mods.Resolve("LifeRecovery", nil).Apply(1, modifier.Exact)
 	}
 	v.Elemental = name == "Mana" && base("ElementalManaLeech") > 0
 	v.Retain = name == "Life" && base("RetainLifeLeech") > 0

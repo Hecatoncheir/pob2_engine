@@ -39,6 +39,11 @@ func linkedSupport(r *calculation.Result, g build.Gem, source string) bool {
 		assumption(r, source, g.Name+" меняет последующие попадания по другим целям. В расчёте один первичный снаряд.")
 		return true
 	}
+	if p.Has("culling_strike_vs_rare_or_unique_enemy") && r.Stats["HazardTrigger"] > 0 {
+		r.Stats["CullRareUnique"] = 1
+		r.Stats["CullBonusPct"] = p.Stats["support_culling_strike_threshold_+%_on_cull_for_seconds_from_code"]
+		return true
+	}
 	if len(p.Stats) == 0 {
 		return false
 	}

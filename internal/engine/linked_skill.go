@@ -135,11 +135,11 @@ func addLinkedProperties(r *calculation.Result, a clientmeta.Action, g build.Gem
 		amount := a.Quality[key] * float64(g.Quality) / 1000
 		if key == "base_skill_area_of_effect_+%" {
 			r.Modifiers.Add("TrapArea", modifier.Increase, amount, source)
-		} else if part.Values[g.Level][key] > 0 {
+		} else if part.Stats["freezing_trap_secondary_explosion_interval_ms"] > 0 && part.Values[g.Level][key] > 0 {
 			s["SecondaryCount"] = part.Values[g.Level][key] + math.Floor(amount)
 		}
 	}
-	if g.Quality > 0 && a.Quality["base_skill_area_of_effect_+%"] == 0 && a.Quality["freezing_trap_number_of_secondary_explosions"] == 0 {
+	if g.Quality > 0 && a.Quality["maim_effect_+%"] == 0 && a.Quality["active_skill_electrocutes_as_though_dealt_damage_+%_final"] == 0 && a.Quality["base_skill_area_of_effect_+%"] == 0 && a.Quality["freezing_trap_number_of_secondary_explosions"] == 0 {
 		warnQuality(r, g, source)
 	}
 	r.Modifiers.Add("FreezeBuildup", modifier.More, part.Stats["active_skill_hit_damage_freeze_multiplier_+%_final"], source)
@@ -147,17 +147,22 @@ func addLinkedProperties(r *calculation.Result, a clientmeta.Action, g build.Gem
 	case "ConcussiveTrapPlayer":
 		assumption(r, source, "Ледяной взрыв требует заморозки, огненный — поджога. Считаются попадания по одной цели без урона земли.")
 	case "FreezingTrapPlayer":
-		assumption(r, source, "Число малых взрывов по одной цели задаётся в условиях. Ледяные осколки требуют извлечения прокола.")
+		assumption(r, source, "Число малых взрывов по одной цели задаётся в условиях. На каждый извлечённый основным взрывом прокол принят один ледяной осколок с задержкой из данных клиента.")
+	case "ElectrocutionTrapPlayer":
+		r.Modifiers.Add("CannotShock", modifier.Base, 1, source)
+		pct := part.Stats["active_skill_electrocutes_as_though_dealt_damage_+%_final"] + a.Quality["active_skill_electrocutes_as_though_dealt_damage_+%_final"]*float64(g.Quality)/1000
+		s["ElectrocuteMultiplier"] = 1 + pct/100
+		assumption(r, source, "Рассчитаны прямой удар и электризация. Дополнительный урон наэлектризованного прокола не включён.")
 	case "ShrapnelTrapPlayer":
-		warn(r, source, "Учтён прямой удар. Накопление и извлечение прокола не моделируются.")
+		assumption(r, source, "Проколы хранят физический урон до защиты цели. Очерёдность наложения и извлечения рассчитана для попаданий, урон усреднён по меткости.")
 	case "ReleaseDartsPlayer":
-		warn(r, source, "Учтён один дротик по цели при срабатывании выбранной опасности. Замедление и добивание не моделируются.")
+		assumption(r, source, "По одной цели попадает один из четырёх дротиков. Увечье действует на последующие атаки, яд учитывается при извлечении проколов.")
 	default:
 		warn(r, source, "Оценён первый удар ловушки. Специальные эффекты и вторичные поражения этой ловушки пока не учтены.")
 	}
 }
 
-func finishLinked(r *calculation.Result, e native.Encounter) {
+func finishLinked(r *calculation.Result, e native.Encounter, m build.Model) {
 	s := r.Stats
 	if s["LinkedLevel"] == 0 || s["Cooldown"] <= 0 {
 		return
@@ -165,6 +170,7 @@ func finishLinked(r *calculation.Result, e native.Encounter) {
 	scope := modifier.Scope{"attack": true, "hit": true}
 	s["CritChance"], s["CritBonus"] = native.CriticalStats(r.Modifiers, scope)
 	s["HitChance"] = e.AttackChance(s, r.Modifiers)
+	prepareMaim(r, e, m)
 	s["Speed"] = s["WeaponSpeed"] * r.Modifiers.Resolve("Speed", scope).Apply(1, modifier.Exact)
 	s["UsesPerSecond"] = min(s["Speed"], 1/s["Cooldown"])
 	if s["HazardTrigger"] > 0 {
@@ -172,7 +178,7 @@ func finishLinked(r *calculation.Result, e native.Encounter) {
 	}
 	if pct := r.Modifiers.Resolve("LifeOnKillPct", nil).Base; pct > 0 {
 		s["LifeOnKill"] = math.Floor(s["Life"] * pct / 100)
-		assumption(r, "rotation.kills", "Показано восстановление за одно убийство. В ротации против одной цели до её гибели этот ресурс недоступен.")
+		assumption(r, "rotation.kills", "Восстановление за убийство применяется при заданной частоте убийств других врагов.")
 	}
 	if area := r.Modifiers.Resolve("DetonatorArea", nil); area.Known {
 		s["DetonatorAreaPct"] = area.Increased

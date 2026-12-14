@@ -20,7 +20,7 @@ func Rates(level int, stats map[string]float64, mods *modifier.List) {
 		stats["ManaRegenPerSecond"] = regeneration(*mods, "Mana", mana)
 	}
 	if life, ok := stats["Life"]; ok {
-		stats["LifeRegenPerSecond"] = regeneration(*mods, "Life", life)
+		stats["LifeRegenPerSecond"] = regeneration(*mods, "Life", life) * mods.Resolve("LifeRecovery", nil).Apply(1, modifier.Exact)
 	}
 	if es, ok := stats["EnergyShield"]; ok {
 		mods.Add("EnergyShieldRechargeRate", modifier.Base, es*c.ShieldPerMinutePct/6000, "client.character")

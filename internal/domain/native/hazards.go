@@ -38,6 +38,30 @@ func hazardLine(line string) (string, string, float64) {
 		}
 	}
 	switch line {
+	case "6% increased Life Recovery rate":
+		return "LifeRecovery", modifier.Increase, 6
+	case "Hits ignore non-negative Elemental Resistances of Frozen Enemies":
+		return "IgnoreFrozenResists", modifier.Base, 1
+	case "Enemies Blinded by you have 30% reduced Critical Hit Chance":
+		return "EnemyBlindCrit", modifier.Increase, -30
+	case "You have Stolen Sight while a Blinded enemy is in your Presence":
+		return "StolenSight", modifier.Base, 1
+	case "10% chance per Ailment on Enemies you kill to gain a Cooldown use of your Traps":
+		return "TrapUsePerAilment", modifier.Base, 10
+	case "You secretly entered the Lord's Labyrinth, taking its defences for your own:\n• Trigger Dart Traps when one of your Hazards detonate":
+		return "DartsOnHazard", modifier.Base, 1
+	case "Grants Skill: <underline>{Dart Traps}":
+		return "GrantedDarts", modifier.Base, 1
+	case "Non-Persistent Area Fire Skills are Detonators":
+		return "FireDetonator", modifier.Base, 1
+	case "50% reduced effect of Withered on you":
+		return "SelfWitherEffect", modifier.Increase, -50
+	case "Electrocute you inflict with Hazards can be Consumed an additional time":
+		return "ExtraElectrocuteUses", modifier.Base, 1
+	case "30% increased Evasion Rating if Stealth has broken Recently":
+		return "EvasionAfterStealth", modifier.Increase, 30
+	case "6% increased Movement Speed while in Stealth":
+		return "StealthSpeed", modifier.Increase, 6
 	case "Skills which Throw Traps have +1 Cooldown Use", "Non-Instant Skills with Cooldowns have +1 Cooldown Use":
 		return "TrapUses", modifier.Base, 1
 	case "+1 to Level of all Trap Skills":
@@ -92,6 +116,12 @@ func (n *Node) hazards() modifier.List {
 }
 
 func (r *Result) hazardDefence(intelligence float64) {
+	if r.conditions["inStealth"] {
+		r.Modifiers.Add("MovementSpeed", modifier.Increase, r.Modifiers.Resolve("StealthSpeed", nil).Increased, "condition.stealth")
+	}
+	if r.conditions["stealthBrokenRecently"] {
+		r.Modifiers.Add("Evasion", modifier.Increase, r.Modifiers.Resolve("EvasionAfterStealth", nil).Increased, "condition.stealthBroken")
+	}
 	base := r.Modifiers.Resolve("BodyBaseEvasion", nil).Base
 	shield := r.Modifiers.Resolve("ShieldPerTwelveEvasion", nil).Base
 	bonus := r.Modifiers.Resolve("BodyEvasion", nil).Increased

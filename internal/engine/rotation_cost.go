@@ -71,6 +71,7 @@ func (f *fight) report(s map[string]float64) {
 	s["RotationManaRemaining"], s["RotationLifeRemaining"] = f.mana.current, min(s["LifeUnreserved"], f.life.current+1)
 	s["ResourceMisses"], s["TriggerResourceMisses"] = f.missed, f.missedTrigger
 	s["RotationFlammabilityPct"] = min(100, f.peak)
+	f.hazards.report(s)
 	f.frost.report(s, f.seconds)
 	for _, b := range f.banks {
 		s["TriggerEnergyGained"] += b.generated
@@ -91,6 +92,7 @@ func (f *fight) until(next float64) {
 		if len(f.hazards.history) > 0 {
 			limit = min(limit, f.hazards.history[0]+8)
 		}
+		limit = f.hazards.boundary(limit)
 		dt := limit - f.now
 		for _, b := range f.banks {
 			if speed := b.external * b.gain; speed > 0 {
@@ -104,6 +106,8 @@ func (f *fight) until(next float64) {
 			}
 		}
 		if f.hazards.active {
+			f.hazards.kills.process(f)
+			f.hazards.electric.tryConsume(f.now)
 			f.refreshHazards()
 		}
 		f.processDelayed()

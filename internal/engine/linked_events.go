@@ -1,0 +1,187 @@
+package engine
+
+import (
+	"math"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type killEvents struct {
+	next, interval, life, restored, probability, progress, returned float64
+	traps                                                           []*damageGroup
+}
+
+func (k *killEvents) prepare(m build.Model, r *calculation.Result, manual []*damageGroup) {
+	k.life = r.Stats["LifeOnKill"]
+	chance := r.Modifiers.Resolve("TrapUsePerAilment", nil).Base
+	k.probability = min(1, chance*configured(m, "trapAilmentsPerKill", 0)/100)
+	if chance > 0 {
+		r.Stats["TrapRefundChance"] = 100 * k.probability
+	}
+	rate := configured(m, "trapKillsPerSecond", 0)
+	if rate <= 0 {
+		return
+	}
+	k.interval = 1 / rate
+	k.next = k.interval
+	for _, g := range manual {
+		if g.link != nil {
+			k.traps = append(k.traps, g)
+		}
+	}
+	assumption(r, "rotation.kills", "Убийства дополнительных врагов распределены равномерно. При накоплении единицы ожидаемого шанса возвращается применение каждой ловушки в пределах её запаса.")
+}
+
+// Шанс на убийстве не сохраняет применения сверх максимума.
+func (k *killEvents) process(f *fight) {
+	if k.interval <= 0 || f.now+1e-9 < k.next {
+		return
+	}
+	k.next += k.interval
+	heal := min(k.life, max(0, f.life.cap-f.life.current))
+	f.life.current += heal
+	k.restored += heal
+	k.progress += k.probability
+	if k.progress < 1-1e-9 {
+		return
+	}
+	k.progress = max(0, k.progress-1)
+	for _, g := range k.traps {
+		g.link.refill(f.now, g.damage.Stats)
+		if g.link.stock < int(g.damage.Stats["StoredUses"]) {
+			g.link.stock++
+			k.returned++
+		}
+	}
+}
+
+func isFireDetonator(id string) bool {
+	chains := clientmeta.Actions(id)
+	if len(chains) != 1 {
+		return false
+	}
+	a := chains[0].Root
+	return a.Has("Area") && a.Has("Fire") && !a.Has("Persistent")
+}
+
+func (p *rotationPlan) prepareDetonators(r *calculation.Result) {
+	h := &p.fight.hazards
+	if !r.Modifiers.Resolve("FireDetonator", nil).Known || h.detonated {
+		return
+	}
+	for _, g := range p.manual {
+		if g.link == nil && isFireDetonator(g.id) {
+			g.detonator = true
+			h.waitForFire = true
+		}
+	}
+	if h.waitForFire {
+		assumption(r, "rotation.fire", "Поставленные ловушки ждут следующего успешного огненного умения по области. Все находятся в зоне детонатора.")
+	}
+}
+
+func (f *fight) place(g *damageGroup) {
+	if !f.hazards.waitForFire {
+		f.activate(g)
+		return
+	}
+	f.hazards.pending = append(f.hazards.pending, g)
+}
+
+func (f *fight) detonate() {
+	h := &f.hazards
+	h.detonated = true
+	for _, trap := range h.pending {
+		f.activate(trap)
+		h.fireDetonations++
+	}
+	h.pending = nil
+	h.detonated = false
+}
+
+type shockEvents struct {
+	threshold, amount, expires, interval, next, count, consumed float64
+	uses                                                        int
+}
+
+func (v *shockEvents) prepare(m build.Model, r *calculation.Result, t native.Target) {
+	v.threshold = configured(m, "electrocutionThreshold", 0)
+	if v.threshold == 0 && estimateEnabled(m) && t.Threshold > 0 {
+		scale := clientmeta.Opponents().Electrocution["ElectrocuteDamageScale"]
+		v.threshold = math.Max(1, math.Ceil(t.Threshold/scale))
+		r.Stats["EstimatedElectrocutionThreshold"] = v.threshold
+		assumption(r, "rotation.electrocute", "Для электризации принят ориентировочный порог по коэффициенту клиента.")
+	}
+	if v.threshold <= 0 {
+		missing(r, "electrocutionThreshold", "Для электризации задайте порог или включите оценку.")
+		return
+	}
+	r.Stats["TargetElectrocutionThreshold"] = v.threshold
+	if rate := configured(m, "electrocuteConsumeRate", 0); rate > 0 {
+		v.interval = 1 / rate
+		v.next = v.interval
+	}
+}
+
+func (v *shockEvents) tryConsume(now float64) {
+	if v.interval <= 0 || now+1e-9 < v.next {
+		return
+	}
+	v.next += v.interval
+	if now >= v.expires || v.uses <= 0 {
+		return
+	}
+	v.uses--
+	v.consumed++
+	if v.uses == 0 {
+		v.expires = now
+	}
+}
+
+func (v *shockEvents) hit(now float64, d native.SkillDamage, multiplier float64, uses int) {
+	if v.threshold <= 0 || multiplier <= 0 || now < v.expires || d.Stats["ElementalFocus"] > 0 {
+		return
+	}
+	v.amount += d.LightningBuildup() * multiplier
+	if v.amount < v.threshold {
+		return
+	}
+	v.amount = 0
+	v.uses = uses
+	v.expires = now + clientmeta.Hazards().ElectrocuteSeconds
+	v.count++
+}
+
+func (h *hazardState) boundary(next float64) float64 {
+	if h.kills.interval > 0 {
+		next = min(next, h.kills.next)
+	}
+	if h.electric.interval > 0 {
+		next = min(next, h.electric.next)
+	}
+	return next
+}
+
+func (h *hazardState) report(s map[string]float64) {
+	if !h.active {
+		return
+	}
+	h.darts.report(s, s["RotationSeconds"])
+	h.impales.report(s)
+	if h.waitForFire {
+		s["FireDetonations"] = h.fireDetonations
+	}
+	if h.kills.interval > 0 {
+		s["TrapUsesRecovered"] = h.kills.returned
+		s["LifeRecoveredOnKill"] = h.kills.restored
+		s["RotationLifeRestored"] += h.kills.restored
+	}
+	if h.electric.threshold > 0 {
+		s["Electrocutions"] = h.electric.count
+		s["ElectrocutionsConsumed"] = h.electric.consumed
+		s["ElectrocutionBuildupPct"] = 100 * h.electric.amount / h.electric.threshold
+	}
+}

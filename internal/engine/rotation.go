@@ -13,6 +13,7 @@ import (
 )
 
 type damageGroup struct {
+	detonator                    bool
 	link                         *linkedAction
 	effects                      chargeEffects
 	life, mana                   native.LeechSource
@@ -102,7 +103,11 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 	}
 	p.groups = append(p.groups, &part)
 	if part.link != nil && part.automatic {
-		p.fight.hazards.darts = append(p.fight.hazards.darts, &part)
+		if p.fight.hazards.darts.skill == nil {
+			p.fight.hazards.darts.skill = &part
+		} else {
+			warn(r, "hazard.darts", "Одно срабатывание запускает только одну группу дротиков. Используется первая включённая группа.")
+		}
 		return nil
 	}
 	if part.id == stormID || part.id == boltID {
@@ -235,7 +240,7 @@ type strongest struct {
 func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	s := r.Stats
 	s["CycleSeconds"] = seconds
-	warn(r, "FullDPS", "Оценка на одной цели. Умения применяются по очереди. Учитываются завершённые применения и известные затраты за время боя. Урон состояний и сила событий усредняются.")
+	assumption(r, "FullDPS", "Оценка на одной цели. Умения применяются по очереди. Учитываются завершённые применения и известные затраты за время боя. Урон состояний и сила событий усредняются.")
 	parts, best, common := contributions(groups)
 	hit, dot := common.Multipliers(groups[0].damage.Target.Withered)
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0

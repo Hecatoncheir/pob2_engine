@@ -113,12 +113,13 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)
 	addResistances(m, &r)
 	if valid {
+		linkedPresence(m, &r, &encounter)
 		encounter.Apply(m.Level, r.Stats, r.Modifiers)
 		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
 	applyTiming(&r)
 	if valid && kind != "" {
-		finishLinked(&r, encounter)
+		finishLinked(&r, encounter, m)
 	}
 	addPointBudget(m, &r)
 	estimateOngoing(&r, primaryGem(m))
@@ -263,6 +264,9 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		r.Modifiers = append(r.Modifiers, mod)
 	}
 	for _, line := range e.unknown {
+		if linked && grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
+			continue
+		}
 		if linked && line.Line == "Blind Chilled Enemies on Hit" {
 			r.Modifiers.Add("BlindChilled", modifier.Base, 1, source+"."+line.Source)
 			continue

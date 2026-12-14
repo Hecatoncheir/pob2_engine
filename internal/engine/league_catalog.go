@@ -16,7 +16,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "12"
+const formulaVersion = "13"
 
 const gemFormat = 2
 
@@ -43,8 +43,12 @@ var sameInputsV11 = sync.OnceValue(func() string {
 	return league.Hash([]string{"11", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256()})
 })
 
+var sameInputsV12 = sync.OnceValue(func() string {
+	return league.Hash([]string{"12", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "06813f2ec76475627664dc099449e004c0e5823391da9a615bac1ee5f5ab0a5c"})
+})
+
 func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
-	compatible := formulaVersion == "12" && wantRevision == revision() && (d.DataRevision() == sameInputsV8() || d.DataRevision() == sameInputsV9() || d.DataRevision() == sameInputsV10() || d.DataRevision() == sameInputsV11())
+	compatible := formulaVersion == "13" && wantRevision == revision() && (d.DataRevision() == sameInputsV8() || d.DataRevision() == sameInputsV9() || d.DataRevision() == sameInputsV10() || d.DataRevision() == sameInputsV11() || d.DataRevision() == sameInputsV12())
 	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision && !compatible) {
 		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
 	}
@@ -265,6 +269,7 @@ func leagueRules() league.Entries {
 		"combatRatings":  {Name: "Рейтинги противника, защита и дистанция", Effects: league.Hash(clientmeta.Combat())},
 		"combat":         {Name: "Критический урон и уклонение", Effects: league.Hash([]float64{crit, evasion}), Details: []string{fmt.Sprintf("Бонус критического удара %g%%, базовое уклонение %g", crit, evasion)}},
 		"trials":         {Name: "Очки восхождения", Effects: league.Hash([]int{trials, perTrial}), Details: []string{fmt.Sprintf("Испытаний %d, очков за испытание %d", trials, perTrial)}},
+		"hazards":        {Name: "Параметры ловушек и состояний", Effects: league.Hash(clientmeta.Hazards())},
 		"encounters":     {Name: "Противники и опорные значения порогов", Effects: clientmeta.EncounterSHA256()},
 		"formulas":       {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
 	}

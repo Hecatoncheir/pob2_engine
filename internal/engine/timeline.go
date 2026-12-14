@@ -135,7 +135,7 @@ func (f *fight) act(g *damageGroup) {
 		f.until(min(f.seconds, end))
 		if paid {
 			g.uses++
-			f.activate(g)
+			f.place(g)
 		}
 		return
 	}
@@ -156,6 +156,9 @@ func (f *fight) act(g *damageGroup) {
 		}
 		if i == 0 {
 			g.uses++
+		}
+		if g.detonator {
+			f.detonate()
 		}
 		f.strike(g, plan.factor)
 		cast = 1 / (g.damage.Stats["Speed"] * (1 + g.charge.RepeatSpeed/100))

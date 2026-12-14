@@ -1,0 +1,102 @@
+package engine
+
+import (
+	"slices"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type impaleEvents struct {
+	stored                                                      []float64
+	poisonUntil, applied, extracted, extra, eruption, fragments float64
+}
+
+// Самый сильный прокол извлекается первым. При заполнении запаса
+// остаются самые сильные эффекты.
+func (v *impaleEvents) add(amount float64, count int) {
+	if amount <= 0 {
+		return
+	}
+	for range count {
+		v.stored = append(v.stored, amount)
+	}
+	slices.Sort(v.stored)
+	if n := len(v.stored) - clientmeta.Hazards().ImpaleLimit; n > 0 {
+		v.stored = v.stored[n:]
+	}
+	v.applied += float64(count)
+}
+
+func (v *impaleEvents) take(now float64, limit int) (float64, int) {
+	n := min(limit, len(v.stored))
+	first := len(v.stored) - n
+	damage := 0.0
+	for _, amount := range v.stored[first:] {
+		damage += amount
+	}
+	v.stored = v.stored[:first]
+	v.extracted += float64(n)
+	v.extra += damage
+	eruption := 0.0
+	if now < v.poisonUntil {
+		eruption = damage * clientmeta.Hazards().ImpalePoisonPct / 100
+		v.eruption += eruption
+	}
+	return damage + eruption, n
+}
+
+func (f *fight) impale(g *damageGroup, d native.SkillDamage, p clientmeta.Part, h linkedHit) {
+	if d.Stats["HitChance"] <= 0 {
+		return
+	}
+	v := &f.hazards.impales
+	level := int(g.damage.Stats["LinkedLevel"])
+	if count := int(p.Values[level]["inflict_impale_X_times_on_hit"]); count > 0 {
+		scale := 1 + p.Stats["active_skill_impale_magnitude_+%_final"]/100
+		v.add(d.Stats["PhysicalAverage"]*clientmeta.Hazards().ImpalePct/100*scale, count)
+		return
+	}
+	damage, count := v.take(f.now, 1+int(p.Stats["extract_up_to_X_additional_impale_stacks_on_hit"]))
+	// Не применяем к извлечённому урону повторно конверсию, крит и усиления.
+	d.Stats["PhysicalAverage"] += damage
+	d.Stats["AverageDamage"] += damage
+	if count > 0 && p.ID == "FreezingTrapPlayer" {
+		f.scheduleIce(g, h, count)
+	}
+	if p.Has("global_poison_on_hit") && d.Stats["PhysicalAverage"]+d.Stats["ChaosAverage"] > 0 {
+		v.poisonUntil = f.now + clientmeta.Ailments().PoisonSeconds
+	}
+	if p.Has("global_maim_on_hit") {
+		f.hazards.darts.onHit(f)
+	}
+}
+
+func (f *fight) scheduleIce(g *damageGroup, h linkedHit, count int) {
+	for _, a := range clientmeta.Actions(g.id)[0].Linked {
+		if a.ID != "IceFragmentsFreezingTrapPlayer" || len(a.Parts) == 0 {
+			continue
+		}
+		stats := a.Parts[0].Stats
+		at := f.now + stats["base_skill_detonation_time"]/1000
+		if at > f.seconds+1e-9 || at <= f.now {
+			return
+		}
+		for range count * int(stats["base_number_of_projectiles"]) {
+			f.hazards.delayed = append(f.hazards.delayed, delayedAction{at: at, group: g, hit: h, weight: 1, fragment: &a})
+		}
+		f.sortDelayed()
+		return
+	}
+}
+
+func (v *impaleEvents) report(s map[string]float64) {
+	if v.applied == 0 {
+		return
+	}
+	s["ImpalesApplied"] = v.applied
+	s["ImpalesExtracted"] = v.extracted
+	s["ImpaleExtraPhysical"] = v.extra
+	s["ImpalePoisonEruption"] = v.eruption
+	s["IceFragmentHits"] = v.fragments
+}

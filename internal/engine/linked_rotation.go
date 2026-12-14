@@ -21,10 +21,11 @@ type linkedAction struct {
 	total, secondary, ice, fire float64
 }
 type delayedAction struct {
-	at     float64
-	group  *damageGroup
-	hit    linkedHit
-	weight float64
+	fragment *clientmeta.Action
+	at       float64
+	group    *damageGroup
+	hit      linkedHit
+	weight   float64
 }
 
 // Восьмисекундное окно применяется как к урону, так и к восстановлению.
@@ -55,10 +56,16 @@ func (f *fight) externalFreeze() {
 	}
 	h.externalCount = count
 	f.frost.until = count/h.externalRate + clientmeta.Ailments().FreezeSeconds
-	h.freezeUses = 0
+	h.freezeUses = h.rareUses
 }
 
 type hazardState struct {
+	kills                       killEvents
+	electric                    shockEvents
+	rareUses                    int
+	waitForFire                 bool
+	pending                     []*damageGroup
+	fireDetonations             float64
 	life, mana                  hazardRegen
 	externalRate, externalCount float64
 	active                      bool
@@ -67,7 +74,8 @@ type hazardState struct {
 	secondaryHits, extraAttempts float64
 	history                      []float64
 	triggered, freezeUses        int
-	darts                        []*damageGroup
+	darts                        dartEvents
+	impales                      impaleEvents
 	delayed                      []delayedAction
 	buff, expires                float64
 }
@@ -127,11 +135,14 @@ func (g *damageGroup) spendUse(f *fight) bool {
 	if a.stock <= 0 || !f.pay(g) {
 		return false
 	}
+	a.take(f.now, s)
+	return true
+}
+func (a *linkedAction) take(now float64, s map[string]float64) {
 	if a.stock == int(s["StoredUses"]) {
-		a.next = f.now + s["Cooldown"]
+		a.next = now + s["Cooldown"]
 	}
 	a.stock--
-	return true
 }
 
 func (f *fight) hitState(g *damageGroup) linkedHit {
@@ -140,6 +151,8 @@ func (f *fight) hitState(g *damageGroup) linkedHit {
 		f.externalFreeze()
 	}
 	hit := h.linkedHit
+	hit.opening = h.triggered == 0
+	hit.maimed = f.now < h.darts.maimedUntil
 	hit.frozen = hit.frozen || f.now+1e-9 < f.frost.until
 	hit.ambush = h.stealth && !g.automatic && h.triggered < 3
 	hit.detonated = hit.detonated && !g.automatic
@@ -178,6 +191,7 @@ func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 	state.history = append(state.history, f.now)
 	f.refreshHazards()
 	f.linkedStrike(g, h, 0, weight)
+	h.opening = false
 	for i, p := range g.link.hit.Parts[1:] {
 		switch p.ID {
 		case "ConcussiveTrapFrozenExplosionPlayer":
@@ -195,14 +209,7 @@ func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 			f.scheduleSecondary(g, h, weight)
 		}
 	}
-	for _, dart := range state.darts {
-		if !dart.spendUse(f) {
-			f.blocked++
-			continue
-		}
-		dart.uses++
-		f.linkedStrike(dart, f.hitState(dart), 0, 1)
-	}
+	state.darts.trigger(f)
 }
 
 func (f *fight) consumeFreeze() {
@@ -228,8 +235,12 @@ func (f *fight) scheduleSecondary(g *damageGroup, h linkedHit, weight float64) {
 		if at > f.seconds+1e-9 {
 			break
 		}
-		f.hazards.delayed = append(f.hazards.delayed, delayedAction{at, g, h, weight})
+		f.hazards.delayed = append(f.hazards.delayed, delayedAction{at: at, group: g, hit: h, weight: weight})
 	}
+	f.sortDelayed()
+}
+
+func (f *fight) sortDelayed() {
 	slices.SortStableFunc(f.hazards.delayed, func(a, b delayedAction) int {
 		if a.at < b.at {
 			return -1
@@ -247,6 +258,13 @@ func (f *fight) processDelayed() {
 		f.hazards.delayed = f.hazards.delayed[1:]
 		state := f.hitState(e.group)
 		state.lucky, state.ambush = e.hit.lucky, e.hit.ambush
+		state.detonated = e.hit.detonated
+		if e.fragment != nil {
+			f.strikePart(e.group, state, *e.fragment, 0, e.weight)
+			f.hazards.impales.fragments += e.weight
+			f.steps++
+			continue
+		}
 		f.linkedStrike(e.group, state, 1, e.weight)
 		e.group.link.secondary += e.weight
 		f.steps++
@@ -254,8 +272,15 @@ func (f *fight) processDelayed() {
 }
 
 func (f *fight) linkedStrike(g *damageGroup, h linkedHit, index int, weight float64) {
+	f.strikePart(g, h, g.link.hit, index, weight)
+}
+
+func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, index int, weight float64) {
 	a := g.link
-	d := h.hit(g.damage, a.hit, a.hit.Parts[index])
+	d := h.hit(g.damage, act, act.Parts[index])
+	f.impale(g, d, act.Parts[index], h)
+	electricUses := 1 + f.hazards.rareUses + int(d.Mods.Resolve("ExtraElectrocuteUses", nil).Base)
+	f.hazards.electric.hit(f.now, d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
 	a.total += d.Calculate(1, nil).Hits * weight
 	g.strikes += weight
 	g.weight += weight
@@ -273,7 +298,7 @@ func (f *fight) linkedStrike(g *damageGroup, h linkedHit, index int, weight floa
 
 func (f *fight) onFreeze(d native.SkillDamage) {
 	state := &f.hazards
-	state.freezeUses = int(d.Mods.Resolve("ExtraFreezeUses", nil).Base)
+	state.freezeUses = state.rareUses + int(d.Mods.Resolve("ExtraFreezeUses", nil).Base)
 	if pct := d.Mods.Resolve("BiteCold", nil).Base; pct > 0 {
 		state.buff = pct
 		ms := d.Mods.Resolve("BiteMS", nil).Base
@@ -310,12 +335,33 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 		}
 	}
 	if !p.fight.hazards.active {
-		if len(p.fight.hazards.darts) > 0 {
+		if p.fight.hazards.darts.skill != nil {
 			missing(r, "hazard", "Для запуска дротиков включите в итоговый DPS хотя бы одну ловушку.")
 		}
 		return
 	}
+	p.prepareDetonators(r)
 	h := &p.fight.hazards
+	h.darts.prepare(m, r)
+	h.kills.prepare(m, r, p.manual)
+	if m.Config["enemyRare"].Value == "true" {
+		h.rareUses = clientmeta.Hazards().AdditionalUses[0]
+	}
+	if h.unique {
+		h.rareUses = clientmeta.Hazards().AdditionalUses[1]
+	}
+	r.Stats["FreezeUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraFreezeUses", nil).Base
+	r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraElectrocuteUses", nil).Base
+	for _, g := range p.manual {
+		if g.damage.Stats["ElectrocuteMultiplier"] > 0 {
+			h.electric.prepare(m, r, target)
+			break
+		}
+	}
+	if r.Stats["HeartOfIceActive"] > 0 && m.Config["trapChilled"].Value == "" {
+		h.chilled = true
+		assumption(r, "target.chill", "Пока действует Ледяное сердце, цель считается недавно охлаждённой. Условие можно переопределить.")
+	}
 	h.life = regenFor(r.Stats, r.Modifiers, "Life")
 	h.mana = regenFor(r.Stats, r.Modifiers, "Mana")
 	h.externalRate = configured(m, "freezeRate", 0)
@@ -333,6 +379,10 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 		} else if !p.fight.hazards.frozen {
 			missing(r, "freezeThreshold", "Для накопления заморозки задайте порог цели.")
 		}
+	}
+	if hasFreeze && p.fight.frost.threshold > 0 {
+		p.fight.frost.threshold *= 1 + r.Stats["PresenceFreezeThresholdPct"]/100
+		r.Stats["EffectiveFreezeThreshold"] = p.fight.frost.threshold
 	}
 	if hasFreeze {
 		slices.SortStableFunc(p.manual, func(a, b *damageGroup) int {
@@ -359,6 +409,9 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 			return f.now
 		}
 		next = min(next, max(f.now, g.link.next))
+	}
+	if f.hazards.kills.interval > 0 {
+		next = min(next, f.hazards.kills.next)
 	}
 	return next
 }

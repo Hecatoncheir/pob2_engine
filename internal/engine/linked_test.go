@@ -48,6 +48,7 @@ func TestLinkedSupportAndItem(t *testing.T) {
 
 func TestLinkedTimeline(t *testing.T) {
 	w, m := trapModel(t, "ConcussiveTrap", "FreezingTrap", "AscendancyDartTraps")
+	infiltrator(&m, 38263)
 	m.Config["freezeThreshold"] = build.ConfigValue{Value: "100"}
 	checkValues(t, modelResult(t, w, m), map[string]float64{"FreezeCount": 2, "FrozenExplosions": 2, "Group3TriggeredCasts": 4, "Group1Uses": 2, "Group2Uses": 2})
 	m.Groups[1].ExcludeFromDPS = true

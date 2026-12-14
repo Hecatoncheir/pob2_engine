@@ -11,6 +11,7 @@ import (
 )
 
 type linkedHit struct {
+	opening, maimed                    bool
 	frozen, detonated, ambush, chilled bool
 	lucky, extraCold, recent           float64
 }
@@ -50,15 +51,29 @@ func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.P
 	for _, key := range []string{"HitChance", "CritChance", "CritBonus", "ElementalFocus", "CannotFreeze", "FreezeMultiplier"} {
 		d.Stats[key] = orig[key]
 	}
+	if h.maimed && orig["MaimScale"] > 0 {
+		d.Stats["HitChance"] = orig["MaimedHitChance"]
+	}
+	if h.opening && orig["OpeningHitChance"] > 0 {
+		d.Stats["HitChance"] = orig["OpeningHitChance"]
+		d.Stats["CritChance"] = orig["OpeningCritChance"]
+	}
 	d.Target.HitsPerUse = 1
-	if h.frozen && d.Mods.Resolve("InvertFrozen", nil).Known {
+	invert := d.Mods.Resolve("InvertFrozen", nil).Known
+	ignore := d.Mods.Resolve("IgnoreFrozenResists", nil).Known
+	if h.frozen && (invert || ignore) {
 		d.Target.Resist = maps.Clone(d.Target.Resist)
 		for _, element := range []string{"Cold", "Fire", "Lightning"} {
-			d.Target.Resist[element] *= -1
+			if invert {
+				d.Target.Resist[element] *= -1
+			}
+			if ignore {
+				d.Target.Resist[element] = min(0, d.Target.Resist[element])
+			}
 		}
 	}
 	level := int(orig["LinkedLevel"])
-	mult := p.Damage[level] / 10000 * (1 + orig["CritChance"]*orig["CritBonus"]/10000)
+	mult := p.Damage[level] / 10000 * (1 + d.Stats["CritChance"]*d.Stats["CritBonus"]/10000)
 	// Для малых взрывов клиента шкала своя, преобразование общее.
 	conversion := p
 	if p.ID == "FreezingTrapSecondaryPlayer" {
