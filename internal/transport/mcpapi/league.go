@@ -2,6 +2,7 @@ package mcpapi
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/league"
 	"github.com/Hecatoncheir/pob2_engine/internal/engine"
@@ -10,6 +11,7 @@ import (
 )
 
 const (
+	leagueReview   = "pob_league_review"
 	leagueCoverage = "pob_league_coverage"
 	leagueVersion  = "pob_league_version"
 	leagueList     = "pob_league_list"
@@ -19,10 +21,34 @@ const (
 
 func leagueTool(name string) bool {
 	switch name {
-	case leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
+	case leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
 		return true
 	}
 	return false
+}
+
+type leagueReviewInput struct {
+	From string `json:"from" jsonschema:"Имя снимка лиги из pob_league_list либо 0.5.5"`
+	XML  string `json:"xml" jsonschema:"XML сборки с необязательным встроенным планом прокачки"`
+}
+
+func reviewLeague(ctx context.Context, archive leaguefiles.Archive, in leagueReviewInput) (engine.LeagueReport, error) {
+	if len(in.XML) == 0 {
+		return engine.LeagueReport{}, fmt.Errorf("укажите XML сборки")
+	}
+	old, err := leaguefiles.Reader(archive.Read).Load(in.From)
+	if err != nil {
+		return engine.LeagueReport{}, err
+	}
+	c, err := engine.New()
+	if err != nil {
+		return engine.LeagueReport{}, err
+	}
+	report, err := c.CompareLeague(ctx, old, []byte(in.XML))
+	if err != nil {
+		return engine.LeagueReport{}, err
+	}
+	return report.Select(league.Query{Summary: true})
 }
 
 type leagueSaveInput struct {
@@ -41,6 +67,11 @@ func addLeagueTools(server *mcp.Server, endpoint string) {
 	archive := leaguefiles.ProfileArchive(endpoint)
 	no := false
 	read := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &no}
+	mcp.AddTool(server, &mcp.Tool{Name: leagueReview, Description: "Проверить перенос XML сборки и этапов плана на текущую лигу. Возвращает конфликты и код проверки без записи файлов и изменения редактора.", Annotations: read},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in leagueReviewInput) (*mcp.CallToolResult, engine.LeagueReport, error) {
+			result, err := reviewLeague(ctx, archive, in)
+			return nil, result, err
+		})
 	mcp.AddTool(server, &mcp.Tool{Name: leagueCoverage, Description: "Сводка разбора всех пассивов и наличия данных для умений, поддержек и баз предметов. Не является сверкой с игрой.", Annotations: read},
 		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, engine.CatalogCoverage, error) {
 			result, err := engine.CatalogReport()

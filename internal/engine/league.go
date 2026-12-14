@@ -12,18 +12,19 @@ import (
 )
 
 type LeagueReport struct {
-	Page      *league.Page           `json:"page,omitempty"`
-	From      league.Version         `json:"from"`
-	To        league.Version         `json:"to"`
-	Changes   map[string]league.Diff `json:"changes"`
-	Affected  []string               `json:"affected,omitempty"`
-	Conflicts []string               `json:"conflicts,omitempty"`
-	Warnings  []string               `json:"warnings,omitempty"`
-	Before    map[string]float64     `json:"before,omitempty"`
-	After     map[string]float64     `json:"after,omitempty"`
-	Status    string                 `json:"status,omitempty"`
-	Preview   string                 `json:"preview,omitempty"`
-	Copy      []byte                 `json:"-"`
+	ProgressionSteps int                    `json:"progressionSteps,omitempty"`
+	Page             *league.Page           `json:"page,omitempty"`
+	From             league.Version         `json:"from"`
+	To               league.Version         `json:"to"`
+	Changes          map[string]league.Diff `json:"changes"`
+	Affected         []string               `json:"affected,omitempty"`
+	Conflicts        []string               `json:"conflicts,omitempty"`
+	Warnings         []string               `json:"warnings,omitempty"`
+	Before           map[string]float64     `json:"before,omitempty"`
+	After            map[string]float64     `json:"after,omitempty"`
+	Status           string                 `json:"status,omitempty"`
+	Preview          string                 `json:"preview,omitempty"`
+	Copy             []byte                 `json:"-"`
 }
 
 type migration struct {
@@ -65,7 +66,8 @@ func (c *Calculator) review(ctx context.Context, old Baseline, target league.Cat
 		return r, err
 	}
 	m := migration{&r, old, target, build.LeagueEdit{Tree: r.To.Tree, Revision: r.To.Revision, Nodes: map[int]int{}, Names: map[string]string{}}}
-	m.plan(c, model)
+	ids, _ := old.Catalog.Positions()
+	m.plan(c, model, ids)
 	if len(r.Conflicts) > 0 {
 		return r, nil
 	}
@@ -73,9 +75,8 @@ func (c *Calculator) review(ctx context.Context, old Baseline, target league.Cat
 	return r, err
 }
 
-func (m *migration) plan(c *Calculator, model build.Model) {
+func (m *migration) plan(c *Calculator, model build.Model, ids map[int]string) {
 	m.identity(model)
-	ids, _ := m.old.Catalog.Positions()
 	for _, pos := range model.Nodes {
 		m.node(model, pos, ids[pos])
 	}
@@ -171,8 +172,40 @@ func (m *migration) item(c *Calculator, it build.Item) {
 	m.note("items", item.baseID)
 }
 
+// Номера предметов локальны для этапа. Нельзя сопоставлять их со
+// снаряжением текущего уровня по одному только номеру ячейки.
+func (m *migration) stageReview(ctx context.Context, c *Calculator) build.LeagueStageReview {
+	ids, _ := m.old.Catalog.Positions()
+	return build.LeagueStageReview{
+		Resolve: func(model build.Model) (build.LeagueEdit, error) {
+			if err := ctx.Err(); err != nil {
+				return build.LeagueEdit{}, err
+			}
+			r := LeagueReport{From: m.From, To: m.To, Changes: m.Changes}
+			stage := migration{&r, Baseline{Catalog: m.old.Catalog}, m.current, build.LeagueEdit{Tree: m.To.Tree, Revision: m.To.Revision, Nodes: map[int]int{}, Names: map[string]string{}}}
+			stage.plan(c, model, ids)
+			if len(stage.Conflicts) > 0 {
+				return build.LeagueEdit{}, fmt.Errorf("%s", strings.Join(stage.Conflicts, ". "))
+			}
+			for _, change := range stage.Affected {
+				if !slices.Contains(m.Affected, change) {
+					m.Affected = append(m.Affected, change)
+				}
+			}
+			return stage.edit, nil
+		},
+		Check: func(model build.Model) error {
+			_, detached := c.connected(model)
+			if len(detached) > 0 {
+				return fmt.Errorf("узел %d потерял путь от старта", detached[0])
+			}
+			return nil
+		},
+	}
+}
+
 func (m *migration) calculate(ctx context.Context, c *Calculator, doc *build.Document) error {
-	dst, err := doc.WithLeague(m.edit)
+	dst, steps, err := doc.WithLeaguePlan(m.edit, m.stageReview(ctx, c))
 	if err != nil {
 		m.block(err.Error())
 		return nil
@@ -198,6 +231,7 @@ func (m *migration) calculate(ctx context.Context, c *Calculator, doc *build.Doc
 	}
 	m.After, m.Status = result.Stats, result.Status
 	m.Warnings = append(m.Warnings, messages(result.Issues)...)
+	m.ProgressionSteps = steps
 	m.Copy = data
 	m.Preview = league.Hash([]any{m.old, m.To, data, m.Before, m.After, m.Affected, m.Warnings})
 	return nil

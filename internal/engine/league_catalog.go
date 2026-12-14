@@ -16,7 +16,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "21"
+const formulaVersion = "22"
 
 const gemFormat = 2
 
@@ -63,7 +63,7 @@ var sameInputsV15 = sync.OnceValue(func() string {
 
 func sameSource(rev string) bool {
 	// Редакции со снимком 27353744 и теми же таблицами действий.
-	for _, number := range []string{"16", "17", "18", "19", "20"} {
+	for _, number := range []string{"16", "17", "18", "19", "20", "21"} {
 		if rev == formulaRevision(number) {
 			return true
 		}
@@ -77,7 +77,7 @@ func sameSource(rev string) bool {
 }
 
 func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
-	compatible := wantRevision == revision() && sameSource(d.DataRevision())
+	compatible := (wantRevision == revision() || sameSource(wantRevision)) && sameSource(d.DataRevision())
 	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision && !compatible) {
 		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
 	}
