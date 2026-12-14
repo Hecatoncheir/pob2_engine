@@ -137,6 +137,9 @@ func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.
 		if r.Stats["LinkedLevel"] > 0 && linkedSupport(r, g, source) {
 			continue
 		}
+		if attackSupport(r, g, source, gems[0].ID) {
+			continue
+		}
 		applySupport(r, source, g, rule, bleeding)
 	}
 	if known {

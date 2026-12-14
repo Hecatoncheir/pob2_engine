@@ -1,0 +1,9 @@
+{
+  "client": "27353744",
+  "tree": "1.0.0",
+  "formula": "23",
+  "gem": "Metadata/Items/Gem/SkillGemShadowAssault",
+  "level": 20,
+  "conditions": {"rotationSeconds":"4", "critChance":"0", "hitChance":"100", "enemyArmour":"0"},
+  "expected": {"AttackDamagePct":125,"ShadeLimit":3,"ShadeDuration":6,"ShadeLife":1533,"FinalStrikes":1,"ShadeDashes":1,"Group1HandHits":9,"Group1Uses":4,"MainHandCrit":17.5,"OffHandCrit":17.4}
+}

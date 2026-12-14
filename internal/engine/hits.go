@@ -112,11 +112,14 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 	w := main.weapon
 	r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"] = w.Min, w.Max
 	r.Stats["WeaponSpeed"] = w.Speed
+	if action.Weapon == "dagger" {
+		setupBlades(m, r, main, off, g, source)
+	}
 	attackHit(r, *w, source, item, g, action)
 	return "physical"
 }
 
-var weaponNames = map[string]string{"mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
+var weaponNames = map[string]string{"dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
 
 func (e equipment) matchesWeapon(kind string) bool {
 	if e.weapon == nil || e.unverified {
@@ -124,6 +127,8 @@ func (e equipment) matchesWeapon(kind string) bool {
 	}
 	id := e.definition.ID
 	switch kind {
+	case "dagger":
+		return strings.Contains(id, "/Daggers/")
 	case "mace":
 		return strings.Contains(id, "/OneHandMaces/") || strings.Contains(id, "/TwoHandMaces/")
 	case "staff":
@@ -137,6 +142,9 @@ func (e equipment) matchesWeapon(kind string) bool {
 func (e equipment) acceptsOffHand(other equipment, kind string) bool {
 	if other.name == "" {
 		return true
+	}
+	if kind == "dagger" {
+		return other.matchesWeapon(kind) || !other.unverified && strings.Contains(other.definition.ID, "/Shields/")
 	}
 	if other.unverified || other.weapon != nil {
 		return false

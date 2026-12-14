@@ -8,7 +8,7 @@ func addRecovery(rules map[string]bonusRule) {
 		rules["leech "+name+" #% slower"] = bonusRule{speed, Increase, -1}
 		rules["#% of spell damage leeched as "+name] = bonusRule{"Spell" + tag + "Leech", Base, 1}
 		rules["#% of damage leeched as "+name] = bonusRule{tag + "Leech", Base, 1}
-		for _, text := range []string{"#% of physical attack damage leeched as ", "leeches #% of physical damage as ", "leech #% of physical attack damage as "} {
+		for _, text := range []string{"#% of physical attack damage leeched as ", "leeches #% of physical damage as ", "leeches #% of physical attack damage as ", "leech #% of physical attack damage as "} {
 			rules[text+name] = bonusRule{"Physical" + tag + "Leech", Base, 1}
 		}
 	}

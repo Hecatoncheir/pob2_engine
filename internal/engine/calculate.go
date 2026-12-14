@@ -104,6 +104,9 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	}
 	r.Modifiers = tree.Modifiers
 	addCharacterStats(&r, tree)
+	if encounter.Conditions["dagger"] {
+		bladeProperties(m, &r, encounter)
+	}
 	c.linkedSkill(m, &r)
 	addResources(m, &r)
 	c.persistentSkills(m, &r)
@@ -256,7 +259,12 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
 	}
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
-	if linked && slot == "Body Armour" {
+	if slot == "Body Armour" && (linked || c.held(m, "Weapon 1").matchesWeapon("dagger")) {
+		if !linked {
+			for _, k := range []string{"EnergyShield", "Armour"} {
+				r.Modifiers.Add("BodyBase"+k, modifier.Base, e.mods.Resolve(k, nil).Base, source)
+			}
+		}
 		r.Modifiers.Add("BodyBaseEvasion", modifier.Base, e.mods.Resolve("Evasion", nil).Base, source)
 	}
 	for _, mod := range e.mods {
@@ -320,6 +328,7 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	}
 	addSkillCosts(r, skill, source)
 	c.addSupports(r, m.MainGroup, group.Gems, m.Config["enemyBleeding"].Value == "true")
+	applyProximity(m, r)
 	if v := clientmeta.ChargeAction(skill.ID); v.Kind == "warcry" {
 		return addWarcry(r, skill, v, source)
 	}

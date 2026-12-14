@@ -149,6 +149,10 @@ func (f *fight) act(g *damageGroup) {
 		}
 		return
 	}
+	if g.blades != nil {
+		f.bladeStep(g)
+		return
+	}
 	if !f.waitMana(g) {
 		return
 	}
@@ -286,6 +290,9 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	if g.minion && g.damage.Stats["SummonSeconds"] > 0 {
 		s[prefix+"SummonedAttacks"] = g.damage.Stats["SummonedAttacks"]
+	}
+	if g.blades != nil {
+		g.blades.report(s, g, seconds)
 	}
 	if g.series != nil {
 		g.series.report(s, g, seconds)

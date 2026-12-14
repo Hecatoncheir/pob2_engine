@@ -38,7 +38,11 @@ func resourceCondition(r *calculation.Result, key, text string) bool {
 }
 
 func addResources(m build.Model, r *calculation.Result) {
+	free := chosenKalguur(m, r)
 	for i, g := range m.Groups {
+		if i == free {
+			continue
+		}
 		if g.Enabled && len(g.Gems) > 0 && g.Gems[0].Enabled {
 			if _, summon := clientmeta.Summon(g.Gems[0].ID); summon {
 				reserveSummons(m, r, i+1, g.Gems)

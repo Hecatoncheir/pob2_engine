@@ -14,6 +14,7 @@ type weaponStats struct {
 	Crit  float64 `json:"critChance"`
 }
 
+var localCritical = regexp.MustCompile(`^\+([0-9]+(?:[.,][0-9]+)?)% (?:to critical (?:hit|strike) chance|к шансу критического удара)$`)
 var weaponRange = regexp.MustCompile(`^(?:physical damage|физический урон):\s*(\d+)\s*[-–—]\s*(\d+)$`)
 var addedPhysical = regexp.MustCompile(`^(?:adds|добавляет) (?:от )?(\d+) (?:to|до) (\d+) (?:physical damage|физического урона)$`)
 var weaponValue = regexp.MustCompile(`^(attacks per second|атак в секунду|critical hit chance|critical strike chance|шанс критического удара):\s*(\d+(?:[.,]\d+)?)%?$`)
@@ -27,6 +28,13 @@ func (p *weaponProperties) readLine(line unsupportedLine) bool {
 	s := strings.ToLower(line.Line)
 	for _, suffix := range []string{" (augmented)", " (увеличено)", " (повышено)", " (implicit)", " (собственное)"} {
 		s = strings.TrimSuffix(s, suffix)
+	}
+	if m := localCritical.FindStringSubmatch(s); m != nil {
+		n, ok := parseNumber(m[1])
+		if ok {
+			p.mods.Add("CritChance", modifier.Base, n, line.Source)
+		}
+		return ok
 	}
 	if m := weaponRange.FindStringSubmatch(s); m != nil {
 		return p.damage(m, line.Source, true)

@@ -1,6 +1,9 @@
 package engine
 
 import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"math"
 	"slices"
 
@@ -73,6 +76,16 @@ func (p *poolBudget) refill(from, to float64) {
 	}
 }
 
+// Обе кривые DefaultMonsterStats сверены по всем 100 уровням
+// с monsterLeechResistanceTable из PoB 0.26.0. Сами значения берём из GGG.
+func checkedLeechCurve(values []float64, build string) bool {
+	if build != "27353744" || len(values) != 100 {
+		return false
+	}
+	raw, err := json.Marshal(values)
+	return err == nil && fmt.Sprintf("%x", sha256.Sum256(raw)) == "47d5f9e68447ab690489abdd44054b740af2ebc3bfdd3647234887815edd1c05"
+}
+
 func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*damageGroup) {
 	f.charges.setup(m, r, groups)
 	table := clientmeta.Recovery().EstimatedResistance
@@ -93,6 +106,11 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 	}
 	r.Stats["EnemyLeechResistance"] = f.resistance
 	if m.Config["enemyLeechResistance"].Value == "" {
+		if checkedLeechCurve(table, clientmeta.ClientBuild()) {
+			r.Stats["EstimatedLeechResistance"] = f.resistance
+			assumption(r, "rotation.leech", fmt.Sprintf("Базовое сопротивление похищению для уровня %d — %g%% по таблице клиента. Модификаторы конкретного противника можно задать в условиях.", level, f.resistance))
+			return
+		}
 		warn(r, "rotation.leech", "Сопротивление похищению оценено по уровню цели. Назначение колонок клиента не подтверждено. В условиях можно указать известный процент.")
 	}
 }

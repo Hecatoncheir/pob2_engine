@@ -11,6 +11,7 @@ import (
 type CatalogCoverage struct {
 	Version        league.Version      `json:"version"`
 	Tree           native.TreeCoverage `json:"tree"`
+	Daggers        native.TreeCoverage `json:"daggers"`
 	Traps          native.TreeCoverage `json:"traps"`
 	Items          int                 `json:"items"`
 	WeaponBases    int                 `json:"weaponBases"`
@@ -35,6 +36,10 @@ func CatalogReport() (CatalogCoverage, error) {
 		return r, err
 	}
 	r.Traps, err = native.ScanTree(native.Conditions{"linkedHazard": true})
+	if err != nil {
+		return r, err
+	}
+	r.Daggers, err = native.ScanTree(native.Conditions{"dagger": true})
 	for _, g := range c.Gems {
 		r.gem(g)
 	}

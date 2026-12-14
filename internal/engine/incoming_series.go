@@ -11,12 +11,18 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
-	life, mana, shield float64
-	at, recharge       float64
+	stock                                                 int
+	shadeUntil                                            float64
+	ward, intercepted, wardSpent, shadeLife, triggerReady float64
+	recoup                                                []recoupWindow
+	life, mana, shield                                    float64
+	at, recharge                                          float64
 }
 
 func (p *defenceSeries) recover(at float64, s map[string]float64) {
 	elapsed := at - p.at
+	p.ward = min(s["MaxRunicWard"], p.ward+elapsed*s["RunicWardRegen"])
+	p.restoreRecoup(s, at)
 	p.life = min(s["LifeUnreserved"], p.life+elapsed*s["LifeRegenPerSecond"])
 	p.mana = min(s["ManaUnreserved"], p.mana+elapsed*s["ManaRegenPerSecond"])
 	charge := max(0, at-max(p.recharge, p.at))
@@ -25,7 +31,7 @@ func (p *defenceSeries) recover(at float64, s map[string]float64) {
 }
 
 func (p *defenceSeries) take(s map[string]float64) {
-	hit := s["EstimatedHitTaken"]
+	hit := p.shareWithShade(s, s["EstimatedHitTaken"]*s["DefenceRollFactor"])
 	if hit <= 0 {
 		return
 	}
@@ -35,7 +41,8 @@ func (p *defenceSeries) take(s map[string]float64) {
 	hit -= blocked
 	mana := min(p.mana, hit*s["ManaBeforeLifePct"]/100)
 	p.mana -= mana
-	p.life = max(0, p.life-hit+mana)
+	p.loseLife(hit - mana)
+	p.createDecoy(s)
 	p.recharge = p.at + s["EnergyShieldRechargeDelay"]
 }
 
@@ -56,6 +63,12 @@ func defenceWindow(m build.Model, r *calculation.Result) {
 		mana:   min(s["ManaUnreserved"], configured(m, "initialMana", s["ManaUnreserved"])),
 		shield: min(s["EnergyShield"], configured(m, "initialShield", s["EnergyShield"])),
 	}
+	p.stock = int(s["ScapegoatUses"])
+	p.ward = s["MaxRunicWard"]
+	if configured(m, "initialShades", 0) > 0 {
+		p.setShade(s)
+	}
+	s["DefenceRollFactor"] = incomingRoll(configured(m, "incomingMinimumPct", 100), s["IncomingUnluckyPct"])
 	if m.Config["hitRecently"].Value == "true" {
 		p.recharge = s["EnergyShieldRechargeDelay"]
 	}
@@ -70,6 +83,14 @@ func defenceWindow(m build.Model, r *calculation.Result) {
 	}
 	if p.life > 0 {
 		p.recover(seconds, s)
+	}
+	if s["MaxRunicWard"] > 0 {
+		s["DefenceWardLeft"] = p.ward
+		s["WardSpent"] = p.wardSpent
+	}
+	if s["ShadeLife"] > 0 {
+		s["ShadeIntercepted"] = p.intercepted
+		assumption(r, "defence.shades", "Для защитной серии учитывается ближайшая тень в начале боя и замены от «Козла отпущения». Тени от атак в эту отдельную серию не добавлены.")
 	}
 	s["DefenceShieldLeft"], s["DefenceLifeLeft"], s["DefenceManaLeft"] = p.shield, p.life, p.mana
 	assumption(r, "defence.series", "Серия прошедших ударов рассчитана отдельно от ротации. Учтены регенерация и перезарядка щита при начальных свойствах защиты. Затраты умений и похищение исключены.")

@@ -16,6 +16,7 @@ import (
 type damageGroup struct {
 	armour                       armourStrike
 	dot                          *dotWindow
+	blades                       *bladeSeries
 	series                       *attackSeries
 	armourLoss, minionSeconds    float64
 	minions                      *armourEvents
@@ -351,6 +352,9 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	if g.armour.seconds > 0 {
 		p.Hits = g.armour.hits / g.armour.seconds
 		p.BreakBonus = g.armour.bonus / g.armour.seconds
+	} else if g.blades != nil && g.strikes > 0 {
+		p.Hits = g.blades.total * g.rate / g.strikes
+		p.BreakBonus = g.blades.bonus * g.rate / g.strikes
 	} else if g.armourLoss > 0 && g.strikes > 0 {
 		loss := g.armourLoss * g.rate / g.strikes
 		p.Hits += d.PhysicalLoss(g.rate) - loss

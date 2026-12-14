@@ -119,7 +119,7 @@ func (r *Result) totals(extra modifier.List) {
 	r.Modifiers = append(r.Modifiers, extra...)
 	r.Modifiers.Add("Evasion", modifier.Base, clientmeta.Evasion(), "client.character")
 	r.applySlotShield()
-	if r.conditions["linkedHazard"] {
+	if r.conditions["linkedHazard"] || r.conditions["dagger"] {
 		r.hazardDefence(r.Modifiers.Resolve("Int", nil).Apply(0, modifier.Floor))
 	}
 	r.DefenceBase = map[string]float64{}

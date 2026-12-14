@@ -124,8 +124,8 @@ func (f *fight) until(next float64) {
 				f.charge(b, b.external*dt)
 			}
 		}
+		f.hazards.kills.process(f)
 		if f.hazards.active {
-			f.hazards.kills.process(f)
 			f.hazards.electric.tryConsume(f.now)
 			f.refreshHazards()
 		}

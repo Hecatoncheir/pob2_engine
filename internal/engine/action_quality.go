@@ -8,6 +8,7 @@ import (
 )
 
 var qualityByAction = map[string]struct{ stat, kind, metric string }{
+	"shade_duration_+%":                     {"ShadeDuration", modifier.Increase, "QualityShadeDuration"},
 	"active_skill_cast_speed_+%_final":      {"Speed.spell", modifier.More, "QualityCastSpeedMore"},
 	"base_cast_speed_+%":                    {"Speed.spell", modifier.Increase, "QualityCastSpeed"},
 	"base_cooldown_speed_+%":                {"CooldownRecovery", modifier.Increase, "QualityCooldownRecovery"},
@@ -19,6 +20,9 @@ var qualityByAction = map[string]struct{ stat, kind, metric string }{
 // Для простых прибавок берём масштаб качества непосредственно из действия
 // GGG. Радиус выводится в единицах клиента без подмены его площади.
 func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
+	if bladeQuality(r, g) {
+		return true
+	}
 	chains := clientmeta.Actions(g.ID)
 	if len(chains) != 1 || len(chains[0].Root.Quality) != 1 {
 		return false
@@ -55,4 +59,19 @@ func isSpellArea(id string, variant int) bool {
 	parts := chains[0].Root.Parts
 	index := max(variant, 1) - 1
 	return index < len(parts) && parts[index].Has("is_area_damage")
+}
+
+func bladeQuality(r *calculation.Result, g build.Gem) bool {
+	choices := clientmeta.Attacks(g.ID)
+	if len(choices) == 0 || choices[0].Weapon != "dagger" {
+		return false
+	}
+	q := clientmeta.Actions(g.ID)[0].Root.Quality
+	for key, metric := range map[string]string{"active_skill_poison_effect_+%_final": "QualityPoison", "active_skill_base_all_damage_%_to_gain_as_chaos": "QualityGainChaos"} {
+		if v := q[key]; v != 0 {
+			r.Stats[metric] = float64(g.Quality) * v / 1000
+			return true
+		}
+	}
+	return false
 }

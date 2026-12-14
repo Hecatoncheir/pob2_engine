@@ -13,7 +13,7 @@ func TestCatalogReport(t *testing.T) {
 		r.Tree.Main.Recognized < 2182 || r.Traps.Main.Recognized < 2286 {
 		t.Fatal(r, err)
 	}
-	for _, tree := range []native.TreeCoverage{r.Tree, r.Traps} {
+	for _, tree := range []native.TreeCoverage{r.Tree, r.Traps, r.Daggers} {
 		for _, c := range []native.PassiveCoverage{tree.Main, tree.Ascendancies, tree.Classes, tree.Branches} {
 			if c.Total != c.Recognized+c.Partial+c.Unknown || c.Unknown+c.Partial > c.UnparsedLines {
 				t.Fatal(c)

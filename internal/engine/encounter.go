@@ -44,6 +44,8 @@ var encounterFields = []encounterField{
 	{"hasTotem", "Есть активный тотем", "check"},
 	{"hasEnergyShield", "У персонажа остался энергетический щит", "check"},
 	{"fullEnergyShield", "Энергетический щит полон", "check"},
+	{"enemyLowLife", "У цели осталось не более 35% здоровья", "check"},
+	{"critLastEight", "Критический удар за последние 8 секунд", "check"},
 	{"hitRecently", "Персонаж недавно получил удар", "check"},
 	{"hitEnemyRecently", "Персонаж недавно попал по врагу", "check"},
 	{"blinded", "Персонаж ослеплён", "check"},
@@ -133,6 +135,7 @@ func setWeaponConditions(flags native.Conditions, main equipment) {
 		return
 	}
 	id := main.definition.ID
+	flags["dagger"] = strings.Contains(id, "/Daggers/")
 	flags["bow"] = strings.Contains(id, "/Bows/")
 	flags["quarterstaff"] = strings.Contains(id, "/Staves/FourQuarterstaff")
 	flags["oneHanded"] = strings.Contains(id, "/OneHandWeapons/")

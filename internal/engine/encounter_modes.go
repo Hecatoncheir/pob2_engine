@@ -78,6 +78,15 @@ func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*nat
 		}
 		e.Conditions["linkedHazard"] = true
 	}
+	if e.Conditions["dagger"] {
+		e.Conditions["rareOrUnique"] = m.Config["enemyRare"].Value == "true" || m.Config["enemyUnique"].Value == "true"
+		for _, key := range []string{"critLastEight", "hitRecently"} {
+			if _, ok := e.Conditions[key]; !ok {
+				e.Conditions[key] = false
+				assumption(r, "config."+key, "Для расчёта без заданного условия принято отсутствие события — "+conditionName(key)+".")
+			}
+		}
+	}
 	nodes, choices := activeNodes(m)
 	allocate := func() (*native.Result, error) {
 		return native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, e.Conditions)

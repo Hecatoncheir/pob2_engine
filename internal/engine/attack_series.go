@@ -26,6 +26,8 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
+	case "ShadowAssaultPlayer", "ViperStrikePlayer", "BladeOfNightPlayer":
+		return true
 	case "ArmourBreakerPlayer", "SunderPlayer", "BoneshatterPlayer", "BoneshatterShockwavePlayer", "EarthshatterPlayer", "EarthshatterSpikePlayer",
 		"RollingSlamFirstSlamPlayer", "RollingSlamSecondSlamPlayer", "IceStrikePlayer", "IceStrikeThirdAttackPlayer",
 		"IceShotPlayer", "LightningArrowPlayer", "VaultingImpactPlayer", "WaveOfFrostPlayer", "ShieldWallPlayer":
@@ -62,6 +64,9 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 	}
 	a.ratio = a.other.Damage[gem.Level] / a.part.Damage[gem.Level]
 	a.wallDelay = configured(m, "wallBreakDelay", a.part.Stats["base_skill_effect_duration"]/1000)
+	if choices[index].Weapon == "dagger" {
+		g.prepareBlades(m, r, a)
+	}
 	g.series = a
 	a.configure(g, r)
 }
@@ -144,6 +149,9 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 }
 
 func (g *damageGroup) attackTime() float64 {
+	if g.blades != nil {
+		return g.blades.stepTime(g)
+	}
 	cast := 1 / g.damage.Stats["Speed"]
 	if g.series != nil && g.series.finalSpeed > 0 && int(g.uses)%3 == 2 {
 		return cast / g.series.finalSpeed

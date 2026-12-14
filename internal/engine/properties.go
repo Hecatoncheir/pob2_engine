@@ -83,6 +83,9 @@ func parsePercentage(line, source string, custom bool) modifier.List {
 
 func parseProperty(line, source string, custom bool) modifier.List {
 	line = trimImplicit(line)
+	if mods := shadeProperty(line, source); len(mods) > 0 {
+		return mods
+	}
 	if mods := blockProperty(line, source); len(mods) > 0 {
 		return mods
 	}

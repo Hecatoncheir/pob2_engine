@@ -19,6 +19,11 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"criticalKillsPerSecond", "Убийств критическим ударом в секунду из общего числа", "float", 0, 100},
+	{"incomingMinimumPct", "Минимальный входящий урон в процентах от максимального", "float", 0, 100},
+	{"initialShades", "Тени в начале боя", "integer", 0, 100},
+	{"initialDarkness", "Мрак перед нападением из засады", "integer", 0, 100},
+	{"shadeLifetime", "Время жизни тени до гибели от ударов, с", "float", 0.01, 120},
 	{"enemyLife", "Здоровье цели до модификаторов карты", "float", 1, 1e12},
 	{"enemyFinalLife", "Итоговое здоровье цели со всеми поправками", "float", 1, 1e12},
 	{"enemyEnergyShield", "Энергетический щит цели", "float", 0, 1e12},

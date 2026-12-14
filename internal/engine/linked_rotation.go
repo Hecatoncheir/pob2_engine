@@ -341,6 +341,10 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 		}
 	}
 	if !p.fight.hazards.active {
+		if r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 {
+			r.Stats["LifeOnKill"] = math.Floor(r.Stats["Life"] * r.Stats["LifeOnKillPct"] / 100)
+			p.fight.hazards.kills.prepare(m, r, p.manual)
+		}
 		if p.fight.hazards.darts.skill != nil {
 			missing(r, "hazard", "Для запуска дротиков включите в итоговый DPS хотя бы одну ловушку.")
 		}

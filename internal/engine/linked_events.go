@@ -11,6 +11,8 @@ import (
 
 type killEvents struct {
 	next, interval, life, restored, probability, progress, returned float64
+	mana, manaRestored, criticalRate                                float64
+	critical                                                        remainder
 	traps                                                           []*damageGroup
 }
 
@@ -26,6 +28,8 @@ func (k *killEvents) prepare(m build.Model, r *calculation.Result, manual []*dam
 		return
 	}
 	k.interval = 1 / rate
+	k.mana = r.Stats["ManaOnCriticalKill"]
+	k.criticalRate = min(1, configured(m, "criticalKillsPerSecond", 0)/rate)
 	k.next = k.interval
 	for _, g := range manual {
 		if g.link != nil {
@@ -44,6 +48,9 @@ func (k *killEvents) process(f *fight) {
 	heal := min(k.life, max(0, f.life.cap-f.life.current))
 	f.life.current += heal
 	k.restored += heal
+	mana := min(k.mana*k.critical.take(k.criticalRate), max(0, f.mana.cap-f.mana.current))
+	f.mana.current += mana
+	k.manaRestored += mana
 	k.progress += k.probability
 	if k.progress < 1-1e-9 {
 		return
@@ -166,6 +173,17 @@ func (h *hazardState) boundary(next float64) float64 {
 }
 
 func (h *hazardState) report(s map[string]float64) {
+	if h.kills.interval > 0 {
+		if h.active {
+			s["TrapUsesRecovered"] = h.kills.returned
+		}
+		if h.kills.mana > 0 {
+			s["ManaRecoveredOnKill"] = h.kills.manaRestored
+			s["RotationManaRestored"] += h.kills.manaRestored
+		}
+		s["LifeRecoveredOnKill"] = h.kills.restored
+		s["RotationLifeRestored"] += h.kills.restored
+	}
 	if !h.active {
 		return
 	}
@@ -173,11 +191,6 @@ func (h *hazardState) report(s map[string]float64) {
 	h.impales.report(s)
 	if h.waitForFire {
 		s["FireDetonations"] = h.fireDetonations
-	}
-	if h.kills.interval > 0 {
-		s["TrapUsesRecovered"] = h.kills.returned
-		s["LifeRecoveredOnKill"] = h.kills.restored
-		s["RotationLifeRestored"] += h.kills.restored
 	}
 	if h.electric.threshold > 0 {
 		s["Electrocutions"] = h.electric.count
