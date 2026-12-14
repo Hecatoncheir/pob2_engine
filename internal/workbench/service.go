@@ -95,7 +95,7 @@ func New() (*Service, error) {
 
 func (s *Service) Tools() []Tool { return s.tools }
 
-// Prepare нужен MCP перед публикацией сервера. Мастерская gRPC открывает расчётную сессию по запросу.
+// Prepare проверяет локальные данные до объявления готовности MCP или gRPC.
 func (s *Service) Prepare(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()

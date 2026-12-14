@@ -108,7 +108,7 @@ func usesArmourBreak(m build.Model) bool {
 		}
 	}
 	for i, g := range m.Groups {
-		if included(g, i+1 == m.MainGroup) && g.Gems[0].ID == "Metadata/Items/Gems/SkillGemArmourBreaker" {
+		if included(g, i+1 == m.MainGroup) && (g.Gems[0].ID == "Metadata/Items/Gems/SkillGemArmourBreaker" || g.Gems[0].ID == "Metadata/Items/Gem/SkillGemArmourPiercingRounds") {
 			return true
 		}
 	}

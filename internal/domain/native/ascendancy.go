@@ -72,7 +72,11 @@ func (t *tree) position(c character, id int) Position {
 		p.Name = c.selected.Name
 		p.Lines = []string{c.selected.Intro}
 	}
-	return Position{ID: id, X: v.X, Y: v.Y, Name: p.Name, Kind: v.Kind, Icon: p.Icon, Background: v.Background, Choice: p.Stats["choice"] > 0,
+	parentName := ""
+	if v.Parent != 0 {
+		parentName = t.skill(c, v.Parent).Name
+	}
+	return Position{ID: id, ParentName: parentName, X: v.X, Y: v.Y, Name: p.Name, Kind: v.Kind, Icon: p.Icon, Background: v.Background, Choice: p.Stats["choice"] > 0,
 		Lines: slices.Clone(p.Lines), Edges: slices.Clone(v.Edges), Branch: v.Branch, Locked: v.Locked, Free: v.Free}
 }
 

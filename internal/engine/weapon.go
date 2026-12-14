@@ -93,6 +93,7 @@ func (e *equipment) applyWeapon() {
 		return
 	}
 	var p weaponProperties
+	p.mods = append(p.mods, e.runes.weapon...)
 	var skipped []unsupportedLine
 	for _, line := range e.unknown {
 		if !p.readLine(line) {

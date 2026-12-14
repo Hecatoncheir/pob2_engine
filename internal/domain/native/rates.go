@@ -16,7 +16,12 @@ func Rates(level int, stats map[string]float64, mods *modifier.List) {
 	}
 	stats["Accuracy"] = max(0, mods.Resolve("Accuracy", nil).Apply(0, modifier.Floor))
 	if mana, ok := stats["Mana"]; ok {
-		mods.Add("ManaRegenRate", modifier.Base, mana*c.ManaPerMinutePct/6000, "client.character")
+		if !mods.Resolve("NoInherentManaRegen", nil).Known {
+			mods.Add("ManaRegenRate", modifier.Base, mana*c.ManaPerMinutePct/6000, "client.character")
+		}
+		if pct := mods.Resolve("ManaRegenFromLife", nil).Base; pct > 0 {
+			mods.Add("ManaRegenRate", modifier.Base, stats["Life"]*pct/100, "tree.soulless")
+		}
 		stats["ManaRegenPerSecond"] = regeneration(*mods, "Mana", mana)
 	}
 	if life, ok := stats["Life"]; ok {

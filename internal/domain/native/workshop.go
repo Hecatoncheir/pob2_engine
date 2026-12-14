@@ -19,6 +19,7 @@ type Class struct {
 	AscendStarts []int
 }
 type Position struct {
+	BranchName, ParentName       string
 	ID                           int
 	X, Y                         float64
 	Name, Kind, Icon             string

@@ -5,6 +5,7 @@ import "github.com/Hecatoncheir/pob2_engine/internal/build"
 // У здоровья оставляем одну единицу. Восстановление сверх доступного
 // максимума пропадает, а зарезервированный ресурс не оплачивает умения.
 type poolBudget struct {
+	presence   *presenceTimeline
 	loss, lost float64
 	leechState
 	cap, current, regen, spent, recovered float64
@@ -16,6 +17,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	grenades    []pendingGrenade
 	exposure    bombWindow
 	magazine    magazine
 	pulses      []pulseStream
@@ -108,6 +110,7 @@ func (f *fight) report(s map[string]float64) {
 func (f *fight) until(next float64) {
 	for f.now < next && f.steps < eventLimit {
 		limit := f.nextPulse(next)
+		limit = f.grenadeBoundary(limit)
 		limit = f.hazards.trapBoundary(limit)
 		if len(f.hazards.delayed) > 0 {
 			limit = min(limit, f.hazards.delayed[0].at)
@@ -142,6 +145,7 @@ func (f *fight) until(next float64) {
 		f.checkTraps(false)
 		f.processDelayed()
 		f.processPulses()
+		f.explodeGrenades(false)
 		f.steps++
 	}
 }

@@ -21,6 +21,25 @@ var slotHints = map[string][]string{
 	"life flasks": {"Flask 1"}, "флаконы жизни": {"Flask 1"}, "mana flasks": {"Flask 2"}, "флаконы маны": {"Flask 2"},
 }
 
+func (e equipment) categoryIs(path string, names ...string) bool {
+	if e.definition.ID != "" {
+		return strings.Contains(e.definition.ID, path)
+	}
+	return slices.Contains(names, e.category)
+}
+
+func hintSlots(category string) []string {
+	switch category {
+	case "bows", "луки", "crossbows", "самострелы", "арбалеты", "staves", "посохи", "quarterstaves", "боевые посохи", "two hand maces", "двуручные булавы":
+		return []string{"Weapon 1", "Weapon 1 Swap"}
+	case "foci", "фокусы", "focuses", "колчаны":
+		return []string{"Weapon 2", "Weapon 2 Swap"}
+	case "wands", "жезлы", "sceptres", "скипетры", "daggers", "кинжалы", "one hand maces", "одноручные булавы", "spears", "копья":
+		return []string{"Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap"}
+	}
+	return slotHints[category]
+}
+
 func words(s string) string {
 	fields := strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 	return " " + strings.Join(fields, " ") + " "
@@ -46,6 +65,9 @@ func matchLength(base string, v baseItem) int {
 }
 
 func (c *Calculator) candidates(e *equipment) []baseItem {
+	if hiddenName(e.name, e.base) {
+		return nil
+	}
 	var found []baseItem
 	name := words(e.base)
 	best := 1
@@ -70,12 +92,22 @@ func (c *Calculator) candidates(e *equipment) []baseItem {
 }
 
 func (c *Calculator) identify(e *equipment) {
-	hints := slotHints[e.category]
+	hints := hintSlots(e.category)
 	matches := c.candidates(e)
 	if len(matches) == 0 {
 		e.unverified = true
 		e.allowed = unknownSlots(*e, hints)
 		return
+	}
+	if len(matches) > 1 && len(hints) > 0 {
+		matches = slices.DeleteFunc(matches, func(item baseItem) bool {
+			return !slices.ContainsFunc(item.Slots, func(slot string) bool { return slices.Contains(hints, slot) })
+		})
+		if len(matches) == 0 {
+			e.unverified = true
+			e.allowed = nil
+			return
+		}
 	}
 	first := matches[0]
 	for _, v := range matches {
@@ -99,7 +131,7 @@ func (c *Calculator) identify(e *equipment) {
 }
 
 func unknownSlots(e equipment, hints []string) []string {
-	if e.baseID != "" {
+	if e.baseID != "" || hiddenName(e.name, e.base) {
 		return nil
 	}
 	name := words(e.base)

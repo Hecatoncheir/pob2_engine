@@ -389,7 +389,7 @@
   },
   {
     "name": "pob_select_main_skill",
-    "description": "Выбрать группу основного умения.",
+    "description": "Выбрать группу или вариант умения. Для ручных действий rotation_priority от 1 до 100 задаёт приоритет текущей группы. Меньшее число раньше, 0 оставляет группу после приоритетных. В основной группе призыва minion_count и minion_level задают количество и уровень существ от 1 до 100. Ноль возвращает общую настройку.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -399,12 +399,15 @@
             "groups",
             "skills",
             "parts",
-            "statSets"
+            "statSets",
+            "rotation_priority",
+            "minion_count",
+            "minion_level"
           ]
         },
         "id": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         }
       },
       "required": [
@@ -1182,10 +1185,13 @@
   },
   {
     "name": "pob_trade_catalog",
-    "description": "Базы предметов и доступные валюты. Справочник фильтров свойств пока отсутствует.",
+    "description": "Базы, валюты и фильтры GGG. Поиск по идентификатору и названию на русском и английском языках. По умолчанию 100 записей. Базы и валюты возвращаются на первой странице.",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "query": {"type": "string", "maxLength": 200},
+        "offset": {"type": "integer", "minimum": 0},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 1000},
         "slot": {
           "type": "string",
           "maxLength": 100

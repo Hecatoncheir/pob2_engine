@@ -21,7 +21,7 @@ func setupBolt(r *calculation.Result, main equipment, g build.Gem, source string
 	s := r.Stats
 	s["BoltReloadBase"] = reload
 	s["BoltReloadModifier"] = a.Load.Stats["active_skill_reload_speed_+%_final"]
-	s["BoltCount"] = a.Load.Stats["base_number_of_crossbow_bolts"] + math.Floor(a.QualityBolts*float64(g.Quality)/1000)
+	s["BoltCount"] = a.Count(g.Level) + math.Floor(a.QualityBolts*float64(g.Quality)/1000)
 	s["BoltAttackModifier"] = clientmeta.Level(g.ID, g.Level).Speed
 	part := a.Shot.Parts[index]
 	if part.Has("never_ignite") {
@@ -30,13 +30,12 @@ func setupBolt(r *calculation.Result, main equipment, g build.Gem, source string
 	if q := a.Shot.Quality["active_skill_ignite_effect_+%_final"]; q > 0 && g.Quality > 0 {
 		r.Modifiers.Add("IgniteMagnitude", modifier.More, q*float64(g.Quality)/1000, source+".quality")
 	}
-	message := "За выстрел учтено одно попадание выбранной части. Магазин в начале боя пуст, смена боеприпаса требует перезарядки."
-	if a.Shot.Has("Detonator") {
-		message += " Детонация гранат и дополнительные взрывы по подожжённой цели не моделируются."
-	} else {
-		message += " Для взрыва кристалла предполагается разрушение одного кристалла у цели."
+	if s["BoltCount"] < 1 {
+		warn(r, source, "Неизвестен размер магазина на этом уровне.")
+		return false
 	}
-	assumption(r, source+".bolt", message)
+	boltProperties(r, a, g, part, source)
+	assumption(r, source+".bolt", "Учтено одно попадание выбранной части за выстрел. Магазин в начале боя пуст, смена боеприпаса требует перезарядки.")
 	return true
 }
 
@@ -47,6 +46,13 @@ func boltRate(r *calculation.Result, firing float64) float64 {
 	if s["BoltCount"] == 0 {
 		return firing
 	}
+	s["BoltCount"] += r.Modifiers.Resolve("ExtraBolts", nil).Base
+	s["BoltReloadModifier"] = r.Modifiers.Resolve("ReloadSpeed", nil).Apply(100+s["BoltReloadModifier"], modifier.Exact) - 100
+	s["AmmoSaveChance"] = min(99, max(0, r.Modifiers.Resolve("SaveAmmo", nil).Base))
+	s["ShotsPerLoad"] = rules.Number("shots_per_load", s["BoltCount"], s["AmmoSaveChance"])
+	if s["AmmoSaveChance"] > 0 {
+		assumption(r, "rotation.ammo", "Экономия боеприпасов распределена равномерно по выстрелам. Короткая серия может отличаться.")
+	}
 	base := s["WeaponSpeed"] * (1 + s["BoltAttackModifier"]/100)
 	if base <= 0 || firing <= 0 || s["BoltReloadModifier"] <= -100 {
 		warn(r, "rotation.reload", "Невозможно определить время зарядки самострела.")
@@ -55,7 +61,7 @@ func boltRate(r *calculation.Result, firing float64) float64 {
 	s["BoltFiringRate"] = firing
 	s["BoltReloadSpeed"] = firing / base
 	s["BoltReloadSeconds"] = rules.Number("bolt_reload", s["BoltReloadBase"], s["BoltReloadSpeed"], s["BoltReloadModifier"])
-	return rules.Number("bolt_rate", s["BoltCount"], firing, s["BoltReloadSeconds"])
+	return rules.Number("bolt_rate", s["ShotsPerLoad"], firing, s["BoltReloadSeconds"])
 }
 
 // Магазин принадлежит активному самострелу. Смена боеприпаса заменяет остаток.
@@ -107,14 +113,14 @@ func reportBolts(out, s map[string]float64, prefix string) {
 	if s["BoltCount"] == 0 {
 		return
 	}
-	for _, key := range []string{"BoltCount", "BoltReloadSeconds", "BoltReloads", "BoltFiringRate"} {
+	for _, key := range []string{"BoltCount", "ShotsPerLoad", "AmmoSaveChance", "SavedBolts", "BoltReloadSeconds", "BoltReloads", "BoltFiringRate"} {
 		out[prefix+key] = s[key]
 	}
 }
 
-func boltTip(add func(string), id string) {
+func boltTip(add func(string), id string, level int) {
 	if a, ok := clientmeta.Ammo(id); ok {
-		add(fmt.Sprintf("Болтов при зарядке без качества — %g", a.Load.Stats["base_number_of_crossbow_bolts"]))
+		add(fmt.Sprintf("Болтов при зарядке без качества — %g", a.Count(level)))
 		if mod := a.Load.Stats["active_skill_reload_speed_+%_final"]; mod != 0 {
 			add(fmt.Sprintf("Множитель скорости перезарядки — %g%%", 100+mod))
 		}

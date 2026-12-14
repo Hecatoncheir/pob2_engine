@@ -107,6 +107,7 @@ func (a *specialAttack) finish(s map[string]float64, seconds float64) {
 	}
 	a.total = a.group.basicMinionDPS(seconds, end, replaced)
 	a.total.hits += a.extra.hits
+	a.total.chaos += a.extra.chaos
 	a.total.bonus += a.extra.bonus
 	s["MinionSpecialUses"] += a.count
 	s["MinionCommandMana"] += a.count * a.cost
@@ -126,6 +127,11 @@ func (a *specialAttack) brute(seconds float64) {
 		if a.primed {
 			damage += g.minionHit(t, a.rule.Wave/10000)
 		}
+		factor := a.rule.Hit
+		if a.primed {
+			factor += a.rule.Wave
+		}
+		a.extra.commandChaos(g, at, n*factor/10000/seconds)
 		a.extra.add(t, n*damage/seconds, 0)
 		a.count += n
 	}
@@ -144,6 +150,11 @@ func (a *specialAttack) sniper(seconds float64) {
 	}
 	for _, at := range a.commands {
 		t := g.targetAt(at)
+		factor := a.rule.Hit
+		if a.detonate {
+			factor += a.rule.Explosion
+		}
+		a.extra.commandChaos(g, at, factor/10000*mult/seconds)
 		a.extra.add(t, g.minionHit(t, a.rule.Hit/10000*mult)/seconds, fire/seconds)
 	}
 }
@@ -168,6 +179,10 @@ func (a *specialAttack) reaver(s map[string]float64, seconds float64) {
 		end := min(until, t+1/rate)
 		if rage >= rule.RageLimit {
 			end = until
+		}
+		if p := a.group.presence; p != nil {
+			weight := p.duration(t, end) * rate * (1 + rage*rule.RageDamage/100) * stats["MinionCount"]
+			a.extra.gainChaos(a.group, weight/seconds)
 		}
 		a.group.intervals(t, end, func(target native.Target, from, to float64) {
 			damage := a.group.minionHit(target, 1+rage*rule.RageDamage/100) * stats["MinionCount"]

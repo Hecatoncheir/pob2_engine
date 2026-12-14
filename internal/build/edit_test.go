@@ -190,3 +190,27 @@ func TestStatSetIndexForGrantedEffect(t *testing.T) {
 		t.Fatal("Допущен неверный индекс части")
 	}
 }
+
+func TestPreserveGemSockets(t *testing.T) {
+	group := newElement("Skill")
+	current := newElement("Gem")
+	current.set("gemId", "fire")
+	current.set("statSetIndex", "2")
+	current.set("pob2SupportSocketCount", "1")
+	group.set("minionCount", "2")
+	group.parts = append(group.parts, part{element: current})
+	edited := newElement("Gem")
+	edited.set("gemId", "fire")
+	nodes := []*element{edited, newElement("Gem")}
+	if err := preserveSkillOptions(group, nodes, nil); err != nil || edited.attr("pob2SupportSocketCount", "") != "1" || edited.attr("statSetIndex", "") != "2" {
+		t.Fatal(err)
+	}
+	if err := preserveSkillOptions(group, append(nodes, newElement("Gem")), nil); err == nil {
+		t.Fatal("Принята лишняя поддержка")
+	}
+	replacement := newElement("Gem")
+	replacement.set("gemId", "cold")
+	if err := preserveSkillOptions(group, []*element{replacement}, nil); err != nil || replacement.attr("pob2SupportSocketCount", "") != "" || group.attr("minionCount", "") != "0" {
+		t.Fatal("Настройки перенесены другому умению")
+	}
+}

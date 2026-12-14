@@ -184,8 +184,18 @@ func (f *fight) act(g *damageGroup) {
 		f.until(min(f.seconds, f.now+cast))
 		return
 	}
+	if g.grenade != nil {
+		g.grenade.refill(f.now, g.damage.Stats)
+		g.grenade.take(f.now, g.damage.Stats)
+	}
 	if g.damage.Stats["BoltCount"] > 0 {
-		f.magazine.left--
+		g.ammoCredit += g.damage.Stats["AmmoSaveChance"]
+		if g.ammoCredit >= 100 {
+			g.ammoCredit -= 100
+			g.damage.Stats["SavedBolts"]++
+		} else {
+			f.magazine.left--
+		}
 	}
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
 		g.ready = f.now + g.damage.Stats["Cooldown"]
@@ -275,6 +285,10 @@ func (f *fight) cycle(manual []*damageGroup) {
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
+	if g.grenade != nil {
+		g.grenade.refill(f.now, g.damage.Stats)
+		return g.grenade.stock > 0
+	}
 	if g.link != nil {
 		g.link.refill(f.now, g.damage.Stats)
 		return g.link.stock > 0
@@ -303,6 +317,9 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	if f.armour != nil {
 		f.armour.report(s, f.seconds)
 	}
+	if p := f.mana.presence; p != nil {
+		s["ConduitPresenceSeconds"] = p.duration(0, f.seconds)
+	}
 	f.report(s)
 	s["TriggerCooldownMisses"] = f.blocked
 	for _, g := range groups {
@@ -323,6 +340,11 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	reportBolts(s, g.damage.Stats, prefix)
+	g.reportGrenade(s, prefix, seconds)
+	if g.minion {
+		s[prefix+"MinionCount"] = g.damage.Stats["MinionCount"]
+		s[prefix+"MinionLevel"] = g.damage.Stats["MinionLevel"]
+	}
 	if g.minion && g.damage.Stats["SummonSeconds"] == 0 && g.rate > 0 {
 		s[prefix+"MinionActiveSeconds"] = g.aliveUntil(seconds)
 	}
@@ -361,6 +383,9 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	}
 	if g.special != nil {
 		g.special.finish(s, seconds)
+	}
+	if g.presence != nil {
+		s[prefix+"ConduitDPS"] = g.minionDamagePart().chaos
 	}
 	if g.automatic {
 		g.rate = rules.Number("pulse_rate", g.strikes, seconds)

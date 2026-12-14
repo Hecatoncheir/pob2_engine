@@ -2,6 +2,7 @@ package engine
 
 import (
 	"maps"
+	"math"
 	"slices"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -17,15 +18,21 @@ func conduit(m build.Model, r *calculation.Result) {
 	if loss := r.Modifiers.Resolve("ManaLossPct", nil).Base; loss > 0 {
 		s["ManaLossPerSecond"] = s["Mana"] * loss / 100
 	}
-	if !r.Modifiers.Resolve("Conduit", nil).Known || m.Config["unholyMight"].Value == "true" {
+	if !r.Modifiers.Resolve("Conduit", nil).Known {
+		return
+	}
+	scale := math.Floor(s["Mana"]/100) * r.Modifiers.Resolve("UnholyMightPerMana", nil).Base
+	s["ConduitGainPct"] = 30 * (1 + scale/100)
+	if m.Config["unholyMight"].Value == "true" {
+		r.Modifiers.Add("GainChaos", modifier.Base, s["ConduitGainPct"]-30, "tree.blackenedHeart")
 		return
 	}
 	s["LowManaThreshold"] = s["Mana"] * 35 / 100
 	if min(s["ManaUnreserved"], configured(m, "initialMana", s["ManaUnreserved"])) > s["LowManaThreshold"] {
-		r.Modifiers.Add("GainChaos", modifier.Base, 30, "tree.conduit")
+		r.Modifiers.Add("GainChaos", modifier.Base, s["ConduitGainPct"], "tree.conduit")
 		s["ConduitActive"] = 1
 	}
-	assumption(r, "tree.conduit", "Нечестивая мощь проверяется по запасу маны героя в момент попадания. Передача усиления союзникам не моделируется.")
+	assumption(r, "tree.conduit", "Нечестивая мощь проверяется по запасу маны героя в момент попадания. Для союзников в области действия можно включить условие присутствия приспешников.")
 }
 
 // Пересчитываем диапазон хаоса во втором состоянии один раз на умение.
@@ -37,7 +44,7 @@ func conduitHit(r *calculation.Result, kind string) {
 	}
 	alt := *r
 	alt.Modifiers = slices.Clone(r.Modifiers)
-	alt.Modifiers.Add("GainChaos", modifier.Base, 30-60*s["ConduitActive"], "tree.conduit.alternate")
+	alt.Modifiers.Add("GainChaos", modifier.Base, s["ConduitGainPct"]*(1-2*s["ConduitActive"]), "tree.conduit.alternate")
 	applyGains(&alt)
 	var other float64
 	if alt.Modifiers.Resolve("DamageMin", modifier.Scope{"chaos": true}).Known {

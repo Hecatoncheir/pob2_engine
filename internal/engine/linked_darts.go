@@ -60,7 +60,7 @@ func (d *dartEvents) previewDarts(m build.Model, r *calculation.Result) {
 		if !ok || cd[0] <= 0 || cd[1] <= 0 {
 			return
 		}
-		d.preview = &linkedAction{stock: cd[0]}
+		d.preview = &linkedAction{useStock: useStock{stock: cd[0]}}
 		d.stats = map[string]float64{"StoredUses": float64(cd[0]), "Cooldown": float64(cd[1]) / 1000}
 		diagnostic(r, "calculated", "hazard.darts", "Дротики исключены из итогового урона. Показано число возможных срабатываний с учётом запаса и перезарядки.")
 		return

@@ -36,15 +36,46 @@ func (c *Calculator) CompatibleSupports(ctx context.Context, d *build.Document, 
 	for _, g := range gems[1:] {
 		result.ExistingSupportIDs = append(result.ExistingSupportIDs, g.ID)
 	}
-	result.SupportIDs = c.matchingSupports(result.EffectID, used)
+	result.Sockets = knownSockets(gems)
+	if fullSockets(gems) {
+		result.SupportIDs = []string{}
+	} else {
+		result.SupportIDs = c.matchingSupports(result.EffectID, used)
+	}
 	if id := target.SupportID; id != "" {
-		_, reason := c.supportRule(result.EffectID, id, used)
-		result.Candidate = &build.SupportEligibility{SupportID: id, Compatible: reason == "", Reason: reason}
-		if reason != "" {
-			result.Candidate.ReasonCode = "NOT_ELIGIBLE"
-		}
+		result.Candidate = c.supportCandidate(gems, id, used)
 	}
 	return result, ctx.Err()
+}
+
+func knownSockets(gems []build.Gem) *build.SupportSockets {
+	if len(gems) == 0 || gems[0].SupportSockets == nil {
+		return nil
+	}
+	count := uint32(*gems[0].SupportSockets)
+	result := &build.SupportSockets{Capacity: &count, SupportCount: uint32(len(gems) - 1), MaxSupportGems: count, SupportsAllowed: count > 0}
+	for _, g := range gems[1:] {
+		if g.Enabled {
+			result.EnabledSupportCount++
+		}
+	}
+	return result
+}
+
+func (c *Calculator) supportCandidate(gems []build.Gem, id string, used map[string]bool) *build.SupportEligibility {
+	if fullSockets(gems) {
+		return &build.SupportEligibility{SupportID: id, Reason: "Нет свободных ячеек поддержки.", ReasonCode: "NO_FREE_SOCKET"}
+	}
+	_, reason := c.supportRule(gems[0].ID, id, used)
+	result := &build.SupportEligibility{SupportID: id, Compatible: reason == "", Reason: reason}
+	if reason == "" {
+		return result
+	}
+	result.ReasonCode = "NOT_ELIGIBLE"
+	if _, known := c.rules[id]; !known {
+		result.ReasonCode = "UNKNOWN_RULE"
+	}
+	return result
 }
 
 func (w *Workbench) supportOptions(ctx context.Context, a row) (row, error) {
@@ -54,8 +85,12 @@ func (w *Workbench) supportOptions(ctx context.Context, a row) (row, error) {
 		return nil, err
 	}
 	return row{"source": source, "warnings": []string{supportScope}, "scope": result.Scope, "supportIds": result.SupportIDs,
-		"effectId": result.EffectID, "existingSupportIds": result.ExistingSupportIDs, "candidate": result.Candidate}, nil
+		"effectId": result.EffectID, "existingSupportIds": result.ExistingSupportIDs, "candidate": result.Candidate, "sockets": result.Sockets}, nil
 }
+func fullSockets(gems []build.Gem) bool {
+	return len(gems) > 0 && gems[0].SupportSockets != nil && len(gems)-1 >= *gems[0].SupportSockets
+}
+
 func (c *Calculator) matchingSupports(active string, used map[string]bool) []string {
 	ids := []string{}
 	for _, g := range c.Gems {

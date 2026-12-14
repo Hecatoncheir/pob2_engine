@@ -11,20 +11,37 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 )
 
+var attributeNames = map[string]int{
+	"str": 0, "strength": 0, "сила": 0,
+	"dex": 1, "dexterity": 1, "ловкость": 1,
+	"int": 2, "intelligence": 2, "интеллект": 2,
+}
+
+func (e equipment) requires() [3]int {
+	req := e.definition.Requires
+	for i, n := range e.attributes {
+		req[i] = max(req[i], n)
+	}
+	return req
+}
+
 func (c *Calculator) checkSlot(ctx context.Context, m build.Model, slot string, e equipment) error {
+	if e.runes.invalid != "" {
+		return fmt.Errorf("%s", e.runes.invalid)
+	}
 	if e.name == "" || !slices.Contains(e.allowed, slot) {
 		return fmt.Errorf("проверьте название, базу и слот предмета %s", slot)
 	}
 	if err := c.checkPair(m, slot, e); err != nil {
 		return err
 	}
-	if e.definition.Requires == [3]int{} && e.level == 0 {
-		return ctx.Err()
-	}
 	if m.Level < e.level {
 		return fmt.Errorf("требуется уровень %d, сейчас %d", e.level, m.Level)
 	}
-	return c.checkAttributes(ctx, m, slot, e.definition.Requires)
+	if e.requires() == [3]int{} {
+		return ctx.Err()
+	}
+	return c.checkAttributes(ctx, m, slot, e.requires())
 }
 
 func (c *Calculator) checkAttributes(ctx context.Context, m build.Model, slot string, required [3]int) error {
@@ -85,16 +102,35 @@ func (c *Calculator) checkPair(m build.Model, slot string, e equipment) error {
 	if strings.HasPrefix(slot, "Weapon 2") {
 		main, other = c.held(m, "Weapon 1"), e
 	}
-	if main.definition.ID == "" || other.definition.ID == "" {
+	if main.name == "" || other.name == "" {
 		return nil
 	}
-	bow := strings.Contains(main.definition.ID, "/Bows/")
-	quiver := strings.Contains(other.definition.ID, "/Quivers/")
+	bow := main.categoryIs("/Bows/", "bows", "луки")
+	quiver := other.categoryIs("/Quivers/", "quivers", "колчаны")
 	if bow != quiver {
 		return fmt.Errorf("набор %d — лук допускает только колчан, а колчан требует лук", m.WeaponSet)
 	}
-	if !bow && strings.Contains(main.definition.ID, "/TwoHandWeapons/") {
+	if !bow && main.categoryIs("/TwoHandWeapons/", "crossbows", "самострелы", "арбалеты", "staves", "посохи", "quarterstaves", "боевые посохи", "two hand maces", "двуручные булавы") {
 		return fmt.Errorf("набор %d — для двуручной базы нужна свободная вторая рука. Особые исключения пока не поддерживаются", m.WeaponSet)
 	}
 	return nil
+}
+
+// Импортированный документ может обойти проверки редактора. Исключаем
+// несовместимую вторую руку из расчёта всех групп, сохраняя исходный документ.
+func (c *Calculator) validHands(m build.Model, r *calculation.Result) build.Model {
+	slot := "Weapon 2"
+	if m.WeaponSet == 2 {
+		slot += " Swap"
+	}
+	if m.Slots[slot] <= 0 {
+		return m
+	}
+	other := c.held(m, "Weapon 2")
+	if err := c.checkPair(m, slot, other); err != nil {
+		warn(r, fmt.Sprintf("item.%d.%s", m.Slots[slot], slot), err.Error()+". Предмет во второй руке не учтён.")
+		m.Slots = maps.Clone(m.Slots)
+		delete(m.Slots, slot)
+	}
+	return m
 }

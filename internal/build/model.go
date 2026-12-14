@@ -15,24 +15,28 @@ type Issue struct {
 }
 
 type Gem struct {
-	VariantID string `json:"variant_id"`
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	SkillID   string `json:"skill_id"`
-	Level     int    `json:"level"`
-	Quality   int    `json:"quality"`
-	Enabled   bool   `json:"enabled"`
-	StatSet   int    `json:"stat_set"`
-	Corrupted bool   `json:"corrupted"`
+	SupportSockets *int   `json:"support_socket_count,omitempty"`
+	VariantID      string `json:"variant_id"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	SkillID        string `json:"skill_id"`
+	Level          int    `json:"level"`
+	Quality        int    `json:"quality"`
+	Enabled        bool   `json:"enabled"`
+	StatSet        int    `json:"stat_set"`
+	Corrupted      bool   `json:"corrupted"`
 }
 
 type Group struct {
-	ExcludeFromDPS bool   `json:"exclude_from_dps,omitempty"`
-	ID             int    `json:"id"`
-	Label          string `json:"label"`
-	Enabled        bool   `json:"enabled"`
-	MainSkill      int    `json:"main_skill"`
-	Gems           []Gem  `json:"gems"`
+	RotationPriority int    `json:"rotation_priority,omitempty"`
+	MinionCount      int    `json:"minion_count,omitempty"`
+	MinionLevel      int    `json:"minion_level,omitempty"`
+	ExcludeFromDPS   bool   `json:"exclude_from_dps,omitempty"`
+	ID               int    `json:"id"`
+	Label            string `json:"label"`
+	Enabled          bool   `json:"enabled"`
+	MainSkill        int    `json:"main_skill"`
+	Gems             []Gem  `json:"gems"`
 }
 
 type Item struct {
@@ -355,6 +359,18 @@ func readSkillGroup(node *element, id int) (Group, error) {
 	if err != nil {
 		return group, err
 	}
+	group.RotationPriority, err = integer(node.attr("rotationPriority", "0"), "Skill/rotationPriority", 0, 100)
+	if err != nil {
+		return group, err
+	}
+	group.MinionCount, err = integer(node.attr("minionCount", "0"), "Skill/minionCount", 0, 100)
+	if err != nil {
+		return group, err
+	}
+	group.MinionLevel, err = integer(node.attr("minionLevel", "0"), "Skill/minionLevel", 0, 100)
+	if err != nil {
+		return group, err
+	}
 	group.ExcludeFromDPS = !include
 	mainSkill := node.attr("mainActiveSkill", "1")
 	if mainSkill == "nil" {
@@ -373,12 +389,22 @@ func readSkillGroup(node *element, id int) (Group, error) {
 		}
 		group.Gems = append(group.Gems, gem)
 	}
+	if len(group.Gems) > 0 && group.Gems[0].SupportSockets != nil && len(group.Gems)-1 > *group.Gems[0].SupportSockets {
+		return group, fmt.Errorf("группа %d содержит больше камней, чем открытых ячеек поддержки", id)
+	}
 	return group, nil
 }
 
 func readGem(node *element) (Gem, error) {
 	gem := Gem{ID: node.attr("gemId", ""), VariantID: node.attr("variantId", ""), Name: node.attr("nameSpec", ""), SkillID: node.attr("skillId", "")}
 	var err error
+	if value := node.attr("pob2SupportSocketCount", ""); value != "" {
+		count, err := integer(value, "Gem/pob2SupportSocketCount", 0, 11)
+		if err != nil {
+			return gem, err
+		}
+		gem.SupportSockets = &count
+	}
 	gem.Level, err = integer(node.attr("level", "1"), "Gem/level", 1, 100)
 	if err != nil {
 		return gem, err

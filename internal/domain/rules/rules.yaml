@@ -1,5 +1,5 @@
 schema: 1
-version: 3.5.4
+version: 3.6.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -324,6 +324,22 @@ rules:
     tests:
       - {input: {speed: 1, bonus: 100}, expected: 0.5}
       - {input: {speed: 2, bonus: 0}, expected: 0.5}
+  - id: shots_per_load
+    name: Среднее число выстрелов с учётом шанса сохранить болт
+    inputs: [bolts, chance]
+    unit: points
+    formula: bolts / (1 - chance / 100)
+    tests:
+      - {input: {bolts: 3, chance: 25}, expected: 4}
+      - {input: {bolts: 6, chance: 0}, expected: 6}
+  - id: recoup_duration
+    name: Время возврата полученного урона
+    inputs: [speed]
+    unit: seconds
+    formula: 8 / (1 + speed / 100)
+    tests:
+      - {input: {speed: 0}, expected: 8}
+      - {input: {speed: 60}, expected: 5}
   - id: bolt_rate
     name: Выстрелы самострела в секунду с учётом перезарядки
     inputs: [bolts, firing, reload]
@@ -430,6 +446,41 @@ events:
     duration: base_skill_effect_duration
     limit: firestorm_max_number_of_storms
 bindings:
+  - {group: property, key: "regenerate mana equal to #% of maximum life per second", stat: "ManaRegenFromLife", kind: BASE}
+  - {group: property, key: "#% increased magnitude of unholy might buffs you grant per 100 maximum mana", stat: "UnholyMightPerMana", kind: BASE}
+  - {group: support, key: "bonusBolts", stat: "ExtraBolts", kind: BASE, label: "Дополнительные болты за зарядку"}
+  - {group: support, key: "slowerReload", stat: "ReloadSpeed", kind: MORE, label: "Множитель скорости перезарядки", formula: opposite}
+  - {group: support, key: "saveAmmo", stat: "SaveAmmo", kind: BASE, label: "Шанс сохранить боеприпас"}
+  - {group: support, key: "reloadMore", stat: "ReloadSpeed", kind: MORE, label: "Множитель скорости перезарядки"}
+  - {group: support, key: "projectileMore", stat: "Damage.projectile", kind: MORE, label: "Урон снарядов"}
+  - {group: support, key: "projectileSpeedMore", stat: "ProjectileSpeed", kind: MORE, label: "Множитель скорости снарядов"}
+  - {group: support, key: "extraProjectiles", stat: "AdditionalProjectiles", kind: BASE, label: "Дополнительные снаряды"}
+  - {group: support, key: "actionSpeedMore", stat: "Speed", kind: MORE, label: "Множитель скорости умения"}
+  - {group: support, key: "terrainArrowChance", stat: "TerrainArrowChance", kind: INC, label: "Изменение шанса закрепления стрелы на поверхности"}
+  - {group: property, key: "#% of damage taken recouped as life", stat: "LifeRecoup", kind: BASE}
+  - {group: property, key: "#% of damage taken recouped as mana", stat: "ManaRecoup", kind: BASE}
+  - {group: property, key: "#% of damage taken recouped as life, mana and energy shield", stat: "LifeRecoup ManaRecoup EnergyShieldRecoup", kind: BASE}
+  - {group: property, key: "#% of elemental damage taken recouped as life", stat: "ElementalLifeRecoup", kind: BASE}
+  - {group: property, key: "#% of elemental damage taken recouped as energy shield", stat: "ElementalEnergyShieldRecoup", kind: BASE}
+  - {group: property, key: "#% of physical damage taken recouped as life", stat: "PhysicalLifeRecoup", kind: BASE}
+  - {group: property, key: "#% increased speed of recoup effects", stat: "RecoupSpeed", kind: INC}
+  - {group: property, key: "#% reduced flask charges used from mana flasks", stat: "ManaFlaskCost", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced flask charges used from life flasks", stat: "LifeFlaskCost", kind: INC, formula: opposite}
+  - {group: property, key: "#% reduced flask charges used", stat: "ManaFlaskCost LifeFlaskCost", kind: INC, formula: opposite}
+  - {group: property, key: "#% increased flask life recovery rate", stat: "LifeFlaskRate", kind: INC}
+  - {group: property, key: "#% increased flask mana recovery rate", stat: "ManaFlaskRate", kind: INC}
+  - {group: property, key: "#% increased flask effect duration", stat: "LifeFlaskDuration ManaFlaskDuration", kind: INC}
+  - {group: property, key: "#% chance for flasks you use to not consume charges", stat: "SaveFlaskCharge", kind: BASE}
+  - {group: property, key: "recover #% of maximum life on kill", stat: "LifeOnKillPct", kind: BASE}
+  - {group: property, key: "recover #% of maximum mana on kill", stat: "ManaGainKillPct", kind: BASE}
+  - {group: property, key: "#% reduced movement speed penalty from using skills while moving", stat: "MovingSkillPenalty", kind: INC, formula: opposite}
+  - {group: property, key: "#% increased pin buildup", stat: "PinBuildup", kind: INC}
+  - {group: property, key: "#% increased elemental ailment threshold", stat: "ElementalAilmentThreshold", kind: INC}
+  - {group: property, key: "hits against you have #% reduced critical damage bonus", stat: "IncomingCritBonus", kind: INC, formula: opposite}
+  - {group: property, key: "#% chance to pierce an enemy", stat: "PierceChance", kind: BASE}
+  - {group: property, key: "projectiles have #% chance to chain an additional time from terrain", stat: "TerrainChainChance", kind: BASE}
+  - {group: property, key: "+# metres to melee strike range", stat: "MeleeRange", kind: BASE}
+  - {group: property, key: "#% increased area of effect", stat: "SkillArea", kind: INC}
   - {group: property, key: "#% increased area damage", stat: "Damage.area", kind: INC}
   - {group: property, key: "#% reduced area damage", stat: "Damage.area", kind: INC, formula: opposite}
   - {group: property, key: "#% reduced attack speed", stat: "Speed.attack", kind: INC, formula: opposite}

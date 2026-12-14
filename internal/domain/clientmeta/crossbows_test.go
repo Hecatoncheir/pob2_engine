@@ -15,10 +15,34 @@ func TestBoltTables(t *testing.T) {
 			}
 		}
 	}
-	if _, ok := Ammo("Metadata/Items/Gem/SkillGemRapidShot"); ok {
+	if _, ok := Ammo("Metadata/Items/Gem/SkillGemHailstormRounds"); ok {
 		t.Fatal("Непроверенный тип боеприпаса")
 	}
 	if ReloadSeconds("Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow14Endgame") != 0 {
 		t.Fatal("Нулевое время недоступной зарядки")
+	}
+}
+
+func TestRangedLevels(t *testing.T) {
+	for name, count := range map[string]int{"ArmourPiercingRounds": 1, "RapidShot": 1, "IceShards": 2, "ClusterGrenade": 2, "ExplosiveGrenade": 1, "ShockburstRounds": 1, "GalvanicShards": 2} {
+		id := "Metadata/Items/Gem/SkillGem" + name
+		if len(Attacks(id)) != count {
+			t.Errorf("%s, частей %d", id, len(Attacks(id)))
+		}
+	}
+	for id, a := range ammo {
+		for level := 1; level <= 40; level++ {
+			if a.Count(level) <= 0 || Level(id, level).Mana < 0 {
+				t.Errorf("%s, уровень %d", id, level)
+				break
+			}
+		}
+	}
+	for id := range grenades {
+		for _, part := range Attacks(id) {
+			if part.Damage[15] <= 0 || Level(id, 15).Cooldown <= 0 {
+				t.Errorf("%s, часть %s", id, part.Effect)
+			}
+		}
 	}
 }

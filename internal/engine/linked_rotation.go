@@ -14,11 +14,15 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
+type useStock struct {
+	stock int
+	next  float64
+}
+
 type linkedAction struct {
-	seconds                                 float64
-	hit                                     clientmeta.Action
-	stock                                   int
-	next                                    float64
+	seconds float64
+	hit     clientmeta.Action
+	useStock
 	total, secondary, ice, fire, breakBonus float64
 }
 type delayedAction struct {
@@ -107,7 +111,7 @@ func (g *damageGroup) prepareLinked(r *calculation.Result, m build.Model, hit cl
 	if s["Speed"] <= 0 || s["StoredUses"] <= 0 || s["Cooldown"] <= 0 {
 		return false
 	}
-	g.link = &linkedAction{hit: hit, stock: int(s["StoredUses"])}
+	g.link = &linkedAction{hit: hit, useStock: useStock{stock: int(s["StoredUses"])}}
 	g.automatic = s["HazardTrigger"] > 0
 	g.damage.Target.HitsPerUse = 1
 	h := newHazards(m)
@@ -128,7 +132,7 @@ func (g *damageGroup) prepareLinked(r *calculation.Result, m build.Model, hit cl
 	return true
 }
 
-func (a *linkedAction) refill(now float64, s map[string]float64) {
+func (a *useStock) refill(now float64, s map[string]float64) {
 	for a.stock < int(s["StoredUses"]) && a.next <= now+1e-9 {
 		a.stock++
 		a.next += s["Cooldown"]
@@ -144,7 +148,7 @@ func (g *damageGroup) spendUse(f *fight) bool {
 	a.take(f.now, s)
 	return true
 }
-func (a *linkedAction) take(now float64, s map[string]float64) {
+func (a *useStock) take(now float64, s map[string]float64) {
 	if a.stock == int(s["StoredUses"]) {
 		a.next = now + s["Cooldown"]
 	}
@@ -427,6 +431,13 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 func (f *fight) nextUse(groups []*damageGroup) float64 {
 	next := f.seconds
 	for _, g := range groups {
+		if g.grenade != nil {
+			if f.readyFor(g) {
+				return f.now
+			}
+			next = min(next, g.grenade.next)
+			continue
+		}
 		if g.link == nil {
 			if f.independent && f.readyFor(g) {
 				return f.now

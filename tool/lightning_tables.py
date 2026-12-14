@@ -19,6 +19,7 @@ SOURCES = {
 }
 SETS = {
     "ElementalStormLightningPlayer": "storm",
+    "LivingLightningZapSpell": "first",
     "LivingLightningZapSpellTwo": "living",
     "TriggeredStaticShocksPlayer": "static",
     "ManaRemnantsPlayer": "mana",
@@ -59,6 +60,8 @@ def extract(path):
                                values["spell_maximum_base_lightning_damage"],
                                levels.get(row, 20, "i") / 100]
         result[key] = rows
+    if result.pop("first") != result["living"]:
+        raise ValueError("Разные диапазоны урона Живой молнии I и II требуют отдельных таблиц")
     return result
 
 

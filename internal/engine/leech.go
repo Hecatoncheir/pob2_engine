@@ -61,6 +61,9 @@ func (p *poolBudget) refill(from, to float64) {
 		if e.rate > 0 {
 			end = min(end, e.end)
 		}
+		if p.presence != nil {
+			p.presence.record(from, end, p.current, p.regen+e.rate-p.loss)
+		}
 		p.recoverFor(end-from, e.rate)
 		from = end
 	}

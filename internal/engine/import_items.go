@@ -12,6 +12,9 @@ import (
 )
 
 type characterItem struct {
+	Sockets                                                                                                   []struct{ Type string }
+	GemSockets                                                                                                json.RawMessage
+	BaseTypeID, ItemClass                                                                                     string
 	Slot, Raw, InventoryID, BaseType, TypeLine, Name, GemSkill, Rarity                                        string
 	X, Level, Quality                                                                                         int
 	Properties, Requirements                                                                                  []itemField
@@ -76,6 +79,22 @@ func (item characterItem) slotName() string {
 	return item.InventoryID
 }
 
+func (item characterItem) runeLines() []string {
+	if len(item.RuneMods) > 0 || len(item.SocketedItems) > 0 {
+		return []string{"Imported rune effects: GGG"}
+	}
+	count := 0
+	for _, socket := range item.Sockets {
+		if socket.Type == "rune" {
+			count++
+		}
+	}
+	if count == 0 {
+		return nil
+	}
+	return []string{fmt.Sprintf("Rune sockets: %d", count)}
+}
+
 func (item characterItem) rawText() string {
 	if item.Raw != "" {
 		return item.Raw
@@ -95,14 +114,22 @@ func (item characterItem) rawText() string {
 		}
 		lines = []string{"Rarity: " + rarity, item.Name, base}
 	}
+	if item.BaseTypeID != "" {
+		lines = append(lines, "Base ID: "+item.BaseTypeID)
+	}
+	if item.ItemClass != "" {
+		lines = append(lines, "Item Class: "+item.ItemClass)
+	}
 	for _, field := range item.Properties {
 		lines = append(lines, field.Name+": "+field.text())
 	}
 	for _, field := range item.Requirements {
-		if strings.EqualFold(field.Name, "Level") || strings.EqualFold(field.Name, "Уровень") {
-			lines = append(lines, "Level: "+field.text())
+		key := strings.ToLower(strings.TrimSpace(field.Name))
+		if _, ok := attributeNames[key]; ok || key == "level" || key == "уровень" {
+			lines = append(lines, strings.TrimSpace(field.Name)+": "+field.text())
 		}
 	}
+	lines = append(lines, item.runeLines()...)
 	for _, mods := range [][]string{item.ImplicitMods, item.EnchantMods, item.RuneMods, item.FracturedMods, item.ExplicitMods, item.CraftedMods, item.DesecratedMods} {
 		lines = append(lines, mods...)
 	}
@@ -209,6 +236,30 @@ func (c *Calculator) characterGroup(item characterItem) (build.SkillGroupEdit, e
 	return group, nil
 }
 
+func (item characterItem) socketCount() (*int, error) {
+	if len(item.GemSockets) == 0 || string(item.GemSockets) == "null" {
+		return nil, nil
+	}
+	var markers []string
+	if json.Unmarshal(item.GemSockets, &markers) != nil || len(markers) > 11 || slices.ContainsFunc(markers, func(v string) bool { return v != "W" }) {
+		return nil, fmt.Errorf("неизвестный формат gemSockets, число ячеек не задано")
+	}
+	n := len(markers)
+	return &n, nil
+}
+
+func (p *CharacterPreview) importedSockets(item characterItem, index int) (*int, bool) {
+	sockets, err := item.socketCount()
+	if err != nil {
+		p.Skipped = append(p.Skipped, fmt.Sprintf("skills[%d] — %v", index, err))
+	}
+	if sockets != nil && len(item.SocketedItems) > *sockets {
+		p.Skipped = append(p.Skipped, fmt.Sprintf("Группа skills[%d] пропущена — вложенных камней больше, чем открытых ячеек", index))
+		return nil, false
+	}
+	return sockets, true
+}
+
 func (c *Calculator) importSkills(ctx context.Context, d *build.Document, skills []characterItem, p *CharacterPreview) (*build.Document, error) {
 	for i, v := range skills {
 		group, err := c.characterGroup(v)
@@ -216,7 +267,11 @@ func (c *Calculator) importSkills(ctx context.Context, d *build.Document, skills
 			p.Skipped = append(p.Skipped, fmt.Sprintf("Группа skills[%d] пропущена — %v", i, err))
 			continue
 		}
-		d, err = c.ResolveSkillGroup(ctx, d, group)
+		sockets, valid := p.importedSockets(v, i)
+		if !valid {
+			continue
+		}
+		d, err = c.resolveGroup(ctx, d, group, sockets)
 		if err != nil {
 			return nil, fmt.Errorf("skills[%d] — %w", i, err)
 		}

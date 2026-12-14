@@ -28,11 +28,11 @@ func (r runner) workbench(ctx context.Context, args []string) error {
 		return err
 	}
 	defer service.Close()
-	if *useGRPC {
-		return r.serveWorkbench(ctx, service)
-	}
 	if err := service.Prepare(ctx); err != nil {
 		return err
+	}
+	if *useGRPC {
+		return r.serveWorkbench(ctx, service)
 	}
 	server := mcpapi.NewWorkbench(service)
 	return server.Run(ctx, &mcp.IOTransport{Reader: r.in, Writer: writer{r.out}})

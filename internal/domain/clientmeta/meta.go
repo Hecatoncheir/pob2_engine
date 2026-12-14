@@ -170,7 +170,7 @@ func SkillParameters(id string) []any {
 		params = append(params, lightning.Blink)
 	case "Metadata/Items/Gem/SkillGemAscendancyElementalStorm":
 		params = append(params, lightning.Storm)
-	case "Metadata/Items/Gem/SupportGemLivingLightningTwo":
+	case "Metadata/Items/Gem/SupportGemLivingLightning", "Metadata/Items/Gem/SupportGemLivingLightningTwo":
 		params = append(params, lightning.Living)
 	case "Metadata/Items/Gem/SupportGemStaticShocks":
 		params = append(params, lightning.Static)

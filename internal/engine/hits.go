@@ -58,7 +58,8 @@ func skillDetails(id string, level int) []row {
 	return lines
 }
 func attackDetails(add func(string), id string, level int) {
-	boltTip(add, id)
+	boltTip(add, id, level)
+	grenadeTip(add, id, level)
 	for _, a := range clientmeta.Attacks(id) {
 		if damage := a.Damage[level]; damage > 0 {
 			add(fmt.Sprintf("%s — %g%% урона атаки. Требуется %s", a.Label, float64(damage)/100, weaponNames[a.Weapon]))
@@ -109,7 +110,7 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		warn(r, source, "Проверьте предметы в руках активного набора. Для этого умения требуется "+weaponNames[action.Weapon]+".")
 		return ""
 	}
-	if action.Weapon == "crossbow" && !setupBolt(r, main, g, source, index) {
+	if action.Weapon == "crossbow" && !setupRanged(m, r, main, g, source, index) {
 		return ""
 	}
 	item := "weapon." + main.definition.ID
@@ -183,10 +184,10 @@ func isAreaHit(id, effect string) bool {
 	if len(chains) != 1 {
 		return false
 	}
-	if bolt, ok := clientmeta.Ammo(id); ok {
-		return bolt.Shot.Parts[1].ID == effect
-	}
 	parts := chains[0].Root.Parts
+	if bolt, ok := clientmeta.Ammo(id); ok {
+		parts = bolt.Shot.Parts
+	}
 	for _, p := range parts {
 		if p.ID == effect {
 			return p.Has("is_area_damage") || len(parts) > 0 && parts[0].Has("is_area_damage")

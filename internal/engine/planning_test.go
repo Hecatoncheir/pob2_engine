@@ -168,3 +168,16 @@ func TestMonkMana(t *testing.T) {
 	m.Nodes = m.Nodes[:5]
 	checkValues(t, modelResult(t, w, m), map[string]float64{"Dex": 11, "Int": 11, "Mana": 148})
 }
+
+func TestUnknownSupportIsNotAnIncompatibleType(t *testing.T) {
+	w, _ := supportModel(t)
+	w.Gems = []gem{{ID: "missing", Name: "Unknown", Levels: []int{1}, Support: true}, {ID: "hidden", Name: "[DNT] Test", Levels: []int{1}, Support: true}}
+	entries := w.gemEntries("supports")
+	if len(entries) != 1 || entries[0]["supportRuleKnown"] != false {
+		t.Fatal(entries)
+	}
+	result, err := w.CompatibleSupports(t.Context(), w.doc, build.SkillSupportTarget{GroupID: 1, TargetIndex: 1, SupportID: "missing"})
+	if err != nil || result.Candidate.ReasonCode != "UNKNOWN_RULE" || result.Candidate.Compatible {
+		t.Fatal(result, err)
+	}
+}

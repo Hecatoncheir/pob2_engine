@@ -105,6 +105,10 @@ func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64
 	}
 	index := m.MainGroup - 1
 	gems := m.Groups[index].Gems
+	if fullSockets(gems) {
+		r.Error = &build.SupportComparisonError{Code: "NO_FREE_SOCKET", Message: "Нет свободных ячеек поддержки."}
+		return r, nil
+	}
 	rule, reason := c.supportRule(gems[0].ID, id, c.usedFamilies(gems[1:]))
 	if reason != "" {
 		r.Error = &build.SupportComparisonError{Code: "INCOMPATIBLE", Message: reason}

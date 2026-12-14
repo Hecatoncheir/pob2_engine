@@ -1,0 +1,2098 @@
+[
+  {
+    "id": "RuneFireLesser",
+    "name": "Lesser Desert Rune",
+    "ru": "Малая руна пустыни",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_fire_damage": 4,
+      "local_maximum_added_fire_damage": 6
+    }
+  },
+  {
+    "id": "RuneFireLesser",
+    "name": "Lesser Desert Rune",
+    "ru": "Малая руна пустыни",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_fire": 12
+    }
+  },
+  {
+    "id": "RuneFireLesser",
+    "name": "Lesser Desert Rune",
+    "ru": "Малая руна пустыни",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "base_fire_damage_resistance_%": 10
+    }
+  },
+  {
+    "id": "RuneFire",
+    "name": "Desert Rune",
+    "ru": "Руна пустыни",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_fire_damage": 7,
+      "local_maximum_added_fire_damage": 11
+    }
+  },
+  {
+    "id": "RuneFire",
+    "name": "Desert Rune",
+    "ru": "Руна пустыни",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_fire": 14
+    }
+  },
+  {
+    "id": "RuneFire",
+    "name": "Desert Rune",
+    "ru": "Руна пустыни",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "base_fire_damage_resistance_%": 14
+    }
+  },
+  {
+    "id": "RuneFireGreater",
+    "name": "Greater Desert Rune",
+    "ru": "Большая руна пустыни",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_fire_damage": 13,
+      "local_maximum_added_fire_damage": 16
+    }
+  },
+  {
+    "id": "RuneFireGreater",
+    "name": "Greater Desert Rune",
+    "ru": "Большая руна пустыни",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_fire": 16
+    }
+  },
+  {
+    "id": "RuneFireGreater",
+    "name": "Greater Desert Rune",
+    "ru": "Большая руна пустыни",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "base_fire_damage_resistance_%": 18
+    }
+  },
+  {
+    "id": "RuneFirePerfect",
+    "name": "Perfect Desert Rune",
+    "ru": "Безупречная руна пустыни",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_fire_damage": 17,
+      "local_maximum_added_fire_damage": 20
+    }
+  },
+  {
+    "id": "RuneFirePerfect",
+    "name": "Perfect Desert Rune",
+    "ru": "Безупречная руна пустыни",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_fire": 18
+    }
+  },
+  {
+    "id": "RuneFirePerfect",
+    "name": "Perfect Desert Rune",
+    "ru": "Безупречная руна пустыни",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "base_fire_damage_resistance_%": 22
+    }
+  },
+  {
+    "id": "RuneColdLesser",
+    "name": "Lesser Glacial Rune",
+    "ru": "Малая руна ледника",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_cold_damage": 3,
+      "local_maximum_added_cold_damage": 5
+    }
+  },
+  {
+    "id": "RuneColdLesser",
+    "name": "Lesser Glacial Rune",
+    "ru": "Малая руна ледника",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_cold": 12
+    }
+  },
+  {
+    "id": "RuneColdLesser",
+    "name": "Lesser Glacial Rune",
+    "ru": "Малая руна ледника",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "base_cold_damage_resistance_%": 10
+    }
+  },
+  {
+    "id": "RuneCold",
+    "name": "Glacial Rune",
+    "ru": "Руна ледника",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_cold_damage": 6,
+      "local_maximum_added_cold_damage": 10
+    }
+  },
+  {
+    "id": "RuneCold",
+    "name": "Glacial Rune",
+    "ru": "Руна ледника",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_cold": 14
+    }
+  },
+  {
+    "id": "RuneCold",
+    "name": "Glacial Rune",
+    "ru": "Руна ледника",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "base_cold_damage_resistance_%": 14
+    }
+  },
+  {
+    "id": "RuneColdGreater",
+    "name": "Greater Glacial Rune",
+    "ru": "Большая руна ледника",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_cold_damage": 9,
+      "local_maximum_added_cold_damage": 15
+    }
+  },
+  {
+    "id": "RuneColdGreater",
+    "name": "Greater Glacial Rune",
+    "ru": "Большая руна ледника",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_cold": 16
+    }
+  },
+  {
+    "id": "RuneColdGreater",
+    "name": "Greater Glacial Rune",
+    "ru": "Большая руна ледника",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "base_cold_damage_resistance_%": 18
+    }
+  },
+  {
+    "id": "RuneColdPerfect",
+    "name": "Perfect Glacial Rune",
+    "ru": "Безупречная руна ледника",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_cold_damage": 16,
+      "local_maximum_added_cold_damage": 20
+    }
+  },
+  {
+    "id": "RuneColdPerfect",
+    "name": "Perfect Glacial Rune",
+    "ru": "Безупречная руна ледника",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_cold": 18
+    }
+  },
+  {
+    "id": "RuneColdPerfect",
+    "name": "Perfect Glacial Rune",
+    "ru": "Безупречная руна ледника",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "base_cold_damage_resistance_%": 22
+    }
+  },
+  {
+    "id": "RuneLightningLesser",
+    "name": "Lesser Storm Rune",
+    "ru": "Малая руна шторма",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_lightning_damage": 1,
+      "local_maximum_added_lightning_damage": 10
+    }
+  },
+  {
+    "id": "RuneLightningLesser",
+    "name": "Lesser Storm Rune",
+    "ru": "Малая руна шторма",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_lightning": 12
+    }
+  },
+  {
+    "id": "RuneLightningLesser",
+    "name": "Lesser Storm Rune",
+    "ru": "Малая руна шторма",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "base_lightning_damage_resistance_%": 10
+    }
+  },
+  {
+    "id": "RuneLightning",
+    "name": "Storm Rune",
+    "ru": "Руна шторма",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_lightning_damage": 1,
+      "local_maximum_added_lightning_damage": 20
+    }
+  },
+  {
+    "id": "RuneLightning",
+    "name": "Storm Rune",
+    "ru": "Руна шторма",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_lightning": 14
+    }
+  },
+  {
+    "id": "RuneLightning",
+    "name": "Storm Rune",
+    "ru": "Руна шторма",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "base_lightning_damage_resistance_%": 14
+    }
+  },
+  {
+    "id": "RuneLightningGreater",
+    "name": "Greater Storm Rune",
+    "ru": "Большая руна шторма",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_lightning_damage": 1,
+      "local_maximum_added_lightning_damage": 30
+    }
+  },
+  {
+    "id": "RuneLightningGreater",
+    "name": "Greater Storm Rune",
+    "ru": "Большая руна шторма",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_lightning": 16
+    }
+  },
+  {
+    "id": "RuneLightningGreater",
+    "name": "Greater Storm Rune",
+    "ru": "Большая руна шторма",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "base_lightning_damage_resistance_%": 18
+    }
+  },
+  {
+    "id": "RuneLightningPerfect",
+    "name": "Perfect Storm Rune",
+    "ru": "Безупречная руна шторма",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_lightning_damage": 1,
+      "local_maximum_added_lightning_damage": 40
+    }
+  },
+  {
+    "id": "RuneLightningPerfect",
+    "name": "Perfect Storm Rune",
+    "ru": "Безупречная руна шторма",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_lightning": 18
+    }
+  },
+  {
+    "id": "RuneLightningPerfect",
+    "name": "Perfect Storm Rune",
+    "ru": "Безупречная руна шторма",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "base_lightning_damage_resistance_%": 22
+    }
+  },
+  {
+    "id": "RuneEnhanceLesser",
+    "name": "Lesser Iron Rune",
+    "ru": "Малая руна железа",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_physical_damage_+%": 14
+    }
+  },
+  {
+    "id": "RuneEnhanceLesser",
+    "name": "Lesser Iron Rune",
+    "ru": "Малая руна железа",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "spell_damage_+%": 25
+    }
+  },
+  {
+    "id": "RuneEnhanceLesser",
+    "name": "Lesser Iron Rune",
+    "ru": "Малая руна железа",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "local_armour_and_evasion_and_energy_shield_+%": 14
+    }
+  },
+  {
+    "id": "RuneEnhance",
+    "name": "Iron Rune",
+    "ru": "Руна железа",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_physical_damage_+%": 16
+    }
+  },
+  {
+    "id": "RuneEnhance",
+    "name": "Iron Rune",
+    "ru": "Руна железа",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "spell_damage_+%": 40
+    }
+  },
+  {
+    "id": "RuneEnhance",
+    "name": "Iron Rune",
+    "ru": "Руна железа",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "local_armour_and_evasion_and_energy_shield_+%": 16
+    }
+  },
+  {
+    "id": "RuneEnhanceGreater",
+    "name": "Greater Iron Rune",
+    "ru": "Большая руна железа",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_physical_damage_+%": 18
+    }
+  },
+  {
+    "id": "RuneEnhanceGreater",
+    "name": "Greater Iron Rune",
+    "ru": "Большая руна железа",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "spell_damage_+%": 50
+    }
+  },
+  {
+    "id": "RuneEnhanceGreater",
+    "name": "Greater Iron Rune",
+    "ru": "Большая руна железа",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "local_armour_and_evasion_and_energy_shield_+%": 18
+    }
+  },
+  {
+    "id": "RuneEnhancePerfect",
+    "name": "Perfect Iron Rune",
+    "ru": "Безупречная руна железа",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_physical_damage_+%": 20
+    }
+  },
+  {
+    "id": "RuneEnhancePerfect",
+    "name": "Perfect Iron Rune",
+    "ru": "Безупречная руна железа",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "spell_damage_+%": 60
+    }
+  },
+  {
+    "id": "RuneEnhancePerfect",
+    "name": "Perfect Iron Rune",
+    "ru": "Безупречная руна железа",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "local_armour_and_evasion_and_energy_shield_+%": 20
+    }
+  },
+  {
+    "id": "RuneLifeLesser",
+    "name": "Lesser Body Rune",
+    "ru": "Малая руна тела",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_life_leech_from_physical_damage_permyriad": 500
+    }
+  },
+  {
+    "id": "RuneLifeLesser",
+    "name": "Lesser Body Rune",
+    "ru": "Малая руна тела",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "base_maximum_energy_shield": 30
+    }
+  },
+  {
+    "id": "RuneLifeLesser",
+    "name": "Lesser Body Rune",
+    "ru": "Малая руна тела",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "base_maximum_life": 30
+    }
+  },
+  {
+    "id": "RuneLife",
+    "name": "Body Rune",
+    "ru": "Руна тела",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_life_leech_from_physical_damage_permyriad": 600
+    }
+  },
+  {
+    "id": "RuneLife",
+    "name": "Body Rune",
+    "ru": "Руна тела",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "base_maximum_energy_shield": 45
+    }
+  },
+  {
+    "id": "RuneLife",
+    "name": "Body Rune",
+    "ru": "Руна тела",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "base_maximum_life": 60
+    }
+  },
+  {
+    "id": "RuneLifeGreater",
+    "name": "Greater Body Rune",
+    "ru": "Большая руна тела",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_life_leech_from_physical_damage_permyriad": 700
+    }
+  },
+  {
+    "id": "RuneLifeGreater",
+    "name": "Greater Body Rune",
+    "ru": "Большая руна тела",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "base_maximum_energy_shield": 60
+    }
+  },
+  {
+    "id": "RuneLifeGreater",
+    "name": "Greater Body Rune",
+    "ru": "Большая руна тела",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "base_maximum_life": 75
+    }
+  },
+  {
+    "id": "RuneLifePerfect",
+    "name": "Perfect Body Rune",
+    "ru": "Безупречная руна тела",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_life_leech_from_physical_damage_permyriad": 800
+    }
+  },
+  {
+    "id": "RuneLifePerfect",
+    "name": "Perfect Body Rune",
+    "ru": "Безупречная руна тела",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "base_maximum_energy_shield": 75
+    }
+  },
+  {
+    "id": "RuneLifePerfect",
+    "name": "Perfect Body Rune",
+    "ru": "Безупречная руна тела",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "base_maximum_life": 90
+    }
+  },
+  {
+    "id": "RuneManaLesser",
+    "name": "Lesser Mind Rune",
+    "ru": "Малая руна разума",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_mana_leech_from_physical_damage_permyriad": 500
+    }
+  },
+  {
+    "id": "RuneManaLesser",
+    "name": "Lesser Mind Rune",
+    "ru": "Малая руна разума",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "base_maximum_mana": 45
+    }
+  },
+  {
+    "id": "RuneManaLesser",
+    "name": "Lesser Mind Rune",
+    "ru": "Малая руна разума",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "base_maximum_mana": 20
+    }
+  },
+  {
+    "id": "RuneMana",
+    "name": "Mind Rune",
+    "ru": "Руна разума",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_mana_leech_from_physical_damage_permyriad": 600
+    }
+  },
+  {
+    "id": "RuneMana",
+    "name": "Mind Rune",
+    "ru": "Руна разума",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "base_maximum_mana": 60
+    }
+  },
+  {
+    "id": "RuneMana",
+    "name": "Mind Rune",
+    "ru": "Руна разума",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "base_maximum_mana": 30
+    }
+  },
+  {
+    "id": "RuneManaGreater",
+    "name": "Greater Mind Rune",
+    "ru": "Большая руна разума",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_mana_leech_from_physical_damage_permyriad": 700
+    }
+  },
+  {
+    "id": "RuneManaGreater",
+    "name": "Greater Mind Rune",
+    "ru": "Большая руна разума",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "base_maximum_mana": 75
+    }
+  },
+  {
+    "id": "RuneManaGreater",
+    "name": "Greater Mind Rune",
+    "ru": "Большая руна разума",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "base_maximum_mana": 40
+    }
+  },
+  {
+    "id": "RuneManaPerfect",
+    "name": "Perfect Mind Rune",
+    "ru": "Безупречная руна разума",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_mana_leech_from_physical_damage_permyriad": 800
+    }
+  },
+  {
+    "id": "RuneManaPerfect",
+    "name": "Perfect Mind Rune",
+    "ru": "Безупречная руна разума",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "base_maximum_mana": 90
+    }
+  },
+  {
+    "id": "RuneManaPerfect",
+    "name": "Perfect Mind Rune",
+    "ru": "Безупречная руна разума",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "base_maximum_mana": 50
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryLesser",
+    "name": "Lesser Rebirth Rune",
+    "ru": "Малая руна перерождения",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "base_life_gained_on_enemy_death": 15
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryLesser",
+    "name": "Lesser Rebirth Rune",
+    "ru": "Малая руна перерождения",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "energy_shield_recharge_rate_+%": 6
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryLesser",
+    "name": "Lesser Rebirth Rune",
+    "ru": "Малая руна перерождения",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "life_regeneration_rate_per_minute_%": 21
+    }
+  },
+  {
+    "id": "RuneLifeRecovery",
+    "name": "Rebirth Rune",
+    "ru": "Руна перерождения",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "base_life_gained_on_enemy_death": 25
+    }
+  },
+  {
+    "id": "RuneLifeRecovery",
+    "name": "Rebirth Rune",
+    "ru": "Руна перерождения",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "energy_shield_recharge_rate_+%": 8
+    }
+  },
+  {
+    "id": "RuneLifeRecovery",
+    "name": "Rebirth Rune",
+    "ru": "Руна перерождения",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "life_regeneration_rate_per_minute_%": 24
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryGreater",
+    "name": "Greater Rebirth Rune",
+    "ru": "Большая руна перерождения",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "base_life_gained_on_enemy_death": 35
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryGreater",
+    "name": "Greater Rebirth Rune",
+    "ru": "Большая руна перерождения",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "energy_shield_recharge_rate_+%": 10
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryGreater",
+    "name": "Greater Rebirth Rune",
+    "ru": "Большая руна перерождения",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "life_regeneration_rate_per_minute_%": 27
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryPerfect",
+    "name": "Perfect Rebirth Rune",
+    "ru": "Безупречная руна перерождения",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "base_life_gained_on_enemy_death": 45
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryPerfect",
+    "name": "Perfect Rebirth Rune",
+    "ru": "Безупречная руна перерождения",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "energy_shield_recharge_rate_+%": 12
+    }
+  },
+  {
+    "id": "RuneLifeRecoveryPerfect",
+    "name": "Perfect Rebirth Rune",
+    "ru": "Безупречная руна перерождения",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "life_regeneration_rate_per_minute_%": 30
+    }
+  },
+  {
+    "id": "RuneManaRecoveryLesser",
+    "name": "Lesser Inspiration Rune",
+    "ru": "Малая руна вдохновения",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "base_mana_gained_on_enemy_death": 10
+    }
+  },
+  {
+    "id": "RuneManaRecoveryLesser",
+    "name": "Lesser Inspiration Rune",
+    "ru": "Малая руна вдохновения",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "mana_regeneration_rate_+%": 20
+    }
+  },
+  {
+    "id": "RuneManaRecoveryLesser",
+    "name": "Lesser Inspiration Rune",
+    "ru": "Малая руна вдохновения",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "mana_regeneration_rate_+%": 12
+    }
+  },
+  {
+    "id": "RuneManaRecovery",
+    "name": "Inspiration Rune",
+    "ru": "Руна вдохновения",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "base_mana_gained_on_enemy_death": 20
+    }
+  },
+  {
+    "id": "RuneManaRecovery",
+    "name": "Inspiration Rune",
+    "ru": "Руна вдохновения",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "mana_regeneration_rate_+%": 25
+    }
+  },
+  {
+    "id": "RuneManaRecovery",
+    "name": "Inspiration Rune",
+    "ru": "Руна вдохновения",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "mana_regeneration_rate_+%": 15
+    }
+  },
+  {
+    "id": "RuneManaRecoveryGreater",
+    "name": "Greater Inspiration Rune",
+    "ru": "Большая руна вдохновения",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "base_mana_gained_on_enemy_death": 30
+    }
+  },
+  {
+    "id": "RuneManaRecoveryGreater",
+    "name": "Greater Inspiration Rune",
+    "ru": "Большая руна вдохновения",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "mana_regeneration_rate_+%": 30
+    }
+  },
+  {
+    "id": "RuneManaRecoveryGreater",
+    "name": "Greater Inspiration Rune",
+    "ru": "Большая руна вдохновения",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "mana_regeneration_rate_+%": 18
+    }
+  },
+  {
+    "id": "RuneManaRecoveryPerfect",
+    "name": "Perfect Inspiration Rune",
+    "ru": "Безупречная руна вдохновения",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "base_mana_gained_on_enemy_death": 40
+    }
+  },
+  {
+    "id": "RuneManaRecoveryPerfect",
+    "name": "Perfect Inspiration Rune",
+    "ru": "Безупречная руна вдохновения",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "mana_regeneration_rate_+%": 35
+    }
+  },
+  {
+    "id": "RuneManaRecoveryPerfect",
+    "name": "Perfect Inspiration Rune",
+    "ru": "Безупречная руна вдохновения",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "mana_regeneration_rate_+%": 21
+    }
+  },
+  {
+    "id": "RuneStunLesser",
+    "name": "Lesser Stone Rune",
+    "ru": "Малая руна камня",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_hit_damage_stun_multiplier_+%": 20
+    }
+  },
+  {
+    "id": "RuneStunLesser",
+    "name": "Lesser Stone Rune",
+    "ru": "Малая руна камня",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "add_%_maximum_energy_shield_to_stun_threshold": 10
+    }
+  },
+  {
+    "id": "RuneStunLesser",
+    "name": "Lesser Stone Rune",
+    "ru": "Малая руна камня",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "stun_and_ailment_threshold_+": 50
+    }
+  },
+  {
+    "id": "RuneStun",
+    "name": "Stone Rune",
+    "ru": "Руна камня",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_hit_damage_stun_multiplier_+%": 30
+    }
+  },
+  {
+    "id": "RuneStun",
+    "name": "Stone Rune",
+    "ru": "Руна камня",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "add_%_maximum_energy_shield_to_stun_threshold": 12
+    }
+  },
+  {
+    "id": "RuneStun",
+    "name": "Stone Rune",
+    "ru": "Руна камня",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "stun_and_ailment_threshold_+": 80
+    }
+  },
+  {
+    "id": "RuneStunGreater",
+    "name": "Greater Stone Rune",
+    "ru": "Большая руна камня",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_hit_damage_stun_multiplier_+%": 40
+    }
+  },
+  {
+    "id": "RuneStunGreater",
+    "name": "Greater Stone Rune",
+    "ru": "Большая руна камня",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "add_%_maximum_energy_shield_to_stun_threshold": 14
+    }
+  },
+  {
+    "id": "RuneStunGreater",
+    "name": "Greater Stone Rune",
+    "ru": "Большая руна камня",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "stun_and_ailment_threshold_+": 110
+    }
+  },
+  {
+    "id": "RuneStunPerfect",
+    "name": "Perfect Stone Rune",
+    "ru": "Безупречная руна камня",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_hit_damage_stun_multiplier_+%": 50
+    }
+  },
+  {
+    "id": "RuneStunPerfect",
+    "name": "Perfect Stone Rune",
+    "ru": "Безупречная руна камня",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "add_%_maximum_energy_shield_to_stun_threshold": 16
+    }
+  },
+  {
+    "id": "RuneStunPerfect",
+    "name": "Perfect Stone Rune",
+    "ru": "Безупречная руна камня",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "stun_and_ailment_threshold_+": 140
+    }
+  },
+  {
+    "id": "RuneAccuracyLesser",
+    "name": "Lesser Vision Rune",
+    "ru": "Малая руна видения",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_accuracy_rating": 60
+    }
+  },
+  {
+    "id": "RuneAccuracyLesser",
+    "name": "Lesser Vision Rune",
+    "ru": "Малая руна видения",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "spell_critical_strike_chance_+%": 16
+    }
+  },
+  {
+    "id": "RuneAccuracyLesser",
+    "name": "Lesser Vision Rune",
+    "ru": "Малая руна видения",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "flask_life_and_mana_to_recover_+%": 8
+    }
+  },
+  {
+    "id": "RuneAccuracy",
+    "name": "Vision Rune",
+    "ru": "Руна видения",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_accuracy_rating": 90
+    }
+  },
+  {
+    "id": "RuneAccuracy",
+    "name": "Vision Rune",
+    "ru": "Руна видения",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "spell_critical_strike_chance_+%": 20
+    }
+  },
+  {
+    "id": "RuneAccuracy",
+    "name": "Vision Rune",
+    "ru": "Руна видения",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "flask_life_and_mana_to_recover_+%": 12
+    }
+  },
+  {
+    "id": "RuneAccuracyGreater",
+    "name": "Greater Vision Rune",
+    "ru": "Большая руна видения",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_accuracy_rating": 120
+    }
+  },
+  {
+    "id": "RuneAccuracyGreater",
+    "name": "Greater Vision Rune",
+    "ru": "Большая руна видения",
+    "level": 30,
+    "slot": 3,
+    "stats": {
+      "spell_critical_strike_chance_+%": 24
+    }
+  },
+  {
+    "id": "RuneAccuracyGreater",
+    "name": "Greater Vision Rune",
+    "ru": "Большая руна видения",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "flask_life_and_mana_to_recover_+%": 16
+    }
+  },
+  {
+    "id": "RuneAccuracyPerfect",
+    "name": "Perfect Vision Rune",
+    "ru": "Безупречная руна видения",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_accuracy_rating": 150
+    }
+  },
+  {
+    "id": "RuneAccuracyPerfect",
+    "name": "Perfect Vision Rune",
+    "ru": "Безупречная руна видения",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "spell_critical_strike_chance_+%": 28
+    }
+  },
+  {
+    "id": "RuneAccuracyPerfect",
+    "name": "Perfect Vision Rune",
+    "ru": "Безупречная руна видения",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "flask_life_and_mana_to_recover_+%": 20
+    }
+  },
+  {
+    "id": "SoulCoreVision",
+    "name": "Soul Core of Vizoma",
+    "ru": "Ядро душ Визомы",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_accuracy_rating": 150
+    }
+  },
+  {
+    "id": "SoulCoreVision",
+    "name": "Soul Core of Vizoma",
+    "ru": "Ядро душ Визомы",
+    "level": 0,
+    "slot": 3,
+    "stats": {
+      "spell_critical_strike_chance_+%": 20
+    }
+  },
+  {
+    "id": "SoulCoreChaos",
+    "name": "Soul Core of Tacati",
+    "ru": "Ядро душ Такати",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "base_poison_effect_+%": 25
+    }
+  },
+  {
+    "id": "SoulCoreChaos",
+    "name": "Soul Core of Tacati",
+    "ru": "Ядро душ Такати",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "base_chaos_damage_resistance_%": 13
+    }
+  },
+  {
+    "id": "SoulCoreBleed",
+    "name": "Soul Core of Opiloti",
+    "ru": "Ядро душ Опилоти",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "base_bleeding_effect_+%": 40
+    }
+  },
+  {
+    "id": "SoulCoreMaxLife",
+    "name": "Soul Core of Jiquani",
+    "ru": "Ядро душ Джиквани",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "recover_%_maximum_life_on_kill": 5
+    }
+  },
+  {
+    "id": "SoulCoreMaxMana",
+    "name": "Soul Core of Zalatl",
+    "ru": "Ядро душ Залатля",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "recover_%_maximum_mana_on_kill": 4
+    }
+  },
+  {
+    "id": "SoulCoreEnlighten",
+    "name": "Soul Core of Citaqualotl",
+    "ru": "Ядро душ Ситаквалотля",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "elemental_damage_with_attack_skills_+%": 40
+    }
+  },
+  {
+    "id": "SoulCoreEnlighten",
+    "name": "Soul Core of Citaqualotl",
+    "ru": "Ядро душ Ситаквалотля",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "base_resist_all_elements_%": 6
+    }
+  },
+  {
+    "id": "SoulCoreIgnite",
+    "name": "Soul Core of Puhuarte",
+    "ru": "Ядро душ Пухварте",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "base_ignite_effect_+%": 40
+    }
+  },
+  {
+    "id": "SoulCoreFreeze",
+    "name": "Soul Core of Tzamoto",
+    "ru": "Ядро душ Цамото",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "hit_damage_freeze_multiplier_+%": 60
+    }
+  },
+  {
+    "id": "SoulCoreShock",
+    "name": "Soul Core of Xopec",
+    "ru": "Ядро душ Шопека",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "shock_effect_+%": 25
+    }
+  },
+  {
+    "id": "SoulCoreLight",
+    "name": "Soul Core of Azcapa",
+    "ru": "Ядро душ Азкапы",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "base_spirit_from_equipment": 15
+    }
+  },
+  {
+    "id": "SoulCoreElemental",
+    "name": "Soul Core of Topotante",
+    "ru": "Ядро душ Топотанте",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_elemental_penetration_%": 25
+    }
+  },
+  {
+    "id": "SoulCoreSpeed",
+    "name": "Soul Core of Quipolatl",
+    "ru": "Ядро душ Квиполатля",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_attack_speed_+%": 5
+    }
+  },
+  {
+    "id": "SoulCoreCrit",
+    "name": "Soul Core of Ticaba",
+    "ru": "Ядро душ Тикабы",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_critical_strike_multiplier_+": 5
+    }
+  },
+  {
+    "id": "SoulCoreStrength",
+    "name": "Soul Core of Atmohua",
+    "ru": "Ядро душ Атмохвы",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_requirements_%_to_convert_to_strength": 40
+    }
+  },
+  {
+    "id": "SoulCoreStrength",
+    "name": "Soul Core of Atmohua",
+    "ru": "Ядро душ Атмохвы",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "local_requirements_%_to_convert_to_strength": 40
+    }
+  },
+  {
+    "id": "SoulCoreDexterity",
+    "name": "Soul Core of Cholotl",
+    "ru": "Ядро душ Чолотля",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_requirements_%_to_convert_to_dexterity": 40
+    }
+  },
+  {
+    "id": "SoulCoreDexterity",
+    "name": "Soul Core of Cholotl",
+    "ru": "Ядро душ Чолотля",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "local_requirements_%_to_convert_to_dexterity": 40
+    }
+  },
+  {
+    "id": "SoulCoreIntelligence",
+    "name": "Soul Core of Zantipi",
+    "ru": "Ядро душ Зантипи",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_requirements_%_to_convert_to_intelligence": 40
+    }
+  },
+  {
+    "id": "SoulCoreIntelligence",
+    "name": "Soul Core of Zantipi",
+    "ru": "Ядро душ Зантипи",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "local_requirements_%_to_convert_to_intelligence": 40
+    }
+  },
+  {
+    "id": "RuneSpecial1",
+    "name": "Greater Rune of Leadership",
+    "ru": "Большая руна лидерства",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "minion_physical_damage_%_to_gain_as_lightning": 10
+    }
+  },
+  {
+    "id": "RuneSpecial1",
+    "name": "Greater Rune of Leadership",
+    "ru": "Большая руна лидерства",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "minion_physical_hit_and_dot_damage_%_taken_as_lightning": 10
+    }
+  },
+  {
+    "id": "RuneSpecial2",
+    "name": "Greater Rune of Tithing",
+    "ru": "Большая руна десятины",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "energy_generated_+%": 10
+    }
+  },
+  {
+    "id": "RuneSpecial2",
+    "name": "Greater Rune of Tithing",
+    "ru": "Большая руна десятины",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "thorns_minimum_base_lightning_damage": 1,
+      "thorns_maximum_base_lightning_damage": 100
+    }
+  },
+  {
+    "id": "RuneSpecial3",
+    "name": "Greater Rune of Alacrity",
+    "ru": "Большая руна стремления",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "skill_speed_+%": 8
+    }
+  },
+  {
+    "id": "RuneSpecial3",
+    "name": "Greater Rune of Alacrity",
+    "ru": "Большая руна стремления",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "debuff_time_passed_+%": 8
+    }
+  },
+  {
+    "id": "RuneSpecial4",
+    "name": "Greater Rune of Nobility",
+    "ru": "Большая руна дворянства",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_inflict_exposure_on_hit_%_chance": 10
+    }
+  },
+  {
+    "id": "RuneSpecial4",
+    "name": "Greater Rune of Nobility",
+    "ru": "Большая руна дворянства",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "shocked_effect_on_self_+%": -10
+    }
+  },
+  {
+    "id": "RuneStrengthLesser",
+    "name": "Lesser Robust Rune",
+    "ru": "Малая руна мощи",
+    "level": 0,
+    "slot": 0,
+    "stats": {
+      "additional_strength": 6
+    }
+  },
+  {
+    "id": "RuneStrength",
+    "name": "Robust Rune",
+    "ru": "Руна мощи",
+    "level": 15,
+    "slot": 0,
+    "stats": {
+      "additional_strength": 9
+    }
+  },
+  {
+    "id": "RuneStrengthGreater",
+    "name": "Greater Robust Rune",
+    "ru": "Большая руна мощи",
+    "level": 30,
+    "slot": 0,
+    "stats": {
+      "additional_strength": 12
+    }
+  },
+  {
+    "id": "RuneStrengthPerfect",
+    "name": "Perfect Robust Rune",
+    "ru": "Безупречная руна мощи",
+    "level": 50,
+    "slot": 0,
+    "stats": {
+      "additional_strength": 15
+    }
+  },
+  {
+    "id": "RuneDexterityLesser",
+    "name": "Lesser Adept Rune",
+    "ru": "Малая руна искусности",
+    "level": 0,
+    "slot": 0,
+    "stats": {
+      "additional_dexterity": 6
+    }
+  },
+  {
+    "id": "RuneDexterity",
+    "name": "Adept Rune",
+    "ru": "Руна искусности",
+    "level": 15,
+    "slot": 0,
+    "stats": {
+      "additional_dexterity": 9
+    }
+  },
+  {
+    "id": "RuneDexterityGreater",
+    "name": "Greater Adept Rune",
+    "ru": "Большая руна искусности",
+    "level": 30,
+    "slot": 0,
+    "stats": {
+      "additional_dexterity": 12
+    }
+  },
+  {
+    "id": "RuneDexterityPerfect",
+    "name": "Perfect Adept Rune",
+    "ru": "Безупречная руна искусности",
+    "level": 50,
+    "slot": 0,
+    "stats": {
+      "additional_dexterity": 15
+    }
+  },
+  {
+    "id": "RuneIntelligenceLesser",
+    "name": "Lesser Resolve Rune",
+    "ru": "Малая руна решительности",
+    "level": 0,
+    "slot": 0,
+    "stats": {
+      "additional_intelligence": 6
+    }
+  },
+  {
+    "id": "RuneIntelligence",
+    "name": "Resolve Rune",
+    "ru": "Руна решительности",
+    "level": 15,
+    "slot": 0,
+    "stats": {
+      "additional_intelligence": 9
+    }
+  },
+  {
+    "id": "RuneIntelligenceGreater",
+    "name": "Greater Resolve Rune",
+    "ru": "Большая руна решительности",
+    "level": 30,
+    "slot": 0,
+    "stats": {
+      "additional_intelligence": 12
+    }
+  },
+  {
+    "id": "RuneIntelligencePerfect",
+    "name": "Perfect Resolve Rune",
+    "ru": "Безупречная руна решительности",
+    "level": 50,
+    "slot": 0,
+    "stats": {
+      "additional_intelligence": 15
+    }
+  },
+  {
+    "id": "RunePhysicalLesser",
+    "name": "Lesser Tempered Rune",
+    "ru": "Малая руна закалки",
+    "level": 0,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_physical_damage": 3,
+      "local_maximum_added_physical_damage": 4
+    }
+  },
+  {
+    "id": "RunePhysicalLesser",
+    "name": "Lesser Tempered Rune",
+    "ru": "Малая руна закалки",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "thorns_minimum_base_physical_damage": 6,
+      "thorns_maximum_base_physical_damage": 9
+    }
+  },
+  {
+    "id": "RunePhysical",
+    "name": "Tempered Rune",
+    "ru": "Руна закалки",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_physical_damage": 6,
+      "local_maximum_added_physical_damage": 9
+    }
+  },
+  {
+    "id": "RunePhysical",
+    "name": "Tempered Rune",
+    "ru": "Руна закалки",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "thorns_minimum_base_physical_damage": 14,
+      "thorns_maximum_base_physical_damage": 21
+    }
+  },
+  {
+    "id": "RunePhysicalGreater",
+    "name": "Greater Tempered Rune",
+    "ru": "Большая руна закалки",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_physical_damage": 9,
+      "local_maximum_added_physical_damage": 12
+    }
+  },
+  {
+    "id": "RunePhysicalGreater",
+    "name": "Greater Tempered Rune",
+    "ru": "Большая руна закалки",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "thorns_minimum_base_physical_damage": 31,
+      "thorns_maximum_base_physical_damage": 52
+    }
+  },
+  {
+    "id": "RuneSpecial5",
+    "name": "Hedgewitch Assandra's Rune of Wisdom",
+    "ru": "Руна мудрости лесной ведьмы Ассандры",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "spell_skill_gem_level_+": 1
+    }
+  },
+  {
+    "id": "RuneSpecial6",
+    "name": "Saqawal's Rune of the Sky",
+    "ru": "Руна неба Сакаваля",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_cold_fire_lightning": 5
+    }
+  },
+  {
+    "id": "RuneSpecial6",
+    "name": "Saqawal's Rune of the Sky",
+    "ru": "Руна неба Сакаваля",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_cold_fire_lightning": 7
+    }
+  },
+  {
+    "id": "RuneSpecial7",
+    "name": "Fenumus' Rune of Agony",
+    "ru": "Руна агонии Фенумы",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_chaos": 13
+    }
+  },
+  {
+    "id": "RuneSpecial7",
+    "name": "Fenumus' Rune of Agony",
+    "ru": "Руна агонии Фенумы",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "non_skill_base_all_damage_%_to_gain_as_chaos": 13
+    }
+  },
+  {
+    "id": "RuneSpecial13",
+    "name": "Farrul's Rune of the Hunt",
+    "ru": "Руна охоты Фаррул",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "attack_damage_+%_vs_rare_or_unique_enemy": 50
+    }
+  },
+  {
+    "id": "RuneSpecial19",
+    "name": "Thane Girt's Rune of Wildness",
+    "ru": "Руна дикости тана Гирта",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "spell_skills_fire_2_additional_projectiles_final_chance_%": 25
+    }
+  },
+  {
+    "id": "RuneSpecial21",
+    "name": "Thane Myrk's Rune of Summer",
+    "ru": "Руна лета тана Мирка",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "minimum_added_fire_damage_vs_ignited_enemies": 23,
+      "maximum_added_fire_damage_vs_ignited_enemies": 34
+    }
+  },
+  {
+    "id": "RuneSpecial22",
+    "name": "Lady Hestra's Rune of Winter",
+    "ru": "Руна зимы леди Гестры",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "minimum_added_cold_damage_vs_chilled_enemies": 19,
+      "maximum_added_cold_damage_vs_chilled_enemies": 28
+    }
+  },
+  {
+    "id": "RuneSpecial23",
+    "name": "Thane Leld's Rune of Spring",
+    "ru": "Руна весны тана Лельда",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "global_minimum_added_lightning_damage_vs_shocked_enemies": 1,
+      "global_maximum_added_lightning_damage_vs_shocked_enemies": 60
+    }
+  },
+  {
+    "id": "TalismanSpecial2",
+    "name": "Idol of Thruldana",
+    "ru": "Идол Трулданы",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "number_of_additional_poison_stacks": 1,
+      "faster_poison_%": -10
+    }
+  },
+  {
+    "id": "SoulCoreSpecial8",
+    "name": "Opiloti's Soul Core of Assault",
+    "ru": "Ядро душ нападения Опилоти",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "chance_to_gain_1_more_frenzy_charge_%": 50
+    }
+  },
+  {
+    "id": "SoulCoreSpecial8",
+    "name": "Opiloti's Soul Core of Assault",
+    "ru": "Ядро душ нападения Опилоти",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "chance_to_gain_1_more_frenzy_charge_%": 50
+    }
+  },
+  {
+    "id": "SoulCoreSpecial9",
+    "name": "Guatelitzi's Soul Core of Endurance",
+    "ru": "Ядро душ выносливости Гвателитзи",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "chance_to_gain_1_more_endurance_charge_%": 50
+    }
+  },
+  {
+    "id": "SoulCoreSpecial9",
+    "name": "Guatelitzi's Soul Core of Endurance",
+    "ru": "Ядро душ выносливости Гвателитзи",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "chance_to_gain_1_more_endurance_charge_%": 50
+    }
+  },
+  {
+    "id": "SoulCoreSpecial10",
+    "name": "Xopec's Soul Core of Power",
+    "ru": "Ядро душ могущества Шопека",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "chance_to_gain_1_more_power_charge_%": 50
+    }
+  },
+  {
+    "id": "SoulCoreSpecial10",
+    "name": "Xopec's Soul Core of Power",
+    "ru": "Ядро душ могущества Шопека",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "chance_to_gain_1_more_power_charge_%": 50
+    }
+  },
+  {
+    "id": "SoulCoreSpecial14",
+    "name": "Citaqualotl's Soul Core of Foulness",
+    "ru": "Ядро душ гнусности Ситаквалотля",
+    "level": 50,
+    "slot": 1,
+    "stats": {
+      "local_minimum_added_chaos_damage": 19,
+      "local_maximum_added_chaos_damage": 29
+    }
+  },
+  {
+    "id": "SoulCoreSpecial15",
+    "name": "Xipocado's Soul Core of Dominion",
+    "ru": "Ядро душ господства Шипокадо",
+    "level": 50,
+    "slot": 3,
+    "stats": {
+      "minion_commanded_skill_damage_+%": 40
+    }
+  },
+  {
+    "id": "RuneUpgrade",
+    "name": "Masterwork Rune",
+    "ru": "Мастерская руна",
+    "level": 0,
+    "slot": 0,
+    "stats": {
+      "dummy_display_stat_rune_upgrade": 1
+    }
+  },
+  {
+    "id": "RuneWard1Lesser",
+    "name": "Lesser Ward Rune",
+    "ru": "Малая руна барьера",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "local_ward": 15
+    }
+  },
+  {
+    "id": "RuneWard1Normal",
+    "name": "Ward Rune",
+    "ru": "Руна барьера",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "local_ward": 20
+    }
+  },
+  {
+    "id": "RuneWard1Greater",
+    "name": "Greater Ward Rune",
+    "ru": "Большая руна барьера",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "local_ward": 25
+    }
+  },
+  {
+    "id": "RuneWard1Perfect",
+    "name": "Perfect Ward Rune",
+    "ru": "Безупречная руна барьера",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "local_ward": 30
+    }
+  },
+  {
+    "id": "RuneWard2Lesser",
+    "name": "Lesser Charging Rune",
+    "ru": "Малая руна заряда",
+    "level": 0,
+    "slot": 4,
+    "stats": {
+      "ward_regeneration_rate_+%": 8
+    }
+  },
+  {
+    "id": "RuneWard2Normal",
+    "name": "Charging Rune",
+    "ru": "Руна заряда",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "ward_regeneration_rate_+%": 12
+    }
+  },
+  {
+    "id": "RuneWard2Greater",
+    "name": "Greater Charging Rune",
+    "ru": "Большая руна заряда",
+    "level": 30,
+    "slot": 4,
+    "stats": {
+      "ward_regeneration_rate_+%": 16
+    }
+  },
+  {
+    "id": "RuneWard2Perfect",
+    "name": "Perfect Charging Rune",
+    "ru": "Безупречная руна заряда",
+    "level": 50,
+    "slot": 4,
+    "stats": {
+      "ward_regeneration_rate_+%": 20
+    }
+  },
+  {
+    "id": "RuneWardSpecial1",
+    "name": "Warding Rune of Reinforcement",
+    "ru": "Барьерная руна укрепления",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "local_ward_+%": 20
+    }
+  },
+  {
+    "id": "RuneWardSpecial2",
+    "name": "Warding Rune of Protection",
+    "ru": "Барьерная руна защиты",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "gain_guard_%_of_max_ward_for_2s_every_4s": 20
+    }
+  },
+  {
+    "id": "RuneWardSpecial3",
+    "name": "Warding Rune of Disintegration",
+    "ru": "Барьерная руна расщепления",
+    "level": 15,
+    "slot": 1,
+    "stats": {
+      "break_armour_on_attack_hit_%_of_max_ward": 15
+    }
+  },
+  {
+    "id": "RuneWardSpecial4",
+    "name": "Warding Rune of Desperation",
+    "ru": "Барьерная руна отчаяния",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "spells_penetrates_elemental_resist_%_while_on_low_ward": 25
+    }
+  },
+  {
+    "id": "RuneWardSpecial15",
+    "name": "Warding Rune of Nourishment",
+    "ru": "Барьерная руна пропитания",
+    "level": 15,
+    "slot": 4,
+    "stats": {
+      "life_recovery_from_flasks_also_recovers_ward_%": 15
+    }
+  },
+  {
+    "id": "RuneWardSpecial16",
+    "name": "Warding Rune of Annihilation",
+    "ru": "Барьерная руна уничтожения",
+    "level": 30,
+    "slot": 1,
+    "stats": {
+      "attack_spend_x%_maximum_ward_for_added_physical_damage": 5
+    }
+  },
+  {
+    "id": "RuneWardSpecial18",
+    "name": "Warding Rune of Armature",
+    "ru": "Барьерная руна панциря",
+    "level": 45,
+    "slot": 1,
+    "stats": {
+      "local_socketable_%_maximum_weapon_damage_to_gain_as_maximum_ward": 15
+    }
+  },
+  {
+    "id": "RuneWarpingAdditionalCraftedMod",
+    "name": "Astrid's Creativity",
+    "ru": "Изобретательность Астрид",
+    "level": 0,
+    "slot": 0,
+    "stats": {
+      "local_can_have_additional_crafted_mods": 1
+    }
+  },
+  {
+    "id": "RuneWarpingAdditionalSuffix",
+    "name": "Serle's Triumph",
+    "ru": "Триумф Серли",
+    "level": 0,
+    "slot": 0,
+    "stats": {
+      "local_maximum_suffixes_allowed_+": 1,
+      "local_maximum_mods_allowed_+": 1
+    }
+  },
+  {
+    "id": "RuneWarpingOlrothsLegacy",
+    "name": "Aldur's Legacy",
+    "ru": "Наследие Альдура",
+    "level": 0,
+    "slot": 0,
+    "stats": {
+      "dummy_display_stat_rune_olroths_legacy": 1
+    }
+  },
+  {
+    "id": "RuneOfTheAncients24",
+    "name": "Rune of Reach",
+    "ru": "Руна охвата",
+    "level": 15,
+    "slot": 3,
+    "stats": {
+      "remnant_pickup_range_+%": 50,
+      "remnant_effect_+%": -25
+    }
+  }
+]

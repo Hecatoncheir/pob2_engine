@@ -84,3 +84,57 @@ func TestStormConduitChaosIsSeparate(t *testing.T) {
 		t.Fatal(total, light)
 	}
 }
+
+func TestMinionConduitWindows(t *testing.T) {
+	g := minionAgainstChangingArmour()
+	g.damage.Stats["MinionWeight"] = 1
+	g.damage.Target.Resist = map[string]float64{"Chaos": 50}
+	f := fight{mana: poolBudget{cap: 100, current: 40, loss: 5}}
+	plan := rotationPlan{fight: &f, groups: []*damageGroup{g}}
+	r := calculation.Result{Stats: map[string]float64{"LowManaThreshold": 35}}
+	plan.preparePresence(build.Model{}, &r)
+	if g.presence != nil {
+		t.Fatal("Условие присутствия выключено")
+	}
+	m := build.Model{Config: map[string]build.ConfigValue{"minionsInPresence": {Value: "true"}}}
+	plan.preparePresence(m, &r)
+	f.advance(2)
+	f.mana.regen = 10
+	f.advance(4)
+	// До первой секунды и после третьей. Броня не уменьшает хаос.
+	if got := g.basicMinionDPS(4, 4, 0); got.hits != 57.5 || got.chaos != 7.5 {
+		t.Fatal(got)
+	}
+	g.summonedHits(0, 4, 1, 1, 4)
+	s := map[string]float64{}
+	g.damage.Stats["SummonSeconds"] = 1
+	g.reportTimeline(s, 4)
+	if got := g.minionPart(); got.Hits != 53.75 || s["Group0ConduitDPS"] != 3.75 {
+		t.Fatal(got, s)
+	}
+}
+
+func TestPresenceAcrossRecovery(t *testing.T) {
+	p := &presenceTimeline{threshold: 35}
+	budget := poolBudget{cap: 100, current: 45, loss: 5, presence: p}
+	budget.refill(0, 1)
+	budget.spend(10)
+	budget.regen = 10
+	budget.refill(1, 3)
+	budget.refill(3, 4)
+	if got := p.duration(0, 4); got != 3 {
+		t.Fatal(got)
+	}
+	if got := p.count(summonWindow{hits: 4}, 1); got != 3 {
+		t.Fatal(got)
+	}
+	g := minionAgainstChangingArmour()
+	g.presence = p
+	var damage minionDamage
+	for _, at := range []float64{1, 2, 3, 4} {
+		damage.commandChaos(g, at, 1)
+	}
+	if damage.chaos != 90 {
+		t.Fatal(damage)
+	}
+}

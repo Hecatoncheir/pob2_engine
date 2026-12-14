@@ -168,6 +168,13 @@ func (g *damageGroup) attackTime() float64 {
 }
 
 func (f *fight) strike(g *damageGroup, factor float64) {
+	if g.grenade != nil {
+		f.launch(g, factor)
+		return
+	}
+	if g.damage.Stats["GrenadeDetonator"] > 0 {
+		f.explodeGrenades(true)
+	}
 	if g.crystals != nil {
 		f.placeCrystals(g, factor)
 		return

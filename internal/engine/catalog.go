@@ -72,7 +72,7 @@ func readClient() (clientData, error) {
 		return data, nil
 	}
 	if err != nil {
-		return data, err
+		return data, fmt.Errorf("не удалось открыть справочник клиента %s, проверьте client-data.json: %w", clientmeta.ClientBuild(), err)
 	}
 	if fmt.Sprintf("%x", sha256.Sum256(b)) != clientHash {
 		return data, fmt.Errorf("неизвестная версия client-data.json, ожидается снимок %s", clientmeta.ClientBuild())
@@ -259,7 +259,12 @@ func (c *Calculator) gemEntries(kind string) []row {
 		if (kind == "supports" && !v.Support) || (kind == "skills" && v.Support) {
 			continue
 		}
-		out = append(out, row{"id": v.ID, "name": v.Name, "ru": v.RU, "description": v.Description, "descriptionRu": v.DescriptionRu, "castSeconds": clientmeta.CastSeconds(v.ID), "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support})
+		entry := row{"id": v.ID, "name": v.Name, "ru": v.RU, "description": v.Description, "descriptionRu": v.DescriptionRu, "castSeconds": clientmeta.CastSeconds(v.ID), "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support}
+		if v.Support {
+			_, entry["supportRuleKnown"] = c.rules[v.ID]
+			entry["supportFamily"] = c.family(v.ID)
+		}
+		out = append(out, entry)
 	}
 	return out
 }

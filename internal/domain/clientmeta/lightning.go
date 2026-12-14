@@ -49,6 +49,7 @@ func lightningSupports(rules map[string]Support) {
 		"Gems/SupportGemMagnifiedEffectTwo": {"area": 45},
 		"Gems/SupportGemClarity":            {"clarity": 30},
 		"Gem/SupportGemInterlude":           {"remnant": 25},
+		"Gem/SupportGemLivingLightning":     {"living": 5},
 		"Gem/SupportGemLivingLightningTwo":  {"living": 8},
 		"Gem/SupportGemStaticShocks":        {"static": 5},
 	} {

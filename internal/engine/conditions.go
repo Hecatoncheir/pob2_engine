@@ -70,7 +70,9 @@ func addTextModifiers(text, prefix string, r *calculation.Result) {
 
 func hitConditions(m build.Model, r *calculation.Result) string {
 	addTextModifiers(m.Config["customMods"].Value, "config.customMods", r)
-	addTextModifiers(m.PartyAura, "party.aura", r)
+	if m.Config["disablePartyAura"].Value != "true" {
+		addTextModifiers(m.PartyAura, "party.aura", r)
+	}
 	attacks := clientmeta.Attacks(primaryGem(m).ID)
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
 	attack := len(attacks) > 0 || linked

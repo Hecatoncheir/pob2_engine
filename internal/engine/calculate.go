@@ -82,6 +82,7 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	if len(c.Gems) == 0 {
 		warn(&r, "catalog", "Для справочника камней и баз предметов подключите локальный client-data.json.")
 	}
+	m = c.validHands(m, &r)
 	m, detached := c.connected(m)
 	for _, id := range detached {
 		warn(&r, fmt.Sprintf("tree.%d", id), fmt.Sprintf("Узел %d отсоединён или недоступен. Его свойства и самоцвет исключены.", id))
@@ -123,6 +124,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	applyManaBonuses(&r)
 	conduit(m, &r)
 	shieldThresholds(&r)
+	passiveStats(&r)
 	reportFlasks(&r)
 	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)
 	addResistances(m, &r)
@@ -219,8 +221,9 @@ func (c *Calculator) addGear(m build.Model, r *calculation.Result) {
 			warn(r, fmt.Sprintf("item.%d.%s", id, slot), "Предмет уже учтён в слоте "+first+". Повторное применение пропущено.")
 			continue
 		}
-		seen[id] = slot
-		c.applyItem(m, r, slot, id)
+		if c.applyItem(m, r, slot, id) {
+			seen[id] = slot
+		}
 	}
 }
 
@@ -254,17 +257,17 @@ func compatible(e equipment, slot string) bool {
 	return slices.Contains(e.allowed, slot)
 }
 
-func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string, id int) {
+func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string, id int) bool {
 	source := fmt.Sprintf("item.%d.%s", id, slot)
 	it, err := findItem(m, id)
 	if err != nil {
 		warn(r, source, err.Error())
-		return
+		return false
 	}
 	e := c.parseItem(it.Raw)
 	if !compatible(e, slot) {
 		warn(r, source, "База неоднозначна или не соответствует слоту. Предмет не учтён.")
-		return
+		return false
 	}
 	if e.unverified {
 		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
@@ -309,6 +312,7 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		}
 		warn(r, source+"."+line.Source, fmt.Sprintf("%s — не учтено свойство «%s»", e.name, line.Line))
 	}
+	return true
 }
 
 func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
@@ -426,10 +430,13 @@ func addCastTime(r *calculation.Result, id, source string) {
 }
 
 func (c *Calculator) ResolveSkillGroup(ctx context.Context, d *build.Document, e build.SkillGroupEdit) (*build.Document, error) {
+	return c.resolveGroup(ctx, d, e, nil)
+}
+func (c *Calculator) resolveGroup(ctx context.Context, d *build.Document, e build.SkillGroupEdit, sockets *int) (*build.Document, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	change := build.GemsEdit{GroupID: e.GroupID, Enabled: true, Delete: e.Delete}
+	change := build.GemsEdit{GroupID: e.GroupID, Enabled: true, Delete: e.Delete, SupportSockets: sockets}
 	if e.GroupID > 0 {
 		m, err := d.Model()
 		if err != nil {

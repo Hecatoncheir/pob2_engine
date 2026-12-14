@@ -36,7 +36,8 @@ func (f *formulaReport) add(stat, id string, keys map[string]string) {
 func formulaDetails(stats rules.Values) []formulaDetail {
 	f := formulaReport{stats: stats, details: []formulaDetail{}}
 	f.add("BoltReloadSeconds", "bolt_reload", map[string]string{"seconds": "BoltReloadBase", "speed": "BoltReloadSpeed", "modifier": "BoltReloadModifier"})
-	f.add("Speed", "bolt_rate", map[string]string{"bolts": "BoltCount", "firing": "BoltFiringRate", "reload": "BoltReloadSeconds"})
+	f.add("ShotsPerLoad", "shots_per_load", map[string]string{"bolts": "BoltCount", "chance": "AmmoSaveChance"})
+	f.add("Speed", "bolt_rate", map[string]string{"bolts": "ShotsPerLoad", "firing": "BoltFiringRate", "reload": "BoltReloadSeconds"})
 	f.add("SkillPartDPS", "part_dps", map[string]string{"hits": "PartHitDPS", "dot": "PartDotDPS", "ailments": "PartAilmentDPS"})
 	f.add("EstimatedHitChance", "player_hit_chance", map[string]string{"accuracy": "EffectiveAccuracy", "evasion": "EnemyEvasion"})
 	f.add("CritChance", "confirmed_crit", map[string]string{"base": "BaseAttackCritChance", "hit_chance": "HitChance"})

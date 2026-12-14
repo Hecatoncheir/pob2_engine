@@ -34,6 +34,7 @@ var offenceFields = []offenceField{
 	{"pickupDelay", "Время до подбора сгустка, с", "float", 0, 120},
 
 	{"electrocutionThreshold", "Урон молнией до электризации цели", "float", 1, 1e12},
+	{"disablePartyAura", "Отключить ауру союзника без удаления её свойств", "check", 0, 1},
 	{"singleOrbCast", "Поставить сферы только один раз за бой", "check", 0, 1},
 	{"outsideOrbs", "Персонаж вне радиуса сфер", "check", 0, 1},
 	{"skipRemnants", "Не подбирать сгустки", "check", 0, 1},
@@ -82,6 +83,7 @@ var offenceFields = []offenceField{
 	{"empoweredZombies", "Число усиленных зомби среди призванных", "integer", 0, 10},
 	{"enemyPower", "Сила противника для получения энергии", "float", 0, 1000},
 	{"triggerEnergyRate", "Базовая энергия в секунду вместо расчёта по событиям", "float", 0, 1e6},
+	{"enemyIgniteDPS", "Урон активного поджога в секунду до сопротивления цели для взрыва болта", "float", 0, 1e12},
 	{"presenceDistance", "Расстояние от героя до противника, м", "float", 0, 1000},
 	{"presenceExposureBase", "Базовая восприимчивость в присутствии, % (по умолчанию 30)", "float", 0, 100},
 	{"enemyBaseCrit", "Базовый шанс критического удара врага, %", "float", 0, 100},
@@ -197,6 +199,12 @@ var qualityEffects = map[string]struct{ stat, kind string }{
 }
 
 func applySkillStats(r *calculation.Result, g build.Gem, source string, pierced bool) {
+	if _, ok := clientmeta.Grenade(g.ID); ok {
+		if g.Quality > 0 && !qualityFromAction(r, g, source) {
+			warnQuality(r, g, source)
+		}
+		return
+	}
 	if _, ok := clientmeta.Ammo(g.ID); ok {
 		return
 	}

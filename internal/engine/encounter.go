@@ -41,6 +41,7 @@ var encounterFields = []encounterField{
 	{"leeching", "Персонаж похищает ресурс", "check"},
 	{"channelling", "Персонаж поддерживает умение", "check"},
 	{"companionNearby", "Спутник в присутствии персонажа", "check"},
+	{"minionsInPresence", "Приспешники находятся в области действия Нечестивой мощи героя", "check"},
 	{"unholyMight", "Активна Нечестивая мощь (+30% урона хаосом от исходного урона)", "check"},
 	{"breachLevel", "Уровень умения «Проход в Разлом» для огней Чаюлы (1–40)", "integer"},
 	{"purpleFlames", "Активные фиолетовые огни Чаюлы (0–10)", "integer"},

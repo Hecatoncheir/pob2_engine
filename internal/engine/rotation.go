@@ -1,9 +1,11 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -15,6 +17,10 @@ import (
 )
 
 type damageGroup struct {
+	ammoCredit                   float64
+	presence                     *presenceTimeline
+	grenade                      *useStock
+	detonations                  float64
 	conduitWeight                float64
 	exposureHitBonus             float64
 	ignitions                    []native.FireAttempt
@@ -88,9 +94,11 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	if storms != nil {
 		return r, storms.simulate(ctx, &r)
 	}
+	plan.orderManual(m, &r)
 	if err := plan.prepareBreak(ctx, c, m, &r, target); err != nil {
 		return r, err
 	}
+	plan.preparePresence(m, &r)
 	plan.calculate(&r)
 	return r, nil
 }
@@ -133,6 +141,9 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 		}
 		return nil
 	}
+	if part.grenade != nil {
+		p.fight.independent = true
+	}
 	part.prepareDot(m, r)
 	if part.series != nil && part.series.id == "EarthshatterPlayer" {
 		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)
@@ -170,6 +181,28 @@ func spiritAvailable(r *calculation.Result, index int) bool {
 	return false
 }
 
+// Для ручных приоритетов сохраняем порядок списка при равенстве.
+// Без приоритета остаётся исходная последовательность связанных действий.
+// Номера групп, привязки срабатываний и порядок призыва остаются прежними.
+func (p *rotationPlan) orderManual(m build.Model, r *calculation.Result) {
+	if len(p.manual) < 2 {
+		return
+	}
+	priority := func(g *damageGroup) int {
+		return cmp.Or(m.Groups[g.index-1].RotationPriority, 101)
+	}
+	slices.SortStableFunc(p.manual, func(a, b *damageGroup) int {
+		left, right := priority(a), priority(b)
+		if left == right && left != 101 {
+			return cmp.Compare(a.index, b.index)
+		}
+		return cmp.Compare(left, right)
+	})
+	for i, g := range p.manual {
+		r.Stats[fmt.Sprintf("Group%dRotationPosition", g.index)] = float64(i + 1)
+	}
+}
+
 func (p *rotationPlan) calculate(r *calculation.Result) {
 	if len(p.groups) == 0 {
 		return
@@ -186,7 +219,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	if p.fight.independent {
 		delete(r.Stats, "CycleSeconds")
 		r.Stats["IndependentCooldowns"] = 1
-		assumption(r, "rotation.groups", "Группы проверяются в порядке списка. Умения на перезарядке пропускаются до ближайшего доступного применения.")
+		assumption(r, "rotation.groups", "Группы проверяются по приоритету, затем в порядке списка. Умения на перезарядке пропускаются до ближайшего доступного применения.")
 	}
 }
 
@@ -224,6 +257,7 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 	if !g.prepare() {
 		return g, false, nil
 	}
+	g.prepareGrenade()
 	g.prepareSeries(m, r)
 	g.prepareSpellEvents(m, r)
 	warnThreshold(r, skill.Stats, target)
@@ -380,6 +414,10 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	}
 	if g.exposureHitBonus > 0 && g.strikes > 0 && g.armour.seconds == 0 {
 		p.Hits += g.exposureHitBonus * g.rate / g.strikes
+	}
+	if v := g.secondaryExplosion() * g.rate; v > 0 {
+		p.Hits += v
+		s["IgnitedExplosionDPS"] += v
 	}
 	if g.dot != nil {
 		p.Dot = g.dotDPS(s)

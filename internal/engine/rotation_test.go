@@ -136,3 +136,44 @@ func TestRotationLimit(t *testing.T) {
 		t.Fatal("Усечённый расчёт выдан за полную ротацию")
 	}
 }
+
+func TestGroupMinionSettings(t *testing.T) {
+	w, m := rotationModel(t)
+	m.Config = map[string]build.ConfigValue{"campaignSpirit": {Value: "100"}, "minionCount": {Value: "3"}}
+	group := build.Group{Enabled: true, Gems: []build.Gem{rotationGem("SkillGemSkeletalReaver", 10), rotationGem("SupportGemMeatShield", 1)}}
+	m.Groups = []build.Group{group, group}
+	m.Groups[0].MinionCount = 1
+	m.Groups[1].MinionCount = 2
+	m.Groups[1].MinionLevel = 30
+	r := modelResult(t, w, m)
+	checkValues(t, r, map[string]float64{"MinionCount": 1, "SpiritReserved": 99, "Group1MinionCount": 1, "Group2MinionCount": 2, "Group2MinionLevel": 30})
+	if r.Stats["Group2DPS"] <= r.Stats["Group1DPS"]*2 {
+		t.Fatal("Уровни двух групп не разделены")
+	}
+	m.Groups[1].MinionCount = 0
+	checkValues(t, modelResult(t, w, m), map[string]float64{"SpiritReserved": 132, "Group2MinionCount": 3})
+}
+
+func TestManualRotationPriority(t *testing.T) {
+	w, m := rotationModel(t)
+	m.Config = map[string]build.ConfigValue{"rotationSeconds": {Value: "1.4"}}
+	m.Groups = append(m.Groups, build.Group{Enabled: true, Gems: []build.Gem{rotationGem("SkillGemFireball", 10)}})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"Group1RotationPosition": 1, "Group2RotationPosition": 2, "Group1Uses": 1, "Group2Uses": 0})
+	m.Groups[1].RotationPriority = 3
+	checkValues(t, modelResult(t, w, m), map[string]float64{"Group1RotationPosition": 2, "Group2RotationPosition": 1, "Group1Uses": 0, "Group2Uses": 1})
+	m.Groups[0].RotationPriority = 3
+	checkValues(t, modelResult(t, w, m), map[string]float64{"Group1RotationPosition": 1, "Group2RotationPosition": 2})
+	m.Groups[0].RotationPriority = 5
+	checkValues(t, modelResult(t, w, m), map[string]float64{"Group1RotationPosition": 2, "Group2RotationPosition": 1})
+}
+
+func TestPartyAuraSwitch(t *testing.T) {
+	w, m := rotationModel(t)
+	base := modelResult(t, w, m).Stats["FullDPS"]
+	m.PartyAura = "50% increased Damage"
+	if modelResult(t, w, m).Stats["FullDPS"] <= base {
+		t.Fatal("Аура не действует")
+	}
+	m.Config = map[string]build.ConfigValue{"disablePartyAura": {Value: "true"}}
+	checkValues(t, modelResult(t, w, m), map[string]float64{"FullDPS": base})
+}

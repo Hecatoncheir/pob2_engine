@@ -109,13 +109,41 @@ func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document,
 	return t, ctx.Err()
 }
 
-func tooltipLines(p native.Position) []build.TreeTooltipLine {
-	lines := []build.TreeTooltipLine{{Size: 20, Text: p.Name}}
-	for _, line := range p.Lines {
-		lines = append(lines, build.TreeTooltipLine{Size: 14, Text: line})
+func nodeDetails(p native.Position) []string {
+	var result []string
+	if p.BranchName != "" {
+		result = append(result, "Восхождение · "+p.BranchName)
+	}
+	switch p.Kind {
+	case "Keystone":
+		result = append(result, "Ключевое пассивное умение")
+	case "Notable", "AscendNotable":
+		result = append(result, "Значимое пассивное умение")
+	}
+	if p.ParentName != "" {
+		result = append(result, "Выберите один вариант узла «"+p.ParentName+"».")
+	}
+	if p.Free {
+		result = append(result, "Выбор не расходует очко.")
 	}
 	if p.Locked {
-		lines = append(lines, build.TreeTooltipLine{Size: 14, Text: "Требуется особое условие разблокировки. Узел доступен для просмотра."})
+		switch p.Branch {
+		case "Duelist1":
+			result = append(result, "Чтобы открыть позицию, сначала выберите отряд.")
+		default:
+			result = append(result, "Узел заблокирован в текущем дереве GGG. Доступен для просмотра.")
+		}
+	}
+	return result
+}
+
+func tooltipLines(p native.Position) []build.TreeTooltipLine {
+	lines := []build.TreeTooltipLine{{Size: 20, Text: p.Name}}
+	for _, text := range nodeDetails(p) {
+		lines = append(lines, build.TreeTooltipLine{Size: 14, Text: text})
+	}
+	for _, line := range p.Lines {
+		lines = append(lines, build.TreeTooltipLine{Size: 14, Text: line})
 	}
 	if p.Kind == "Socket" {
 		lines = append(lines, build.TreeTooltipLine{Size: 14, Text: "Гнездо для самоцвета"})

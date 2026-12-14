@@ -66,10 +66,6 @@ func hazardLine(line string) (string, string, float64) {
 		return "Damage.detonated", modifier.More, 20
 	case "Freeze you inflict with Hazards can be Consumed an additional time":
 		return "ExtraFreezeUses", modifier.Base, 1
-	case "Recover 1% of maximum Life on Kill":
-		return "LifeOnKillPct", modifier.Base, 1
-	case "Recover 2% of maximum Life on Kill":
-		return "LifeOnKillPct", modifier.Base, 2
 	case "Detonator skills have 10% increased Area of Effect":
 		return "DetonatorArea", modifier.Increase, 10
 	case "3% increased Evasion Rating per 10 Intelligence":

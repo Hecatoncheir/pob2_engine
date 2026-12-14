@@ -54,8 +54,15 @@ func addMinionBase(r *calculation.Result, g build.Gem, v clientmeta.Minion, sour
 	warnQuality(r, g, source)
 }
 
-func summonCount(m build.Model, id string) float64 {
-	n := configured(m, "minionCount", 1)
+func requestedMinions(m build.Model, index int) float64 {
+	if index > 0 && index <= len(m.Groups) && m.Groups[index-1].MinionCount > 0 {
+		return float64(m.Groups[index-1].MinionCount)
+	}
+	return configured(m, "minionCount", 1)
+}
+
+func summonCount(m build.Model, index int, id string) float64 {
+	n := requestedMinions(m, index)
 	if maxCount := clientmeta.OngoingEffect(id).Limit; maxCount > 0 {
 		n = min(n, maxCount)
 	}
@@ -66,7 +73,7 @@ func summonCount(m build.Model, id string) float64 {
 // камни одной группы, а первые бесплатные существа не оплачиваются.
 func reserveSummons(m build.Model, r *calculation.Result, index int, gems []build.Gem) {
 	g := leveledSummon(gems)
-	count := int(summonCount(m, g.ID))
+	count := int(summonCount(m, index, g.ID))
 	rule := resource.Skill(g.ID)
 	if !rule.Has("CreatesSkeletonMinion") {
 		reserveGroup(r, index, gems)
@@ -97,11 +104,14 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	}
 	summons := clientmeta.Summons()
 	level := int(configured(m, "minionLevel", float64(summons.Levels[int(s["MinionGemLevel"])])))
+	if g.index > 0 && g.index <= len(m.Groups) && m.Groups[g.index-1].MinionLevel > 0 {
+		level = m.Groups[g.index-1].MinionLevel
+	}
 	if level < 1 || level > len(summons.Damage) {
 		warn(r, "minionLevel", "Нет базового урона для уровня существа.")
 		return false
 	}
-	n := summonCount(m, g.id)
+	n := summonCount(m, g.index, g.id)
 	base := rules.Number("minion_base", summons.Damage[level-1], v.DamagePct)
 	if s["ZombieLimit"] > 0 && m.Config["minionBaseHit"].Value == "" {
 		base = rules.Number("summon_mean", base, 30)
@@ -116,7 +126,7 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	hit := max(0, d.Mods.Resolve("MinionDamage", nil).Apply(base, modifier.Exact)) * (1 + chance*bonus/10000)
 	speed := max(0, d.Mods.Resolve("MinionAttackSpeed", nil).Apply(1000/v.AttackMS, modifier.Exact))
 	weighted := minionWeight(m, d, n)
-	if configured(m, "minionCount", 1) > n {
+	if requestedMinions(m, g.index) > n {
 		warn(r, "config.minionCount", "Число приспешников ограничено пределом умения.")
 	}
 	s["MinionWeight"] = weighted
@@ -156,14 +166,14 @@ func (g *damageGroup) summonedHits(start, window, weight, count, seconds float64
 	s["SummonedAttacks"] += count * hits
 	s["SummonedAttackSeconds"] += count * active
 	w := summonWindow{start + s["MinionTravelSeconds"], hits, weight, count}
-	if g.minions == nil {
+	if g.minions == nil && g.presence == nil {
 		g.countWave(w, seconds)
 	} else {
 		g.waves = append(g.waves, w)
 	}
 }
 
-func (g *damageGroup) minionPart() native.Contribution {
+func (g *damageGroup) minionDamagePart() minionDamage {
 	var d minionDamage
 	switch {
 	case g.special != nil:
@@ -175,6 +185,10 @@ func (g *damageGroup) minionPart() native.Contribution {
 	default:
 		d.add(g.damage.Target, g.damage.Stats["MinionDPS"]*g.rate, 0)
 	}
+	return d
+}
+func (g *damageGroup) minionPart() native.Contribution {
+	d := g.minionDamagePart()
 	return native.Contribution{Hits: d.hits, BreakBonus: d.bonus}
 }
 

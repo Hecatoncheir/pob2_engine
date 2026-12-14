@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 )
 
@@ -25,8 +26,12 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 	groups, selector := c.groups(m)
 	info := row{"name": name, "level": m.Level, "class": m.Class, "ascendancy": m.Ascendancy, "groups": selector, "skills": row{"selected": 1, "entries": []row{{"id": 1, "label": r.Skill}}}}
 	addVariants(info, primaryGem(m))
+	addMinionOptions(info, m)
+	if _, ok := r.Stats[fmt.Sprintf("Group%dRotationPosition", m.MainGroup)]; ok {
+		info["rotationPriority"] = m.Groups[m.MainGroup-1].RotationPriority
+	}
 	active := map[int]string{}
-	for slot, id := range c.equipped(m) {
+	for slot, id := range c.equipped(c.validHands(m, &calculation.Result{})) {
 		active[id] = slot
 	}
 	applied := map[string]bool{}
@@ -84,6 +89,16 @@ func configValue(v build.ConfigValue) any {
 	}
 }
 
+func addMinionOptions(info row, m build.Model) {
+	skill := primaryGem(m)
+	if _, ok := clientmeta.Summon(skill.ID); !ok {
+		return
+	}
+	group := m.Groups[m.MainGroup-1]
+	info["minionCount"] = group.MinionCount
+	info["minionLevel"] = group.MinionLevel
+}
+
 func (c *Calculator) groups(m build.Model) ([]row, row) {
 	groups := []row{}
 	options := []row{}
@@ -95,10 +110,14 @@ func (c *Calculator) groups(m build.Model) ([]row, row) {
 				label = g.Name
 			}
 			entry, _ := c.data.Gem(g.ID)
-			gems = append(gems, row{"id": g.ID, "name": g.Name, "level": g.Level, "quality": g.Quality, "enabled": g.Enabled, "support": entry.Support, "sourceIndex": i + 1, "skillId": g.SkillID})
+			record := row{"id": g.ID, "name": g.Name, "level": g.Level, "quality": g.Quality, "enabled": g.Enabled, "support": entry.Support, "sourceIndex": i + 1, "skillId": g.SkillID}
+			if g.SupportSockets != nil {
+				record["supportSocketCount"] = *g.SupportSockets
+			}
+			gems = append(gems, record)
 		}
 		options = append(options, row{"id": group.ID, "label": label})
-		groups = append(groups, row{"id": group.ID, "label": label, "enabled": group.Enabled, "includeInFullDPS": !group.ExcludeFromDPS, "gems": gems, "mainSkill": group.MainSkill})
+		groups = append(groups, row{"id": group.ID, "label": label, "enabled": group.Enabled, "rotationPriority": group.RotationPriority, "includeInFullDPS": !group.ExcludeFromDPS, "gems": gems, "mainSkill": group.MainSkill})
 	}
 	return groups, row{"enabled": len(options) > 1, "entries": options, "selected": m.MainGroup}
 }

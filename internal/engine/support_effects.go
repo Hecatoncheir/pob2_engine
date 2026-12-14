@@ -102,6 +102,9 @@ func applySupport(r *calculation.Result, source string, g build.Gem, rule client
 		warn(r, source, "В оценке урона не учтён эффект поддержки "+g.ID+".")
 		return
 	}
+	if rule.Effects["extraProjectiles"] > 0 {
+		assumption(r, source+".projectiles", "Дополнительные снаряды учтены в количестве. Для одной цели рассчитано одно попадание, без перекрытий.")
+	}
 	if rule.Effects["noElementalAilments"] > 0 {
 		r.Stats["ElementalFocus"] = 1
 	}
@@ -117,7 +120,7 @@ func applySupport(r *calculation.Result, source string, g build.Gem, rule client
 
 func supportLabel(key string, value float64) string {
 	switch key {
-	case "extraPoison", "minionLevel", "living", "static", "shockExposure", "seals", "lightningLevel":
+	case "bonusBolts", "extraProjectiles", "extraPoison", "minionLevel", "living", "static", "shockExposure", "seals", "lightningLevel":
 		return fmt.Sprintf(" %+g", value)
 	case "noElementalAilments", "wetShock", "noCrit", "noBleed", "ignoreFire", "retainLifeLeech", "elementalManaLeech", "noChargeSpend":
 		return ""

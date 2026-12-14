@@ -35,8 +35,12 @@ type unsupportedLine struct {
 }
 
 type equipment struct {
+	runes              runeSockets
 	shieldValue        *modifier.Modifier
 	blockMods          modifier.List
+	attributes         [3]int
+	baseLine           int
+	baseRead           bool
 	level              int
 	name, base, rarity string
 	category, baseID   string
@@ -51,6 +55,20 @@ type equipment struct {
 	allowed            []string
 	lines              []row
 	unknown            []unsupportedLine
+}
+
+func namedRarity(name string) bool {
+	switch name {
+	case "RARE", "UNIQUE", "РЕДКИЙ", "РЕДКАЯ", "РЕДКОЕ", "РЕДКИЕ", "УНИКАЛЬНЫЙ", "УНИКАЛЬНАЯ", "УНИКАЛЬНОЕ", "УНИКАЛЬНЫЕ":
+		return true
+	}
+	return false
+}
+
+func requiredAmount(value string) int {
+	amount, _, _ := strings.Cut(strings.TrimSpace(value), " ")
+	n, _ := strconv.Atoi(amount)
+	return n
 }
 
 func (e *equipment) metadata(line string) bool {
@@ -69,8 +87,17 @@ func (e *equipment) metadata(line string) bool {
 		if p := qualityLine.FindStringSubmatch(strings.TrimSpace(value)); p != nil {
 			e.quality, _ = parseNumber(p[1])
 		}
+	case "str", "strength", "сила", "dex", "dexterity", "ловкость", "int", "intelligence", "интеллект":
+		i := attributeNames[prefix]
+		e.attributes[i] = max(e.attributes[i], requiredAmount(value))
 	case "level", "уровень":
-		e.level, _ = strconv.Atoi(strings.TrimSpace(value))
+		e.level = max(e.level, requiredAmount(value))
+	case "rune sockets", "гнёзда рун":
+		e.runes.readCount(value)
+	case "rune", "руна":
+		e.runes.selected = append(e.runes.selected, strings.TrimSpace(line[strings.Index(line, ":")+1:]))
+	case "imported rune effects", "свойства установленных рун":
+		e.runes.locked = true
 	case "item level", "уровень предмета", "requirements", "требования", "sockets", "гнёзда":
 	default:
 		return false
@@ -90,9 +117,14 @@ func (c *Calculator) parseItem(raw string) equipment {
 		}
 		e.lines = append(e.lines, row{"text": line, "size": 14})
 		normalized := strings.ToLower(line)
+		wasBase := e.baseRead
 		e.readLine(line, normalized, fmt.Sprintf("line.%d", i+1))
+		if e.name != "" && (e.baseLine == 0 || e.baseRead != wasBase) {
+			e.baseLine = i + 1
+		}
 	}
 	c.identify(&e)
+	e.prepareRunes()
 	e.flaskProperties()
 	e.applyDefence()
 	e.applyShield()
@@ -130,7 +162,8 @@ func (e *equipment) describe(line, source string) {
 		e.base = line
 		return
 	}
-	if e.base == e.name && slices.Contains([]string{"RARE", "UNIQUE", "РЕДКИЙ", "УНИКАЛЬНЫЙ"}, e.rarity) && !strings.ContainsAny(line, "+%:0123456789") {
+	if !e.baseRead && namedRarity(e.rarity) && !strings.ContainsAny(line, "+%:0123456789") {
+		e.baseRead = true
 		e.base = line
 		return
 	}
@@ -140,6 +173,11 @@ func (e *equipment) describe(line, source string) {
 func (e equipment) summary(item build.Item) row {
 	r := row{"name": e.name, "base": e.base, "rarity": e.rarity, "raw": item.Raw, "unsupported": e.unknown}
 	r["baseId"], r["verified"], r["quality"] = e.baseID, !e.unverified, e.quality
+	r["requirements"], r["requiredLevel"] = e.requires(), e.level
+	if e.unverified && e.baseLine > 0 && len(e.candidates) == 0 {
+		r["baseLine"] = e.baseLine
+		r["insertBase"] = namedRarity(e.rarity) && !e.baseRead
+	}
 	if len(e.candidates) > 1 {
 		r["candidates"] = e.candidates
 	}
@@ -148,6 +186,9 @@ func (e equipment) summary(item build.Item) row {
 	}
 	if e.definition.ID != "" {
 		r["definition"] = e.definition.entry()
+	}
+	if stats := e.defenceValues(); len(stats) > 0 {
+		r["defenceValues"] = stats
 	}
 	if item.ID > 0 {
 		r["id"] = item.ID
@@ -225,6 +266,9 @@ func (c *Calculator) describeItem(ctx context.Context, doc *build.Document, q bu
 	}
 	valid := c.checkPreview(ctx, doc, q.Slot, &e)
 	result := row{"source": source, "item": e.summary(item), "lines": e.lines, "slots": e.allowed, "compatible": valid}
+	if e.runes.limit > 0 || e.runes.invalid != "" {
+		result["item"].(row)["runes"] = e.runes.choices()
+	}
 	if q.Compare && valid {
 		comparison, err := c.compareItem(ctx, doc, q)
 		if err != nil {

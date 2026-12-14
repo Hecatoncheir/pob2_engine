@@ -8,7 +8,14 @@ import (
 	"strings"
 )
 
-func (w *Workbench) tradeCatalog(slot string) row {
+func (w *Workbench) tradeCatalog(slot string, args row) (row, error) {
+	catalog, err := tradePage(args)
+	if err != nil {
+		return nil, err
+	}
+	if num(args, "offset") > 0 {
+		return catalog, nil
+	}
 	names := []string{}
 	for _, it := range w.Items {
 		if slices.Contains(it.Slots, slot) {
@@ -16,12 +23,14 @@ func (w *Workbench) tradeCatalog(slot string) row {
 		}
 	}
 	slices.Sort(names)
-	return row{"source": source, "bases": slices.Compact(names), "currencies": []row{{"id": "divine", "label": "Divine Orb"}, {"id": "exalted", "label": "Exalted Orb"}}, "stats": []row{}}
+	catalog["bases"] = slices.Compact(names)
+	catalog["currencies"] = []row{{"id": "divine", "label": "Divine Orb"}, {"id": "exalted", "label": "Exalted Orb"}}
+	return catalog, nil
 }
 
 func (w *Workbench) trade(method string, a row) (row, error) {
 	if method == "getTradeCatalog" {
-		return w.tradeCatalog(strings.TrimSuffix(str(a, "slot"), " Swap")), nil
+		return w.tradeCatalog(strings.TrimSuffix(str(a, "slot"), " Swap"), a)
 	}
 	league := strings.TrimSpace(str(a, "league"))
 	if league == "" || strings.ContainsAny(league, "/\\") || league == ".." || league == "." {
@@ -40,7 +49,11 @@ func (w *Workbench) trade(method string, a row) (row, error) {
 	}
 	filters, _ := a["filters"].([]any)
 	if len(filters) > 0 {
-		return nil, fmt.Errorf("для фильтров нужен справочник характеристик торговли GGG")
+		stats, err := tradeFilters(filters)
+		if err != nil {
+			return nil, err
+		}
+		q["stats"] = []row{{"type": "and", "filters": stats}}
 	}
 	raw, err := json.Marshal(row{"query": q, "sort": row{"price": "asc"}})
 	if err != nil {

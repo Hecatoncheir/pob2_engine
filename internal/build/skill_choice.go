@@ -18,7 +18,23 @@ type SkillChoiceChange struct {
 	XML         string `json:"xml,omitempty"`
 }
 
+// Ноль возвращает настройку группы к значению по умолчанию.
+func (e SkillChoiceEdit) GroupAttribute() string {
+	switch e.Control {
+	case "rotation_priority":
+		return "rotationPriority"
+	case "minion_count":
+		return "minionCount"
+	case "minion_level":
+		return "minionLevel"
+	}
+	return ""
+}
+
 func (e SkillChoiceEdit) validate() error {
+	if e.GroupAttribute() != "" && e.OptionID >= 0 && e.OptionID <= 100 {
+		return nil
+	}
 	if e.OptionID < 1 || e.OptionID > 100 {
 		return fmt.Errorf("неверный номер варианта умения")
 	}
@@ -77,6 +93,13 @@ func (d *Document) chooseSkill(edit SkillChoiceEdit, change SkillChoiceChange) e
 	group, err := indexedSkillElement(set, "Skill", change.Group)
 	if err != nil {
 		return err
+	}
+	if attr := edit.GroupAttribute(); attr != "" {
+		if err := edit.validate(); err != nil {
+			return err
+		}
+		group.set(attr, strconv.Itoa(edit.OptionID))
+		return nil
 	}
 	if edit.Control == "skills" {
 		group.set("mainActiveSkill", strconv.Itoa(change.ActiveSkill))

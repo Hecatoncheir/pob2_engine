@@ -42,7 +42,7 @@ func (w *Workbench) LoadSkillDraft(ctx context.Context, xml string, a row) (int,
 }
 
 func (w *Workbench) gemTip(a row) (row, error) {
-	id, level := str(a, "id"), max(1, num(a, "level"))
+	id, level, quality := str(a, "id"), max(1, num(a, "level")), num(a, "quality")
 	if id == "" && w.doc != nil {
 		m, err := w.doc.Model()
 		if err != nil {
@@ -53,9 +53,9 @@ func (w *Workbench) gemTip(a row) (row, error) {
 			return nil, fmt.Errorf("камень не найден")
 		}
 		g := m.Groups[group].Gems[pos]
-		id, level = g.ID, g.Level
+		id, level, quality = g.ID, g.Level, g.Quality
 	}
-	return w.describeGem(id, level)
+	return w.describeGem(id, level, quality)
 }
 
 func gemDescription(g gem) row {
@@ -82,12 +82,13 @@ func damageLabel(kind any) string {
 	}
 }
 
-func (w *Workbench) describeGem(id string, level int) (row, error) {
+func (w *Workbench) describeGem(id string, level, quality int) (row, error) {
 	for _, g := range w.Gems {
 		if id != g.ID {
 			continue
 		}
 		lines := gemLines(g, level)
+		lines = append(lines, gemPreview(g, level, quality)...)
 		return row{"source": source, "name": g.Name, "ru": g.RU, "lines": lines}, nil
 	}
 	return nil, fmt.Errorf("камня нет в локальном каталоге")
@@ -99,7 +100,20 @@ func (c *Calculator) ResolveSkillChoice(ctx context.Context, d *build.Document, 
 		return build.SkillChoiceChange{}, err
 	}
 	change := build.SkillChoiceChange{Group: m.MainGroup}
+	if e.GroupAttribute() != "" && e.Control != "rotation_priority" {
+		if _, ok := clientmeta.Summon(primaryGem(m).ID); !ok {
+			return change, fmt.Errorf("основное умение не призывает поддерживаемых приспешников")
+		}
+		if e.OptionID < 0 || e.OptionID > 100 {
+			return change, fmt.Errorf("укажите значение от 1 до 100 или 0 для общей настройки")
+		}
+		return change, ctx.Err()
+	}
 	switch e.Control {
+	case "rotation_priority":
+		if e.OptionID < 0 || e.OptionID > 100 {
+			return change, fmt.Errorf("приоритет должен быть от 0 до 100")
+		}
 	case "groups":
 		change.Group = e.OptionID
 	case "stat_sets":

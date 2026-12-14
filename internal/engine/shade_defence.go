@@ -69,14 +69,14 @@ func incomingRoll(minPct, unluckyPct float64) float64 {
 	return low + (1-low)*(.5-min(100, max(0, unluckyPct))/600)
 }
 
-type recoupWindow struct{ end, rate float64 }
+type recoupWindow struct {
+	end, rate float64
+	pool      string
+}
 
 func (p *defenceSeries) restoreRecoup(s map[string]float64, at float64) {
 	for _, v := range p.recoup {
-		gain := max(0, min(at, v.end)-p.at) * v.rate
-		gain = min(gain, max(0, s["LifeUnreserved"]-p.life))
-		p.life += gain
-		s["ShadeLifeRecouped"] += gain
+		p.restoreWindow(s, v, max(0, min(at, v.end)-p.at))
 	}
 	p.recoup = slices.DeleteFunc(p.recoup, func(v recoupWindow) bool { return v.end <= at })
 }
@@ -92,7 +92,11 @@ func (p *defenceSeries) shareWithShade(s map[string]float64, hit float64) float6
 	p.shadeLife -= transfer
 	p.intercepted += transfer
 	if pct := s["ShadeRecoupPct"]; pct > 0 {
-		p.recoup = append(p.recoup, recoupWindow{p.at + 8, transfer * pct / 800})
+		duration := s["RecoupSeconds"]
+		if duration <= 0 {
+			duration = 8
+		}
+		p.recoup = append(p.recoup, recoupWindow{p.at + duration, transfer * pct / (duration * 100), "ShadeLife"})
 	}
 	return hit - transfer
 }

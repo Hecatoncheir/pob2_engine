@@ -29,11 +29,12 @@ type GemInput struct {
 	Enabled bool   `json:"enabled"`
 }
 type GemsEdit struct {
-	GroupID int        `json:"group_id,omitempty"`
-	Label   string     `json:"label,omitempty"`
-	Enabled bool       `json:"enabled,omitempty"`
-	Delete  bool       `json:"delete,omitempty"`
-	Gems    []GemInput `json:"gems,omitempty"`
+	SupportSockets *int       `json:"-"`
+	GroupID        int        `json:"group_id,omitempty"`
+	Label          string     `json:"label,omitempty"`
+	Enabled        bool       `json:"enabled,omitempty"`
+	Delete         bool       `json:"delete,omitempty"`
+	Gems           []GemInput `json:"gems,omitempty"`
 }
 type EquipmentEdit struct {
 	Slot   string `json:"slot"`
@@ -310,6 +311,9 @@ func (d *Document) editGems(edit GemsEdit, data *gamedata.Dataset) error {
 	} else {
 		set.parts = append(set.parts, part{element: group})
 	}
+	if err := preserveSkillOptions(group, nodes, edit.SupportSockets); err != nil {
+		return err
+	}
 	group.set("label", edit.Label)
 	group.set("enabled", strconv.FormatBool(edit.Enabled))
 	group.set("mainActiveSkill", "1")
@@ -321,6 +325,44 @@ func (d *Document) editGems(edit GemsEdit, data *gamedata.Dataset) error {
 		group.parts = append(group.parts, part{element: node})
 	}
 	return nil
+}
+
+// При правке поддержек оставляем открытые ячейки и выбранное действие
+// у исходного камня. Другому умению эти настройки не принадлежат.
+func preserveSkillOptions(group *element, nodes []*element, sockets *int) error {
+	if len(nodes) == 0 {
+		return nil
+	}
+	old := group.children("Gem")
+	if len(old) > 0 {
+		copySkillOptions(group, old[0], nodes[0])
+	}
+	if sockets != nil {
+		nodes[0].set("pob2SupportSocketCount", strconv.Itoa(*sockets))
+	}
+	gem, err := readGem(nodes[0])
+	if err != nil {
+		return err
+	}
+	if gem.SupportSockets != nil && len(nodes)-1 > *gem.SupportSockets {
+		return fmt.Errorf("открыто ячеек поддержки %d, выбрано камней %d", *gem.SupportSockets, len(nodes)-1)
+	}
+	return nil
+}
+func copySkillOptions(group, old, current *element) {
+	if old.attr("gemId", "") == current.attr("gemId", "") {
+		for _, key := range []string{"pob2SupportSocketCount", "statSetIndex"} {
+			if value := old.attr(key, ""); value != "" {
+				current.set(key, value)
+			}
+		}
+		return
+	}
+	for _, key := range []string{"minionCount", "minionLevel", "rotationPriority"} {
+		if group.attr(key, "") != "" {
+			group.set(key, "0")
+		}
+	}
 }
 
 func validateGemGroup(edit GemsEdit, groups []*element) (int, error) {

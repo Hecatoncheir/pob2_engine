@@ -25,6 +25,7 @@ func (t *tree) inBranch(c character, b branch, id int, alternate bool) Position 
 	p.X = b.X + (p.X-b.CX)*b.Scale
 	p.Y = b.Y + (p.Y-b.CY)*b.Scale
 	p.Portrait = b.Portrait
+	p.BranchName = b.Name
 	p.Preview = !selected
 	if alternate {
 		p.SourceID = p.ID

@@ -68,7 +68,7 @@ func (g *damageGroup) intervals(start, end float64, visit func(native.Target, fl
 	visit(t, start, end)
 }
 
-type minionDamage struct{ hits, bonus float64 }
+type minionDamage struct{ hits, bonus, chaos float64 }
 
 func (d *minionDamage) add(t native.Target, physical, fire float64) {
 	d.hits += physical + fire
@@ -89,6 +89,11 @@ func (g *damageGroup) basicMinionDPS(seconds, end, replaced float64) minionDamag
 	if seconds <= 0 || end <= 0 {
 		return d
 	}
+	if g.presence != nil {
+		active := g.presence.duration(0, end)
+		weight := max(0, s["MinionWeight"]*s["MinionAttackRate"]-replaced/end)
+		d.gainChaos(g, active*weight/seconds)
+	}
 	if g.minions == nil {
 		d.add(g.damage.Target, max(0, s["MinionDPS"]*end-g.minionHit(g.damage.Target, 1)*replaced)/seconds, 0)
 		return d
@@ -108,6 +113,10 @@ func (g *damageGroup) countWave(w summonWindow, seconds float64) {
 	rate := g.damage.Stats["MinionAttackRate"]
 	if w.hits <= 0 || rate <= 0 {
 		return
+	}
+	if g.presence != nil {
+		hits := g.presence.count(w, rate)
+		g.summoned.gainChaos(g, hits*w.weight/seconds)
 	}
 	// Число попаданий считаем между сменами брони, без цикла по всем
 	// атакам. На самой границе удар проходит по новому состоянию.
