@@ -152,6 +152,7 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 	case part.damage.Stats["SummonSeconds"] > 0:
 		p.summons = append(p.summons, &part)
 	case spiritAvailable(r, index):
+		part.minionSeconds = p.fight.seconds
 		part.rate = 1
 	}
 	return nil

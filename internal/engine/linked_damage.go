@@ -2,7 +2,7 @@ package engine
 
 import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
-	"maps"
+
 	"math"
 	"strings"
 
@@ -60,18 +60,8 @@ func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.P
 		d.Stats["CritChance"] = orig["OpeningCritChance"]
 	}
 	d.Target.HitsPerUse = 1
-	invert := d.Mods.Resolve("InvertFrozen", nil).Known
-	ignore := d.Mods.Resolve("IgnoreFrozenResists", nil).Known
-	if h.frozen && (invert || ignore) {
-		d.Target.Resist = maps.Clone(d.Target.Resist)
-		for _, element := range []string{"Cold", "Fire", "Lightning"} {
-			if invert {
-				d.Target.Resist[element] *= -1
-			}
-			if ignore {
-				d.Target.Resist[element] = min(0, d.Target.Resist[element])
-			}
-		}
+	if h.frozen {
+		d.Stats["FrozenTarget"] = 1
 	}
 	level := int(orig["LinkedLevel"])
 	mult := rules.Number("linked_factor", p.Damage[level], d.Stats["CritChance"], d.Stats["CritBonus"])

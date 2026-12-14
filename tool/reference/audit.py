@@ -98,6 +98,10 @@ def run(args, client):
             if reason:
                 writer.writerow([path.stem,'','','','',reason])
             for key, d in report['differences'].items():
+                if key == 'Spirit' and d['expected'] == 1 and d.get('actual') == 0:
+                    d['reason'] = 'Минимум духа во внешнем расчёте равен 1'
+                if key in ('Armour','EnergyShield','Evasion') and abs(d.get('delta', 1)) <= 0.5:
+                    d['reason'] = 'Разница в пределах округления до целого'
                 stats['differentMetrics'] += 1
                 writer.writerow([path.stem,key,d['expected'],d.get('actual'),d.get('delta'),d['reason']])
     print(json.dumps(dict(stats,total=len(files),unique=len(seen))))

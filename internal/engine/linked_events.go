@@ -12,12 +12,14 @@ import (
 type killEvents struct {
 	next, interval, life, restored, probability, progress, returned float64
 	mana, manaRestored, criticalRate                                float64
+	perKill                                                         float64
 	critical                                                        remainder
 	traps                                                           []*damageGroup
 }
 
 func (k *killEvents) prepare(m build.Model, r *calculation.Result, manual []*damageGroup) {
-	k.life = r.Stats["LifeOnKill"]
+	k.life = r.Stats["LifeOnKill"] + r.Modifiers.Resolve("LifeGainKill", nil).Base
+	k.perKill = math.Floor(r.Stats["Mana"] * r.Modifiers.Resolve("ManaGainKillPct", nil).Base / 100)
 	chance := r.Modifiers.Resolve("TrapUsePerAilment", nil).Base
 	k.probability = min(1, chance*configured(m, "trapAilmentsPerKill", 0)/100)
 	if chance > 0 {
@@ -48,7 +50,7 @@ func (k *killEvents) process(f *fight) {
 	heal := min(k.life, max(0, f.life.cap-f.life.current))
 	f.life.current += heal
 	k.restored += heal
-	mana := min(k.mana*k.critical.take(k.criticalRate), max(0, f.mana.cap-f.mana.current))
+	mana := min(k.perKill+k.mana*k.critical.take(k.criticalRate), max(0, f.mana.cap-f.mana.current))
 	f.mana.current += mana
 	k.manaRestored += mana
 	k.progress += k.probability
@@ -88,25 +90,6 @@ func (p *rotationPlan) prepareDetonators(r *calculation.Result) {
 	if h.waitForFire {
 		assumption(r, "rotation.fire", "Поставленные ловушки ждут следующего успешного огненного умения по области. Все находятся в зоне детонатора.")
 	}
-}
-
-func (f *fight) place(g *damageGroup) {
-	if !f.hazards.waitForFire {
-		f.activate(g)
-		return
-	}
-	f.hazards.pending = append(f.hazards.pending, g)
-}
-
-func (f *fight) detonate() {
-	h := &f.hazards
-	h.detonated = true
-	for _, trap := range h.pending {
-		f.activate(trap)
-		h.fireDetonations++
-	}
-	h.pending = nil
-	h.detonated = false
 }
 
 type shockEvents struct {
@@ -177,7 +160,7 @@ func (h *hazardState) report(s map[string]float64) {
 		if h.active {
 			s["TrapUsesRecovered"] = h.kills.returned
 		}
-		if h.kills.mana > 0 {
+		if h.kills.mana > 0 || h.kills.perKill > 0 {
 			s["ManaRecoveredOnKill"] = h.kills.manaRestored
 			s["RotationManaRestored"] += h.kills.manaRestored
 		}
@@ -186,6 +169,11 @@ func (h *hazardState) report(s map[string]float64) {
 	}
 	if !h.active {
 		return
+	}
+	if h.delay > 0 || h.lifetime > 0 || h.waitForFire {
+		s["TrapsExpired"] = float64(h.expired)
+		s["TrapsWaiting"] = float64(len(h.pending))
+		s["TrapsTriggered"] = float64(h.triggered)
 	}
 	h.darts.report(s, s["RotationSeconds"])
 	h.impales.report(s)

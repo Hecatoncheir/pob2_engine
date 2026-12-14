@@ -1,6 +1,9 @@
 package native
 
-import "github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"math"
+)
 
 // FireStack возвращает ожидаемый прирост горючести за одну попытку,
 // в процентных пунктах. Указанный итоговый шанс не меняет источник огня.
@@ -61,4 +64,14 @@ func (d SkillDamage) ColdBuildup() float64 {
 // LightningBuildup применяет сопротивление и шанс попадания один раз.
 func (d SkillDamage) LightningBuildup() float64 {
 	return d.Stats["LightningAverage"] * d.applicationRate(1) * d.hitProbability() * d.mitigation("Lightning", true)
+}
+
+// IgniteWindow учитывает меткость и вероятность критического удара.
+// В этом окне поджог служит условием следующего действия.
+func (d SkillDamage) IgniteWindow(prior float64) (float64, float64) {
+	data := clientmeta.Ailments()
+	d.PriorFlammability = &prior
+	a := d.effect("Ignite", d.Stats["FireAverage"], data.IgniteSeconds, data.FlammabilityStep)
+	chance := min(1.0, max(0.0, a.normalChance+a.criticalChance))
+	return 1 - math.Pow(1-chance, d.applicationRate(1)), a.seconds
 }

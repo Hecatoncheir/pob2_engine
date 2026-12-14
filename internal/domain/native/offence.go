@@ -37,6 +37,9 @@ func (d SkillDamage) mitigation(element string, hit bool) float64 {
 	if !hit {
 		return 1 - resist/100
 	}
+	if d.Stats["FrozenTarget"] > 0 && element != "Physical" && element != "Chaos" {
+		resist = d.frozenResistance(resist)
+	}
 	if element == "Fire" && d.Mods.Resolve("IgnoreFire", nil).Known {
 		return 1
 	}
@@ -249,4 +252,16 @@ func (d SkillDamage) damaging(name, stat string, base float64) float64 {
 	v.Increased += all.Increased
 	v.MoreFactor *= all.MoreFactor
 	return max(0, v.Apply(base, modifier.Exact))
+}
+
+// Свойство меняет сопротивление лишь для попадания. Урон во времени
+// использует исходное сопротивление той же цели.
+func (d SkillDamage) frozenResistance(value float64) float64 {
+	if d.Mods.Resolve("InvertFrozen", nil).Known {
+		value = -value
+	}
+	if d.Mods.Resolve("IgnoreFrozenResists", nil).Known {
+		return min(value, 0)
+	}
+	return value
 }

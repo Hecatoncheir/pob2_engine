@@ -64,7 +64,7 @@ func (f *fight) nextCommand() *specialAttack {
 func (f *fight) command(a *specialAttack) {
 	complete := f.now + a.rule.CastMS/1000
 	a.ready = f.seconds
-	if complete > f.seconds+1e-9 {
+	if complete > a.group.aliveUntil(f.seconds)+1e-9 {
 		return
 	}
 	if f.mana.current+1e-9 < a.cost {
@@ -91,7 +91,7 @@ func (f *fight) command(a *specialAttack) {
 }
 
 func (a *specialAttack) finish(s map[string]float64, seconds float64) {
-	end, replaced := seconds, 0.0
+	end, replaced := a.group.aliveUntil(seconds), 0.0
 	switch a.rule.Kind {
 	case "boneshatter":
 		a.brute(seconds)
@@ -120,7 +120,7 @@ func (a *specialAttack) brute(seconds float64) {
 		return
 	}
 	delay := max(1/rate, a.rule.CooldownMS/1000)
-	for at := 1 / rate; at <= seconds+1e-9; at += delay {
+	for at := 1 / rate; at <= g.aliveUntil(seconds)+1e-9; at += delay {
 		t := g.targetAt(at)
 		damage := g.minionHit(t, a.rule.Hit/10000)
 		if a.primed {
@@ -162,11 +162,12 @@ func (a *specialAttack) reaver(s map[string]float64, seconds float64) {
 	initial := a.group.damage.Mods.Resolve("MinionAttackSpeed", nil).Increased
 	rage, ready := 0.0, 0.0
 	// Считаем интервалы атак до предела, затем скорость постоянна.
-	for t := a.start; t < seconds; {
+	until := a.group.aliveUntil(seconds)
+	for t := a.start; t < until; {
 		rate := speed * (100 + initial + a.rule.SpeedPerRage*rage) / (100 + initial)
-		end := min(seconds, t+1/rate)
+		end := min(until, t+1/rate)
 		if rage >= rule.RageLimit {
-			end = seconds
+			end = until
 		}
 		a.group.intervals(t, end, func(target native.Target, from, to float64) {
 			damage := a.group.minionHit(target, 1+rage*rule.RageDamage/100) * stats["MinionCount"]
@@ -176,7 +177,7 @@ func (a *specialAttack) reaver(s map[string]float64, seconds float64) {
 		if rage >= rule.RageLimit {
 			break
 		}
-		if t+1e-9 >= ready && t <= seconds {
+		if t+1e-9 >= ready && t <= until {
 			rage = min(rule.RageLimit, rage+a.rule.RageOnHit)
 			ready = t + rule.RageInterval
 		}

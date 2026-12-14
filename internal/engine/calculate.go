@@ -291,6 +291,15 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 			r.Modifiers.Add("BlindChilled", modifier.Base, 1, source+"."+line.Source)
 			continue
 		}
+		if line.Line == "Hits treat Frozen Enemy Monster Elemental Resistance values as inverted" && !linked {
+			if m.Config["enemyFrozen"].Value == "true" {
+				r.Modifiers.Add("InvertFrozen", modifier.Base, 1, source+"."+line.Source)
+				r.Stats["FrozenTarget"] = 1
+			} else if m.Config["enemyFrozen"].Value == "" {
+				missing(r, "config.enemyFrozen", "Для обращения сопротивлений укажите, заморожена ли цель при попадании.")
+			}
+			continue
+		}
 		if linked && addLinkedItem(&r.Modifiers, line.Line, source+"."+line.Source) {
 			continue
 		}

@@ -75,6 +75,12 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 		f.hitArmour(g, g.damage, 1)
 	}
 	prior := f.stack(g)
+	if f.hazards.active && g.damage.Stats["FireAverage"] > 0 {
+		chance, duration := g.damage.IgniteWindow(prior)
+		if chance > 0 && duration > 0 {
+			f.hazards.burns = append(f.hazards.burns, burnWindow{f.now + duration, chance})
+		}
+	}
 	if g.pulses != nil && g.damage.Stats["FireAverage"] > 0 {
 		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
 	}
@@ -304,6 +310,9 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
+	if g.minion && g.damage.Stats["SummonSeconds"] == 0 && g.rate > 0 {
+		s[prefix+"MinionActiveSeconds"] = g.aliveUntil(seconds)
+	}
 	if g.minion && g.damage.Stats["SummonSeconds"] > 0 {
 		s[prefix+"SummonedAttacks"] = g.damage.Stats["SummonedAttacks"]
 	}

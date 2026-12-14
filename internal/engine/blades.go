@@ -262,6 +262,11 @@ func (b *bladeSeries) report(s map[string]float64, g *damageGroup, seconds float
 	s["FinalStrikes"] += b.finals
 	s["FinalStrikeRepeats"] += b.repeats
 	s["PeakShades"] = max(s["PeakShades"], b.peak)
+	for _, expires := range b.expiry {
+		if expires > seconds+1e-9 {
+			s["ActiveShadesAtEnd"]++
+		}
+	}
 	s["ShadeDashes"] += b.dashes
 	b.incoming(seconds)
 	s["ScapegoatTriggers"] += float64(b.triggered)

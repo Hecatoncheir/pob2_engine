@@ -13,7 +13,6 @@ import (
 // строка остаётся в отчёте даже при совпадающем идентификаторе узла.
 var hazardPercent = map[string]string{
 	"increased Blind Effect":                                                                 "BlindEffect",
-	"increased chance to inflict Ailments":                                                   "AilmentChance",
 	"increased Chill Duration on Enemies":                                                    "ChillDuration",
 	"increased Magnitude of Chill you inflict":                                               "ChillMagnitude",
 	"increased Trap Damage":                                                                  "Damage.trap",

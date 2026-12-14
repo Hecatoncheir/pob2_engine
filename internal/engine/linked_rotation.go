@@ -65,7 +65,10 @@ type hazardState struct {
 	electric                    shockEvents
 	rareUses                    int
 	waitForFire                 bool
-	pending                     []*damageGroup
+	pending                     []placedTrap
+	delay, lifetime             float64
+	expired                     int
+	burns                       []burnWindow
 	fireDetonations             float64
 	life, mana                  hazardRegen
 	externalRate, externalCount float64
@@ -89,6 +92,8 @@ func newHazards(m build.Model) hazardState {
 			chilled:   enabled("trapChilled"),
 			detonated: enabled("trapDetonate"),
 		},
+		delay:         configured(m, "trapDelay", 0),
+		lifetime:      configured(m, "trapLifetime", 0),
 		ignited:       enabled("enemyIgnited"),
 		stealth:       enabled("trapStealth"),
 		unique:        enabled("enemyUnique"),
@@ -202,9 +207,9 @@ func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 				f.consumeFreeze()
 			}
 		case "ConcussiveTrapFireExplosionPlayer":
-			if state.ignited && g.damage.Stats["HitChance"] > 0 {
-				f.linkedStrike(g, h, i+1, weight)
-				g.link.fire += weight
+			if chance := state.ignition(f.now); chance > 0 && g.damage.Stats["HitChance"] > 0 {
+				f.linkedStrike(g, h, i+1, weight*chance)
+				g.link.fire += weight * chance
 			}
 		case "FreezingTrapSecondaryPlayer":
 			f.scheduleSecondary(g, h, weight)
@@ -280,6 +285,16 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 	a := g.link
 	d := h.hit(f.againstArmour(g), act, act.Parts[index])
 	d = g.armour.empower(d)
+	if weight < 1 {
+		// Средний урон вероятностного взрыва не создаёт гарантированное
+		// вторичное событие (похищение, заряд или запуск дротика).
+		part := d.Calculate(1, nil)
+		a.total += part.Hits * weight
+		a.breakBonus += part.BreakBonus * weight
+		g.strikes += weight
+		g.weight += weight
+		return
+	}
 	f.impale(g, &d, act.Parts[index], h)
 	electricUses := 1 + f.hazards.rareUses + int(d.Mods.Resolve("ExtraElectrocuteUses", nil).Base)
 	f.hazards.electric.hit(f.now, d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
@@ -342,7 +357,7 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 		}
 	}
 	if !p.fight.hazards.active {
-		if r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 {
+		if r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
 			r.Stats["LifeOnKill"] = math.Floor(r.Stats["Life"] * r.Stats["LifeOnKillPct"] / 100)
 			p.fight.hazards.kills.prepare(m, r, p.manual)
 		}
@@ -382,7 +397,7 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 	if target.HitsPerUse != 1 {
 		assumption(r, "config.hitsPerUse", "У ловушек число попаданий определяется отдельными срабатываниями. Общий множитель попаданий не применяется.")
 	}
-	assumption(r, "rotation.traps", "Оценка для одной цели рядом с ловушкой. Срабатывание сразу после броска. Повторная активация и попадания малых взрывов задаются в условиях.")
+	assumption(r, "rotation.traps", "Оценка для одной цели рядом с ловушкой. Задержка, время жизни и повторная активация задаются в условиях. Без задержки и детонатора ловушка срабатывает после броска.")
 	if hasFreeze && p.fight.frost.threshold == 0 && m.Config["freezeRate"].Value == "" {
 		if estimateEnabled(m) && target.Threshold > 0 {
 			p.fight.frost.threshold = target.Threshold

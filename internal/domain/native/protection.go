@@ -27,6 +27,9 @@ var protectionRules = map[string]struct {
 	stats, kind string
 	sign        float64
 }{
+	"#% increased chance to inflict ailments": {"AilmentChance", modifier.Increase, 1},
+	"gain # life per enemy killed":            {"LifeGainKill", modifier.Base, 1},
+	"recover #% of maximum mana on kill":      {"ManaGainKillPct", modifier.Base, 1},
 	"#% increased block chance":               {"BlockChance", modifier.Increase, 1},
 	"+#% to block chance":                     {"BlockChance", modifier.Base, 1},
 	"+#% to maximum block chance":             {"BlockLimit", modifier.Base, 1},

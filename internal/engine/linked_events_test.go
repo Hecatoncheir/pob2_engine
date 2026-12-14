@@ -107,9 +107,55 @@ func TestFireDetonator(t *testing.T) {
 	w.Gems[len(w.Gems)-1].Damage = map[int][]any{1: {"fire", 10.0, 20.0}}
 	m.Config["castSeconds"] = build.ConfigValue{Value: "0.5"}
 	m.Config["rotationSeconds"] = build.ConfigValue{Value: "3"}
+	m.Config["igniteChance"] = build.ConfigValue{Value: "0"}
 	r := modelResult(t, w, m)
 	if r.Stats["FireDetonations"] <= 0 || r.Stats["FireDetonations"] > r.Stats["Group1Uses"] {
 		t.Fatalf("Сработало %v из %v", r.Stats["FireDetonations"], r.Stats["Group1Uses"])
 	}
 	checkValues(t, r, map[string]float64{"Group1LinkedHitDPS": r.Stats["FireDetonations"] * 70 * 1.2 / 3})
+	m.Config["igniteChance"] = build.ConfigValue{Value: "100"}
+	r = modelResult(t, w, m)
+	n := r.Stats["FireDetonations"]
+	if n <= 1 {
+		t.Fatal("нужны повторные активации")
+	}
+	checkValues(t, r, map[string]float64{"FireExplosions": n - 1, "Group1LinkedHitDPS": (n*70 + (n-1)*80) * 1.2 / 3})
+}
+
+func TestTrapArmingWindow(t *testing.T) {
+	w, m := trapModel(t, "ConcussiveTrap")
+	m.Config["rotationSeconds"] = build.ConfigValue{Value: "3"}
+	m.Config["trapDelay"] = build.ConfigValue{Value: "4"}
+	r := modelResult(t, w, m)
+	if r.Stats["Group1Uses"] <= 0 {
+		t.Fatal("не выполнено ни одного броска")
+	}
+	checkValues(t, r, map[string]float64{"TrapsWaiting": r.Stats["Group1Uses"], "TrapsTriggered": 0, "FullDPS": 0})
+	m.Config["trapLifetime"] = build.ConfigValue{Value: "0.1"}
+	r = modelResult(t, w, m)
+	if r.Stats["TrapsExpired"] == 0 || r.Stats["TrapsExpired"]+r.Stats["TrapsWaiting"] != r.Stats["Group1Uses"] {
+		t.Fatal("неверный срок жизни ловушки")
+	}
+	m.Config["trapDelay"] = build.ConfigValue{Value: "0.05"}
+	r = modelResult(t, w, m)
+	if r.Stats["TrapsTriggered"] == 0 || r.Stats["FullDPS"] == 0 || r.Stats["TrapsExpired"] != 0 {
+		t.Fatal("ловушка не успела сработать")
+	}
+}
+
+func TestIgnitionHistory(t *testing.T) {
+	h := hazardState{burns: []burnWindow{{3, .5}, {2, .25}}}
+	if h.ignition(1) != .625 || h.ignition(2) != .5 || h.ignition(3) != 0 {
+		t.Fatal("неверное объединение поджогов")
+	}
+}
+
+func TestMinionExpiresBeforeSpecial(t *testing.T) {
+	g := minionAgainstChangingArmour()
+	g.damage.Stats["MinionLifetime"] = 0.5
+	a := specialAttack{group: g, rule: clientmeta.Special{Kind: "boneshatter", CooldownMS: 1000, Hit: 10000}}
+	a.finish(map[string]float64{}, 4)
+	if a.count != 0 || a.total.hits <= 0 || a.total.hits != g.basicMinionDPS(4, .5, 0).hits {
+		t.Fatal("атака после гибели приспешника")
+	}
 }

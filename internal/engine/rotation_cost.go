@@ -102,6 +102,7 @@ func (f *fight) report(s map[string]float64) {
 func (f *fight) until(next float64) {
 	for f.now < next && f.steps < eventLimit {
 		limit := f.nextPulse(next)
+		limit = f.hazards.trapBoundary(limit)
 		if len(f.hazards.delayed) > 0 {
 			limit = min(limit, f.hazards.delayed[0].at)
 		}
@@ -132,6 +133,7 @@ func (f *fight) until(next float64) {
 		}
 		f.ice.tick(f)
 		f.expireWalls()
+		f.checkTraps(false)
 		f.processDelayed()
 		f.processPulses()
 		f.steps++

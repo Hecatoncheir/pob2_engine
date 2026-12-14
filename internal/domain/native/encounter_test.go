@@ -179,7 +179,7 @@ func TestConditionalCoverage(t *testing.T) {
 			}
 		}
 	}
-	if main != (bonusCoverage{493, 361, 84}) || asc != (bonusCoverage{25, 9, 8}) || overrides != (bonusCoverage{11, 6, 5}) {
+	if main != (bonusCoverage{523, 387, 88}) || asc != (bonusCoverage{26, 9, 9}) || overrides != (bonusCoverage{23, 16, 7}) {
 		t.Error("Изменилось покрытие свойств защиты и условий")
 	}
 	t.Logf("Основное дерево %+v, восхождения %+v, замены %+v", main, asc, overrides)
@@ -230,5 +230,13 @@ func TestMissingPassiveConditions(t *testing.T) {
 		if count != tc.want {
 			t.Errorf("%v — пропущено %d, ожидалось %d", tc.c, count, tc.want)
 		}
+	}
+}
+
+func TestCooldownLineIsAppliedOnce(t *testing.T) {
+	n := Node{Position: 58418, Unknown: 2, Lines: []string{"Non-Instant Skills with Cooldowns have +1 Cooldown Use", "30% increased Cooldown Recovery Rate"}}
+	mods := n.effects(Conditions{"linkedHazard": true})
+	if mods.Resolve("CooldownRecovery", nil).Increased != 30 || mods.Resolve("TrapUses", nil).Base != 1 || n.Unknown != 0 {
+		t.Fatal(mods)
 	}
 }

@@ -141,7 +141,8 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 		assumption(r, fmt.Sprintf("gem.%d.minion", g.index), "Атаки отсчитываются после призыва и подхода до гибели или окончания действия. По умолчанию цель рядом и зомби живёт весь срок. В данных клиента есть бонус критического удара, его шанс можно задать отдельно.")
 		return true
 	}
-	warn(r, fmt.Sprintf("gem.%d.minion", g.index), "Оценка базовых атак приспешников по таблицам клиента. Уровень и урон можно уточнить в условиях. Без заданного шанса криты не учитываются. Гибель и поиск цели не моделируются.")
+	s["MinionLifetime"] = configured(m, "minionLifetime", 0)
+	assumption(r, fmt.Sprintf("gem.%d.minion", g.index), "Атаки постоянных приспешников учитываются до заданного времени гибели. Без него они живут до конца боя. Поиск цели и повторное воскрешение не моделируются.")
 	return true
 }
 
@@ -169,8 +170,8 @@ func (g *damageGroup) minionPart() native.Contribution {
 		d = g.special.total
 	case g.damage.Stats["SummonSeconds"] > 0:
 		d = g.summoned
-	case g.rate > 0 && g.minions != nil:
-		d = g.basicMinionDPS(g.minionSeconds, g.minionSeconds, 0)
+	case g.rate > 0 && g.minionSeconds > 0:
+		d = g.basicMinionDPS(g.minionSeconds, g.aliveUntil(g.minionSeconds), 0)
 	default:
 		d.add(g.damage.Target, g.damage.Stats["MinionDPS"]*g.rate, 0)
 	}
@@ -202,4 +203,11 @@ func summonSlots(groups []*damageGroup) []*summonSlot {
 		slots = append(slots, group...)
 	}
 	return slots
+}
+
+func (g *damageGroup) aliveUntil(seconds float64) float64 {
+	if life := g.damage.Stats["MinionLifetime"]; life > 0 {
+		return min(seconds, life)
+	}
+	return seconds
 }
