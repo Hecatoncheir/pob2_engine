@@ -16,16 +16,32 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "8"
+const formulaVersion = "11"
 
 const gemFormat = 2
 
 var revision = sync.OnceValue(func() string {
-	return league.Hash([]string{formulaVersion, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256()})
+	return league.Hash([]string{formulaVersion, native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256()})
+})
+
+// Пересчёт предыдущих формул этого же снимка разрешён только при полном
+// совпадении дерева, каталога и исходных таблиц. XML при чтении не меняется.
+var sameInputsV8 = sync.OnceValue(func() string {
+	return league.Hash([]string{"8", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256()})
+})
+
+var sameInputsV9 = sync.OnceValue(func() string {
+	return league.Hash([]string{"9", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256()})
+})
+
+// В предварительной редакции 10 ещё не было числовых рядов для оценки порогов.
+var sameInputsV10 = sync.OnceValue(func() string {
+	return league.Hash([]string{"10", native.TreeDigest(), clientHash, clientmeta.SHA256(), resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), "ce63530ffdebf81394682ef92a597df88a5a327bd6e8dc42015add699b195ee0"})
 })
 
 func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
-	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision) {
+	compatible := formulaVersion == "11" && wantRevision == revision() && (d.DataRevision() == sameInputsV8() || d.DataRevision() == sameInputsV9() || d.DataRevision() == sameInputsV10())
+	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision && !compatible) {
 		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
 	}
 	return nil
@@ -245,6 +261,7 @@ func leagueRules() league.Entries {
 		"combatRatings":  {Name: "Рейтинги противника, защита и дистанция", Effects: league.Hash(clientmeta.Combat())},
 		"combat":         {Name: "Критический урон и уклонение", Effects: league.Hash([]float64{crit, evasion}), Details: []string{fmt.Sprintf("Бонус критического удара %g%%, базовое уклонение %g", crit, evasion)}},
 		"trials":         {Name: "Очки восхождения", Effects: league.Hash([]int{trials, perTrial}), Details: []string{fmt.Sprintf("Испытаний %d, очков за испытание %d", trials, perTrial)}},
+		"encounters":     {Name: "Противники и опорные значения порогов", Effects: clientmeta.EncounterSHA256()},
 		"formulas":       {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
 	}
 }

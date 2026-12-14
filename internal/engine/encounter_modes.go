@@ -1,0 +1,147 @@
+package engine
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+func combatMode(m build.Model) string {
+	switch mode := m.Config["combatMode"].Value; mode {
+	case "opening", "combat", "manual":
+		return mode
+	}
+	if m.Config["initialShield"].Value != "" || m.Config["incomingInterval"].Value != "" {
+		return "combat"
+	}
+	for _, k := range []string{"hitRecently", "fullEnergyShield", "hasEnergyShield"} {
+		if m.Config[k].Value != "" {
+			return "manual"
+		}
+	}
+	return "opening"
+}
+
+func prepareShield(m *build.Model, r *calculation.Result) {
+	mode := combatMode(*m)
+	if raw := m.Config["combatMode"].Value; raw != "" && raw != mode {
+		missing(r, "combatMode", "Выберите доступный режим состояния персонажа.")
+	}
+	m.Config["combatMode"] = build.ConfigValue{Type: "string", Value: mode}
+	if mode != "combat" {
+		delete(m.Config, "initialShield")
+		delete(m.Config, "incomingInterval")
+	}
+	switch mode {
+	case "manual":
+		if m.Config["hasEnergyShield"].Value == "false" && m.Config["fullEnergyShield"].Value == "true" {
+			missing(r, "hasEnergyShield", "Полный щит не может одновременно отсутствовать. Уточните состояние персонажа.")
+		}
+		if m.Config["hasEnergyShield"].Value == "false" && m.Config["fullEnergyShield"].Value == "" {
+			setFlag(m, "fullEnergyShield", false)
+		}
+		return
+	case "opening":
+		setFlag(m, "hitRecently", false)
+		setFlag(m, "hasEnergyShield", false)
+		setFlag(m, "fullEnergyShield", false)
+		return
+	}
+	prepareTimeline(m, r)
+}
+
+func prepareTimeline(m *build.Model, r *calculation.Result) {
+	if m.Config["hitRecently"].Value == "" {
+		setFlag(m, "hitRecently", false)
+	}
+	if m.Config["initialShield"].Value != "" {
+		setFlag(m, "hasEnergyShield", configured(*m, "initialShield", 0) > 0)
+	} else {
+		setFlag(m, "hasEnergyShield", true)
+	}
+	setFlag(m, "fullEnergyShield", false)
+	if m.Config["incomingInterval"].Value == "" {
+		diagnostic(r, "info", "rotation.incoming", "Интервал не задан. Бой моделируется без входящих попаданий.")
+	}
+}
+
+// При нулевой ёмкости щита бонус за полный щит не действует.
+func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*native.Result, error) {
+	nodes, choices := activeNodes(m)
+	allocate := func() (*native.Result, error) {
+		return native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, e.Conditions)
+	}
+	tree, err := allocate()
+	if err != nil || m.Config["combatMode"].Value != "opening" || tree.Totals.EnergyShield <= 0 {
+		return tree, err
+	}
+	e.Conditions["hasEnergyShield"] = true
+	e.Conditions["fullEnergyShield"] = true
+	return allocate()
+}
+
+func estimateEnabled(m build.Model) bool {
+	return m.Config["thresholdMode"].Value == "" || m.Config["thresholdMode"].Value == "estimate"
+}
+
+// Выбор ряда — допущение модели для сравнения сборок. В таблице GGG
+// нет расшифровки этих колонок как порогов конкретного монстра.
+func referenceColumn(m build.Model, kind string) string {
+	if kind == "default" {
+		if m.Config["enemyUnique"].Value == "true" {
+			return "52"
+		}
+		if m.Config["enemyRare"].Value == "true" {
+			return "48"
+		}
+	}
+	switch kind {
+	case "unique", "mapBoss", "pinnacle":
+		return "52"
+	case "magic", "rare":
+		return "48"
+	default:
+		return "20"
+	}
+}
+
+func estimateAilments(m *build.Model, r *calculation.Result, level int, kind string) {
+	if !estimateEnabled(*m) || m.Config["enemyAilmentThreshold"].Value != "" || kind == "" {
+		return
+	}
+	data := clientmeta.Opponents()
+	column := referenceColumn(*m, kind)
+	base := data.ReferenceCurves[column][level-1]
+	source := fmt.Sprintf("ориентир по уровню %d из DefaultMonsterStats, ряд %s", level, column)
+	if life := r.Stats["EnemyLife"]; life > 0 {
+		base = life
+		source = "ориентир по заданному здоровью цели с поправками карты"
+	}
+	if kind == "mapBoss" || kind == "pinnacle" {
+		base *= 1 + data.BossThresholdPct[level]/100
+	}
+	value := math.Round(base)
+	if value < 1 || value > 1e12 {
+		return
+	}
+	m.Config["enemyAilmentThreshold"] = build.ConfigValue{Type: "number", Value: strconv.FormatFloat(value, 'f', 0, 64)}
+	r.Stats["EstimatedAilmentThreshold"] = value
+	assumption(r, "target.ailments", fmt.Sprintf("Порог состояний ≈ %.0f. Использован %s. Это оценка для сравнения сборок, точное значение для этой цели неизвестно.", value, source))
+}
+
+func (p *stormPlan) estimateElectrocution(m build.Model, r *calculation.Result) {
+	if !p.electrocution || !estimateEnabled(m) || m.Config["electrocutionThreshold"].Value != "" || p.target.Threshold <= 0 {
+		return
+	}
+	scale := clientmeta.Opponents().Electrocution["ElectrocuteDamageScale"]
+	value := math.Max(1, math.Ceil(p.target.Threshold/scale))
+	p.electrocutionThreshold = value
+	r.Stats["EstimatedElectrocutionThreshold"] = value
+	r.Stats["TargetElectrocutionThreshold"] = value
+	assumption(r, "target.electrocution", fmt.Sprintf("Урон до электризации ≈ %.0f. Модель делит порог состояний на коэффициент клиента %g. Изменения порога после срабатывания не моделируются.", value, scale))
+}

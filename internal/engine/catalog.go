@@ -86,6 +86,7 @@ func readClient() (clientData, error) {
 	for i, item := range items {
 		data.Items[i].Item = item
 	}
+	data.Items = append(data.Items, flaskBases()...)
 	return data, nil
 }
 

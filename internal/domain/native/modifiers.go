@@ -118,6 +118,7 @@ func (b Base) modifiers() modifier.List {
 func (r *Result) totals(extra modifier.List) {
 	r.Modifiers = append(r.Modifiers, extra...)
 	r.Modifiers.Add("Evasion", modifier.Base, clientmeta.Evasion(), "client.character")
+	r.applySlotShield()
 	r.DefenceBase = map[string]float64{}
 	for _, name := range []string{"Armour", "Evasion", "EnergyShield"} {
 		r.DefenceBase[name] = r.Modifiers.Resolve(name, nil).Base
@@ -135,6 +136,18 @@ func (r *Result) totals(extra modifier.List) {
 	}
 	r.Totals = Base{
 		Attributes: Attributes{Strength: attribute("Str"), Dexterity: attribute("Dex"), Intelligence: attribute("Int")},
-		Armour:     value("Armour"), Evasion: value("Evasion"), EnergyShield: value("EnergyShield"),
+		Armour:     value("Armour"), Evasion: value("Evasion"), EnergyShield: value("EnergyShield") + value("ShieldFromSlots")*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor,
+	}
+}
+
+// Увеличение от конкретного слота складывается с общим увеличением,
+// но применяется только к локальному значению щита этого предмета.
+func (r *Result) applySlotShield() {
+	for _, slot := range []string{"Helmet", "Focus"} {
+		base := r.Modifiers.Resolve(slot+"BaseShield", nil).Base
+		pct := r.Modifiers.Resolve(slot+"Shield", nil).Increased
+		if base > 0 && pct != 0 {
+			r.Modifiers.Add("ShieldFromSlots", modifier.Base, base*pct/100, "defence."+slot)
+		}
 	}
 }

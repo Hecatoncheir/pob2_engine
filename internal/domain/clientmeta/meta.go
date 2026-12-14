@@ -131,6 +131,8 @@ func init() {
 	if err := json.Unmarshal(packed, &data); err != nil {
 		panic(err)
 	}
+	lightningSupports(data.Supports)
+	loadOpponents()
 }
 
 func ClientBuild() string           { return data.Build }
@@ -150,6 +152,18 @@ func Items(hash string, count int) ([]Item, error) {
 // SkillParameters включает все уровни, включая не выбранные в текущей сборке.
 func SkillParameters(id string) []any {
 	params := []any{data.Levels[id], data.Crit[id], data.Casts[id], data.Attacks[id], data.Variants[id], data.Supports[id], data.Tags[id], data.Ongoing[id]}
+	switch id {
+	case "Metadata/Items/Gem/SkillGemBlink":
+		params = append(params, lightning.Blink)
+	case "Metadata/Items/Gem/SkillGemAscendancyElementalStorm":
+		params = append(params, lightning.Storm)
+	case "Metadata/Items/Gem/SupportGemLivingLightningTwo":
+		params = append(params, lightning.Living)
+	case "Metadata/Items/Gem/SupportGemStaticShocks":
+		params = append(params, lightning.Static)
+	case "Metadata/Items/Gem/SkillGemManaRemnants":
+		params = append(params, lightning.Mana)
+	}
 	if v, ok := data.ChargeSkills[id]; ok {
 		params = append(params, v)
 	}

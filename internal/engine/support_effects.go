@@ -11,6 +11,22 @@ import (
 )
 
 var supportStats = []struct{ key, stat, kind, label string }{
+	{"lightningLevel", "LightningMastery", modifier.Base, "Уровень камня молнии"},
+	{"seals", "Seals", modifier.Base, "Максимум печатей"},
+	{"sealInterval", "SealInterval", modifier.Base, "Интервал печатей от времени сотворения"},
+	{"repeatDamage", "RepeatDamage", modifier.Base, "Урон повторов"},
+	{"wetShock", "ShockDrenched", modifier.Base, "Гарантированный шок при промокании"},
+	{"spreadShock", "ShockSpread", modifier.Base, "Шанс распространить шок"},
+	{"shockExposure", "ShockExposure", modifier.Base, "Восприимчивость при шоке, с"},
+	{"exposure", "ExposureEffect", modifier.Increase, "Эффект восприимчивости"},
+	{"shockKill", "ShockKillES", modifier.Base, "Восстановление энергощита за убийство врага под шоком"},
+	{"noElementalAilments", "CannotShock", modifier.Base, "Нет стихийных состояний"},
+	{"noElementalAilments", "CannotIgnite", modifier.Base, "Нет поджога"},
+	{"area", "SkillArea", modifier.Increase, "Площадь действия"},
+	{"clarity", "Clarity", modifier.Base, "Скорость регенерации маны"},
+	{"remnant", "RemnantEffect", modifier.Increase, "Эффект сгустков"},
+	{"living", "LivingLimit", modifier.Base, "Максимум живых молний"},
+	{"static", "StaticLimit", modifier.Base, "Максимум источников статического шока"},
 	{"lifeLeechPerMyriad", "PhysicalLifeLeech", modifier.Base, "Похищение здоровья от физического урона атак"},
 	{"manaLeechPerMyriad", "PhysicalManaLeech", modifier.Base, "Похищение маны от физического урона атак"},
 	{"retainLifeLeech", "RetainLifeLeech", modifier.Base, "Похищение сохраняется при полном здоровье"},
@@ -37,7 +53,7 @@ var supportStats = []struct{ key, stat, kind, label string }{
 	{"spellDamage", "Damage.spell", modifier.More, "Множитель урона чар"},
 	{"attack", "Speed.attack", modifier.Increase, "Скорость атаки"},
 	{"attackDamage", "Damage.attack", modifier.More, "Множитель урона атак"},
-	{"elemental", "Damage.elemental", modifier.More, "Множитель стихийного урона атак"},
+	{"elemental", "Damage.elemental", modifier.More, "Множитель стихийного урона"},
 	{"noCrit", "CannotCrit", modifier.Base, "Критические попадания невозможны"},
 	{"critBonus", "CritBonus", modifier.Increase, "Бонус критического урона"},
 	{"critMore", "CritChance", modifier.More, "Множитель шанса критического удара"},
@@ -94,6 +110,9 @@ func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.
 			continue
 		}
 		used[c.family(g.ID)] = true
+		if rule.Effects["seals"] > 0 && gems[0].ID != orbID {
+			warn(r, source, "Печати Высвобождения пока учитываются только у Сферы бурь.")
+		}
 		percent, ok := rule.Costs[g.Level]
 		if !ok || percent <= 0 {
 			known = false
@@ -133,6 +152,9 @@ func applySupport(r *calculation.Result, source string, g build.Gem, rule client
 		warn(r, source, "В оценке урона не учтён эффект поддержки "+g.ID+".")
 		return
 	}
+	if rule.Effects["noElementalAilments"] > 0 {
+		r.Stats["ElementalFocus"] = 1
+	}
 	for _, s := range supportStats {
 		if !bleeding && (s.key == "poisonVsBleeding" || s.key == "bloodlust") {
 			continue
@@ -152,9 +174,9 @@ func supportValue(key string, value float64) float64 {
 
 func supportLabel(key string, value float64) string {
 	switch key {
-	case "extraPoison", "minionLevel":
+	case "extraPoison", "minionLevel", "living", "static", "shockExposure", "seals", "lightningLevel":
 		return fmt.Sprintf(" %+g", value)
-	case "noCrit", "noBleed", "ignoreFire", "retainLifeLeech", "elementalManaLeech", "noChargeSpend":
+	case "noElementalAilments", "wetShock", "noCrit", "noBleed", "ignoreFire", "retainLifeLeech", "elementalManaLeech", "noChargeSpend":
 		return ""
 	default:
 		return fmt.Sprintf(" %+g%%", supportValue(key, value))

@@ -63,6 +63,7 @@ func bonusRules() map[string]bonusRule {
 	pair("MinionCritBonus", Increase, "minions have #% increased critical damage bonus", "#% увеличение бонуса к критическому урону приспешников")
 	addRecovery(rules)
 	addAilments(rules)
+	addLightning(rules)
 	return rules
 }
 
@@ -72,6 +73,9 @@ var additional = bonusRules()
 // числовых полей экспорта дерева сюда не включаем.
 func Additional(line, source string) List {
 	line = strings.ToLower(line)
+	if mods := lightningFlag(line, source); mods != nil {
+		return mods
+	}
 	pos := amountPattern.FindStringIndex(line)
 	if pos == nil {
 		return nil

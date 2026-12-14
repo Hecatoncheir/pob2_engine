@@ -79,7 +79,7 @@ func (h Hit) appendTo(list *modifier.List) {
 	}
 }
 
-func hitScope(kind, element string) modifier.Scope {
+func HitScope(kind, element string) modifier.Scope {
 	attack := kind == "melee" || kind == "projectileAttack"
 	elemental := element == "fire" || element == "cold" || element == "lightning"
 	return modifier.Scope{
@@ -106,7 +106,7 @@ func critical(mods modifier.List, stat string, scope modifier.Scope) float64 {
 
 // Estimate использует одинаковый набор правил для плана, мастерской и примерки.
 func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
-	scope := hitScope(kind, element)
+	scope := HitScope(kind, element)
 	lo := mods.Resolve("DamageMin", scope)
 	hi := mods.Resolve("DamageMax", scope)
 	if !lo.Known || !hi.Known {

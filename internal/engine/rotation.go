@@ -28,6 +28,15 @@ type damageGroup struct {
 }
 
 func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
+	m = prepareOpponent(m, &r)
+	r, err := c.evaluateRotation(ctx, m, r)
+	if err == nil {
+		finishOpponent(m, &r)
+	}
+	return r, err
+}
+
+func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
 	r, err := c.evaluateSkill(ctx, m, r)
 	if err != nil {
 		return r, err
@@ -47,6 +56,13 @@ func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.
 	}
 	plan.fight.prepareRecovery(m, &r, plan.groups)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
+	storms, err := plan.setupStorms(ctx, c, m, &r, target)
+	if err != nil {
+		return r, err
+	}
+	if storms != nil {
+		return r, storms.simulate(ctx, &r)
+	}
 	plan.calculate(&r)
 	return r, nil
 }
@@ -83,6 +99,10 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 		return err
 	}
 	p.groups = append(p.groups, &part)
+	if part.id == stormID || part.id == boltID {
+		part.automatic = true
+		return nil
+	}
 	switch {
 	case !part.minion:
 		p.manual = append(p.manual, &part)
@@ -143,7 +163,7 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 	if !g.prepare() {
 		return g, false, nil
 	}
-	warnThreshold(r, skill.Stats, target, index)
+	warnThreshold(r, skill.Stats, target)
 	if index == m.MainGroup {
 		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
 	}

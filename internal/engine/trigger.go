@@ -150,6 +150,6 @@ func (c *Calculator) triggerSpell(ctx context.Context, m build.Model, b *trigger
 		warn(r, gemSource(b.index, 1, spell), "Для вложенных чар неизвестны урон или базовое время применения.")
 		return nil, nil
 	}
-	warnThreshold(r, result.Stats, target, b.index)
+	warnThreshold(r, result.Stats, target)
 	return g, nil
 }

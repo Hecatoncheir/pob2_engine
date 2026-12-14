@@ -199,8 +199,8 @@ func inspectSpecOptions(node *element, path string, model *Model) {
 
 func inspectAttributeOverride(node *element, path string, model *Model) {
 	for _, attribute := range node.attrs {
-		if attribute.Value != "" {
-			model.issue(path, "замена характеристик пассивов пока не поддерживается")
+		if attribute.Value != "" && len(model.PassiveAttributes) == 0 {
+			model.issue(path, "Не удалось прочитать выбор характеристик пассивного дерева.")
 			return
 		}
 	}

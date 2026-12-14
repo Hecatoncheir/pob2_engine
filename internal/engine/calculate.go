@@ -44,11 +44,16 @@ func (c *Calculator) Compare(ctx context.Context, a, b *build.Document) (calcula
 	return calculation.Compare(ctx, c, a, b)
 }
 func warn(r *calculation.Result, path, message string) {
-	r.Issues = append(r.Issues, build.Issue{Code: "partial", Path: path, Message: message})
+	diagnostic(r, "unsupported", path, message)
 }
 func messages(issues []build.Issue) []string {
 	out := []string{}
+	seen := map[string]bool{}
 	for _, v := range issues {
+		if !pending(v) || seen[v.Message] {
+			continue
+		}
+		seen[v.Message] = true
 		out = append(out, v.Message)
 	}
 	return out
@@ -72,7 +77,7 @@ func (c *Calculator) Calculate(ctx context.Context, d *build.Document) (calculat
 
 func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
 	r.Issues = slices.Clone(m.Issues)
-	warn(&r, "build", "Частичный расчёт. Учитываются характеристики, базовая защита и распознанные свойства. Часть восхождений, камней, особых механик и условий срабатывания пока не поддерживается.")
+
 	if len(c.Gems) == 0 {
 		warn(&r, "catalog", "Для справочника камней и баз предметов подключите локальный client-data.json.")
 	}
@@ -80,7 +85,11 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	for _, id := range detached {
 		warn(&r, fmt.Sprintf("tree.%d", id), fmt.Sprintf("Узел %d отсоединён или недоступен. Его свойства и самоцвет исключены.", id))
 	}
-	return c.evaluate(ctx, m, r)
+	r, err := c.evaluate(ctx, m, r)
+	if err == nil {
+		describeCalculation(&r)
+	}
+	return r, err
 }
 
 // evaluate получает уже проверенную часть дерева или отдельную копию для подсказки.
@@ -89,19 +98,22 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	kind := hitConditions(m, &r)
 	encounter, valid := c.encounter(m, &r)
 	element := c.addMainSkill(m, &r)
-	nodes, choices := activeNodes(m)
-	tree, err := native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, encounter.Conditions)
+	tree, err := treeAtStart(m, &r, encounter)
 	if err != nil {
 		return r, err
 	}
 	r.Modifiers = tree.Modifiers
 	addCharacterStats(&r, tree)
 	addResources(m, &r)
+	c.persistentSkills(m, &r)
+	applyManaBonuses(&r)
+	shieldThresholds(&r)
+	reportFlasks(&r)
 	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)
 	addResistances(m, &r)
 	if valid {
 		encounter.Apply(m.Level, r.Stats, r.Modifiers)
-		warn(&r, "defence.estimate", native.EstimateWarning)
+		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
 	applyTiming(&r)
 	addPointBudget(m, &r)
@@ -114,6 +126,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 
 func addCharacterStats(r *calculation.Result, tree *native.Result) {
 	s := r.Stats
+	missingPassives(r, tree.Nodes)
 	for _, line := range tree.Issues {
 		warn(r, "tree", line)
 	}
@@ -230,6 +243,14 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
 	}
 	for _, mod := range e.mods {
+		if mod.Stat == "EnergyShield" && mod.Kind == modifier.Base && mod.Source == "base" {
+			if slot == "Helmet" {
+				r.Modifiers.Add("HelmetBaseShield", modifier.Base, mod.Value, source)
+			}
+			if strings.HasSuffix(e.definition.Name, " Focus") {
+				r.Modifiers.Add("FocusBaseShield", modifier.Base, mod.Value, source)
+			}
+		}
 		mod.Source = source + "." + mod.Source
 		r.Modifiers = append(r.Modifiers, mod)
 	}
@@ -261,6 +282,7 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	if _, ok := clientmeta.Automatic(skill.ID); ok || clientmeta.ChargeAction(skill.ID).Kind == "freeze" {
 		return ""
 	}
+	skill = c.lightningLevel(group, r)
 	if _, ok := clientmeta.Summon(skill.ID); ok {
 		skill = leveledSummon(group.Gems)
 	} else {
@@ -277,6 +299,20 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	}
 	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
 		return c.addAttack(m, r, source, skill, attacks)
+	}
+	switch skill.ID {
+	case blinkID, remnantsID:
+		return ""
+	case stormID:
+		v := clientmeta.StormHit(skill.Level)
+		if v[1] == 0 {
+			warn(r, source, "Нет данных о стихийной буре для этого уровня.")
+			return ""
+		}
+		r.Modifiers.Add("CannotCrit", modifier.Base, 1, source)
+		r.Modifiers.Add("Seconds", modifier.Base, 0.25, source)
+		r.Stats["BaseDuration"] = 5
+		return addGemDamage(r, []any{"lightning", v[0], v[1]}, source)
 	}
 	return addSpell(r, skill, source, c.Gems[i].Damage[skill.Level])
 }

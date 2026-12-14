@@ -44,6 +44,7 @@ func conditions() []row {
 	for _, p := range hitParams {
 		options = append(options, row{"id": p.key, "name": p.name, "type": "float"})
 	}
+	options = append(options, encounterOptions()...)
 	return append(options,
 		row{"id": "projectileSpell", "name": "Учитывать урон снарядов", "type": "check"},
 		row{"id": "customMods", "name": "Дополнительные свойства", "type": "text"},
@@ -116,6 +117,12 @@ func spellKind(m build.Model, r *calculation.Result) string {
 }
 
 func addCondition(r *calculation.Result, key, text string) bool {
+	if key == "combatMode" || key == "thresholdMode" {
+		return true
+	}
+	if key == "enemyProfile" || key == "enemyResistanceSet" || key == "stormOrder" {
+		return checkSequence(r, key, text)
+	}
 	if isOffenceField(key) || isEncounterField(key) || key == "areaLevel" || isPointCondition(key) || resourceCondition(r, key, text) {
 		return true
 	}
@@ -188,16 +195,19 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 	}
 	r.Stats["UsesPerSecond"] = rate
 	r.Stats["SuccessfulHitsPerSecond"] = rate * (chance / 100)
-	if r.Stats["ConversionPct"] == 0 {
+	if r.Stats["ConversionPct"] == 0 && r.Stats["ExtraLightningPct"] == 0 && r.Stats["LightningAsColdPct"] == 0 {
 		r.Stats[damageMetric(element)] = result.Average
 	}
 	r.Stats["HitDPS"] = result.Average * rate * (chance / 100)
-	warn(r, "HitDPS", "Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается перезарядка без запаса зарядов.")
+	diagnostic(r, "info", "HitDPS", "Базовый DPS основного умения. Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается перезарядка без запаса зарядов.")
 }
 
 // Преобразованная часть получает модификаторы конечного типа урона.
 // Скорость, вероятность попадания и перезарядка общие для всего удара.
 func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, error) {
+	if r.Stats["ConversionPct"] == 0 {
+		return spellWithExtra(r, kind, element)
+	}
 	result, err := native.Estimate(kind, element, r.Modifiers)
 	if err != nil || r.Stats["ConversionPct"] == 0 {
 		return result, err

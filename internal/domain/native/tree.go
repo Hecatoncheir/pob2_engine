@@ -189,7 +189,8 @@ func (t *tree) search(c character, allocated []int, query string) []Match {
 type Node struct {
 	Position int `json:"position"`
 	passive
-	Attribute string `json:"attribute,omitempty"`
+	Missing   []string `json:"-"`
+	Attribute string   `json:"attribute,omitempty"`
 }
 
 func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Result) error {

@@ -179,7 +179,7 @@ func TestConditionalCoverage(t *testing.T) {
 			}
 		}
 	}
-	if main != (bonusCoverage{468, 331, 90}) || asc != (bonusCoverage{25, 9, 8}) || overrides != (bonusCoverage{10, 4, 6}) {
+	if main != (bonusCoverage{470, 339, 84}) || asc != (bonusCoverage{25, 9, 8}) || overrides != (bonusCoverage{10, 5, 5}) {
 		t.Error("Изменилось покрытие свойств защиты и условий")
 	}
 	t.Logf("Основное дерево %+v, восхождения %+v, замены %+v", main, asc, overrides)
@@ -210,5 +210,25 @@ func TestUnknownConditionRemainsVisible(t *testing.T) {
 	mods := n.protection(c)
 	if len(mods) != 1 || mods[0].Source != "tree.123" || n.Unknown != 1 {
 		t.Fatal(mods, n.Unknown)
+	}
+}
+
+func TestMissingPassiveConditions(t *testing.T) {
+	for _, tc := range []struct {
+		c    Conditions
+		want int
+	}{
+		{Conditions{}, 3},
+		{Conditions{"hitRecently": false, "fullEnergyShield": false, "hasEnergyShield": false}, 0},
+		{Conditions{"hitRecently": true, "fullEnergyShield": true, "hasEnergyShield": true}, 0},
+	} {
+		r := passives(t, tc.c, 53941, 11838)
+		count := 0
+		for _, n := range r.Nodes {
+			count += len(n.Missing)
+		}
+		if count != tc.want {
+			t.Errorf("%v — пропущено %d, ожидалось %d", tc.c, count, tc.want)
+		}
 	}
 }

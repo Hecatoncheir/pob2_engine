@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"fmt"
 	"maps"
 	"math"
 	"slices"
@@ -20,6 +19,19 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"enemyLife", "Здоровье цели до модификаторов карты", "float", 1, 1e12},
+	{"enemyEnergyShield", "Энергетический щит цели", "float", 0, 1e12},
+	{"enemyLifeMore", "Больше здоровья у монстров на карте, %", "float", -99, 10000},
+	{"enemyResistanceVariant", "Вариант шаблона сопротивлений GGG (1–4)", "integer", 1, 4},
+	{"incomingInterval", "Интервал входящих попаданий, с", "float", 0.1, 120},
+	{"initialShield", "Энергетический щит в начале боя", "float", 0, 1e9},
+	{"pickupDelay", "Время до подбора сгустка, с", "float", 0, 120},
+
+	{"electrocutionThreshold", "Урон молнией до электризации цели", "float", 1, 1e12},
+	{"singleOrbCast", "Поставить сферы только один раз за бой", "check", 0, 1},
+	{"outsideOrbs", "Персонаж вне радиуса сфер", "check", 0, 1},
+	{"skipRemnants", "Не подбирать сгустки", "check", 0, 1},
+	{"rainCoverage", "Вероятность попадания разряда Грозы по цели, %", "float", 0, 100},
 	{"lifeLeechPct", "Дополнительное похищение здоровья от урона попаданий, %", "float", 0, 100},
 	{"manaLeechPct", "Дополнительное похищение маны от урона попаданий, %", "float", 0, 100},
 	{"enemyLeechResistance", "Сопротивление цели похищению, %", "float", 0, 100},
@@ -102,6 +114,14 @@ func damageTarget(m build.Model, r *calculation.Result) (native.Target, bool) {
 		Chance: map[string]float64{}, Threshold: v["enemyAilmentThreshold"], Withered: v["witheredStacks"], HitsPerUse: max(1, v["hitsPerUse"]),
 		Moving: v["enemyMoving"] == 1, Aggravated: v["aggravatedBleeding"] == 1, Shocked: v["enemyShocked"] == 1,
 	}
+	for _, element := range []string{"Fire", "Cold", "Lightning", "Chaos"} {
+		r.Stats["Enemy"+element+"Resist"] = t.Resist[element]
+	}
+	for _, key := range []string{"enemyAilmentThreshold", "electrocutionThreshold", "shockChance"} {
+		if x, ok := v[key]; ok {
+			r.Stats["Target"+strings.ToUpper(key[:1])+key[1:]] = x
+		}
+	}
 	for _, name := range []string{"Bleed", "Poison", "Ignite", "Shock"} {
 		if n, ok := v[strings.ToLower(name)+"Chance"]; ok {
 			t.Chance[name] = n
@@ -125,6 +145,19 @@ func applySkillStats(r *calculation.Result, g build.Gem, source string, pierced 
 	if g.StatSet > 1 {
 		warnQuality(r, g, source)
 		return
+	}
+	switch g.ID {
+	case rainID:
+		r.Stats["DrenchedShockMore"] = 50 * (1 + float64(g.Quality)/100)
+		r.Stats["BaseDuration"] = 12
+		return
+	case blinkID:
+		r.Stats["BlinkCooldownRecoveryPct"] = float64(g.Quality) * .5
+		return
+	case remnantsID:
+		return
+	case orbID:
+		r.Stats["BaseDuration"] = 12
 	}
 	v := clientmeta.Offence(g.ID)
 	if v.ShockMagnitude != 0 {
@@ -153,13 +186,13 @@ func applySkillStats(r *calculation.Result, g build.Gem, source string, pierced 
 	}
 }
 
-func warnThreshold(r *calculation.Result, s map[string]float64, t native.Target, group int) {
-	if t.Threshold > 0 {
+func warnThreshold(r *calculation.Result, s map[string]float64, t native.Target) {
+	if t.Threshold > 0 || s["ElementalFocus"] > 0 {
 		return
 	}
 	_, ignite := t.Chance["Ignite"]
 	_, shock := t.Chance["Shock"]
 	if s["FireAverage"] > 0 && !ignite || s["LightningAverage"] > 0 && !shock && !t.Shocked {
-		warn(r, fmt.Sprintf("gem.%d.threshold", group), "Для оценки поджога или шока укажите порог состояний цели либо итоговый шанс. Без этих данных вклад состояния от величины попадания не учтён.")
+		missing(r, "enemyAilmentThreshold", "Для оценки поджога или шока укажите порог состояний цели либо итоговый шанс. Без этих данных вклад состояния от величины попадания не учтён.")
 	}
 }

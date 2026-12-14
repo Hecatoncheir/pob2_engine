@@ -93,6 +93,7 @@ func (c *Calculator) parseItem(raw string) equipment {
 		e.readLine(line, normalized, fmt.Sprintf("line.%d", i+1))
 	}
 	c.identify(&e)
+	e.flaskProperties()
 	e.applyDefence()
 	e.applyShield()
 	e.globalBonuses()

@@ -1,0 +1,12 @@
+{
+  "client": "27353744",
+  "tree": "1.0.0",
+  "formula": "11",
+  "level": 82,
+  "scenarios": [
+    {"kind": "normal", "ailment": 32956, "electrocution": 19386},
+    {"kind": "rare", "ailment": 71303, "electrocution": 41943},
+    {"kind": "mapBoss", "ailment": 236905, "electrocution": 139356},
+    {"kind": "Metadata/Monsters/Breach/BreachOverseerBoss/ItThatReturned", "ailment": 236905, "electrocution": 139356}
+  ]
+}

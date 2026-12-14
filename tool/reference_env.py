@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -23,6 +24,25 @@ def sha256(data):
 
 def read_json(path):
     return json.loads(path.read_text('utf-8'))
+
+
+# Сверка готовых JSON остаётся автономной после удаления старого интерпретатора.
+def compare(expected, actual, path='$'):
+    if type(expected) in (int, float) and type(actual) in (int, float):
+        if not math.isclose(expected, actual, rel_tol=1e-10, abs_tol=1e-9):
+            raise ValueError(f'Расхождение {path}: {expected} != {actual}')
+    elif isinstance(expected, dict) and isinstance(actual, dict):
+        if expected.keys() != actual.keys():
+            raise ValueError('Изменён набор полей: ' + path)
+        for key in expected:
+            compare(expected[key], actual[key], path + '.' + key)
+    elif isinstance(expected, list) and isinstance(actual, list):
+        if len(expected) != len(actual):
+            raise ValueError('Изменена длина списка: ' + path)
+        for index, pair in enumerate(zip(expected, actual)):
+            compare(*pair, path + '[' + str(index) + ']')
+    elif type(expected) is not type(actual) or expected != actual:
+        raise ValueError('Расхождение значения: ' + path)
 
 
 def git(directory, *args):

@@ -137,6 +137,28 @@ func (c Conditions) match(key, line, source string) (modifier.List, bool) {
 	return mods, true
 }
 
+// В отчёте различаем неизвестное условие и явно выключенный эффект.
+func (n *Node) needsCondition(line, source string, c Conditions) bool {
+	if c == nil {
+		return false
+	}
+	for _, rule := range conditionalSuffixes {
+		if !strings.HasSuffix(strings.ToLower(line), rule.suffix) {
+			continue
+		}
+		key := strings.TrimPrefix(rule.key, "!")
+		if _, known := c[key]; known || strings.HasPrefix(rule.suffix, " with ") {
+			return false
+		}
+		if _, ok := (Conditions{key: true}).parse(line, source); !ok {
+			return false
+		}
+		n.Missing = append(n.Missing, key)
+		return true
+	}
+	return false
+}
+
 func (n *Node) protection(c Conditions) modifier.List {
 	if n.Unknown == 0 {
 		return nil
@@ -144,6 +166,13 @@ func (n *Node) protection(c Conditions) modifier.List {
 	var result modifier.List
 	source := fmt.Sprintf("tree.%d", n.Position)
 	for _, line := range n.Lines {
+		if n.needsCondition(line, source, c) {
+			n.Unknown--
+			if n.Unknown == 0 {
+				break
+			}
+			continue
+		}
 		mods, ok := c.parse(line, source)
 		if !ok {
 			continue

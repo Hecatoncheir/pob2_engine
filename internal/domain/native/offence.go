@@ -41,6 +41,11 @@ func (d SkillDamage) mitigation(element string, hit bool) float64 {
 		scope := modifier.Scope{strings.ToLower(element): true, "elemental": element != "Chaos"}
 		resist = max(0, resist-d.Mods.Resolve("Penetration", scope).Base)
 	}
+	if element == "Lightning" && d.Mods.Resolve("CritIgnoreLightning", nil).Known {
+		// Доля некритических попаданий в среднем уроне после пробития.
+		crit, bonus := d.Stats["CritChance"]/100, d.Stats["CritBonus"]/100
+		resist *= (1 - crit) / (1 + crit*bonus)
+	}
 	return 1 - resist/100
 }
 

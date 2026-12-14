@@ -6,8 +6,7 @@ from pathlib import Path
 import unittest
 import zipfile
 
-from reference_env import DATA, ROOT, read_json, sha256, unpack_native
-from reference_lua import compare
+from reference_env import DATA, ROOT, compare, read_json, sha256, unpack_native
 from notices import module_files
 
 
