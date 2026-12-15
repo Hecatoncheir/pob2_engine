@@ -282,6 +282,7 @@ func damageMetric(part string) string {
 }
 
 func applyTiming(r *calculation.Result) {
+	resolveDimensions(r)
 	if base, known := r.Stats["BaseDuration"]; known {
 		r.Stats["Duration"] = max(0, r.Modifiers.Resolve("SkillDuration", nil).Apply(base, modifier.Exact))
 	}

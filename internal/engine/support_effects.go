@@ -71,6 +71,9 @@ func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.
 		if attackSupport(r, g, source, gems[0].ID) {
 			continue
 		}
+		if applyLimitSupport(r, gems[0].ID, g, source) {
+			continue
+		}
 		applySupport(r, source, g, rule, bleeding)
 	}
 	if known {

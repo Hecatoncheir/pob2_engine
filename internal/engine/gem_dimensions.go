@@ -1,0 +1,80 @@
+package engine
+
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"math"
+)
+
+// Радиусы указаны в единицах клиента. У разных частей одного умения они различаются.
+func gemDimensions(r *calculation.Result, g build.Gem) {
+	chains := clientmeta.Actions(g.ID)
+	if len(chains) != 1 {
+		return
+	}
+	parts := chains[0].Root.Parts
+	index := max(g.StatSet, 1) - 1
+	if index >= len(parts) {
+		return
+	}
+	p := parts[index]
+	read := func(key string) float64 {
+		if v, ok := p.Values[g.Level][key]; ok {
+			return v
+		}
+		return p.Stats[key]
+	}
+	for _, field := range []struct{ key, metric string }{
+		{"active_skill_base_area_of_effect_radius", "SkillRadius"},
+		{"active_skill_base_secondary_area_of_effect_radius", "SecondaryRadius"},
+		{"active_skill_base_tertiary_area_of_effect_radius", "TertiaryRadius"},
+	} {
+		if base := read(field.key); base > 0 {
+			r.Stats["Base"+field.metric] = base
+		}
+	}
+	if ms := read("base_skill_effect_duration"); ms > 0 {
+		r.Stats["GemEffectSeconds"] = ms / 1000
+	}
+}
+
+func resolveDimensions(r *calculation.Result) {
+	s := r.Stats
+	scale := math.Sqrt(max(0, r.Modifiers.Resolve("SkillArea", nil).Apply(1, modifier.Exact)))
+	for _, name := range []string{"SkillRadius", "SecondaryRadius", "TertiaryRadius"} {
+		base := s["Base"+name]
+		if base <= 0 {
+			continue
+		}
+		if name == "SkillRadius" {
+			base += s["QualityRadius"]
+		}
+		s[name] = math.Max(0, base) * scale
+	}
+	if base := s["GemEffectSeconds"]; base > 0 {
+		base += r.Modifiers.Resolve("DurationMs", nil).Base / 1000
+		s["SkillEffectSeconds"] = max(0, r.Modifiers.Resolve("SkillDuration", nil).Apply(base, modifier.Exact))
+	}
+}
+
+// Бонус к пределу применяем в той очереди, которая действительно создаёт объекты.
+func applyLimitSupport(r *calculation.Result, skill string, g build.Gem, source string) bool {
+	if skill != orbID {
+		return false
+	}
+	chains := clientmeta.Actions(g.ID)
+	if len(chains) != 1 || len(chains[0].Root.Parts) != 1 || len(chains[0].Linked) != 0 {
+		return false
+	}
+	p := chains[0].Root.Parts[0]
+	n := p.Stats["base_limit_+"]
+	duration, ok := p.Stats["support_limit_skill_effect_duration_+%_final"]
+	if !ok || n <= 0 || len(p.Stats) != 2 || len(p.Flags)+len(p.Values) != 0 {
+		return false
+	}
+	r.Modifiers.Add("OrbLimit", modifier.Base, n, source)
+	r.Modifiers.Add("SkillDuration", modifier.More, duration, source)
+	return true
+}

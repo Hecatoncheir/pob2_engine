@@ -12,6 +12,7 @@ import (
 )
 
 func addSkillCosts(r *calculation.Result, skill build.Gem, source string) {
+	gemDimensions(r, skill)
 	level := clientmeta.Level(skill.ID, skill.Level)
 	if level.Mana >= 0 {
 		r.Stats["BaseManaCost"] = float64(level.Mana)
