@@ -353,6 +353,9 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 
 func specialItemLines(m build.Model, r *calculation.Result, source string, e equipment, linked bool) {
 	for _, line := range e.unknown {
+		if grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
+			continue
+		}
 		if linked && linkedLine(r, source, line) {
 			continue
 		}
@@ -365,9 +368,6 @@ func specialItemLines(m build.Model, r *calculation.Result, source string, e equ
 }
 
 func linkedLine(r *calculation.Result, source string, line unsupportedLine) bool {
-	if grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
-		return true
-	}
 	if line.Line == "Blind Chilled Enemies on Hit" {
 		r.Modifiers.Add("BlindChilled", modifier.Base, 1, source+"."+line.Source)
 		return true

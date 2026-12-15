@@ -100,6 +100,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.prepareCold(m, &r, target)
 	plan.windBlades(m, &r, target)
 	plan.prepareLinked(m, &r, target)
+	plan.fight.frost.applyPresence(r.Stats)
 	plan.fight.prepareRecovery(m, &r, plan.groups)
 	plan.fight.openPassives(m, &r, plan.groups)
 	openingDisables(m, &r, events)

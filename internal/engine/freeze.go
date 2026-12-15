@@ -51,3 +51,13 @@ func (f frostMeter) report(stats map[string]float64, seconds float64) {
 	stats["FreezeUptimePct"] = 100 * f.uptime / seconds
 	stats["FreezeBuildupPct"] = 100 * f.amount / f.threshold
 }
+
+// У всех групп одна цель. Поправку накладываем один раз после выбора
+// ручного или оценочного порога, даже если в ротации есть и удары, и ловушки.
+func (f *frostMeter) applyPresence(s map[string]float64) {
+	if f.threshold <= 0 {
+		return
+	}
+	f.threshold *= max(0, 1+s["PresenceFreezeThresholdPct"]/100)
+	s["EffectiveFreezeThreshold"] = f.threshold
+}

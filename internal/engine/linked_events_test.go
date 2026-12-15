@@ -159,3 +159,16 @@ func TestMinionExpiresBeforeSpecial(t *testing.T) {
 		t.Fatal("атака после гибели приспешника")
 	}
 }
+
+func TestGearHeartWithoutTraps(t *testing.T) {
+	w, m := perforateModel(t)
+	m.Items[0].Raw += "\nДарует умение: Ледяное сердце 13-го уровня\nGrants Skill: Level 1 Heart of Ice"
+	m.Config["freezeThreshold"] = build.ConfigValue{Value: "1000"}
+	m.Config["presenceDistance"] = build.ConfigValue{Value: "4"}
+	checkValues(t, modelResult(t, w, m), map[string]float64{"HeartOfIceLevel": 13, "EffectiveFreezeThreshold": 840, "ChilledTarget": 1})
+	for k, v := range map[string]string{"enemyChilled": "false", "presenceDistance": "4.01"} {
+		m.Config[k] = build.ConfigValue{Value: v}
+		checkValues(t, modelResult(t, w, m), map[string]float64{"EffectiveFreezeThreshold": 1000})
+		delete(m.Config, k)
+	}
+}

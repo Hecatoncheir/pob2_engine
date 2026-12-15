@@ -18,6 +18,8 @@ const heartID = "Metadata/Items/Gem/SkillGemHeartOfIce"
 
 var iceGrant = regexp.MustCompile("^Grants Skill: Level ([0-9]+) Heart of Ice$")
 
+var iceGrantRU = regexp.MustCompile("^Дарует умение: Ледяное сердце ([0-9]+)-го уровня$")
+
 func heartThreshold(level int) (float64, bool) {
 	chains := clientmeta.Actions(heartID)
 	if len(chains) != 1 || len(chains[0].Root.Parts) != 1 {
@@ -29,6 +31,9 @@ func heartThreshold(level int) (float64, bool) {
 
 func grantHeart(mods *modifier.List, line, source string) bool {
 	match := iceGrant.FindStringSubmatch(line)
+	if match == nil {
+		match = iceGrantRU.FindStringSubmatch(line)
+	}
 	if match == nil {
 		return false
 	}
@@ -83,8 +88,15 @@ func applyHeart(m build.Model, r *calculation.Result, near bool) bool {
 func linkedPresence(m build.Model, r *calculation.Result, e *native.Encounter) {
 	s := r.Stats
 	if s["LinkedLevel"] == 0 {
+		near := configured(m, "presenceDistance", e.Distance) <= clientmeta.Hazards().Presence
+		if applyHeart(m, r, near) {
+			s["ChilledTarget"] = 1
+			if v := s["MoreAgainstChilled"]; v > 0 && m.Config["enemyChilled"].Value == "" {
+				r.Modifiers.Add("Damage.hit", modifier.More, v, "gear.heart.quality")
+			}
+		}
 		if e.Conditions["enemyBlinded"] {
-			applySight(r, configured(m, "presenceDistance", e.Distance) <= clientmeta.Hazards().Presence)
+			applySight(r, near)
 		}
 		return
 	}

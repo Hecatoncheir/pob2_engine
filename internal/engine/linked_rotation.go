@@ -459,10 +459,6 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 			missing(r, "freezeThreshold", "Для накопления заморозки задайте порог цели.")
 		}
 	}
-	if hasFreeze && p.fight.frost.threshold > 0 {
-		p.fight.frost.threshold *= 1 + r.Stats["PresenceFreezeThresholdPct"]/100
-		r.Stats["EffectiveFreezeThreshold"] = p.fight.frost.threshold
-	}
 	if hasFreeze {
 		slices.SortStableFunc(p.manual, func(a, b *damageGroup) int {
 			first := func(g *damageGroup) bool { return g.link != nil && g.damage.Stats["SecondaryCount"] > 0 }
