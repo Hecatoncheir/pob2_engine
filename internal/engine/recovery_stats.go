@@ -11,7 +11,7 @@ import (
 func passiveStats(r *calculation.Result) {
 	s := r.Stats
 	for _, key := range []string{
-		"AggravateOnAttack", "WindBladeOnDisk", "ManaFlaskGuardDuration", "OverflowLeech", "FreshDeflect", "RageDeferral", "Unravelling", "ChaosIgnite", "ChaosShock", "ChaosFreeze", "ElementalExpression", "RageCost", "NoRageLoss", "InevitableCritical", "CultureChoice",
+		"RageWhenHit", "AggravateOnAttack", "WindBladeOnDisk", "ManaFlaskGuardDuration", "OverflowLeech", "FreshDeflect", "RageDeferral", "Unravelling", "ChaosIgnite", "ChaosShock", "ChaosFreeze", "ElementalExpression", "RageCost", "NoRageLoss", "InevitableCritical", "CultureChoice",
 		"TotemPhysicalReduction", "RageOnIgnite", "DecaySpreadPct", "CompanionChaosResist",
 		"CompanionElementalResist", "MinionElementalResist", "MinionMaxElementalResist", "MinionChaosResist",
 		"ThornsCritChance", "ColdInfusionLimit", "AllyAccuracy", "PuppetStackChance",
@@ -76,7 +76,8 @@ func passiveStats(r *calculation.Result) {
 		"CompanionArea", "CompanionLife", "CompanionDamage", "PresenceArea", "SurroundedArea",
 		"HinderDuration", "MinionLifeRecovery", "DarknessConsumed", "ThornsCritBonus", "CharmDuration",
 		"RunicWard", "ArcaneSurgeEffect", "FlaskChargesOnKill", "ImmobilisationBuildup",
-		"ProjectileStunBuildup", "AttackCostEfficiency",
+		"ProjectileStunBuildup", "AttackCostEfficiency", "IncomingIgniteMagnitude", "CullThreshold",
+		"CurseDuration", "DazeMagnitude", "ArchonDuration", "JaggedGroundDuration", "FlaskCharges",
 	} {
 		if value := r.Modifiers.Resolve(key, nil); value.Known {
 			s[key+"Pct"] = value.Apply(100, modifier.Exact) - 100
@@ -143,6 +144,7 @@ func derivedHitStats(r *calculation.Result) {
 func explainPassiveStats(r *calculation.Result) {
 	s := r.Stats
 	for _, key := range []string{
+		"RageWhenHit", "IncomingIgniteMagnitudePct", "DazeMagnitudePct", "ArchonDurationPct", "JaggedGroundDurationPct",
 		"ThornsDamagePct", "GloryGenerationPct", "CharmSlots", "KnockbackDistancePct", "OfferingLifePct",
 		"PuppetMasterEffectPct", "AuraMagnitudePct", "TotemLimit", "PreserveInfusion",
 		"AdditionalChainChance", "JadePerSecond", "SpellProjectilePairChance", "LifeOnRevive",

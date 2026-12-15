@@ -42,7 +42,7 @@ func (d *dartEvents) prepare(m build.Model, r *calculation.Result) {
 	if m.Config["enemyUnique"].Value == "true" {
 		d.threshold = thresholds[3]
 	}
-	d.threshold *= 1 + s["CullBonusPct"]/100
+	d.threshold = effectiveCullThreshold(r, d.threshold, s["CullBonusPct"])
 	d.lifePct = configured(m, "enemyLifePct", 100)
 	r.Stats["CullThresholdPct"] = d.threshold
 	assumption(r, "target.cull", "Добивание проверяется до урона по указанному проценту здоровья цели. Момент возможного добивания показан отдельно, без прибавки к DPS.")

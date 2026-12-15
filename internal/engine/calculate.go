@@ -443,6 +443,9 @@ func applySkillScope(r *calculation.Result, skill build.Gem) {
 		r.Modifiers.Add("Damage.spell", modifier.Increase, r.Modifiers.Resolve("TriggeredSpellDamage", nil).Increased, "trigger.spell")
 	}
 	for _, rule := range []struct{ tag, from, to string }{
+		{"CreatesFissure", "FissureDamage", "Damage"}, {"Herald", "HeraldDamage", "Damage"},
+		{"Fragment", "FragmentArea", "SkillArea"}, {"Fragment", "FragmentFreeze", "FreezeBuildup"},
+		{"Curse", "CurseDuration", "SkillDuration"},
 		{"Banner", "BannerArea", "SkillArea"}, {"Banner", "BannerGlory", "GloryGeneration"},
 		{"Warcry", "WarcryDamage", "Damage"}, {"Fragment", "FragmentDamage", "Damage"}, {"Mark", "MarkUseSpeed", "Speed"},
 		{"Grenade", "GrenadeCooldown", "CooldownRecovery"}, {"Grenade", "GrenadeArea", "SkillArea"},
@@ -467,7 +470,20 @@ func applySkillScope(r *calculation.Result, skill build.Gem) {
 	applyActiveSkillScope(r, skill)
 }
 
+func elementalSkillSpeed(r *calculation.Result, skill build.Gem) {
+	if speed := r.Modifiers.Resolve("ElementalSpeed", nil); speed.Known {
+		for _, tag := range []string{"Fire", "Cold", "Lightning"} {
+			if clientmeta.HasTag(skill.ID, tag) {
+				r.Modifiers.Add("Speed.attack", modifier.Increase, speed.Increased, "skill.elemental")
+				r.Modifiers.Add("Speed.spell", modifier.Increase, speed.Increased, "skill.elemental")
+				break
+			}
+		}
+	}
+}
+
 func applyActiveSkillScope(r *calculation.Result, skill build.Gem) {
+	elementalSkillSpeed(r, skill)
 	_, _, linked := clientmeta.LinkedAttack(skill.ID)
 	if linked || len(clientmeta.Attacks(skill.ID)) > 0 {
 		if v := r.Modifiers.Resolve("AttackCostEfficiency", nil); v.Known {

@@ -174,6 +174,13 @@ func shieldThresholds(r *calculation.Result) {
 		during.Increased += pct
 		s["StunThresholdDuringAction"] = during.Apply(stun, modifier.Floor)
 	}
-	s["AilmentThreshold"] = math.Floor(life/2 + s["Evasion"]*mods.Resolve("AilmentFromEvasion", nil).Base/100 + es*mods.Resolve("ShieldToAilment", nil).Base/100 + s["Dex"]*mods.Resolve("AilmentPerDexterity", nil).Base)
+	ailment := life/2 + s["Evasion"]*mods.Resolve("AilmentFromEvasion", nil).Base/100 + es*mods.Resolve("ShieldToAilment", nil).Base/100 + s["Dex"]*mods.Resolve("AilmentPerDexterity", nil).Base
+	s["AilmentThreshold"] = math.Floor(ailment)
+	freeze := mods.Resolve("FreezeThreshold", nil)
+	extra := mods.Resolve("ShieldToFreeze", nil)
+	if freeze.Known || extra.Known {
+		freeze.Increased += mods.Resolve("ElementalAilmentThreshold", nil).Increased
+		s["PlayerFreezeThreshold"] = freeze.Apply(ailment+es*extra.Base/100, modifier.Floor)
+	}
 	s["ReceivedShockPct"] = mods.Resolve("ShockReceived", nil).Apply(clientmeta.Ailments().ShockPct, modifier.Exact)
 }

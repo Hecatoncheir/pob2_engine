@@ -1,5 +1,5 @@
 schema: 1
-version: 4.3.0
+version: 4.4.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -472,6 +472,26 @@ bindings:
   - {group: property, key: "#% increased spell damage while you have arcane surge", stat: "SurgeSpellDamage", kind: INC}
   - {group: property, key: "empowered attacks deal #% increased damage", stat: "EmpoweredDamage", kind: INC}
   - {group: property, key: "opening blows have #% increased critical damage bonus", stat: "OpeningCritBonus", kind: INC}
+  - {group: property, key: "#% increased damage if you have used a skill from ready stance recently", stat: "Damage", kind: INC, condition: "readyStanceRecently"}
+  - {group: property, key: "#% increased damage with spears", stat: "Damage.attack", kind: INC, condition: "spear"}
+  - {group: property, key: "#% increased damage with swords", stat: "Damage.attack", kind: INC, condition: "sword"}
+  - {group: property, key: "#% increased attack speed with axes", stat: "Speed.attack", kind: INC, condition: "axe"}
+  - {group: property, key: "add #% of maximum energy shield to your freeze threshold", stat: "ShieldToFreeze", kind: BASE}
+  - {group: property, key: "#% increased freeze threshold", stat: "FreezeThreshold", kind: INC}
+  - {group: property, key: "#% reduced magnitude of ignite on you", stat: "IncomingIgniteMagnitude", kind: INC, formula: opposite}
+  - {group: property, key: "#% increased culling strike threshold", stat: "CullThreshold", kind: INC}
+  - {group: property, key: "#% increased thorns damage", stat: "ThornsDamage", kind: INC}
+  - {group: property, key: "gain # rage when hit by an enemy", stat: "RageWhenHit", kind: BASE}
+  - {group: property, key: "#% increased curse duration", stat: "CurseDuration", kind: INC}
+  - {group: property, key: "#% increased archon buff duration", stat: "ArchonDuration", kind: INC}
+  - {group: property, key: "#% increased magnitude of daze", stat: "DazeMagnitude", kind: INC}
+  - {group: property, key: "#% increased jagged ground duration", stat: "JaggedGroundDuration", kind: INC}
+  - {group: property, key: "skills which create fissures deal #% increased damage", stat: "FissureDamage", kind: INC}
+  - {group: property, key: "herald skills deal #% increased damage", stat: "HeraldDamage", kind: INC}
+  - {group: property, key: "fragment skills have #% increased freeze buildup", stat: "FragmentFreeze", kind: INC}
+  - {group: property, key: "fragment skills have #% increased area of effect", stat: "FragmentArea", kind: INC}
+  - {group: property, key: "#% increased attack and cast speed with elemental skills", stat: "ElementalSpeed", kind: INC}
+  - {group: property, key: "#% increased flask and charm charges gained", stat: "FlaskCharges CharmCharges", kind: INC}
   - {group: property, key: "inherent loss of rage is #% slower", stat: "RageLoss", kind: MORE, formula: opposite}
   - {group: property, key: "stun threshold is based on #% of your energy shield instead of life", stat: "StunBaseShield", kind: BASE}
   - {group: property, key: "cursed enemies killed by you, or by allies in your presence, have a #% chance to explode, dealing a quarter of their maximum life as physical damage", stat: "PhysicalCurseExplosion", kind: BASE}

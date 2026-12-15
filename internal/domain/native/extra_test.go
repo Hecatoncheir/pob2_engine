@@ -67,7 +67,7 @@ func TestBonusCoverage(t *testing.T) {
 			}
 		}
 	}
-	if main != (bonusCoverage{2339, 1769, 275}) || asc != (bonusCoverage{180, 135, 26}) || overrides != (bonusCoverage{99, 72, 13}) {
+	if main != (bonusCoverage{2436, 1843, 285}) || asc != (bonusCoverage{180, 135, 26}) || overrides != (bonusCoverage{99, 72, 13}) {
 		t.Errorf("Изменилось покрытие свойств дерева GGG %s", tree.Version)
 	}
 	t.Logf("Основное дерево %+v, восхождения %+v, замены %+v", main, asc, overrides)

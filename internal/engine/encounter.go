@@ -98,6 +98,7 @@ var encounterFields = []encounterField{
 	{"expressionLevel", "Уровень Стихийного выражения (1–40)", "integer"},
 	{"elementalStormLevel", "Уровень дарованной Стихийной бури (1–40)", "integer"},
 	{"cascadeOverlap", "Попадания дополнительных толчков по цели (0–3)", "integer"},
+	{"readyStanceRecently", "Недавно использовано умение из стойки готовности", "check"},
 	{"currentRage", "Текущая ярость", "integer"},
 	{"enemyElectrocuted", "Враг наэлектризован", "check"},
 	{"enemyBloodBoils", "Враг под действием кипения крови", "check"},
@@ -277,6 +278,9 @@ func setWeaponConditions(flags native.Conditions, main equipment) {
 		return
 	}
 	id := main.definition.ID
+	flags["spear"] = strings.Contains(id, "/Spears/")
+	flags["sword"] = strings.Contains(id, "HandSwords/")
+	flags["axe"] = strings.Contains(id, "HandAxes/")
 	flags["flail"] = strings.Contains(id, "/Flails/")
 	flags["dagger"] = strings.Contains(id, "/Daggers/")
 	flags["crossbow"] = strings.Contains(id, "/Crossbows/")

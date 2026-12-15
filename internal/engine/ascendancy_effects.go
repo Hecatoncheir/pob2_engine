@@ -150,11 +150,17 @@ func cullThreshold(m build.Model) float64 {
 	return 35
 }
 
+func effectiveCullThreshold(r *calculation.Result, threshold, support float64) float64 {
+	v := r.Modifiers.Resolve("CullThreshold", nil)
+	v.Increased += support
+	return min(100, v.Apply(threshold, modifier.Exact))
+}
+
 func encounterEvents(m build.Model, r *calculation.Result) {
 	s := r.Stats
 	base := func(k string) float64 { return r.Modifiers.Resolve(k, nil).Base }
 	if base("CullingStrike") > 0 {
-		s["CullThresholdPct"] = cullThreshold(m)
+		s["CullThresholdPct"] = effectiveCullThreshold(r, cullThreshold(m), 0)
 		if configured(m, "enemyLifePct", 100) <= s["CullThresholdPct"] {
 			s["CullOnNextHit"] = 1
 		}

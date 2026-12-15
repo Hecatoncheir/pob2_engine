@@ -179,7 +179,7 @@ func TestConditionalCoverage(t *testing.T) {
 			}
 		}
 	}
-	if main != (bonusCoverage{863, 740, 39}) || asc != (bonusCoverage{200, 126, 11}) || overrides != (bonusCoverage{49, 41, 1}) {
+	if main != (bonusCoverage{884, 763, 37}) || asc != (bonusCoverage{200, 126, 11}) || overrides != (bonusCoverage{49, 41, 1}) {
 		t.Error("Изменилось покрытие свойств защиты и условий")
 	}
 	t.Logf("Основное дерево %+v, восхождения %+v, замены %+v", main, asc, overrides)
@@ -258,5 +258,14 @@ func TestPowerIncludesNeutralTargetReachedViaEvasion(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("Не найден путь через узел уклонения")
+	}
+}
+
+func TestReadyStanceAndSpear(t *testing.T) {
+	active := passives(t, Conditions{"readyStanceRecently": true, "spear": true}, 3516, 9240)
+	off := passives(t, Conditions{"readyStanceRecently": false, "spear": false}, 3516, 9240)
+	attack := modifier.Scope{"attack": true}
+	if active.Modifiers.Resolve("Damage", attack).Increased != 27 || active.Modifiers.Resolve("Damage", nil).Increased != 15 || off.Modifiers.Resolve("Damage", attack).Increased != 0 {
+		t.Fatal(active.Modifiers, off.Modifiers)
 	}
 }

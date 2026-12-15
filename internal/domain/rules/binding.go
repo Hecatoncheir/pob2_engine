@@ -42,7 +42,7 @@ func validCondition(b Binding) bool {
 		return false
 	}
 	switch b.Condition {
-	case "twoHandStunRecently", "triggeredRecently", "stunnedEnemyRecently", "enemyDazed",
+	case "spear", "sword", "axe", "readyStanceRecently", "twoHandStunRecently", "triggeredRecently", "stunnedEnemyRecently", "enemyDazed",
 		"damagingAilment", "!moving", "oneHanded", "animalRecently", "enemyIgnited", "enemyShocked",
 		"buriedBlade", "enemyPinned", "enemyElectrocuted", "bleedConsumedRecently", "powerSpentLastEight",
 		"withinThreeMetres", "flail", "hasTotem", "!enemyPoisoned", "surrounded":
