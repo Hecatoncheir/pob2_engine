@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/league"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 	"github.com/Hecatoncheir/pob2_engine/internal/engine"
 	"github.com/Hecatoncheir/pob2_engine/internal/leaguefiles"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -13,6 +14,7 @@ import (
 
 const (
 	leagueReview   = "pob_league_review"
+	coverageList   = "pob_coverage_list"
 	leagueCoverage = "pob_league_coverage"
 	leagueVersion  = "pob_league_version"
 	leagueList     = "pob_league_list"
@@ -25,7 +27,7 @@ func leagueTool(name string) bool {
 		return true
 	}
 	switch name {
-	case "pob_audit", leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
+	case "pob_audit", coverageList, leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
 		return true
 	}
 	return false
@@ -81,6 +83,11 @@ func addLeagueTools(server *mcp.Server, endpoint string) {
 		func(ctx context.Context, _ *mcp.CallToolRequest, in leagueReviewInput) (*mcp.CallToolResult, engine.LeagueReport, error) {
 			result, err := reviewLeague(ctx, archive, in)
 			return nil, result, err
+		})
+	mcp.AddTool(server, &mcp.Tool{Name: coverageList, Description: "Найти узлы дерева по тексту, номеру и полноте разбора. Без фильтров возвращает узлы с пропусками, по 25 на страницу.", Annotations: read},
+		func(_ context.Context, _ *mcp.CallToolRequest, in native.CoverageQuery) (*mcp.CallToolResult, native.CoveragePage, error) {
+			page, err := native.ListCoverage(in)
+			return nil, page, err
 		})
 	mcp.AddTool(server, &mcp.Tool{Name: leagueCoverage, Description: "Сводка разбора всех пассивов и наличия данных для умений, поддержек и баз предметов. Не является сверкой с игрой.", Annotations: read},
 		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, engine.CatalogCoverage, error) {

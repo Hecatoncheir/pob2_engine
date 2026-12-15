@@ -35,9 +35,7 @@ func (c *PassiveCoverage) record(pos int, variant string, p passive, flags Condi
 	if len(p.Lines) == 0 {
 		return
 	}
-	n := Node{passive: p, Position: pos}
-	n.effects(flags)
-	n.readGrants()
+	n := coverageNode(pos, p, flags)
 	if n.Unknown > 0 && len(c.Examples) < 10 {
 		c.Examples = append(c.Examples, PassiveExample{pos, p.Name, variant, n.Unknown})
 	}
@@ -56,9 +54,29 @@ func (c *PassiveCoverage) record(pos int, variant string, p passive, flags Condi
 	}
 }
 
-func (c *PassiveCoverage) replacements(variant string, rows map[int]passive, flags Conditions) {
+type coverageVisit func(group string, pos int, variant string, p passive)
+
+func visitVariants(group, variant string, rows map[int]passive, visit coverageVisit) {
 	for _, pos := range slices.Sorted(maps.Keys(rows)) {
-		c.record(pos, variant, rows[pos], flags)
+		visit(group, pos, variant, rows[pos])
+	}
+}
+
+func (t *tree) visitPassives(visit coverageVisit) {
+	for _, pos := range slices.Sorted(maps.Keys(t.Nodes)) {
+		v := t.Nodes[pos]
+		group := "main"
+		if v.Branch != "" {
+			group = "ascendancies"
+		}
+		visit(group, pos, v.Branch, v.passive)
+	}
+	for _, name := range slices.Sorted(maps.Keys(t.Classes)) {
+		cl := t.Classes[name]
+		visitVariants("classes", name, cl.Overrides, visit)
+		for _, branch := range cl.Branches {
+			visitVariants("branches", branch.ID, branch.Overrides, visit)
+		}
 	}
 }
 
@@ -68,20 +86,9 @@ func ScanTree(flags Conditions) (TreeCoverage, error) {
 	if err != nil {
 		return report, err
 	}
-	for _, pos := range slices.Sorted(maps.Keys(t.Nodes)) {
-		v := t.Nodes[pos]
-		group := &report.Main
-		if v.Branch != "" {
-			group = &report.Ascendancies
-		}
-		group.record(pos, v.Branch, v.passive, flags)
-	}
-	for _, name := range slices.Sorted(maps.Keys(t.Classes)) {
-		cl := t.Classes[name]
-		report.Classes.replacements(name, cl.Overrides, flags)
-		for _, branch := range cl.Branches {
-			report.Branches.replacements(branch.ID, branch.Overrides, flags)
-		}
-	}
+	groups := map[string]*PassiveCoverage{"main": &report.Main, "ascendancies": &report.Ascendancies, "classes": &report.Classes, "branches": &report.Branches}
+	t.visitPassives(func(group string, pos int, variant string, p passive) {
+		groups[group].record(pos, variant, p, flags)
+	})
 	return report, nil
 }
