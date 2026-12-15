@@ -1,17 +1,43 @@
 package native
 
 import (
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"math"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 )
+
+// Дополнительное участие в состоянии не меняет тип и урон попадания.
+func (d SkillDamage) chaosFor(name string) float64 {
+	chaos := d.Stats["ChaosAverage"]
+	if chaos <= 0 {
+		return 0
+	}
+	if d.Mods.Resolve("Chaos"+name, nil).Known {
+		return chaos
+	}
+	if d.Mods.Resolve("Unravelling", nil).Known {
+		return chaos / 3
+	}
+	return 0
+}
+
+func (d SkillDamage) IgniteBase() float64 {
+	base := d.Stats["FireAverage"] + d.chaosFor("Ignite")
+	if d.Stats["ColdAverage"] > 0 && d.Mods.Resolve("ColdIgnite", nil).Known {
+		base += d.Stats["ColdAverage"]
+	}
+	return base
+}
+
+func (d SkillDamage) ShockBase() float64 { return d.Stats["LightningAverage"] + d.chaosFor("Shock") }
 
 // FireStack возвращает ожидаемый прирост горючести за одну попытку,
 // в процентных пунктах. Указанный итоговый шанс не меняет источник огня.
 func (d SkillDamage) FireStack() float64 {
-	if d.Target.Threshold <= 0 || d.Stats["FireAverage"] <= 0 || d.Mods.Resolve("CannotIgnite", nil).Known {
+	if d.Target.Threshold <= 0 || d.IgniteBase() <= 0 || d.Mods.Resolve("CannotIgnite", nil).Known {
 		return 0
 	}
-	base := 100 * d.Stats["FireAverage"] / (d.Target.Threshold * clientmeta.Ailments().FlammabilityStep)
+	base := 100 * d.IgniteBase() / (d.Target.Threshold * clientmeta.Ailments().FlammabilityStep)
 	return d.scale("IgniteChance", base) * d.hitProbability()
 }
 
@@ -41,7 +67,7 @@ func (d SkillDamage) Events(prior float64) Events {
 	rules := clientmeta.Ailments()
 	n := d.applicationRate(1)
 	d.PriorFlammability = &prior
-	shock := d.effect("Shock", d.Stats["LightningAverage"], rules.ShockSeconds, rules.ShockStep)
+	shock := d.effect("Shock", d.ShockBase(), rules.ShockSeconds, rules.ShockStep)
 	e := Events{Shock: n * (shock.normalChance + shock.criticalChance)}
 	if d.Target.Threshold <= 0 {
 		return e
@@ -50,7 +76,7 @@ func (d SkillDamage) Events(prior float64) Events {
 	bonus := d.Stats["CritBonus"] / 100
 	criticalHit := d.Stats["AverageDamage"] * (1 + bonus) / (1 + crit*bonus)
 	e.Critical = n * d.hitProbability() * crit * criticalHit / d.Target.Threshold
-	a := d.effect("Ignite", d.Stats["FireAverage"], rules.IgniteSeconds, rules.FlammabilityStep)
+	a := d.effect("Ignite", d.IgniteBase(), rules.IgniteSeconds, rules.FlammabilityStep)
 	fire := a.normal*a.normalChance + a.critical*a.criticalChance
 	e.Ignite = n * fire * a.magnitude * a.seconds * rules.IgnitePct / 100 / d.Target.Threshold
 	return e
@@ -58,7 +84,11 @@ func (d SkillDamage) Events(prior float64) Events {
 
 // ColdBuildup оценивает вклад всех попаданий одного применения.
 func (d SkillDamage) ColdBuildup() float64 {
-	return d.Stats["ColdAverage"] * d.applicationRate(1) * d.hitProbability() * d.mitigation("Cold", true)
+	base := d.Stats["ColdAverage"] * d.mitigation("Cold", true)
+	if chaos := d.chaosFor("Freeze"); chaos > 0 {
+		base += chaos * d.mitigation("Chaos", true)
+	}
+	return base * d.applicationRate(1) * d.hitProbability()
 }
 
 // LightningBuildup применяет сопротивление и шанс попадания один раз.
@@ -71,7 +101,7 @@ func (d SkillDamage) LightningBuildup() float64 {
 func (d SkillDamage) IgniteWindow(prior float64) (float64, float64) {
 	data := clientmeta.Ailments()
 	d.PriorFlammability = &prior
-	a := d.effect("Ignite", d.Stats["FireAverage"], data.IgniteSeconds, data.FlammabilityStep)
+	a := d.effect("Ignite", d.IgniteBase(), data.IgniteSeconds, data.FlammabilityStep)
 	chance := min(1.0, max(0.0, a.normalChance+a.criticalChance))
 	return 1 - math.Pow(1-chance, d.applicationRate(1)), a.seconds
 }

@@ -202,6 +202,20 @@ func (f *fight) payBladeStep(g *damageGroup) bool {
 	return true
 }
 
+// Прибавка действует лишь для рывков теней и складывается с другими увеличениями урона.
+func shadeHands(hands []native.SkillDamage) []native.SkillDamage {
+	if len(hands) == 0 || !hands[0].Mods.Resolve("ShadeDamage", nil).Known {
+		return hands
+	}
+	out := slices.Clone(hands)
+	for i, hand := range out {
+		hand.Mods = slices.Clone(hand.Mods)
+		addPer(&hand.Mods, "ShadeDamage", "Damage", 1)
+		out[i] = bladeHand(hand, false, false)
+	}
+	return out
+}
+
 func (b *bladeSeries) shadowStep(f *fight, g *damageGroup, hands []native.SkillDamage, factor float64) {
 	// Значение 13 у GGG означает раздельные попадания обеими руками
 	// на первом и третьем шаге. На втором работает одна рука.
@@ -216,6 +230,7 @@ func (b *bladeSeries) shadowStep(f *fight, g *damageGroup, hands []native.SkillD
 	b.finals++
 	b.hit(f, g, hands, factor*g.series.ratio)
 	b.spawn(f.now)
+	hands = shadeHands(hands)
 	for range b.expiry {
 		b.dashes++
 		b.dashDamage += b.hit(f, g, hands, factor*b.linked)

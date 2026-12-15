@@ -3,7 +3,7 @@ name: Проверить автономные комплекты движка
 on:
   push:
     branches: [main]
-    tags: ['v2.*', 'v3.*', 'v4.*']
+    tags: ['v2.*', 'v3.*', 'v4.*', 'v5.*']
   workflow_dispatch:
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           go test ./internal/domain/... ./internal/engine
-          version=4.0.0
+          version=4.2.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" == "v$version" ]]
           fi
@@ -44,6 +44,8 @@ jobs:
           cp "package/pob2-engine$SUFFIX" "package/pob2mcp$SUFFIX"
           cp THIRD_PARTY_NOTICES.md package
           "./package/pob2-engine$SUFFIX" doctor
+          "./package/pob2-engine$SUFFIX" coverage > coverage.json
+          python -c 'import json; d=json.load(open("coverage.json")); assert d["tree"]["main"]["total"] > 0 and not d["verifiedInGame"]'
           "./package/pob2mcp$SUFFIX" --version
           "./package/pob2-engine$SUFFIX" native --file testdata/native/warrior.json
           tar -czf "engine-$TARGET.tar.gz" -C package .

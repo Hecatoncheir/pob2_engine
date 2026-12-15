@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"math"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 )
@@ -20,29 +22,34 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
-	log         calculation.CombatLog
-	skipLog     bool
-	recent      recentEvents
-	apparitions float64
-	sacrifice   spellSacrifice
-	remnants    lifeRemnants
-	parry       parryState
-	grenades    []pendingGrenade
-	exposure    bombWindow
-	magazine    magazine
-	pulses      []pulseStream
-	armour      *armourEvents
-	ice         barrier
-	independent bool
-	waitForMana bool
-	stance      brokenStance
-	walls       []wallEvent
-	spikeGroups []*damageGroup
-	manaWait    float64
-	hazards     hazardState
-	charges     chargeSet
-	resistance  float64
-	specials    []*specialAttack
+	expression           expressionState
+	rage                 poolBudget
+	rageCost, rageMisses float64
+	cascade              slamCascade
+	log                  calculation.CombatLog
+	skipLog              bool
+	recent               recentEvents
+	vampiricReady        float64
+	apparitions          float64
+	sacrifice            spellSacrifice
+	remnants             lifeRemnants
+	parry                parryState
+	grenades             []pendingGrenade
+	exposure             bombWindow
+	magazine             magazine
+	pulses               []pulseStream
+	armour               *armourEvents
+	ice                  barrier
+	independent          bool
+	waitForMana          bool
+	stance               brokenStance
+	walls                []wallEvent
+	spikeGroups          []*damageGroup
+	manaWait             float64
+	hazards              hazardState
+	charges              chargeSet
+	resistance           float64
+	specials             []*specialAttack
 
 	frost                                               frostMeter
 	seconds, now, missed, missedTrigger, blocked, steps float64
@@ -56,14 +63,23 @@ type fireEntry struct{ expires, amount float64 }
 func budget(m build.Model, s map[string]float64) *fight {
 	mana := s["ManaUnreserved"]
 	life := max(0, s["LifeUnreserved"]-1)
-	return &fight{independent: m.Config["independentCooldowns"].Value == "true", hazards: newHazards(m), frost: newFrost(m), seconds: configured(m, "rotationSeconds", 10),
-		mana: poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"], loss: s["ManaLossPerSecond"]},
-		life: poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
+	return &fight{
+		rageCost:    s["RageCost"],
+		rage:        poolBudget{cap: s["MaximumRage"], current: s["InitialRage"], regen: s["RageRegenPerSecond"]},
+		cascade:     slamCascade{overlap: int(min(3, max(0, configured(m, "cascadeOverlap", 0)))), specified: m.Config["cascadeOverlap"].Value != ""},
+		independent: m.Config["independentCooldowns"].Value == "true",
+		hazards:     newHazards(m), frost: newFrost(m),
+		seconds: configured(m, "rotationSeconds", 10),
+		mana:    poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"], loss: s["ManaLossPerSecond"]},
+		life:    poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
 	}
 }
 
 func (f *fight) advance(now float64) {
 	f.charges.advance(now)
+	if f.rage.cap > 0 {
+		f.rage.refill(f.now, now)
+	}
 	f.mana.refill(f.now, now)
 	f.life.refill(f.now, now)
 	f.sacrifice.advance(f.now, now)
@@ -73,13 +89,23 @@ func (f *fight) advance(now float64) {
 func (f *fight) pay(g *damageGroup) bool {
 	s := g.damage.Stats
 	mana, life := s["ManaCost"], s["LifeCost"]
-	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life {
+	rageShort := f.rage.current+1e-9 < f.rageCost
+	if rageShort {
+		f.rageMisses++
+	}
+	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life || rageShort {
 		f.record(g, "skip", 0, 0)
 		f.missed++
 		if g.automatic {
 			f.missedTrigger++
 		}
 		return false
+	}
+	if f.rageCost > 0 {
+		// Урон атаки рассчитан при начальной ярости. Для этого применения
+		// заменяем её текущей величиной до оплаты, не начисляя бонус дважды.
+		g.rageFactor = (100 + math.Floor(f.rage.current)) / (100 + math.Floor(s["InitialRage"]))
+		f.rage.spend(f.rageCost)
 	}
 	f.mana.spend(mana)
 	f.life.spend(life)
@@ -89,6 +115,13 @@ func (f *fight) pay(g *damageGroup) bool {
 
 func (f *fight) report(s map[string]float64) {
 	s["RotationSeconds"] = f.seconds
+	if f.rage.cap > 0 {
+		s["RotationRageSpent"], s["RotationRageRestored"] = f.rage.spent, f.rage.recovered
+		s["RotationRageRemaining"], s["RageResourceMisses"] = f.rage.current, f.rageMisses
+	}
+	if f.life.overflow > 0 {
+		s["RotationLifeOverflow"] = max(0, f.life.current-f.life.cap)
+	}
 	if f.mana.loss > 0 {
 		s["RotationManaLost"] = f.mana.lost
 	}

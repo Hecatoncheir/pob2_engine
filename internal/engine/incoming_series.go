@@ -49,7 +49,12 @@ func (p *defenceSeries) restore(at float64, s map[string]float64) {
 }
 
 func (p *defenceSeries) take(s map[string]float64) {
-	hit := p.shareWithShade(s, p.adaptedHit(s)*s["DefenceRollFactor"])
+	hit := p.adaptedHit(s) * s["DefenceRollFactor"]
+	if next := s["StyleFirstDeflect"] + s["StyleDeflections"]*s["StyleDeflectPeriod"]; next > 0 && p.at+timeEpsilon >= next {
+		hit *= 1 - s["DeflectedDamagePrevented"]/100
+		s["StyleDeflections"]++
+	}
+	hit = p.shareWithShade(s, hit)
 	hit = p.redirectTotem(hit, s)
 	if hit <= 0 {
 		return

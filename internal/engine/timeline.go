@@ -71,6 +71,7 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	original := g.damage
 	g.applyConduit(f.mana.current, factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
+	boost := f.vampiricBoost(g, factor)
 	f.exposure.apply(g, f.now)
 	f.applyStance(g)
 	if f.armour == nil {
@@ -79,17 +80,17 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 		f.hitArmour(g, g.damage, 1)
 	}
 	prior := f.stack(g)
-	if f.hazards.active && g.damage.Stats["FireAverage"] > 0 {
+	if f.hazards.active && g.damage.IgniteBase() > 0 {
 		chance, duration := g.damage.IgniteWindow(prior)
 		if chance > 0 && duration > 0 {
 			f.hazards.burns = append(f.hazards.burns, burnWindow{f.now + duration, chance})
 		}
 	}
-	if g.pulses != nil && g.damage.Stats["FireAverage"] > 0 {
+	if g.pulses != nil && g.damage.IgniteBase() > 0 {
 		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
 	}
 	f.remnantHit(g.damage.Stats)
-	f.drain(g, g.damage)
+	f.drainBoosted(g, g.damage, boost)
 	if g.automatic {
 		if f.frost.hit(g.damage, f.now, f.seconds) {
 			f.charges.frozen(f.now)
@@ -105,6 +106,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	if frozen {
 		f.charges.frozen(f.now)
 	}
+	f.expression.trigger(f.now, g)
 	f.charges.onHit(f.now, g)
 	if len(f.banks) == 0 {
 		return
@@ -168,13 +170,31 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 	}
 }
 
-func (f *fight) act(g *damageGroup) {
+func (f *fight) castTime(g *damageGroup) float64 {
 	cast := g.attackTime()
+	s := g.damage.Stats
+	bonus := s["FullManaCastSpeedPct"]
+	if bonus == 0 || !clientmeta.IsSpell(g.id) {
+		return cast
+	}
+	base := max(1, 100+s["CastSpeedWithoutFullMana"])
+	current := base
+	if f.mana.current >= s["Mana"] && s["Mana"] > 0 {
+		current += bonus
+	}
+	return cast * (base + s["InitiallyFullMana"]*bonus) / current
+}
+
+func (f *fight) act(g *damageGroup) {
+	cast := f.castTime(g)
 	if !f.beginStrike(g, cast) {
 		return
 	}
 	surge := f.charges.surge.use(g, f.now)
 	plan := f.charges.plan(g)
+	if g.rageFactor > 0 && clientmeta.HasTag(g.id, "Attack") {
+		plan.factor *= g.rageFactor
+	}
 	apparition := f.apparition(g)
 	plan.factor *= f.parry.consume(g.damage.Stats)
 	plan.factor *= f.sacrifice.cast(g, f.now)
@@ -231,6 +251,9 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 			g.uses++
 		}
 		f.finishStrike(g, plan, surge && i == 0, apparition && i == 0)
+		if i == 0 {
+			f.cascadeStrike(g, plan.factor)
+		}
 		cast = rules.Number("repeat_period", g.damage.Stats["Speed"], g.charge.RepeatSpeed)
 	}
 }
@@ -243,6 +266,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 	}
 	f.breakObjects(g)
 	f.strike(g, plan.factor)
+	f.aftershocks(g, plan.factor)
 	if surge {
 		f.charges.surge.blast(g)
 	}
@@ -251,6 +275,54 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 		copy.automatic = true
 		f.strike(&copy, 1)
 		g.strikes, g.weight, g.lastHit = copy.strikes, copy.weight, copy.lastHit
+	}
+}
+
+// Повторяется попадание, без оплаты, смены шага серии или повторного применения умения.
+func (f *fight) aftershocks(g *damageGroup, factor float64) {
+	chance := g.bonus("AftershockChance")
+	if chance <= 0 || g.automatic || g.minion || factor <= 0 {
+		return
+	}
+	hits := g.aftershock.take(chance / 100)
+	for range int(hits) {
+		f.strikeOnce(g, factor)
+	}
+	g.aftershocks += hits
+}
+
+type slamCascade struct {
+	uses, created, hits, overlap int
+	specified                    bool
+}
+
+func (f *fight) cascadeStrike(g *damageGroup, factor float64) {
+	count := int(g.bonus("CascadeAftershocks"))
+	if count <= 0 || g.automatic || g.minion || !clientmeta.HasTag(g.id, "Slam") || clientmeta.HasTag(g.id, "CreatesFissure") {
+		return
+	}
+	c := &f.cascade
+	c.uses++
+	if c.uses%3 != 0 {
+		return
+	}
+	c.created += count
+	// Толчки возникают в трёх разных областях. Попадания зависят от положения цели.
+	for range min(count, c.overlap) {
+		f.strikeOnce(g, factor)
+		c.hits++
+		g.aftershocks++
+	}
+}
+
+func (c slamCascade) report(r *calculation.Result) {
+	if c.created == 0 {
+		return
+	}
+	r.Stats["CascadeAftershocks"] = float64(c.created)
+	r.Stats["CascadeAftershockHits"] = float64(c.hits)
+	if !c.specified {
+		missing(r, "cascadeOverlap", "Укажите, сколько дополнительных толчков каждого третьего удара задевает цель (0–3).")
 	}
 }
 
@@ -364,6 +436,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	if p := f.mana.presence; p != nil {
 		s["ConduitPresenceSeconds"] = p.duration(0, f.seconds)
 	}
+	f.cascade.report(r)
 	f.report(s)
 	f.recent.report(s)
 	s["TriggerCooldownMisses"] = f.blocked
@@ -377,7 +450,10 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 			diagnostic(r, "calculated", "rotation.cost", fmt.Sprintf("Из-за нехватки маны герой ждал восстановления %.2f с. За это время урон от новых применений не начислялся.", f.manaWait))
 		}
 	}
-	if f.missed > 0 {
+	if f.rageMisses > 0 {
+		diagnostic(r, "resource", "rotation.rage", "Часть применений пропущена из-за нехватки ярости. Проверьте начальную ярость и её восстановление.")
+	}
+	if f.missed > f.rageMisses {
 		diagnostic(r, "resource", "rotation.cost", "Часть применений пропущена из-за нехватки маны или здоровья. Увеличьте восстановление или уменьшите затраты.")
 	}
 }
@@ -385,6 +461,12 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	reportBolts(s, g.damage.Stats, prefix)
+	if g.vampiricHits > 0 {
+		s[prefix+"VampiricHits"] = g.vampiricHits
+	}
+	if g.aftershocks > 0 {
+		s[prefix+"Aftershocks"] = g.aftershocks
+	}
 	g.reportGrenade(s, prefix, seconds)
 	if g.minion {
 		s[prefix+"MinionCount"] = g.damage.Stats["MinionCount"]

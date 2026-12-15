@@ -186,7 +186,9 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	if m.Config["minionCritChance"].Value == "" {
 		assumption(r, "minion.crit", "Для обычной атаки призванного существа принят базовый шанс критического удара 5%. Его можно уточнить в условиях.")
 	}
-	hit := max(0, d.Mods.Resolve("MinionDamage", nil).Apply(base, modifier.Exact)) * (1 + chance*bonus/10000)
+	damage := d.Mods.Resolve("MinionDamage", nil)
+	damage.Increased += d.Mods.Resolve("MinionPhysicalDamage", nil).Increased
+	hit := max(0, damage.Apply(base, modifier.Exact)) * (1 + chance*bonus/10000)
 	speed := max(0, d.Mods.Resolve("MinionAttackSpeed", nil).Apply(1000/v.AttackMS, modifier.Exact))
 	weighted := minionWeight(m, d, n)
 	if requestedMinions(m, g.index) > n {

@@ -32,9 +32,9 @@ def vary(xml, index):
     return ET.tostring(root, encoding='unicode')
 
 
-def corpus(client, tree):
+def corpus(client, tree, count=5000):
     seen = set()
-    for batch in range(10):
+    for batch in range(math.ceil(count / 540)):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             generate(client, folder, tree, seed=batch)
@@ -47,7 +47,7 @@ def corpus(client, tree):
                     raise ValueError(f'Повтор документа {path}')
                 seen.add(digest)
                 yield f'{batch}-{path.stem}', xml
-                if len(seen) == 5000:
+                if len(seen) == count:
                     return
     raise ValueError('Недостаточно уникальных сборок')
 
@@ -59,12 +59,21 @@ def property_id(issue):
     return issue['path'] + ' — ' + issue['message']
 
 
+def property_variant(issue):
+    # Одна позиция может иметь разные эффекты в зависимости от восхождения.
+    match = re.match(r'Позиция (\d+) \((.+)\) — не учтено свойств', issue['message'])
+    if match:
+        return f'tree.{match[1]} · {match[2]}'
+    return property_id(issue)
+
+
 def metrics(report):
     stats = report['stats']
     if any(not math.isfinite(v) for v in stats.values()):
         raise ValueError('Получено неконечное число')
     return dict(input=report['input'], weapon=report['weaponSet'],
                 stats={key: stats.get(key) for key in FIELDS},
+                variants=sorted({property_variant(i) for i in report['issues'] if i['code']=='unsupported'}),
                 unsupported=sorted({property_id(i) for i in report['issues'] if i['code']=='unsupported'}),
                 issues=sorted((i['code'],i['path']) for i in report['issues']))
 
@@ -104,9 +113,10 @@ def coverage(rows):
     positive = sum((r['stats']['FullDPS'] or 0)>0 for r in rows.values())
     missing = Counter(k for r in rows.values() for k in r['unsupported'])
     examples = {k:next(name for name in sorted(rows) if k in rows[name]['unsupported']) for k in missing}
+    variants = Counter(k for r in rows.values() for k in r.get("variants", r["unsupported"]))
     affected = sum(bool(r['unsupported']) for r in rows.values())
     return dict(count=len(rows), positive=positive, weaponSets=sets, issues=issues,
-                unsupported=missing, affected=affected, examples=examples, invalid=sorted(invalid))
+                unsupported=missing, variants=variants, affected=affected, examples=examples, invalid=sorted(invalid))
 
 
 def main():
@@ -114,11 +124,12 @@ def main():
     parser.add_argument('engine')
     parser.add_argument('client',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--count', type=int, choices=(5000, 10000), default=5000, help='Число уникальных сборок')
     parser.add_argument('--previous',type=Path)
     parser.add_argument('--workers',type=int,choices=range(1,17),default=4)
     args = parser.parse_args()
     args.output.mkdir(exist_ok=False)
-    cases = list(corpus(json.loads(args.client.read_text(encoding='utf-8')),tree_data()))
+    cases = list(corpus(json.loads(args.client.read_text(encoding='utf-8')),tree_data(), args.count))
     parts = [cases[i::args.workers] for i in range(args.workers)]
     with ThreadPoolExecutor(args.workers) as pool:
         batches = pool.map(lambda part:process(args.engine,part),parts)
@@ -129,7 +140,7 @@ def main():
     write('metrics.json',rows)
     write('coverage.json',summary)
     print(summary['count'],summary['positive'],summary['weaponSets'],summary['issues'])
-    if len(set(r['input'] for r in rows.values())) != 5000 or set(summary['weaponSets']) != {1,2,3}:
+    if len(set(r['input'] for r in rows.values())) != args.count or set(summary['weaponSets']) != {1,2,3}:
         raise ValueError('Повторы входов или пропущен набор оружия')
     if args.previous:
         previous=json.loads((args.previous/'metrics.json').read_text(encoding='utf-8'))

@@ -44,9 +44,9 @@ func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]fl
 	v["Lightning"] -= moved
 	total := v["Physical"] + v["Cold"] + v["Fire"] + v["Lightning"] + v["Chaos"]
 	gains := damageGains(d.Mods)
-	physical, lightning := v["Physical"], v["Lightning"]
+	physical, lightning, cold := v["Physical"], v["Lightning"], v["Cold"]
 	for _, name := range damageElements {
-		v[name] += gains.extra(name, total, physical, lightning)
+		v[name] += gains.extra(name, total, physical, lightning, cold)
 	}
 	v["Cold"] += total * h.extraCold / 100
 	return v

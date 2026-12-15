@@ -43,6 +43,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   tree-texture               Прочитать текстуру дерева в формате PNG
   audit                     Сверить XML с эталонными показателями из JSON
   rules                     Формулы YAML, тесты, объяснение и сравнение
+  coverage                  Распознавание свойств дерева и данных каталога
   league                    Снимок лиги, сравнение выпусков и перенос копии XML
   native                    Автономный расчёт Go по плану JSON без PoB и сети
   calculate                 Рассчитать --file JSON на Go, XML или --session на Go
@@ -128,6 +129,8 @@ func (r runner) run(ctx context.Context, args []string) error {
 		return r.audit(ctx, args[1:])
 	case "rules":
 		return r.rules(args[1:])
+	case "coverage":
+		return r.leagueInfo(args)
 	case "league":
 		return r.league(ctx, args[1:])
 	case "native":

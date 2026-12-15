@@ -6,6 +6,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
@@ -24,11 +25,25 @@ func closeProjectile(m build.Model, r *calculation.Result, kind string) {
 	}
 }
 
+func implantChoice(m build.Model, r *calculation.Result) int {
+	nodes, _ := activeNodes(m)
+	if !slices.Contains(nodes, 60287) {
+		return -1
+	}
+	selected := configured(m, "implantedAttribute", 0)
+	if selected < 1 || selected > 3 || selected != float64(int(selected)) {
+		missing(r, "config.implantedAttribute", "Выберите требование к характеристике для узла «Вживлённые камни».")
+		return -1
+	}
+	return int(selected) - 1
+}
+
 // Качество нужно раньше расчёта свойств камня. Применяем прибавку
 // к копии активных умений один раз для всех действий ротации.
 func withSkillQuality(m build.Model, r *calculation.Result) build.Model {
 	bonus := passiveQuality(m)
-	if bonus <= 0 {
+	attribute := implantChoice(m, r)
+	if bonus <= 0 && attribute < 0 {
 		return m
 	}
 	r.Stats["SkillQualityBonus"] = float64(bonus)
@@ -38,7 +53,12 @@ func withSkillQuality(m build.Model, r *calculation.Result) build.Model {
 			continue
 		}
 		m.Groups[i].Gems = slices.Clone(group.Gems)
-		m.Groups[i].Gems[0].Quality += bonus
+		gem := &m.Groups[i].Gems[0]
+		gem.Quality += bonus
+		if attribute >= 0 && clientmeta.SkillAttributes(gem.ID)[attribute] > 0 {
+			gem.Level += 2
+			r.Stats["ImplantedSkills"]++
+		}
 	}
 	return m
 }

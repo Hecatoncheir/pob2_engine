@@ -9,10 +9,13 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
 // Данные получены только из публичного дерева GGG. См. tool/native_tree.py.
@@ -123,6 +126,15 @@ func (t *tree) paths(c character, allocated []int) map[int]trail {
 		seen[pos] = trail{}
 	}
 	queue := slices.Clone(allocated)
+	if c.selected.ID == "Druid1" && slices.Contains(allocated, EntwinedRealities) {
+		for _, id := range allocated {
+			for _, next := range t.entwined(id) {
+				if t.visit(c, seen, id, next) {
+					queue = append(queue, next)
+				}
+			}
+		}
+	}
 	for i := 0; i < len(queue); i++ {
 		here := queue[i]
 		for _, next := range t.Nodes[here].Edges {
@@ -206,6 +218,7 @@ type Node struct {
 func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Result) error {
 	r.Modifiers = c.Attributes.modifiers("class." + r.Class)
 	left := maps.Clone(choices)
+	effect := t.smallEffect(c, allocated)
 	for _, pos := range allocated[1:] {
 		if t.starts[pos] {
 			continue
@@ -222,7 +235,7 @@ func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Re
 			delete(left, pos)
 		}
 		t.connectedArmour(&node, allocated, r)
-		r.addNode(node)
+		r.addScaledNode(node, effect, t.Nodes[pos].Kind == "Normal")
 	}
 	if len(left) > 0 {
 		return fmt.Errorf("характеристика указана вне выбранных узлов выбора")
@@ -242,8 +255,39 @@ func (r *Result) choose(node Node) error {
 	return nil
 }
 
-func (r *Result) addNode(n Node) {
+// Величина берётся из действующей версии узла до обхода остальных позиций.
+// Порядок выбора узлов в документе не влияет на результат.
+func (t *tree) smallEffect(c character, allocated []int) float64 {
+	const hulkingForm = 30115
+	if !slices.Contains(allocated, hulkingForm) {
+		return 0
+	}
+	node := Node{Position: hulkingForm, passive: t.skill(c, hulkingForm)}
+	return node.additional().Resolve("SmallPassiveEffect", nil).Increased
+}
+
+func scaleSmall(n *Node, extra modifier.List, pct float64) {
+	scale := func(value float64) float64 {
+		if math.Trunc(value) == value {
+			return math.Trunc(value * (1 + pct/100))
+		}
+		return value * (1 + pct/100)
+	}
+	for k, v := range n.Stats {
+		n.Stats[k] = scale(v)
+	}
+	for i, mod := range extra {
+		extra[i].Value = scale(mod.Value)
+	}
+}
+
+func (r *Result) addNode(n Node) { r.addScaledNode(n, 0, false) }
+
+func (r *Result) addScaledNode(n Node, effect float64, small bool) {
 	extra := n.effects(r.conditions)
+	if small && effect > 0 {
+		scaleSmall(&n, extra, effect)
+	}
 	n.readGrants()
 	if n.Unknown > 0 {
 		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d (%s) — не учтено свойств: %d", n.Position, n.Name, n.Unknown))

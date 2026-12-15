@@ -27,6 +27,19 @@ func (n *Node) choiceEffects(flags Conditions) modifier.List {
 	if n.Unknown == 0 {
 		return nil
 	}
+	if n.Position == 60287 && slices.Equal(n.Lines, []string{
+		"• +2 to Level of all Skills with a Strength requirement",
+		"• +2 to Level of all Skills with a Dexterity requirement",
+		"• +2 to Level of all Skills with an Intelligence requirement",
+	}) {
+		n.Unknown--
+		var result modifier.List
+		result.Add("ImplantedSkillLevels", modifier.Base, 2, "tree.60287")
+		return result
+	}
+	if options, ok := numberedChoices[n.Position]; ok && slices.Equal(n.Lines, options.lines) {
+		return n.numberedChoice(flags, options)
+	}
 	for _, v := range passiveChoices {
 		if !slices.Equal(n.Lines, v.lines) {
 			continue
@@ -45,5 +58,34 @@ func (n *Node) choiceEffects(flags Conditions) modifier.List {
 		result.Add(stat, modifier.Base, 1, fmt.Sprintf("tree.%d", n.Position))
 		return result
 	}
+	return nil
+}
+
+type numberedChoice struct {
+	key          string
+	stats, lines []string
+}
+
+var numberedChoices = map[int]numberedChoice{
+	57008: {"defensiveStyle", []string{"RageDeferral", "OverflowLeech", "FreshDeflect"}, []string{"• Prevent 0.5% of Life Loss from Hits per Rage, up to a maximum of 50%, then lose\nthat much Life over 4 seconds / 30% less effects of Rage",
+		"• Life Leech can Overflow maximum Life / 80% less amount of Life Leeched while on Full Life",
+		"• Deflect Hits you take if you haven't Deflected Recently / Deflecting grants a Frenzy Charge if you haven't Deflected Recently"}},
+	3781: {"chaosWeave", []string{"ChaosIgnite", "ChaosFreeze", "ChaosShock", "Unravelling"}, []string{"• Chaos Damage from Hits also Contributes to Flammability and Ignite Magnitudes",
+		"• Chaos Damage from Hits also Contributes to Freeze Buildup",
+		"• Chaos Damage from Hits also Contributes to Shock Chance",
+		"• Grants Unravelling"}},
+}
+
+func (n *Node) numberedChoice(flags Conditions, options numberedChoice) modifier.List {
+	n.Unknown--
+	for i, stat := range options.stats {
+		if !flags[fmt.Sprintf("%s%d", options.key, i+1)] {
+			continue
+		}
+		var mods modifier.List
+		mods.Add(stat, modifier.Base, 1, fmt.Sprintf("tree.%d", n.Position))
+		return mods
+	}
+	n.Missing = append(n.Missing, options.key)
 	return nil
 }

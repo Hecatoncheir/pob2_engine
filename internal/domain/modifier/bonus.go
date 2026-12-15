@@ -43,7 +43,7 @@ func Additional(line, source string) List {
 
 // Property не теряет условие YAML. Вызывающий код обязан проверить его до применения.
 func Property(line, source string) (List, string) {
-	line = strings.ToLower(line)
+	line = strings.ToLower(strings.TrimSpace(line))
 	pos := amountPattern.FindStringIndex(line)
 	if pos == nil {
 		return nil, ""

@@ -81,18 +81,20 @@ func addBonded(r *calculation.Result, source, key string, amount float64) bool {
 }
 
 var advancedRules = map[string]bonusRule{
-	"active_skill_area_of_effect_+%_final":   {"SkillArea", modifier.More},
-	"base_cooldown_speed_+%":                 {"CooldownRecovery", modifier.Increase},
-	"active_skill_physical_damage_+%_final":  {"Damage.physical", modifier.More},
-	"active_skill_fire_damage_+%_final":      {"Damage.fire", modifier.More},
-	"active_skill_cold_damage_+%_final":      {"Damage.cold", modifier.More},
-	"active_skill_lightning_damage_+%_final": {"Damage.lightning", modifier.More},
-	"active_skill_chaos_damage_+%_final":     {"Damage.chaos", modifier.More},
-	"active_skill_quality_duration_+%_final": {"SkillDuration", modifier.More},
-	"base_skill_effect_duration":             {"DurationMs", modifier.Base},
-	"base_number_of_projectiles":             {"AdditionalProjectiles", modifier.Base},
-	"base_number_of_totems_allowed":          {"TotemLimit", modifier.Base},
-	"base_reservation_efficiency_+%":         {"SpiritEfficiency", modifier.Increase},
+	"active_skill_critical_strike_chance_+%_final": {"CritChance", modifier.More},
+	"slam_aftershock_chance_%":                     {"AftershockChance", modifier.Base},
+	"active_skill_area_of_effect_+%_final":         {"SkillArea", modifier.More},
+	"base_cooldown_speed_+%":                       {"CooldownRecovery", modifier.Increase},
+	"active_skill_physical_damage_+%_final":        {"Damage.physical", modifier.More},
+	"active_skill_fire_damage_+%_final":            {"Damage.fire", modifier.More},
+	"active_skill_cold_damage_+%_final":            {"Damage.cold", modifier.More},
+	"active_skill_lightning_damage_+%_final":       {"Damage.lightning", modifier.More},
+	"active_skill_chaos_damage_+%_final":           {"Damage.chaos", modifier.More},
+	"active_skill_quality_duration_+%_final":       {"SkillDuration", modifier.More},
+	"base_skill_effect_duration":                   {"DurationMs", modifier.Base},
+	"base_number_of_projectiles":                   {"AdditionalProjectiles", modifier.Base},
+	"base_number_of_totems_allowed":                {"TotemLimit", modifier.Base},
+	"base_reservation_efficiency_+%":               {"SpiritEfficiency", modifier.Increase},
 }
 
 // Отдельная шкала дополняет штатное качество активного камня.

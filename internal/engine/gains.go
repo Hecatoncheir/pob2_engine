@@ -19,6 +19,8 @@ func damageGains(mods modifier.List) gains {
 		g[name] = mods.Resolve("Gain"+name, nil).Base
 	}
 	g["Lightning"] += mods.Resolve("ExtraLightning", nil).Base
+	g["LightningFromCold"] = mods.Resolve("LightningFromCold", nil).Base
+	g["FireFromCold"] = mods.Resolve("FireFromCold", nil).Base
 	g["LightningAsCold"] = mods.Resolve("LightningAsCold", nil).Base
 	g["PhysicalAsChaos"] = mods.Resolve("PhysicalAsExtraChaos", nil).Base
 	g["PhysicalAsFire"] = mods.Resolve("PhysicalAsExtraFire", nil).Base
@@ -29,7 +31,7 @@ func damageGains(mods modifier.List) gains {
 	return g
 }
 
-func (g gains) extra(name string, total, physical, lightning float64) float64 {
+func (g gains) extra(name string, total, physical, lightning, cold float64) float64 {
 	v := total * g[name]
 	switch name {
 	case "Chaos":
@@ -37,7 +39,9 @@ func (g gains) extra(name string, total, physical, lightning float64) float64 {
 	case "Cold":
 		v += lightning * g["LightningAsCold"]
 	case "Fire":
-		v += physical * g["PhysicalAsFire"]
+		v += physical*g["PhysicalAsFire"] + cold*g["FireFromCold"]
+	case "Lightning":
+		v += cold * g["LightningFromCold"]
 	}
 	return v / 100
 }
@@ -56,13 +60,8 @@ func applyGains(r *calculation.Result) {
 	g["Chaos"] += r.Stats["QualityGainChaos"]
 	physical, lightning, cold, total := gainBases(r)
 	for _, name := range damageElements {
-		lo := g.extra(name, total.Min, physical.Min, lightning.Min)
-		hi := g.extra(name, total.Max, physical.Max, lightning.Max)
-		if name == "Fire" {
-			ratio := r.Modifiers.Resolve("FireFromCold", nil).Base / 100
-			lo += cold.Min * ratio
-			hi += cold.Max * ratio
-		}
+		lo := g.extra(name, total.Min, physical.Min, lightning.Min, cold.Min)
+		hi := g.extra(name, total.Max, physical.Max, lightning.Max, cold.Max)
 		if hi > 0 {
 			addRange(r, strings.ToLower(name), weaponStats{Min: lo, Max: hi}, 1, "gain."+name)
 		}

@@ -19,6 +19,7 @@ type leechEffect struct {
 }
 
 type leechState struct {
+	overflow            float64
 	effects             []leechEffect
 	generated, restored float64
 }
@@ -35,8 +36,11 @@ func (p *poolBudget) addLeech(now, amount float64, v native.LeechSource) {
 	if amount <= 0 || v.Speed <= 0 {
 		return
 	}
+	if p.overflow > 0 && p.current >= p.cap {
+		amount *= 0.2
+	}
 	p.generated += amount
-	if !v.Retain && p.current >= p.cap {
+	if !v.Retain && p.current >= p.cap+p.overflow {
 		return
 	}
 	duration := clientmeta.Recovery().LeechSeconds / v.Speed
@@ -47,7 +51,7 @@ func (p *poolBudget) addLeech(now, amount float64, v native.LeechSource) {
 // если более сильный уже закончился. При заполнении остатка обычные эффекты исчезают.
 func (p *poolBudget) strongest(now float64) leechEffect {
 	p.effects = slices.DeleteFunc(p.effects, func(e leechEffect) bool {
-		return e.end <= now || (!e.retain && p.current >= p.cap)
+		return e.end <= now || (!e.retain && p.current >= p.cap+p.overflow)
 	})
 	var best leechEffect
 	for _, e := range p.effects {
@@ -79,6 +83,11 @@ func (p *poolBudget) refill(from, to float64) {
 // Потеря маны продолжается и при полном запасе. Ограничиваем
 // итоговый баланс, а фактическое восстановление считаем отдельно.
 func (p *poolBudget) recoverFor(seconds, leech float64) {
+	// Выше обычного предела продолжает работать только похищение.
+	if p.overflow > 0 && leech > 0 {
+		p.recoverOverflow(seconds, leech)
+		return
+	}
 	speed := p.regen + leech
 	loss := min(p.current+seconds*speed, seconds*p.loss)
 	amount := min(max(0, p.cap-p.current+loss), seconds*speed)
@@ -88,6 +97,15 @@ func (p *poolBudget) recoverFor(seconds, leech float64) {
 	if speed > 0 {
 		p.restored += amount * leech / speed
 	}
+}
+
+func (p *poolBudget) recoverOverflow(seconds, leech float64) {
+	normal := min(seconds, max(0, p.cap-p.current)/(p.regen+leech))
+	regen := normal * p.regen
+	amount := min(seconds*leech, max(0, p.cap+p.overflow-p.current-regen))
+	p.current += regen + amount
+	p.recovered += regen + amount
+	p.restored += amount
 }
 
 // Обе кривые DefaultMonsterStats сверены по всем 100 уровням
@@ -101,6 +119,9 @@ func checkedLeechCurve(values []float64, build string) bool {
 }
 
 func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*damageGroup) {
+	if r.Stats["OverflowLeech"] > 0 {
+		f.life.overflow = math.Floor(r.Stats["Life"] / 2)
+	}
 	f.charges.setup(m, r, groups)
 	table := clientmeta.Recovery().EstimatedResistance
 	level := min(len(table), max(1, int(r.Stats["EnemyLevel"])))
@@ -113,7 +134,7 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 		attack, spell := g.link != nil || len(clientmeta.Attacks(g.id)) > 0, clientmeta.IsSpell(g.id)
 		g.life = g.damage.LeechSource("Life", configured(m, "lifeLeechPct", 0), attack, spell)
 		g.mana = g.damage.LeechSource("Mana", configured(m, "manaLeechPct", 0), attack, spell)
-		anyLeech = anyLeech || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
+		anyLeech = anyLeech || g.bonus("VampiricInterval") > 0 || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
 	}
 	if !anyLeech {
 		return
@@ -130,7 +151,15 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 }
 
 func (f *fight) drain(g *damageGroup, d native.SkillDamage) {
-	f.life.leech(f.now, d, g.life, f.resistance)
+	f.drainBoosted(g, d, false)
+}
+
+func (f *fight) drainBoosted(g *damageGroup, d native.SkillDamage, boost bool) {
+	life := g.life
+	if boost {
+		life.Physical += 30
+	}
+	f.life.leech(f.now, d, life, f.resistance)
 	f.mana.leech(f.now, d, g.mana, f.resistance)
 }
 

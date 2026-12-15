@@ -1,7 +1,7 @@
 {
   "client": "27353744",
   "tree": "1.0.0",
-  "formula": "40",
+  "formula": "41",
   "cases": [
     {"name":"FrostWall","element":"cold","low":50,"high":76,"expected":{"FullDPS":0,"SkillPartDPS":23.31,"CrystalExplosions":0,"Group1Uses":4}},
     {"name":"FrostWall","element":"cold","low":50,"high":76,"config":{"iceCrystalDelay":"0.2"},"expected":{"FullDPS":5.5944,"CrystalDamagePct":20,"CrystalExplosions":4,"Group1FirstHitSeconds":1,"Group1LastHitSeconds":10}},

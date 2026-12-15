@@ -18,7 +18,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "40"
+const formulaVersion = "41"
 
 const gemFormat = 2
 
@@ -50,8 +50,12 @@ func formulaRevision(number string) string {
 	case "34", "35", "36", "37":
 		return attributes
 	}
-	return league.Hash([]string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(),
-		fmt.Sprintf("%x", sha256.Sum256(ascendancyData))})
+	data := fmt.Sprintf("%x", sha256.Sum256(ascendancyData))
+	if number == "39" || number == "40" {
+		// До добавления диапазонов здоровья и маны для Каменных кулаков.
+		data = "5f69588e56bb6644b29b20605174c92f1f84539c92d18e16f5c0c91f7396bde4"
+	}
+	return league.Hash([]string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data})
 }
 func revisionForMeta(number, meta string) string {
 	return league.Hash([]string{number, native.TreeDigest(), clientHash, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
@@ -96,7 +100,7 @@ func sameSource(rev string) bool {
 	if clientmeta.SHA256() != "a01fc9703ee403807d0f86f4c8fcc9d43628ab5874ca09b987351b2b1570bc2b" {
 		return false
 	}
-	for _, number := range []string{"30", "31", "32", "33", "34", "35", "36", "37", "38", "39"} {
+	for _, number := range []string{"30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40"} {
 		if rev == formulaRevision(number) {
 			return true
 		}

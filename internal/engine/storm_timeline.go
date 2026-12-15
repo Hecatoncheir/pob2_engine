@@ -99,6 +99,7 @@ func (p *stormPlan) reportGroups(s map[string]float64) {
 	}
 	if p.storm != nil {
 		s[p.storm.prefix+"TriggeredCasts"] += 0
+		s["ElementalStormLevel"] = float64(p.storm.level)
 		s["ElementalStormDPS"] = s[p.storm.prefix+"DPS"]
 	}
 	for _, g := range append(slices.Clone(p.direct), p.rain, p.orb, p.storm, p.bolt) {

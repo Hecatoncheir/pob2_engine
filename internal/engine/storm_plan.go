@@ -74,7 +74,7 @@ type stormPlan struct {
 	rainCoverage                     float64
 }
 
-func (p *rotationPlan) needsStorms(r *calculation.Result) bool {
+func (p *rotationPlan) needsStorms(m build.Model, r *calculation.Result) bool {
 	for _, g := range p.groups {
 		if g.id == orbID || g.id == rainID || g.id == stormID || g.bonus("LivingLimit") > 0 || g.bonus("StaticLimit") > 0 {
 			return true
@@ -83,20 +83,23 @@ func (p *rotationPlan) needsStorms(r *calculation.Result) bool {
 	if r.Modifiers.Resolve("BoltOnCrit", nil).Known {
 		return true
 	}
-	if r.Modifiers.Resolve("StormOnCrit", nil).Known {
-		for _, g := range p.groups {
-			if !clientmeta.IsSpell(g.id) || g.damage.Stats["CritChance"] <= 0 {
-				continue
+	if !r.Modifiers.Resolve("StormOnCrit", nil).Known || hasGroup(m, stormID) {
+		return false
+	}
+	for _, g := range p.groups {
+		if clientmeta.IsSpell(g.id) && g.damage.Stats["CritChance"] > 0 {
+			if configured(m, "elementalStormLevel", 0) > 0 {
+				return true
 			}
-			diagnostic(r, "missing", "rotation.storm", "Укажите уровень дарованной «Стихийной бури» в группе умений для расчёта срабатываний от критических ударов чар.")
-			break
+			missingStormLevel(r)
+			return false
 		}
 	}
 	return false
 }
 
 func (p *rotationPlan) setupStorms(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target) (*stormPlan, error) {
-	if !p.needsStorms(r) || len(p.groups) == 0 {
+	if !p.needsStorms(m, r) || len(p.groups) == 0 {
 		return nil, nil
 	}
 	plan := &stormPlan{
@@ -182,7 +185,11 @@ func (p *stormPlan) triggers(ctx context.Context, c *Calculator, m build.Model, 
 		p.bolt = nil
 	}
 	if p.mods.Resolve("StormOnCrit", nil).Known && !hasGroup(m, stormID) {
-		warn(r, "rotation.storm", "Для расчёта «Стихийной бури» добавьте группу с уровнем дарованного умения.")
+		var err error
+		p.storm, err = p.grantedStorm(ctx, c, m, r)
+		if err != nil {
+			return err
+		}
 	}
 	if p.bolt != nil || hasGroup(m, boltID) || !p.mods.Resolve("BoltOnCrit", nil).Known {
 		return nil
@@ -192,20 +199,40 @@ func (p *stormPlan) triggers(ctx context.Context, c *Calculator, m build.Model, 
 		warn(r, "rotation.bolt", "Для срабатывания разряда нужен уровень дарованного умения Lightning Bolt.")
 		return nil
 	}
-	gem := build.Gem{ID: boltID, Name: "Lightning Bolt", Enabled: true, Level: level}
+	var err error
+	p.bolt, err = p.granted(ctx, c, m, r, boltID, "Lightning Bolt", "ChoirBolt", level)
+	return err
+}
+
+func (p *stormPlan) grantedStorm(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result) (*stormSkill, error) {
+	level := int(configured(m, "elementalStormLevel", 0))
+	if level < 1 || level > 40 {
+		missingStormLevel(r)
+		return nil, nil
+	}
+	return p.granted(ctx, c, m, r, stormID, "Elemental Storm", "ElementalStorm", level)
+}
+
+func missingStormLevel(r *calculation.Result) {
+	diagnostic(r, "missing", "rotation.storm", "Укажите уровень дарованной «Стихийной бури» в условиях или группе умений для расчёта срабатываний.")
+}
+
+func (p *stormPlan) granted(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, id, name, prefix string, level int) (*stormSkill, error) {
+	gem := build.Gem{ID: id, Name: name, Enabled: true, Level: level}
 	m.Groups = append(slices.Clone(m.Groups), build.Group{Enabled: true, Gems: []build.Gem{gem}})
 	skill, err := c.secondary(ctx, m, len(m.Groups))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if skill.Stats["LightningAverage"] <= 0 {
-		warn(r, "rotation.bolt", "В каталоге нет диапазона урона разряда амулета.")
-		return nil
+		warn(r, "rotation."+prefix, "В каталоге нет диапазона урона "+name+" для заданного уровня.")
+		return nil, nil
 	}
-	p.bolt = stormProfile(&damageGroup{automatic: true, id: boltID, damage: native.SkillDamage{Stats: skill.Stats, Mods: skill.Modifiers, Target: p.target}})
-	p.bolt.prefix = "ChoirBolt"
-	return nil
+	g := stormProfile(&damageGroup{automatic: true, id: id, damage: native.SkillDamage{Stats: skill.Stats, Mods: skill.Modifiers, Target: p.target}})
+	g.prefix = prefix
+	return g, nil
 }
+
 func hasGroup(m build.Model, id string) bool {
 	return slices.ContainsFunc(m.Groups, func(g build.Group) bool { return len(g.Gems) > 0 && g.Gems[0].ID == id })
 }

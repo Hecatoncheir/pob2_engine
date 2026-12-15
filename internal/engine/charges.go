@@ -30,6 +30,7 @@ func (r *remainder) take(expected float64) float64 {
 }
 
 type chargePool struct {
+	nextDeflect, deflectPeriod                   float64
 	lastSpent                                    float64
 	limit, duration, current, initial, expires   float64
 	gained, spent, expired, kept, wasted, missed float64
@@ -48,6 +49,8 @@ type chargeSet struct {
 
 func (c *chargeSet) setup(m build.Model, r *calculation.Result, groups []*damageGroup) {
 	c.surge.setup(m, r)
+	c.pools[frenzy].nextDeflect = r.Stats["StyleFirstDeflect"]
+	c.pools[frenzy].deflectPeriod = r.Stats["StyleDeflectPeriod"]
 	c.primed = m.Config["enemyPrimedForStun"].Value == "true"
 	c.enemyPower = configured(m, "enemyPower", 1)
 	if m.Config["enemyRare"].Value == "true" {
@@ -118,6 +121,11 @@ func (p *chargePool) advance(now float64) { p.advanceWithSurge(now, nil) }
 func (p *chargePool) advanceWithSurge(now float64, v *surgeState) {
 	for {
 		gain, use := nextCharge(p.incoming, p.gainRate), nextCharge(p.outgoing, p.spendRate)
+		if p.deflectPeriod > 0 && p.nextDeflect <= min(gain, use, now+timeEpsilon) {
+			p.add(p.nextDeflect, 1)
+			p.nextDeflect += p.deflectPeriod
+			continue
+		}
 		if min(gain, use) > now+1e-9 {
 			break
 		}
@@ -289,7 +297,20 @@ func (c *chargeSet) plan(g *damageGroup) strikePlan {
 			action.factor = 0
 		}
 	}
+	action.factor *= c.powerSpell(g)
 	return action
+}
+
+// Проверка после собственного расхода умения исключает двойное списание.
+func (c *chargeSet) powerSpell(g *damageGroup) float64 {
+	bonus := g.bonus("PowerSpellMore")
+	if bonus == 0 || g.charge.Kind == "repeat" || g.charge.Kind == "thunder" || !clientmeta.IsSpell(g.id) {
+		return 1
+	}
+	if c.pools[power].current < 1 || c.consume(g, power, 1) == 0 {
+		return 1
+	}
+	return 1 + bonus/100
 }
 
 func (g *damageGroup) enhance(n float64) float64 {

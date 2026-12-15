@@ -94,7 +94,7 @@ func finalSkillCosts(r *calculation.Result) {
 	efficiency := mods.Resolve("ManaCostEfficiency", nil).Increased
 	convert := min(100, max(0, mods.Resolve("LifeInstead", nil).Base)) / 100
 	blood := mods.Resolve("AdditionalLifeCost", nil).Known
-	if efficiency == 0 && convert == 0 && !blood {
+	if efficiency == 0 && convert == 0 && !blood && mods.Resolve("ManaCost", nil).Increased == 0 {
 		return
 	}
 	s["ManaCostEfficiency"] = efficiency
@@ -138,6 +138,10 @@ func applyManaBonuses(r *calculation.Result) {
 		mods.Add("Damage.spell", modifier.Increase, pct*math.Floor(r.Stats["Mana"]/100), "attribute.Mana")
 	}
 	finalSkillCosts(r)
+	if r.Stats["LifeCost"] > 0 {
+		addPer(mods, "LifeSpellDamage", "Damage.spell", 1)
+		addLifeCostDamage(r)
+	}
 	if mods.Resolve("ArcaneSurge", nil).Known {
 		r.Stats["ArcaneSurge"] = 1
 	}
@@ -158,7 +162,11 @@ func shieldThresholds(r *calculation.Result) {
 	if life <= 0 {
 		return
 	}
-	stun := life + es*mods.Resolve("ShieldToStun", nil).Base/100
+	base := life
+	if v := mods.Resolve("StunBaseShield", nil); v.Known {
+		base = es * v.Base / 100
+	}
+	stun := base + es*mods.Resolve("ShieldToStun", nil).Base/100
 	stun += s["Str"]*mods.Resolve("StunPerStrength", nil).Base + mods.Resolve("ItemArmour", nil).Base*mods.Resolve("StunFromItems", nil).Base/100
 	s["StunThreshold"] = mods.Resolve("StunThreshold", nil).Apply(stun, modifier.Floor)
 	if pct := s["ActionStunThresholdPct"]; pct != 0 {

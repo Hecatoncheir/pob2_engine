@@ -11,7 +11,13 @@ import (
 func passiveStats(r *calculation.Result) {
 	s := r.Stats
 	for _, key := range []string{
-		"RepeatFinalStrike", "SpectralImpalePct", "SpectralRadius", "TeachingLimit", "TeachingTimeout",
+		"AggravateOnAttack", "WindBladeOnDisk", "ManaFlaskGuardDuration", "OverflowLeech", "FreshDeflect", "RageDeferral", "Unravelling", "ChaosIgnite", "ChaosShock", "ChaosFreeze", "ElementalExpression", "RageCost", "NoRageLoss", "InevitableCritical", "CultureChoice",
+		"TotemPhysicalReduction", "RageOnIgnite", "DecaySpreadPct", "CompanionChaosResist",
+		"CompanionElementalResist", "MinionElementalResist", "MinionMaxElementalResist", "MinionChaosResist",
+		"ThornsCritChance", "ColdInfusionLimit", "AllyAccuracy", "PuppetStackChance",
+		"AllyWeaponDamagePct", "TotemLifeRegenPct", "BannerGloryPerSecond",
+		"UnpinMaimSeconds", "OfferingProtectionSeconds", "InfiniteCurseDuration", "ExtraCurse", "StaffFocus", "PinnedCannotCrit",
+		"IntimidateOnKill", "ExtraParriedSeconds", "VampiricInterval", "ArmourMovementImmune", "DodgeDistanceBonus", "AftershockChance", "RepeatFinalStrike", "SpectralImpalePct", "SpectralRadius", "TeachingLimit", "TeachingTimeout",
 		"BloodLossLeechPct", "PhasedDelay", "PhasedPct", "WarriorStart", "SorceressStart",
 		"HelmetRuneSockets", "BodyRuneSockets", "GlovesRuneSockets", "BootsRuneSockets", "SoulContracts",
 		"ProsperoCoinLimit", "UmbralPerSkeleton", "ApparitionOnCast", "DeferredLifePct",
@@ -36,6 +42,8 @@ func passiveStats(r *calculation.Result) {
 		}
 	}
 	for _, key := range []string{
+		"ShockSpreadChance", "ImmediateOvergrowChance", "ManaFlaskInfusionChance", "SaveCharmCharge",
+		"PreserveCorpseChance",
 		"AttackMaim", "AdditionalChainChance", "KnockbackBleeding", "PreserveInfusion",
 		"SpellProjectilePairChance", "MaimOnBleed", "ForkChance", "SpellHinderChance", "PierceChance",
 		"TerrainChainChance", "SaveFlaskCharge", "FullLifeOnKillChance",
@@ -45,7 +53,12 @@ func passiveStats(r *calculation.Result) {
 		}
 	}
 	for _, key := range []string{
-		"UniqueBeastMovement", "TimeLostRadius", "CriticalNonDamaging", "MinionMovementSpeed",
+		"CharmChargesUsed", "SandDiskArea", "SandDiskTravel", "MinionStunBuildup",
+		"MinionDuration", "IncomingShockDuration", "IncomingIgniteDuration", "OfferingBuffEffect",
+		"MinionArea", "WarcryPower", "ParryStunBuildup", "JaggedGroundMagnitude",
+		"AllyDamage", "ArchonRecoverySpeed", "ArchonEffect", "IncomingChillEffect",
+		"FocusBonuses", "SmallPassiveEffect", "GloryCapacity", "ElementalApplication", "MovementSpeed",
+		"AftershockArea", "UniqueBeastMovement", "TimeLostRadius", "CriticalNonDamaging", "MinionMovementSpeed",
 		"MartialRequirements", "RageLoss", "ReadiedMovePenalty", "ComboChance", "StealthDetection",
 		"IncomingChillDuration", "KnockbackDistance", "AllyAttackSpeed", "IntimidateEffect",
 		"OfferingLife", "PuppetMasterEffect", "TotemCostEfficiency", "TotemSpeed", "AuraMagnitude",
@@ -76,6 +89,11 @@ func derivedPassiveStats(r *calculation.Result) {
 	s := r.Stats
 	if v := r.Modifiers.Resolve("ElementalAilmentThreshold", nil); v.Known {
 		s["ElementalAilmentThreshold"] = v.Apply(s["AilmentThreshold"], modifier.Floor)
+	}
+	for _, p := range []struct{ key, resource string }{{"ManaPerCharm", "Mana"}, {"LifePerEndurance", "Life"}, {"LifePerOffering", "Life"}} {
+		if pct := r.Modifiers.Resolve(p.key+"Pct", nil).Base; pct > 0 {
+			s[p.key] = math.Floor(s[p.resource] * pct / 100)
+		}
 	}
 	if s["LifeOnKillPct"] > 0 {
 		s["LifeOnKill"] = math.Floor(s["Life"] * s["LifeOnKillPct"] / 100)

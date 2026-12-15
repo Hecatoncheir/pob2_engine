@@ -107,6 +107,14 @@ func (c *Calculator) checkPreview(ctx context.Context, d *build.Document, slot s
 	return false
 }
 
+func equippedFocus(m build.Model, e equipment) bool {
+	if !e.categoryIs("/Focii/", "foci", "focuses", "фокусы") {
+		return false
+	}
+	nodes, _ := activeNodes(m)
+	return slices.Contains(nodes, 20701)
+}
+
 // Проверка применяется симметрично при замене каждой из рук. Пустую
 // вторую руку разрешаем, чтобы набор можно было собрать по частям.
 func (c *Calculator) checkPair(m build.Model, slot string, e equipment) error {
@@ -125,6 +133,9 @@ func (c *Calculator) checkPair(m build.Model, slot string, e equipment) error {
 	quiver := other.categoryIs("/Quivers/", "quivers", "колчаны")
 	if bow != quiver {
 		return fmt.Errorf("набор %d — лук допускает только колчан, а колчан требует лук", m.WeaponSet)
+	}
+	if main.categoryIs("/Staves/FourStaff", "staves", "посохи") && equippedFocus(m, other) {
+		return nil
 	}
 	if !bow && main.categoryIs("/TwoHandWeapons/", "crossbows", "самострелы", "арбалеты", "staves", "посохи", "quarterstaves", "боевые посохи", "two hand maces", "двуручные булавы") {
 		return fmt.Errorf("набор %d — для двуручной базы нужна свободная вторая рука. Особые исключения пока не поддерживаются", m.WeaponSet)

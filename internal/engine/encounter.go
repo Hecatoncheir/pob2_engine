@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -29,6 +30,18 @@ var encounterFields = []encounterField{
 	{"blockedRecently", "Недавно заблокирован удар умением блока", "check"},
 	{"manaFlaskUsed", "За последние 8 с использован флакон маны", "check"},
 	{"evadeChance", "Итоговая вероятность уклонения, %", "float"},
+	{"twoHandStunRecently", "Недавно оглушили врага двуручным оружием ближнего боя", "check"},
+	{"stunnedEnemyRecently", "Недавно оглушили врага", "check"},
+	{"triggeredRecently", "Недавно сработало умение", "check"},
+	{"damagingAilment", "Персонаж под действием наносящего урон состояния", "check"},
+	{"animalRecently", "Недавно приняли облик животного", "check"},
+	{"buriedBlade", "В зоне присутствия находится погребённый клинок", "check"},
+	{"bleedConsumedRecently", "Недавно поглотили кровотечение", "check"},
+	{"powerSpentLastEight", "За последние 8 с израсходован заряд энергии", "check"},
+	{"implantedAttribute", "Вживлённые камни — 1 сила, 2 ловкость, 3 интеллект", "integer"},
+	{"shiftDuration", "Время в другом облике перед возвратом в человеческий, с", "float"},
+	{"humanElapsed", "Секунд после возврата в человеческий облик", "float"},
+	{"blocksLastTen", "Блоков за последние 10 с", "integer"},
 	{"moving", "Персонаж движется", "check"},
 	{"rolledRecently", "Персонаж недавно совершил перекат", "check"},
 	{"enduranceSpent", "За последние 8 с потрачен заряд выносливости", "check"},
@@ -76,6 +89,15 @@ var encounterFields = []encounterField{
 	{"blindedInPresence", "Ослеплённые враги в присутствии героя", "integer"},
 	{"empoweredAttack", "Атака усилена", "check"},
 	{"openingBlow", "Удар считается начальным", "check"},
+	{"sandDiskPhysical", "Физический урон попадания песчаного диска до защиты цели", "float"},
+	{"sandDiskCount", "Попадания песчаных дисков в серии", "integer"},
+	{"sandDiskInterval", "Интервал между попаданиями песчаных дисков, с", "float"},
+	{"defensiveStyle", "Защитный стиль (1 — отсрочка, 2 — переполнение, 3 — отклонение)", "integer"},
+	{"deflectedRecently", "Недавно отклонил удар", "check"},
+	{"chaosWeave", "Нити хаоса (1 — поджог, 2 — заморозка, 3 — шок, 4 — случайная смена)", "integer"},
+	{"expressionLevel", "Уровень Стихийного выражения (1–40)", "integer"},
+	{"elementalStormLevel", "Уровень дарованной Стихийной бури (1–40)", "integer"},
+	{"cascadeOverlap", "Попадания дополнительных толчков по цели (0–3)", "integer"},
 	{"currentRage", "Текущая ярость", "integer"},
 	{"enemyElectrocuted", "Враг наэлектризован", "check"},
 	{"enemyBloodBoils", "Враг под действием кипения крови", "check"},
@@ -161,6 +183,23 @@ func readField(e *native.Encounter, field encounterField, text string) bool {
 
 func setEncounterNumber(e *native.Encounter, field encounterField, n float64) bool {
 	switch field.key {
+	case "sandDiskCount":
+		return n <= 1000
+	case "sandDiskInterval":
+		return n <= 120
+	case "sandDiskPhysical":
+		return n <= 1e9
+	case "cascadeOverlap":
+		return n <= 3
+	case "chaosWeave", "defensiveStyle":
+		if n < 1 || n > 4 || field.key == "defensiveStyle" && n > 3 {
+			return false
+		}
+		e.Conditions[fmt.Sprintf("%s%d", field.key, int(n))] = true
+	case "elementalStormLevel", "expressionLevel":
+		return n >= 1 && n <= 40
+	case "implantedAttribute":
+		return n >= 1 && n <= 3
 	case "enemyLevel":
 		if n < 1 || n > 100 || math.Trunc(n) != n {
 			return false
@@ -203,6 +242,7 @@ func (c *Calculator) encounter(m build.Model, r *calculation.Result) (native.Enc
 	second := c.held(m, "Weapon 2")
 	setWeaponConditions(off, second)
 	e.Conditions["holdingShield"] = !second.unverified && strings.Contains(second.definition.ID, "/Shields/")
+	e.Conditions["withinThreeMetres"] = e.Distance <= 3
 	e.Conditions["withinTwoMetres"] = e.Distance <= 2
 	e.Conditions["dualWielding"] = e.Conditions["oneHanded"] && off["oneHanded"]
 	e.Conditions["martialWeapon"] = e.Conditions["meleeWeapon"] || e.Conditions["bow"] || e.Conditions["crossbow"] || off["meleeWeapon"]
@@ -237,6 +277,7 @@ func setWeaponConditions(flags native.Conditions, main equipment) {
 		return
 	}
 	id := main.definition.ID
+	flags["flail"] = strings.Contains(id, "/Flails/")
 	flags["dagger"] = strings.Contains(id, "/Daggers/")
 	flags["crossbow"] = strings.Contains(id, "/Crossbows/")
 	flags["bow"] = strings.Contains(id, "/Bows/")

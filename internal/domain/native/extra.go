@@ -30,7 +30,7 @@ func (n *Node) additional() modifier.List {
 	}
 	source := fmt.Sprintf("tree.%d", n.Position)
 	for _, line := range n.Lines {
-		mods := modifier.Additional(line, source)
+		mods := modifier.Additional(strings.ReplaceAll(line, "\n", " "), source)
 		if len(mods) == 0 {
 			continue
 		}

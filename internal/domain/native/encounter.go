@@ -160,6 +160,9 @@ func (e Encounter) deflection(s map[string]float64, mods modifier.List) float64 
 	if mods.Resolve("LuckyDeflect", nil).Known {
 		deflect = rules.Number("lucky", deflect)
 	}
+	if recent, ok := e.Conditions["deflectedRecently"]; ok && !recent && mods.Resolve("FreshDeflect", nil).Known {
+		deflect = 100
+	}
 	if e.Conditions["inStealth"] && mods.Resolve("StealthDeflect", nil).Known {
 		deflect = 100
 	}

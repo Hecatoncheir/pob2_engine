@@ -106,3 +106,28 @@ func TestNativeRequiresExplicitDamageRange(t *testing.T) {
 		t.Fatal(err, out.String())
 	}
 }
+
+func TestCoverageCommand(t *testing.T) {
+	var short, full bytes.Buffer
+	for _, cmd := range []struct {
+		args []string
+		out  *bytes.Buffer
+	}{
+		{[]string{"coverage"}, &short}, {[]string{"league", "coverage"}, &full},
+	} {
+		if err := Run(t.Context(), cmd.args, nil, cmd.out, io.Discard); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var report struct{ Tree native.TreeCoverage }
+	if err := json.Unmarshal(short.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(short.Bytes(), full.Bytes()) || report.Tree.Main.Total == 0 || report.Tree.Ascendancies.Total == 0 {
+		t.Fatal("Отчёты CLI расходятся или пусты")
+	}
+	var usage *UsageError
+	if err := Run(t.Context(), []string{"coverage", "--unknown"}, nil, io.Discard, io.Discard); !errors.As(err, &usage) {
+		t.Fatal(err)
+	}
+}

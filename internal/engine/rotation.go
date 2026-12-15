@@ -17,37 +17,42 @@ import (
 )
 
 type damageGroup struct {
-	surgeDamage, surgeDPS        float64
-	extraRepeat                  remainder
-	proc                         remainder
-	ammoCredit                   float64
-	presence                     *presenceTimeline
-	grenade                      *useStock
-	detonations                  float64
-	conduitWeight                float64
-	exposureHitBonus             float64
-	ignitions                    []native.FireAttempt
-	unfinished                   float64
-	crystals                     *crystalPlan
-	firstHit, lastHit            float64
-	pulses                       *pulsePlan
-	armour                       armourStrike
-	dot                          *dotWindow
-	blades                       *bladeSeries
-	series                       *attackSeries
-	armourLoss, minionSeconds    float64
-	minions                      *armourEvents
-	waves                        []summonWindow
-	summoned                     minionDamage
-	stanceBonus                  float64
-	detonator                    bool
-	link                         *linkedAction
-	effects                      chargeEffects
-	life, mana                   native.LeechSource
-	charge                       clientmeta.ChargeSkill
-	variant                      int
-	strikes, weight, chargedUses float64
-	special                      *specialAttack
+	rageFactor                      float64
+	expressionDamage, expressionDPS float64
+	surgeDamage, surgeDPS           float64
+	vampiricHits, vampiricWeight    float64
+	aftershock                      remainder
+	aftershocks                     float64
+	extraRepeat                     remainder
+	proc                            remainder
+	ammoCredit                      float64
+	presence                        *presenceTimeline
+	grenade                         *useStock
+	detonations                     float64
+	conduitWeight                   float64
+	exposureHitBonus                float64
+	ignitions                       []native.FireAttempt
+	unfinished                      float64
+	crystals                        *crystalPlan
+	firstHit, lastHit               float64
+	pulses                          *pulsePlan
+	armour                          armourStrike
+	dot                             *dotWindow
+	blades                          *bladeSeries
+	series                          *attackSeries
+	armourLoss, minionSeconds       float64
+	minions                         *armourEvents
+	waves                           []summonWindow
+	summoned                        minionDamage
+	stanceBonus                     float64
+	detonator                       bool
+	link                            *linkedAction
+	effects                         chargeEffects
+	life, mana                      native.LeechSource
+	charge                          clientmeta.ChargeSkill
+	variant                         int
+	strikes, weight, chargedUses    float64
+	special                         *specialAttack
 
 	minion, automatic          bool
 	rate, ready, uses, fireSum float64
@@ -91,8 +96,10 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.remnants = remnantsFrom(r.Stats)
 	plan.bombEstimate(m.MainGroup, &r)
 	plan.prepareCold(m, &r, target)
+	plan.windBlades(m, &r, target)
 	plan.prepareLinked(m, &r, target)
 	plan.fight.prepareRecovery(m, &r, plan.groups)
+	plan.fight.expression.setup(m, &r)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
 	if err != nil {
@@ -118,6 +125,9 @@ type rotationPlan struct {
 func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target, index int) error {
 	g := m.Groups[index-1]
 	if r.Stats[fmt.Sprintf("Group%dUmbralSouls", index)] > 0 {
+		return nil
+	}
+	if g.Gems[0].ID == expressionGem {
 		return nil
 	}
 	if _, ok := utilityAction(g.Gems[0].ID); ok {
@@ -242,6 +252,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	}
 	p.fight.finish(p.groups, r)
 	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
+	p.fight.expression.report(r, p.groups, p.fight.seconds)
 	rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
 	p.fight.finishLog(r, false)
 	if p.fight.independent {
@@ -356,7 +367,10 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	hit, dot := common.Multipliers(groups[0].damage.Target.Withered)
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
 	for i, g := range groups {
-		hits := (parts[i].Hits+g.surgeDPS)*hit + parts[i].BreakBonus
+		hits := (parts[i].Hits+g.surgeDPS+g.expressionDPS)*hit + parts[i].BreakBonus
+		if g.expressionDPS > 0 {
+			s["ElementalExpressionDPS"] += g.expressionDPS * hit
+		}
 		if parts[i].BreakBonus > 0 {
 			s["FullPhysicalBonusDPS"] += parts[i].BreakBonus
 		}
@@ -374,6 +388,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 		s[fmt.Sprintf("Group%dImpactDPS", g.index)] += hits
 		recordContribution(s, g, hits+ongoing+ailments)
 	}
+	s["FullHitDPS"] += s["WindBladeDPS"]
 	s["FullDPS"] = rules.Number("FullDPS", s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"])
 }
 
@@ -403,6 +418,9 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 		return g.damage
 	}
 	d := g.damage.Scaled(g.weight / g.strikes)
+	if g.vampiricWeight > 0 && g.weight > 0 {
+		d = vampiricDamage(d, g.vampiricWeight/g.weight)
+	}
 	d = withChaos(d, g.conduitWeight/g.strikes)
 	if g.stanceBonus > 0 {
 		d.Stats = maps.Clone(d.Stats)

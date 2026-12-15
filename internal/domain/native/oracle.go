@@ -49,3 +49,46 @@ func allocatedTree(name string, asc int, nodes []int) (*tree, error) {
 	}
 	return official()
 }
+
+// PassiveJewelRadii, Medium, поле 16 в снимке 27353744.
+// Привязка этого столбца к дереву PoE 2 пока оценочная.
+const EntwinedRadius = 1150
+const EntwinedRealities = 32905
+
+// Обход начинается только от уже выделенного ключевого узла.
+// Нельзя раскрыть новый радиус, просто пройдя через него при поиске пути.
+func (t *tree) entwined(id int) []int {
+	center := t.Nodes[id]
+	if center.Kind != "Keystone" {
+		return nil
+	}
+	var result []int
+	for pos, n := range t.Nodes {
+		if n.Locked || n.Branch != "" || t.starts[pos] || n.Kind == "Keystone" {
+			continue
+		}
+		dx, dy := center.X-n.X, center.Y-n.Y
+		if dx*dx+dy*dy <= EntwinedRadius*EntwinedRadius {
+			result = append(result, pos)
+		}
+	}
+	slices.Sort(result)
+	return result
+}
+
+// Проверка связности после возврата очков использует тот же радиус, что и подсказка.
+func WithEntwinedNeighbors(id int, oracle bool, neighbors []int) []int {
+	load := official
+	if oracle {
+		load = oracleTree
+	}
+	t, err := load()
+	if err != nil {
+		return neighbors
+	}
+	extra := t.entwined(id)
+	if len(extra) == 0 {
+		return neighbors
+	}
+	return slices.Concat(neighbors, extra)
+}

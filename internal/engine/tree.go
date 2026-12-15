@@ -317,7 +317,11 @@ func (c *Calculator) followPaths(m build.Model, queue []int, allowed, seen map[i
 	}
 	for i := 0; i < len(queue); i++ {
 		from := queue[i]
-		for _, id := range c.neighbors(m, from, oracle) {
+		neighbors := c.neighbors(m, from, oracle)
+		if seen[native.EntwinedRealities] {
+			neighbors = native.WithEntwinedNeighbors(from, oracle, neighbors)
+		}
+		for _, id := range neighbors {
 			if !allowed[id] || seen[id] || !unlockedPath(m, seen, from, id) {
 				continue
 			}

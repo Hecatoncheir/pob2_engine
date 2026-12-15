@@ -136,6 +136,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	conduit(m, &r)
 	shieldThresholds(&r)
 	passiveStats(&r)
+	chosenPassives(m, &r)
 	reportFlasks(&r)
 	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)
 	addResistances(m, &r)
@@ -293,6 +294,9 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		return false
 	}
 	applyItemPassives(m, r, slot, source, &e)
+	if strings.HasPrefix(slot, "Weapon 2") && equippedFocus(m, e) {
+		reduceFocus(&e)
+	}
 	if e.unverified {
 		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
 	}
@@ -351,6 +355,31 @@ func itemModifiers(r *calculation.Result, slot, source string, e equipment) {
 	}
 }
 
+// Штрафы из KeywordPopups клиента 27353744. Используем требования базы.
+func movementPenalty(slot string, e equipment) float64 {
+	req := e.definition.Requires
+	if req == [3]int{} || e.unverified {
+		return 0
+	}
+	str, other := req[0] > 0, req[1]+req[2] > 0
+	if slot == "Body Armour" {
+		if !str {
+			return 3
+		}
+		if other {
+			return 4
+		}
+		return 5
+	}
+	if !str || !strings.Contains(e.definition.ID, "/Shields/") {
+		return 0
+	}
+	if other {
+		return 1.5
+	}
+	return 3
+}
+
 func itemDefences(r *calculation.Result, slot, source string, e equipment) string {
 	if slot == "Helmet" || slot == "Gloves" || slot == "Boots" {
 		r.Modifiers.Add("OuterBaseEvasion", modifier.Base, e.mods.Resolve("Evasion", nil).Base, source)
@@ -370,10 +399,23 @@ func itemDefences(r *calculation.Result, slot, source string, e equipment) strin
 			r.Modifiers.Add("ShieldItem"+k, modifier.Base, e.mods.Resolve(k, nil).Base, source)
 		}
 	}
+	if penalty := movementPenalty(slot, e); penalty > 0 {
+		r.Modifiers.Add("EquipmentSlow", modifier.More, -penalty, source)
+	}
 	if strings.Contains(e.definition.ID, "/Armours/") {
 		r.Modifiers.Add("ItemArmour", modifier.Base, e.mods.Resolve("Armour", nil).Base, source)
 	}
 	return source
+}
+
+// Снижение относится только к свойствам фокуса. Исходный предмет остаётся в каталоге.
+func reduceFocus(e *equipment) {
+	e.mods = slices.Clone(e.mods)
+	for i, mod := range e.mods {
+		if mod.Value > 0 && mod.Source != "base" {
+			e.mods[i].Value = math.Trunc(mod.Value * .5)
+		}
+	}
 }
 
 func applyItemPassives(m build.Model, r *calculation.Result, slot, source string, e *equipment) {
@@ -401,6 +443,8 @@ func applySkillScope(r *calculation.Result, skill build.Gem) {
 		r.Modifiers.Add("Damage.spell", modifier.Increase, r.Modifiers.Resolve("TriggeredSpellDamage", nil).Increased, "trigger.spell")
 	}
 	for _, rule := range []struct{ tag, from, to string }{
+		{"Banner", "BannerArea", "SkillArea"}, {"Banner", "BannerGlory", "GloryGeneration"},
+		{"Warcry", "WarcryDamage", "Damage"}, {"Fragment", "FragmentDamage", "Damage"}, {"Mark", "MarkUseSpeed", "Speed"},
 		{"Grenade", "GrenadeCooldown", "CooldownRecovery"}, {"Grenade", "GrenadeArea", "SkillArea"},
 		{"Slam", "SlamArea", "SkillArea"}, {"Plant", "PlantDamage", "Damage"}, {"Grenade", "GrenadeDamage", "Damage"},
 		{"Warcry", "WarcryCooldown", "CooldownRecovery"}, {"Offering", "OfferingDuration", "SkillDuration"},
@@ -410,6 +454,15 @@ func applySkillScope(r *calculation.Result, skill build.Gem) {
 		if v := r.Modifiers.Resolve(rule.from, nil); v.Known && clientmeta.HasTag(skill.ID, rule.tag) {
 			r.Modifiers.Add(rule.to, modifier.Increase, v.Increased, "skill."+rule.tag)
 		}
+	}
+	if clientmeta.HasTag(skill.ID, "Slam") && !r.Modifiers.Resolve("Triggered", nil).Known {
+		if chance := r.Modifiers.Resolve("ManualSlamAftershock", nil).Base; chance > 0 {
+			r.Modifiers.Add("AftershockChance", modifier.Base, chance, "skill.slam")
+		}
+		addPer(&r.Modifiers, "ManualAftershockArea", "AftershockArea", 1)
+	}
+	if r.Modifiers.Resolve("AftershockChance", nil).Known {
+		assumption(r, "rotation.aftershock", "Повторный толчок рассчитан как дополнительное попадание по той же цели. Задержка и выход цели из области не моделируются.")
 	}
 	applyActiveSkillScope(r, skill)
 }
@@ -421,6 +474,9 @@ func applyActiveSkillScope(r *calculation.Result, skill build.Gem) {
 			r.Modifiers.Add("ManaCostEfficiency", modifier.Increase, v.Increased, "attack.cost")
 		}
 		return
+	}
+	if pct := r.Modifiers.Resolve("SpellLifeInstead", nil).Base; pct > 0 && clientmeta.IsSpell(skill.ID) {
+		r.Modifiers.Add("LifeInstead", modifier.Base, pct, "spell.cost")
 	}
 	if v := r.Modifiers.Resolve("SpellArea", nil); v.Known && clientmeta.HasTag(skill.ID, "Spell") && clientmeta.HasTag(skill.ID, "Area") {
 		r.Modifiers.Add("SkillArea", modifier.Increase, v.Increased, "spell.area")

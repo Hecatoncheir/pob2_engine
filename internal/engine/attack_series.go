@@ -322,6 +322,9 @@ func freezeRank(m build.Model) int {
 func (p *rotationPlan) prepareCold(m build.Model, r *calculation.Result, t native.Target) {
 	enabled := p.fight.ice.group != nil
 	for _, g := range p.manual {
+		if g.damage.Stats["ChaosAverage"] > 0 && (g.bonus("ChaosFreeze") > 0 || g.bonus("Unravelling") > 0) {
+			enabled = true
+		}
 		if g.series == nil || g.damage.Stats["FreezeMultiplier"] == 0 {
 			continue
 		}

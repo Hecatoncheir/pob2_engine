@@ -1,5 +1,5 @@
 schema: 1
-version: 4.0.0
+version: 4.2.0
 client: "27353744"
 rules:
   - id: leech_percent
@@ -454,6 +454,109 @@ events:
     duration: base_skill_effect_duration
     limit: firestorm_max_number_of_storms
 bindings:
+  - {group: property, key: "gain #% of cold damage as extra lightning damage", stat: "LightningFromCold", kind: BASE}
+  - {group: property, key: "gain owl feathers #% faster", stat: "FeatherSpeed", kind: INC}
+  - {group: property, key: "when you shapeshift to human form, gain #% increased spell damage per second you were shapeshifted, up to a maximum of 80%, for 8 seconds", stat: "SpellPerShiftSecond", kind: INC}
+  - {group: property, key: "#% increased damage with shades", stat: "ShadeDamage", kind: INC}
+  - {group: property, key: "#% of physical damage from hits taken as damage of a random element", stat: "PhysicalAsRandomElement", kind: BASE}
+  - {group: property, key: "#% increased magnitude of poison you inflict on targets that are not poisoned", stat: "FirstPoison", kind: INC, condition: "!enemyPoisoned"}
+  - {group: property, key: "+# metres to dodge roll distance while surrounded", stat: "DodgeDistanceBonus", kind: BASE, condition: "surrounded"}
+  - {group: property, key: "#% increased cast speed while on full mana", stat: "FullManaCastSpeed", kind: INC}
+  - {group: property, key: "#% increased crossbow reload speed", stat: "ReloadSpeed", kind: INC}
+  - {group: property, key: "#% of spell mana cost converted to life cost", stat: "SpellLifeInstead", kind: BASE}
+  - {group: property, key: "#% increased spell damage with spells that cost life", stat: "LifeSpellDamage", kind: INC}
+  - {group: property, key: "#% increased mana cost of skills", stat: "ManaCost", kind: INC}
+  - {group: property, key: "#% increased attack cold damage", stat: "Damage.attackCold", kind: INC}
+  - {group: property, key: "#% increased spell area damage", stat: "AreaSpellDamage", kind: INC}
+  - {group: property, key: "#% increased area of effect while you have arcane surge", stat: "SurgeArea", kind: INC}
+  - {group: property, key: "#% increased spell damage while you have arcane surge", stat: "SurgeSpellDamage", kind: INC}
+  - {group: property, key: "empowered attacks deal #% increased damage", stat: "EmpoweredDamage", kind: INC}
+  - {group: property, key: "opening blows have #% increased critical damage bonus", stat: "OpeningCritBonus", kind: INC}
+  - {group: property, key: "inherent loss of rage is #% slower", stat: "RageLoss", kind: MORE, formula: opposite}
+  - {group: property, key: "stun threshold is based on #% of your energy shield instead of life", stat: "StunBaseShield", kind: BASE}
+  - {group: property, key: "cursed enemies killed by you, or by allies in your presence, have a #% chance to explode, dealing a quarter of their maximum life as physical damage", stat: "PhysicalCurseExplosion", kind: BASE}
+  - {group: property, key: "#% increased area of effect if you've stunned an enemy with a two handed melee weapon recently", stat: "SkillArea", kind: INC, condition: "twoHandStunRecently"}
+  - {group: property, key: "#% increased area of effect if you have stunned an enemy recently", stat: "SkillArea", kind: INC, condition: "stunnedEnemyRecently"}
+  - {group: property, key: "#% increased damage if you've triggered a skill recently", stat: "Damage", kind: INC, condition: "triggeredRecently"}
+  - {group: property, key: "#% increased damage against dazed enemies", stat: "Damage", kind: INC, condition: "enemyDazed"}
+  - {group: property, key: "regenerate #% of maximum life per second while affected by any damaging ailment", stat: "LifeRegenPct", kind: BASE, condition: "damagingAilment"}
+  - {group: property, key: "regenerate #% of maximum life per second while stationary", stat: "LifeRegenPct", kind: BASE, condition: "!moving"}
+  - {group: property, key: "#% increased life regeneration rate while stationary", stat: "LifeRegenRate", kind: INC, condition: "!moving"}
+  - {group: property, key: "#% increased mana regeneration rate while stationary", stat: "ManaRegenRate", kind: INC, condition: "!moving"}
+  - {group: property, key: "attacks with one-handed weapons have #% increased chance to inflict ailments", stat: "AttackAilmentChance", kind: INC, condition: "oneHanded"}
+  - {group: property, key: "projectiles have #% increased critical damage bonus against enemies within 2m", stat: "CritBonus.projectile", kind: INC, condition: "withinTwoMetres"}
+  - {group: property, key: "#% increased stun buildup if you have shapeshifted to an animal form recently", stat: "StunBuildup", kind: INC, condition: "animalRecently"}
+  - {group: property, key: "#% increased elemental ailment application if you have shapeshifted to an animal form recently", stat: "ElementalApplication", kind: INC, condition: "animalRecently"}
+  - {group: property, key: "#% increased attack damage if you have shapeshifted to an animal form recently", stat: "Damage.attack", kind: INC, condition: "animalRecently"}
+  - {group: property, key: "projectiles deal #% increased damage against heavy stunned enemies", stat: "Damage.projectile", kind: INC, condition: "enemyHeavyStunned"}
+  - {group: property, key: "#% increased damage with hits against ignited enemies", stat: "Damage.hit", kind: INC, condition: "enemyIgnited"}
+  - {group: property, key: "#% increased damage with hits against shocked enemies", stat: "Damage.hit", kind: INC, condition: "enemyShocked"}
+  - {group: property, key: "#% increased damage while a buried blade is in your presence", stat: "Damage", kind: INC, condition: "buriedBlade"}
+  - {group: property, key: "gain # rage on melee hit while a buried blade is in your presence", stat: "MeleeRage", kind: BASE, condition: "buriedBlade"}
+  - {group: property, key: "impales inflicted on targets pinned by you have #% increased magnitude", stat: "ImpaleMagnitude", kind: INC, condition: "enemyPinned"}
+  - {group: property, key: "#% increased electrocute buildup against shocked enemies", stat: "ElectrocuteBuildup", kind: INC, condition: "enemyShocked"}
+  - {group: property, key: "#% increased shock chance against electrocuted enemies", stat: "ShockChance", kind: INC, condition: "enemyElectrocuted"}
+  - {group: property, key: "#% increased magnitude of bleeding you inflict if you have consumed bleeding recently", stat: "BleedMagnitude", kind: INC, condition: "bleedConsumedRecently"}
+  - {group: property, key: "#% increased critical damage bonus if you've consumed a power charge in the past 8 seconds", stat: "CritBonus", kind: INC, condition: "powerSpentLastEight"}
+  - {group: property, key: "#% chance for projectiles to pierce enemies within 3m distance of you", stat: "PierceChance", kind: BASE, condition: "withinThreeMetres"}
+  - {group: property, key: "shades have #% increased maximum life", stat: "ShadeLife", kind: INC}
+  - {group: property, key: "#% increased shade duration", stat: "ShadeDuration", kind: INC}
+  - {group: property, key: "minions deal #% increased physical damage", stat: "MinionPhysicalDamage", kind: INC}
+  - {group: property, key: "#% increased glory generation", stat: "GloryGeneration", kind: INC}
+  - {group: property, key: "fragment skills deal #% increased damage", stat: "FragmentDamage", kind: INC}
+  - {group: property, key: "#% increased damage with warcries", stat: "WarcryDamage", kind: INC}
+  - {group: property, key: "mark skills have #% increased use speed", stat: "MarkUseSpeed", kind: INC}
+  - {group: property, key: "#% increased damage with flails", stat: "Damage", kind: INC, condition: "flail"}
+  - {group: property, key: "banner skills have #% increased area of effect", stat: "BannerArea", kind: INC}
+  - {group: property, key: "#% increased glory generation for banner skills", stat: "BannerGlory", kind: INC}
+  - {group: property, key: "#% surpassing chance for slam skills you use yourself to cause an aftershock", stat: "ManualSlamAftershock", kind: BASE}
+  - {group: property, key: "slam skills you use yourself have #% increased aftershock area of effect", stat: "ManualAftershockArea", kind: INC}
+  - {group: property, key: "skills deal #% increased damage per connected red support gem", stat: "DamagePerRed", kind: INC}
+  - {group: property, key: "skills have #% increased skill speed per connected green support gem", stat: "SpeedPerGreen", kind: INC}
+  - {group: property, key: "skills have #% increased critical hit chance per connected blue support gem", stat: "CriticalPerBlue", kind: INC}
+  - {group: property, key: "#% reduced bonuses gained from equipped focus", stat: "FocusBonuses", kind: INC, formula: opposite}
+  - {group: property, key: "#% increased effect of small passive skills", stat: "SmallPassiveEffect", kind: INC}
+  - {group: property, key: "recover #% of maximum life for each endurance charge consumed", stat: "LifePerEndurancePct", kind: BASE}
+  - {group: property, key: "recover #% of maximum mana when a charm is used", stat: "ManaPerCharmPct", kind: BASE}
+  - {group: property, key: "recover #% of maximum life when you create an offering", stat: "LifePerOfferingPct", kind: BASE}
+  - {group: property, key: "#% increased movement speed for each time you've blocked in the past 10 seconds", stat: "MovementPerBlock", kind: INC}
+  - {group: property, key: "#% of damage from hits is taken from your nearest totem's life before you", stat: "TotemIntercept", kind: BASE}
+  - {group: property, key: "#% reduced charm charges used", stat: "CharmChargesUsed", kind: INC, formula: opposite}
+  - {group: property, key: "sand disks have #% increased area of effect", stat: "SandDiskArea", kind: INC}
+  - {group: property, key: "#% increased sand disk travel distance", stat: "SandDiskTravel", kind: INC}
+  - {group: property, key: "minions cause #% increased stun buildup", stat: "MinionStunBuildup", kind: INC}
+  - {group: property, key: "#% increased minion duration", stat: "MinionDuration", kind: INC}
+  - {group: property, key: "#% reduced duration of shock inflicted on you while you have a totem", stat: "IncomingShockDuration", kind: INC, formula: opposite, condition: "hasTotem"}
+  - {group: property, key: "#% reduced duration of ignites inflicted on you while you have a totem", stat: "IncomingIgniteDuration", kind: INC, formula: opposite, condition: "hasTotem"}
+  - {group: property, key: "offering skills have #% increased buff effect", stat: "OfferingBuffEffect", kind: INC}
+  - {group: property, key: "minions have #% increased area of effect", stat: "MinionArea", kind: INC}
+  - {group: property, key: "#% increased total power counted by warcries", stat: "WarcryPower", kind: INC}
+  - {group: property, key: "parry has #% increased stun buildup", stat: "ParryStunBuildup", kind: INC}
+  - {group: property, key: "#% increased magnitude of jagged ground you create", stat: "JaggedGroundMagnitude", kind: INC}
+  - {group: property, key: "allies in your presence deal #% increased damage", stat: "AllyDamage", kind: INC}
+  - {group: property, key: "archon recovery period expires #% faster", stat: "ArchonRecoverySpeed", kind: INC}
+  - {group: property, key: "#% increased effect of archon buffs on you", stat: "ArchonEffect", kind: INC}
+  - {group: property, key: "#% reduced effect of chill on you", stat: "IncomingChillEffect", kind: INC, formula: opposite}
+  - {group: property, key: "totems have #% additional physical damage reduction", stat: "TotemPhysicalReduction", kind: BASE}
+  - {group: property, key: "gain # rage when your hit ignites a target", stat: "RageOnIgnite", kind: BASE}
+  - {group: property, key: "enemies you kill inflict #% of their decay on another enemy within 3 metres", stat: "DecaySpreadPct", kind: BASE}
+  - {group: property, key: "companions have +#% to chaos resistance", stat: "CompanionChaosResist", kind: BASE}
+  - {group: property, key: "companions have +#% to all elemental resistances", stat: "CompanionElementalResist", kind: BASE}
+  - {group: property, key: "minions have +#% to all elemental resistances", stat: "MinionElementalResist", kind: BASE}
+  - {group: property, key: "minions have +#% to all maximum elemental resistances", stat: "MinionMaxElementalResist", kind: BASE}
+  - {group: property, key: "minions have +#% to chaos resistance", stat: "MinionChaosResist", kind: BASE}
+  - {group: property, key: "+#% to thorns critical hit chance", stat: "ThornsCritChance", kind: BASE}
+  - {group: property, key: "+# to maximum cold infusions", stat: "ColdInfusionLimit", kind: BASE}
+  - {group: property, key: "allies in your presence have +# to accuracy rating", stat: "AllyAccuracy", kind: BASE}
+  - {group: property, key: "#% surpassing chance to gain a puppet master stack whenever you use a command skill", stat: "PuppetStackChance", kind: BASE}
+  - {group: property, key: "allies in your presence gain added attack damage equal to #% of your main hand weapon's damage", stat: "AllyWeaponDamagePct", kind: BASE}
+  - {group: property, key: "totems regenerate #% of maximum life per second", stat: "TotemLifeRegenPct", kind: BASE}
+  - {group: property, key: "banners gain # glory per second", stat: "BannerGloryPerSecond", kind: BASE}
+  - {group: property, key: "shocking hits have a #% chance to also shock enemies in a 1.5 metre radius", stat: "ShockSpreadChance", kind: BASE}
+  - {group: property, key: "plants have a #% chance to immediately overgrow", stat: "ImmediateOvergrowChance", kind: BASE}
+  - {group: property, key: "#% chance to gain a random elemental infusion when you use a mana flask", stat: "ManaFlaskInfusionChance", kind: BASE}
+  - {group: property, key: "#% chance for charms you use to not consume charges", stat: "SaveCharmCharge", kind: BASE}
+  - {group: property, key: "#% chance to not destroy corpses when consuming them", stat: "PreserveCorpseChance", kind: BASE}
   - {group: property, key: "#% increased warcry cooldown recovery rate", stat: "WarcryCooldown", kind: INC}
   - {group: property, key: "skills have #% chance to not remove elemental infusions but still count as consuming them", stat: "PreserveInfusion", kind: BASE}
   - {group: property, key: "enemies within # metres have 15% reduced stealth detection range", stat: "StealthDetection", kind: INC, formula: opposite}

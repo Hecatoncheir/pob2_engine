@@ -40,6 +40,11 @@ func (f *fight) startAction(g *damageGroup) bool {
 	if !f.pay(g) {
 		return false
 	}
-	f.charges.consume(g, endurance, 1)
+	spent := f.charges.consume(g, endurance, 1)
+	if amount := spent * g.damage.Stats["LifePerEndurance"]; amount > 0 {
+		gain := min(amount, max(0, f.life.cap-f.life.current))
+		f.life.current += gain
+		f.life.recovered += gain
+	}
 	return true
 }

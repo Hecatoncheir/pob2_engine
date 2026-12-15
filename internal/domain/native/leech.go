@@ -25,8 +25,9 @@ func (d SkillDamage) Scaled(factor float64) SkillDamage {
 }
 
 type LeechSource struct {
-	All, Physical, Amount, Speed float64
-	Elemental, Retain            bool
+	All, Physical, Amount, Speed        float64
+	Elemental, IncludeElemental, Retain bool
+	IncludeFire                         bool
 }
 
 func (d SkillDamage) LeechSource(name string, extra float64, attack, spell bool) LeechSource {
@@ -43,6 +44,8 @@ func (d SkillDamage) LeechSource(name string, extra float64, attack, spell bool)
 	} else if name == "Mana" {
 		v.Amount *= d.Mods.Resolve("ManaRecovery", nil).Apply(1, modifier.Exact)
 	}
+	v.IncludeFire = name == "Life" && base("FireLifeLeech") > 0
+	v.IncludeElemental = name == "Life" && base("ElementalLifeLeech") > 0
 	v.Elemental = name == "Mana" && base("ElementalManaLeech") > 0
 	v.Retain = name == "Life" && base("RetainLifeLeech") > 0
 	return v
@@ -68,9 +71,13 @@ func (d SkillDamage) leechPart(v LeechSource, scale float64) float64 {
 		mult += clientmeta.Ailments().ShockPct / 100
 	}
 	physical := d.Target.physicalAfterReduction((d.Stats["PhysicalAverage"]-d.fixedPhysical)*scale+d.fixedPhysical) * (mult + d.Target.PhysicalTakenPct()/100)
-	elemental := 0.0
+	var elemental, fire float64
 	for _, element := range []string{"Fire", "Cold", "Lightning"} {
-		elemental += d.Stats[element+"Average"] * scale * d.mitigation(element, true) * (mult + d.Target.BreakTakenPct(element)/100)
+		amount := d.Stats[element+"Average"] * scale * d.mitigation(element, true) * (mult + d.Target.BreakTakenPct(element)/100)
+		elemental += amount
+		if element == "Fire" {
+			fire = amount
+		}
 	}
 	total := physical + elemental + d.Stats["ChaosAverage"]*scale*d.mitigation("Chaos", true)*(mult+d.Target.BreakTakenPct("Chaos")/100)
 	if total <= 0 {
@@ -79,6 +86,11 @@ func (d SkillDamage) leechPart(v LeechSource, scale float64) float64 {
 	eligible := physical
 	if d.Mods.Resolve("ChaosLeech", nil).Known {
 		eligible = total - elemental
+	}
+	if v.IncludeElemental {
+		eligible += elemental
+	} else if v.IncludeFire {
+		eligible += fire
 	}
 	if v.Elemental {
 		eligible = elemental

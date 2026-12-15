@@ -179,7 +179,7 @@ func TestConditionalCoverage(t *testing.T) {
 			}
 		}
 	}
-	if main != (bonusCoverage{802, 676, 51}) || asc != (bonusCoverage{173, 110, 10}) || overrides != (bonusCoverage{49, 41, 1}) {
+	if main != (bonusCoverage{863, 740, 39}) || asc != (bonusCoverage{200, 126, 11}) || overrides != (bonusCoverage{49, 41, 1}) {
 		t.Error("Изменилось покрытие свойств защиты и условий")
 	}
 	t.Logf("Основное дерево %+v, восхождения %+v, замены %+v", main, asc, overrides)

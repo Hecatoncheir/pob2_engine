@@ -87,6 +87,7 @@ func targetConditions(m build.Model, flags native.Conditions) {
 
 func initialConditions(m build.Model, flags native.Conditions) {
 	targetConditions(m, flags)
+	recentConditions(m, flags)
 	if flags["lifeFlaskUsed"] || flags["manaFlaskUsed"] {
 		flags["flaskUsed"] = true
 	}
@@ -109,11 +110,29 @@ func initialConditions(m build.Model, flags native.Conditions) {
 	openingConditions(m, flags)
 }
 
+func recentConditions(m build.Model, flags native.Conditions) {
+	for _, key := range []string{"enemyIgnited", "enemyShocked", "enemyDazed"} {
+		if v := m.Config[key].Value; v != "" {
+			flags[key] = v == "true"
+		}
+	}
+	if flags["twoHandStunRecently"] {
+		flags["stunnedEnemyRecently"] = true
+	}
+	if flags["powerSpentRecently"] {
+		flags["powerSpentLastEight"] = true
+	}
+	if flags["ignited"] {
+		flags["damagingAilment"] = true
+	}
+}
+
 func openingConditions(m build.Model, flags native.Conditions) {
 	if m.Config["combatMode"].Value != "opening" {
 		return
 	}
-	for _, key := range []string{"humanRecently", "enemyStunned", "enemyMaimed", "leftPresence", "powerGainedRecently", "lifeFlaskUsed", "flaskUsed", "corpseConsumedRecently", "chilledRecently", "ignitedRecently", "enemyUndead", "enemyHindered", "parrying", "inStealth", "stealthBrokenRecently", "enemyHighAlert", "enemyLowLife", "shapeshifted", "impaleLastEight", "damagingAilmentLastEight", "powerSpentRecently", "frenzySpent", "minionDiedRecently", "manaFlaskUsed", "allyNearby",
+	for _, key := range []string{"stunnedEnemyRecently", "twoHandStunRecently", "triggeredRecently", "animalRecently", "bleedConsumedRecently", "powerSpentLastEight",
+		"humanRecently", "enemyStunned", "enemyMaimed", "leftPresence", "powerGainedRecently", "lifeFlaskUsed", "flaskUsed", "corpseConsumedRecently", "chilledRecently", "ignitedRecently", "enemyUndead", "enemyHindered", "parrying", "inStealth", "stealthBrokenRecently", "enemyHighAlert", "enemyLowLife", "shapeshifted", "impaleLastEight", "damagingAilmentLastEight", "powerSpentRecently", "frenzySpent", "minionDiedRecently", "manaFlaskUsed", "allyNearby",
 		"shieldRechargeStarted", "lowLife", "notFullLife", "stunnedRecently", "killedRecently", "pinnedRecently", "meleeHitLastEight", "projectileHitLastEight", "enemyHeavyStunned"} {
 		if _, ok := flags[key]; !ok {
 			flags[key] = false

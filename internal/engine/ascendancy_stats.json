@@ -1780,6 +1780,164 @@
         "stat": "base_cooldown_speed_+%"
       }
     ],
+    "LifeBonus": [
+      {
+        "end": -5,
+        "high": 19,
+        "low": 10,
+        "start": -5,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -6,
+        "high": 29,
+        "low": 20,
+        "start": -6,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -7,
+        "high": 39,
+        "low": 30,
+        "start": -7,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -8,
+        "high": 59,
+        "low": 40,
+        "start": -8,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -9,
+        "high": 79,
+        "low": 60,
+        "start": -9,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -10,
+        "high": 99,
+        "low": 80,
+        "start": -10,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -11,
+        "high": 119,
+        "low": 100,
+        "start": -11,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -12,
+        "high": 139,
+        "low": 120,
+        "start": -12,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -13,
+        "high": 159,
+        "low": 140,
+        "start": -13,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -14,
+        "high": 179,
+        "low": 160,
+        "start": -14,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -15,
+        "high": 199,
+        "low": 180,
+        "start": -15,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -16,
+        "high": 224,
+        "low": 200,
+        "start": -16,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      },
+      {
+        "end": -17,
+        "high": 250,
+        "low": 225,
+        "start": -17,
+        "stat": "hand_wraps_damage_taken_+%_final_on_low_life"
+      }
+    ],
+    "ManaBonus": [
+      {
+        "end": 11,
+        "high": 14,
+        "low": 10,
+        "start": 10,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      },
+      {
+        "end": 13,
+        "high": 24,
+        "low": 15,
+        "start": 12,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      },
+      {
+        "end": 15,
+        "high": 34,
+        "low": 25,
+        "start": 14,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      },
+      {
+        "end": 17,
+        "high": 54,
+        "low": 35,
+        "start": 16,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      },
+      {
+        "end": 19,
+        "high": 64,
+        "low": 55,
+        "start": 18,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      },
+      {
+        "end": 21,
+        "high": 79,
+        "low": 65,
+        "start": 20,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      },
+      {
+        "end": 23,
+        "high": 89,
+        "low": 80,
+        "start": 22,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      },
+      {
+        "end": 25,
+        "high": 104,
+        "low": 90,
+        "start": 24,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      },
+      {
+        "end": 27,
+        "high": 124,
+        "low": 105,
+        "start": 26,
+        "stat": "hand_wraps_attack_damage_+%_final_on_low_mana"
+      }
+    ],
     "Str": [
       {
         "end": 8,

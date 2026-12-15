@@ -12,6 +12,9 @@ import (
 )
 
 func equipmentPassives(m build.Model, r *calculation.Result) {
+	if slow := r.Modifiers.Resolve("EquipmentSlow", nil); slow.Known && !r.Modifiers.Resolve("ArmourMovementImmune", nil).Known {
+		r.Modifiers.Add("MovementSpeed", modifier.More, slow.Apply(100, modifier.Exact)-100, "gear.movement")
+	}
 	mods := &r.Modifiers
 	if n := mods.Resolve("EmptyCharmSpirit", nil).Base; n > 0 {
 		count := max(0, min(3, mods.Resolve("CharmSlots", nil).Base)-mods.Resolve("EquippedCharms", nil).Base)
@@ -178,6 +181,9 @@ func killEffects(m build.Model, r *calculation.Result) {
 		}
 		s["KillExplosionChance"] = p
 		s["ExpectedPhysicalPerKill"] = s["EnemyLife"] * p / 100
+	}
+	if base("PhysicalCurseExplosion") > 0 && m.Config["enemyCursedByYou"].Value == "true" {
+		s["ExpectedPhysicalPerKill"] = s["EnemyLife"] * base("PhysicalCurseExplosion") / 400
 	}
 	if base("CurseExplosionChance") > 0 && m.Config["enemyCursedByYou"].Value == "true" {
 		s["ExpectedChaosPerKill"] = s["EnemyLife"] * base("CurseExplosionChance") / 400

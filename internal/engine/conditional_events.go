@@ -117,11 +117,14 @@ func movementEvents(m build.Model, r *calculation.Result) {
 	s := r.Stats
 	base := func(key string) float64 { return r.Modifiers.Resolve(key, nil).Base }
 	if step := base("FeatherInterval"); step > 0 {
+		step /= r.Modifiers.Resolve("FeatherSpeed", nil).Apply(1, modifier.Exact)
 		count := min(base("FeatherLimit"), math.Floor(configured(m, "secondsBeforeRoll", 0)/step))
 		s["FeathersBeforeRoll"] = count
 		if count > 0 && m.Config["rolledRecently"].Value == "true" {
 			s["PrimalBountyTriggers"] = 1
-			count--
+			used := min(count, max(1, base("FeatherRollLimit")))
+			count -= used
+			s["PrimalBountyMorePct"] = (used - 1) * base("BountyMorePerFeather")
 		}
 		s["FeathersRemaining"] = count
 	}

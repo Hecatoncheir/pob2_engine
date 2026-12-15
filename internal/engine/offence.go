@@ -265,7 +265,8 @@ func warnThreshold(r *calculation.Result, s map[string]float64, t native.Target)
 	}
 	_, ignite := t.Chance["Ignite"]
 	_, shock := t.Chance["Shock"]
-	if s["FireAverage"] > 0 && !ignite || s["LightningAverage"] > 0 && !shock && !t.Shocked {
+	d := native.SkillDamage{Stats: s, Mods: r.Modifiers}
+	if d.IgniteBase() > 0 && !ignite || d.ShockBase() > 0 && !shock && !t.Shocked {
 		missing(r, "enemyAilmentThreshold", "Для оценки поджога или шока укажите порог состояний цели либо итоговый шанс. Без этих данных вклад состояния от величины попадания не учтён.")
 	}
 }

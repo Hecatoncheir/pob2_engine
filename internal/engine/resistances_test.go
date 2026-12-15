@@ -25,7 +25,7 @@ func TestWorkshopResistances(t *testing.T) {
 		"LightningResist": 8, "ChaosResist": 18, "ChaosResistMax": 75,
 	})
 	checkWarning(t, r, "config.customMods.3")
-	checkWarning(t, r, "config.customMods.4")
+	checkValues(t, r, map[string]float64{"MinionChaosResist": 20})
 	if !hasSource(r, "client.area.65") || !hasSource(r, "item.1.Ring 1.line.2") {
 		t.Fatal(r.Modifiers)
 	}

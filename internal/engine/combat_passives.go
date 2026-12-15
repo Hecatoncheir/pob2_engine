@@ -12,6 +12,10 @@ import (
 
 func combatPassives(m build.Model, r *calculation.Result, kind string, e native.Encounter) {
 	mods := &r.Modifiers
+	shiftBonuses(m, r)
+	if e.Conditions["sprinting"] && mods.Resolve("SprintStunImmunity", nil).Known {
+		r.Stats["CannotBeHeavyStunned"] = 1
+	}
 	attack := kind == "projectileAttack" || kind == "melee"
 	projectile := kind == "projectileAttack" || kind == "projectileSpell"
 	areaSpell := (kind == "spell" || kind == "projectileSpell") && mods.Resolve("AreaSpell", nil).Known
@@ -19,6 +23,11 @@ func combatPassives(m build.Model, r *calculation.Result, kind string, e native.
 		from, to string
 		active   bool
 	}{
+		{"SurgeArea", "SkillArea", mods.Resolve("ArcaneSurge", nil).Known},
+		{"ElementalApplication", "FreezeBuildup", true},
+		{"ElementalApplication", "ElectrocuteBuildup", true},
+		{"FirstPoison", "PoisonMagnitude", true},
+		{"AttackAilmentChance", "AilmentChance", attack},
 		{"SurgeSpellDamage", "Damage.spell", mods.Resolve("ArcaneSurge", nil).Known},
 		{"EmpoweredDamage", "Damage.attack", attack && e.Conditions["empoweredAttack"]},
 		{"OpeningDamage", "Damage.hit", e.Conditions["openingBlow"]},
@@ -34,9 +43,64 @@ func combatPassives(m build.Model, r *calculation.Result, kind string, e native.
 	if projectile {
 		projectileProximity(m, r, e.Distance)
 	}
+	if mods.Resolve("FirstPoison", nil).Known {
+		assumption(r, "tree.firstPoison", "Бонус к яду рассчитан для исходного состояния цели. Смена состояния между наложениями яда не учитывается.")
+	}
 	mountainTeachings(m, r, attack)
 	countPassives(m, r)
+	connectedSupports(m, mods)
+	if value := mods.Resolve("PhysicalAsRandomElement", nil).Base; value > 0 {
+		for _, name := range []string{"Fire", "Cold", "Lightning"} {
+			mods.Add("PhysicalAs"+name, modifier.Base, value/3, "tree.randomElement")
+		}
+		assumption(r, "tree.randomElement", "Для среднего получаемого урона перенос в случайную стихию разделён поровну между тремя стихиями.")
+	}
+	addPer(mods, "PhysicalPerTenRage", "Damage.physical", math.Floor(configured(m, "currentRage", 0)/10))
+	addPer(mods, "MovementPerBlock", "MovementSpeed", configured(m, "blocksLastTen", 0))
 	grenadePassives(r)
+}
+
+// Оба времени нужны для проверки соответствующего окна усиления.
+// KeywordPopups клиента 27353744 задаёт 8 секунд для прилива колдовства.
+func shiftBonuses(m build.Model, r *calculation.Result) {
+	mods := &r.Modifiers
+	step := mods.Resolve("SpellPerShiftSecond", nil).Increased
+	need := mods.Resolve("SurgeAfterShift", nil).Base
+	if step == 0 && need == 0 {
+		return
+	}
+	if m.Config["shiftDuration"].Value == "" || m.Config["humanElapsed"].Value == "" {
+		missing(r, "config.shiftDuration", "Укажите длительность смены облика и время после возврата в человеческий облик.")
+		return
+	}
+	duration := configured(m, "shiftDuration", 0)
+	elapsed := configured(m, "humanElapsed", 0)
+	if step > 0 && elapsed < 8 {
+		mods.Add("Damage.spell", modifier.Increase, min(80, step*math.Floor(duration)), "tree.shift")
+	}
+	if need > 0 && duration >= need && elapsed < 8 && !mods.Resolve("ArcaneSurge", nil).Known {
+		*mods = append(*mods, modifier.Additional("You have Arcane Surge", "tree.shiftSurge")...)
+
+	}
+}
+
+func connectedSupports(m build.Model, mods *modifier.List) {
+	if m.MainGroup < 1 || m.MainGroup > len(m.Groups) || !mods.Resolve("DamagePerRed", nil).Known {
+		return
+	}
+	group := m.Groups[m.MainGroup-1]
+	if !group.Enabled || len(group.Gems) < 2 {
+		return
+	}
+	counts := map[string]float64{}
+	for _, g := range group.Gems[1:] {
+		if colour, ok := clientmeta.SupportColour(g.ID); ok && g.Enabled {
+			counts[colour]++
+		}
+	}
+	addPer(mods, "DamagePerRed", "Damage", counts["Red"])
+	addPer(mods, "SpeedPerGreen", "Speed", counts["Green"])
+	addPer(mods, "CriticalPerBlue", "CritChance", counts["Blue"])
 }
 
 func projectileProximity(m build.Model, r *calculation.Result, distance float64) {
@@ -105,6 +169,16 @@ func resourcePassives(m build.Model, r *calculation.Result) {
 	s := r.Stats
 	mods := &r.Modifiers
 	mana := min(s["ManaUnreserved"], configured(m, "initialMana", s["ManaUnreserved"]))
+	if boost := mods.Resolve("FullManaCastSpeed", nil).Increased; boost > 0 {
+		s["FullManaCastSpeedPct"] = boost
+		s["CastSpeedWithoutFullMana"] = mods.Resolve("Speed", modifier.Scope{"spell": true}).Increased
+	}
+	if mana > 0 && mana >= s["Mana"] {
+		if s["FullManaCastSpeedPct"] > 0 {
+			s["InitiallyFullMana"] = 1
+		}
+		addPer(mods, "FullManaCastSpeed", "Speed.spell", 1)
+	}
 	if mana > s["Mana"]*.35 {
 		addPer(mods, "NotLowManaRegen", "ManaRegenRate", 1)
 	} else {
@@ -116,6 +190,7 @@ func resourcePassives(m build.Model, r *calculation.Result) {
 			mods.Add("EnergyShieldRechargeRate", modifier.More, boost.Apply(100, modifier.Exact)-100, "tree.lowShield")
 		}
 	}
+	stonefistEffects(m, r, mana)
 	missingLifeRecovery(m, r)
 }
 
@@ -150,6 +225,7 @@ func eventStats(r *calculation.Result) {
 	}{
 		{"LifeOnRevive", s["Life"] * s["LifeOnRevivePct"] / 100},
 		{"LifePerStun", s["Life"] * s["LifePerStunPct"] / 100},
+		{"ManaFlaskGuard", s["ManaFlaskAmount"] * amount("ManaFlaskGuardPct") / 100},
 		{"FlaskGuard", s["LifeFlaskAmount"] * amount("FlaskGuardPct") / 100},
 		{"BlockedGuard", (s["EstimatedHitTaken"] - s["EstimatedBlockedHitTaken"]) * amount("BlockedGuardPct") / 100},
 	} {

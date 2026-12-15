@@ -58,19 +58,23 @@ def stonefist(folder):
     mods = load(folder, "mods", 693)
     index = mods.index()
     result = {}
-    for family in ("Strength", "Dexterity", "Intelligence"):
+    families = [(name, name[:3], "additional_" + name.lower())
+                for name in ("Strength", "Dexterity", "Intelligence")]
+    families.extend([("IncreasedLife", "LifeBonus", "base_maximum_life"),
+                     ("IncreasedMana", "ManaBonus", "base_maximum_mana")])
+    for family, key, expected in families:
         ranges = []
-        for tier in range(1, 10):
+        for tier in range(1, 25):
             name = f"{family}{tier}"
             if name not in index or "HandWraps" + name not in index:
                 continue
             src, dst = index[name], index["HandWraps" + name]
-            if stats.text(mods.get(src, 30)) != "additional_" + family.lower():
+            if stats.text(mods.get(src, 30)) != expected:
                 raise ValueError(f"Другая характеристика у {name}")
             ranges.append(dict(low=mods.get(src, 126), high=mods.get(src, 130),
-                               start=mods.get(dst, 126), end=mods.get(dst, 130),
+                               start=mods.get(dst, 126, "i"), end=mods.get(dst, 130, "i"),
                                stat=stats.text(mods.get(dst, 30))))
-        result[family[:3]] = ranges
+        result[key] = ranges
     implicit = index["HandWrapsImplicitLocalBaseEvasionAndEnergyShieldPerLevel"]
     if [mods.get(implicit, offset) for offset in (126, 130, 134, 138)] != [3, 3, 1, 1]:
         raise ValueError("Изменились базовые свойства Каменных кулаков")

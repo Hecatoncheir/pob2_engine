@@ -22,3 +22,12 @@ class MatrixTest(unittest.TestCase):
         self.assertEqual(changes,[['a','FullDPS',None,0],['a','weapon',3,1]])
         with self.assertRaises(ValueError):
             list(compare(self.rows,{'a':dict(new,input='other')}))
+
+    def test_ascendancy_overrides(self):
+        rows = {}
+        for name in ['Пассивное умение', 'Замена']:
+            issue = dict(code='unsupported', path='tree', message=f'Позиция 42 ({name}) — не учтено свойств: 1')
+            rows[name] = metrics(dict(input=name, weaponSet=1, stats={}, issues=[issue]))
+        report = coverage(rows)
+        self.assertEqual(report['unsupported'], {'tree.42': 2})
+        self.assertEqual(report['variants'], {'tree.42 · Пассивное умение': 1, 'tree.42 · Замена': 1})

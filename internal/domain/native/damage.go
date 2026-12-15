@@ -86,6 +86,7 @@ func HitScope(kind, element string) modifier.Scope {
 	elemental := element == "fire" || element == "cold" || element == "lightning"
 	return modifier.Scope{
 		"hit":            true,
+		"attackCold":     attack && element == "cold",
 		"attackPhysical": attack && element == "physical",
 		"meleePhysical":  kind == "melee" && element == "physical",
 		element:          true,
@@ -136,12 +137,13 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 	}
 	damage := mods.Resolve("Damage", scope)
 	speed := mods.Resolve("Speed", scope)
+	chance, bonus := CriticalStats(mods, scope)
 	h := Hit{
 		Kind: kind, Element: element,
 		Min: lo.Apply(0, modifier.Exact), Max: hi.Apply(0, modifier.Exact),
 		Seconds:         mods.Resolve("Seconds", scope).Apply(0, modifier.Exact),
-		CritChance:      min(100, critical(mods, "CritChance", scope)),
-		CritBonus:       critical(mods, "CritBonus", scope),
+		CritChance:      chance,
+		CritBonus:       bonus,
 		IncreasedDamage: damage.Increased, IncreasedSpeed: speed.Increased,
 	}
 	if err := h.validate(); err != nil {
@@ -162,5 +164,13 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 
 // CriticalStats учитывает заданные пользователем итоговые значения.
 func CriticalStats(mods modifier.List, scope modifier.Scope) (float64, float64) {
-	return min(100, critical(mods, "CritChance", scope)), critical(mods, "CritBonus", scope)
+	chance := min(100, critical(mods, "CritChance", scope))
+	bonus := critical(mods, "CritBonus", scope)
+	if chance == 0 || !mods.Resolve("InevitableCritical", scope).Known || mods.Resolve("CritChanceFinal", nil).Known {
+		return chance, bonus
+	}
+	// После каждой неудачи бонус уменьшается вдвое. Сумма по всем попыткам
+	// равна p + p(1-p)/2 + p(1-p)²/4 + …
+	p := chance / 100
+	return 100, bonus * p / (1 - (1-p)/2)
 }

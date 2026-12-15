@@ -106,17 +106,23 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 	result := Contribution{Hits: d.hits(rate * d.hitProbability()), BreakBonus: d.breakBonus() * rate * d.hitProbability(), Dot: d.ongoing(uses)}
 	rules := clientmeta.Ailments()
 	d = d.withStacks(rate, out)
-	ignite := d.effect("Ignite", d.Stats["FireAverage"], rules.IgniteSeconds, rules.FlammabilityStep)
+	ignite := d.effect("Ignite", d.IgniteBase(), rules.IgniteSeconds, rules.FlammabilityStep)
 	poison := d.effect("Poison", d.Stats["PhysicalAverage"]+d.Stats["ChaosAverage"], rules.PoisonSeconds, 0)
 	bleedBase := d.Stats["PhysicalAverage"]
 	if d.Mods.Resolve("ElementalBleed", nil).Known {
 		bleedBase += d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
 	}
 	bleed := d.effect("Bleed", bleedBase, rules.BleedSeconds, 0)
-	shock := d.effect("Shock", d.Stats["LightningAverage"], rules.ShockSeconds, rules.ShockStep)
+	shock := d.effect("Shock", d.ShockBase(), rules.ShockSeconds, rules.ShockStep)
 	bleedPct := rules.BleedPct
 	if d.Target.Moving || d.Target.Aggravated {
 		bleedPct *= 1 + rules.MovingBonus/100
+	} else if bleed.seconds > 0 && d.Stats["AttackDamagePct"] > 0 {
+		pct := d.aggravatedFraction(rate, bleed.seconds)
+		bleedPct *= 1 + pct*rules.MovingBonus/100
+		if pct > 0 && out != nil {
+			out["AggravatedBleedPct"] = pct * 100
+		}
 	}
 	result.Ignite = ignite.damage(out, rate, rules.IgnitePct, d.mitigation("Fire", false))
 	result.Poison = poison.damage(out, rate, rules.PoisonPct, d.mitigation("Chaos", false))
@@ -130,6 +136,17 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 		result.report(out, d.Target.Withered)
 	}
 	return result
+}
+
+// Средняя доля времени усугубления существующего кровотечения при
+// равномерном потоке последующих попаданий этой же атакой.
+func (d SkillDamage) aggravatedFraction(rate, seconds float64) float64 {
+	p := min(1, d.Mods.Resolve("AggravateOnAttack", nil).Base/100)
+	expected := rate * d.hitProbability() * seconds * p
+	if expected <= 0 {
+		return 0
+	}
+	return 1 + math.Expm1(-expected)/expected
 }
 
 func (d SkillDamage) shockEffect(shock ailment, rate float64, out map[string]float64, result *Contribution) {
@@ -239,6 +256,9 @@ func (d SkillDamage) chance(name string, damage, step float64) float64 {
 	}
 	chance := d.Mods.Resolve(name+"Chance", nil)
 	chance.Increased += d.Mods.Resolve("AilmentChance", nil).Increased
+	if name == "Shock" || name == "Ignite" {
+		chance.Increased += d.Mods.Resolve("ElementalApplication", nil).Increased
+	}
 	value := max(0, chance.Apply(base, modifier.Exact))
 	if name == "Ignite" && d.PriorFlammability != nil {
 		value += *d.PriorFlammability
