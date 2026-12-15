@@ -196,7 +196,7 @@ func perPierce(a supportAction, v float64) {
 func avoidNear(a supportAction, v float64) {
 	a.r.Stats["ProjectileExclusionMetres"] = v / 10
 	if a.m.Config["enemyDistance"].Value == "" {
-		missing(a.r, "config.enemyDistance", "Для проверки минимальной дальности снаряда задайте расстояние до цели.")
+		missing(a.r, "enemyDistance", "Для проверки минимальной дальности снаряда задайте расстояние до цели.")
 		return
 	}
 	if a.input("enemyDistance") < v/10 {

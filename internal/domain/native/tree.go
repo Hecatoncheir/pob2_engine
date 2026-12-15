@@ -88,6 +88,11 @@ func unpackTree(packed []byte) (*tree, error) {
 	// В PassiveSkills это dummy_master_at_arms_warband_required. Точки
 	// лишь показывают, где откроются умения выбранного отряда.
 	for id, v := range t.Nodes {
+		// Вариант multipleChoiceParent уточняет уже оплаченный узел восхождения.
+		if v.Parent != 0 {
+			v.Free = true
+			t.Nodes[id] = v
+		}
 		if warbandGem(v) != "" {
 			v.Locked = false
 			t.Nodes[id] = v

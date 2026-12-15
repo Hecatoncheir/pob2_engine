@@ -216,3 +216,31 @@ func TestMarakethColdIgnite(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestCultureChoiceUsesParentPoint(t *testing.T) {
+	tr, err := official()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := tr.character("Duelist", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent := tr.Nodes[34566]
+	for _, id := range []int{1718, 37, 49874} {
+		var result Result
+		result.count(parent)
+		result.count(tr.Nodes[id])
+		if result.AscendancyPoints != 1 || !tr.position(c, id).Free {
+			t.Fatalf("Вариант %d и родитель должны стоить одно очко, получено %d", id, result.AscendancyPoints)
+		}
+		path, err := tr.route(c, []int{27144, 34566}, id)
+		if err != nil || path.Points != 0 || !slices.Equal(path.Nodes, []int{id}) {
+			t.Fatalf("Путь к варианту %d: %+v, %v", id, path, err)
+		}
+		full, err := tr.route(c, nil, id)
+		if err != nil || full.Points != 4 {
+			t.Fatalf("Путь от старта к %d: %+v, %v", id, full, err)
+		}
+	}
+}

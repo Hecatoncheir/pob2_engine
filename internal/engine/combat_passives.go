@@ -70,7 +70,7 @@ func shiftBonuses(m build.Model, r *calculation.Result) {
 		return
 	}
 	if m.Config["shiftDuration"].Value == "" || m.Config["humanElapsed"].Value == "" {
-		missing(r, "config.shiftDuration", "Укажите длительность смены облика и время после возврата в человеческий облик.")
+		missing(r, "shiftDuration", "Укажите длительность смены облика и время после возврата в человеческий облик.")
 		return
 	}
 	duration := configured(m, "shiftDuration", 0)

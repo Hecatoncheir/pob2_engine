@@ -381,7 +381,7 @@ func invertFrozen(m build.Model, r *calculation.Result, source string, line unsu
 		r.Modifiers.Add("InvertFrozen", modifier.Base, 1, source+"."+line.Source)
 		r.Stats["FrozenTarget"] = 1
 	} else if m.Config["enemyFrozen"].Value == "" {
-		missing(r, "config.enemyFrozen", "Для обращения сопротивлений укажите, заморожена ли цель при попадании.")
+		missing(r, "enemyFrozen", "Для обращения сопротивлений укажите, заморожена ли цель при попадании.")
 	}
 }
 

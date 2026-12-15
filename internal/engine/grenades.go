@@ -75,12 +75,12 @@ func setupIgnitedTarget(m build.Model, r *calculation.Result, g build.Gem, sourc
 	dps := configured(m, "enemyIgniteDPS", 0)
 	if dps <= 0 {
 		if m.Config["enemyIgnited"].Value == "true" {
-			missing(r, "config.enemyIgniteDPS", "Для дополнительного взрыва укажите урон активного поджога до сопротивления цели.")
+			missing(r, "enemyIgniteDPS", "Для дополнительного взрыва укажите урон активного поджога до сопротивления цели.")
 		}
 		return
 	}
 	if m.Config["enemyIgnited"].Value == "false" {
-		missing(r, "config.enemyIgnited", "Урон поджога задан для неподожжённой цели. Дополнительный взрыв отключён.")
+		missing(r, "enemyIgnited", "Урон поджога задан для неподожжённой цели. Дополнительный взрыв отключён.")
 		return
 	}
 	pct := a.Shot.Parts[2].Stats["explosive_shot_secondary_explosion_ignite_damage_per_second_%_as_unscaled_fire_damage"]

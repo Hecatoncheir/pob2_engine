@@ -68,7 +68,7 @@ func (t *tree) checkChoices(ids []int) error {
 			continue
 		}
 		if old := chosen[parent]; old != 0 && old != id {
-			return fmt.Errorf("сначала верните очко из варианта %d", old)
+			return fmt.Errorf("сначала снимите выбор варианта %d", old)
 		}
 		chosen[parent] = id
 	}

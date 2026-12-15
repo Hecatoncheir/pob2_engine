@@ -26,7 +26,7 @@ func (p *rotationPlan) preparePresence(m build.Model, r *calculation.Result) {
 	}
 	low, ok := r.Stats["LowManaThreshold"]
 	if !ok {
-		missing(r, "config.minionsInPresence", "Для передачи Нечестивой мощи нужен пассивный узел, зависящий от запаса маны.")
+		missing(r, "minionsInPresence", "Для передачи Нечестивой мощи нужен пассивный узел, зависящий от запаса маны.")
 		return
 	}
 	if p.fight.mana.cap <= low {

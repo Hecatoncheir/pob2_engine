@@ -32,7 +32,7 @@ func implantChoice(m build.Model, r *calculation.Result) int {
 	}
 	selected := configured(m, "implantedAttribute", 0)
 	if selected < 1 || selected > 3 || selected != float64(int(selected)) {
-		missing(r, "config.implantedAttribute", "Выберите требование к характеристике для узла «Вживлённые камни».")
+		missing(r, "implantedAttribute", "Выберите требование к характеристике для узла «Вживлённые камни».")
 		return -1
 	}
 	return int(selected) - 1
