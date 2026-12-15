@@ -19,3 +19,30 @@ func TestCoverageSources(t *testing.T) {
 		t.Fatal(report.Stats)
 	}
 }
+
+func TestCompareCoverage(t *testing.T) {
+	a := summarizeCoverage(AuditReport{Input: "first", Stats: map[string]float64{"Life": 45, "HitDPS": 0}, Issues: []build.Issue{{Code: "missing", Path: "tree.1", Message: "Условие"}}})
+	b := summarizeCoverage(AuditReport{Input: "second", Stats: map[string]float64{"Life": 46, "Mana": 0}, Issues: []build.Issue{{Code: "missing", Path: "tree.2", Message: "Условие"}}})
+	pair := CoveragePair{From: a, To: a}
+	same, err := CompareCoverage(pair)
+	if err != nil || len(same.Stats)+len(same.Added)+len(same.Removed) != 0 || same.InputChanged || same.VersionChanged {
+		t.Fatal(same, err)
+	}
+	b.Version.Rules = "other"
+	diff, err := CompareCoverage(CoveragePair{From: a, To: b})
+	if err != nil || !diff.InputChanged || !diff.VersionChanged || len(diff.Added) != 1 || len(diff.Removed) != 1 || diff.Removed[0].Path != "tree.1" {
+		t.Fatal(diff, err)
+	}
+	if len(diff.Stats) != 3 || *diff.Stats["Life"].Delta != 1 || diff.Stats["Mana"].Before != nil || *diff.Stats["Mana"].After != 0 || diff.Stats["HitDPS"].Delta != nil || *diff.Stats["HitDPS"].Before != 0 {
+		t.Fatal(diff.Stats)
+	}
+	pair.From.Schema = 2
+	if _, err := CompareCoverage(pair); err == nil {
+		t.Fatal("Неизвестная схема принята")
+	}
+	pair.From = a
+	pair.From.ByCode["missing"] = 5
+	if _, err := CompareCoverage(pair); err == nil {
+		t.Fatal("Приняты неверные счётчики")
+	}
+}

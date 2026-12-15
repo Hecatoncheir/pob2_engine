@@ -148,11 +148,23 @@ func TestCoverageBuild(t *testing.T) {
 	var report struct {
 		Schema           int
 		ByCode, BySource map[string]int
+		Issues           []struct{ Code, Path string }
 	}
 	if err = json.Unmarshal(out.Bytes(), &report); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(out.Bytes(), stdin.Bytes()) || report.Schema != 1 || report.ByCode["unsupported"] != 1 || report.BySource["config"] == 0 {
+	// Без каталога в отчёте дополнительно будут сообщения о камнях.
+	var custom, unsupported int
+	for _, issue := range report.Issues {
+		if issue.Code != "unsupported" {
+			continue
+		}
+		unsupported++
+		if issue.Path == "config.customMods.1" {
+			custom++
+		}
+	}
+	if !bytes.Equal(out.Bytes(), stdin.Bytes()) || report.Schema != 1 || custom != 1 || report.ByCode["unsupported"] != unsupported || report.BySource["config"] == 0 {
 		t.Fatal(report)
 	}
 	if err = Run(t.Context(), []string{"coverage", "build"}, io.NopCloser(strings.NewReader("<")), io.Discard, io.Discard); err == nil {

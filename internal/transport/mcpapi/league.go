@@ -14,6 +14,7 @@ import (
 
 const (
 	leagueReview   = "pob_league_review"
+	coverageDiff   = "pob_coverage_diff"
 	coverageBuild  = "pob_coverage_build"
 	coverageList   = "pob_coverage_list"
 	leagueCoverage = "pob_league_coverage"
@@ -28,7 +29,7 @@ func leagueTool(name string) bool {
 		return true
 	}
 	switch name {
-	case "pob_audit", coverageBuild, coverageList, leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
+	case "pob_audit", coverageDiff, coverageBuild, coverageList, leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
 		return true
 	}
 	return false
@@ -84,6 +85,11 @@ func addLeagueTools(server *mcp.Server, endpoint string) {
 		func(ctx context.Context, _ *mcp.CallToolRequest, in leagueReviewInput) (*mcp.CallToolResult, engine.LeagueReport, error) {
 			result, err := reviewLeague(ctx, archive, in)
 			return nil, result, err
+		})
+	mcp.AddTool(server, &mcp.Tool{Name: coverageDiff, Description: "Сравнить два отчёта pob_coverage_build. Передайте объекты from и to. Исчезнувшее сообщение не гарантирует исправление.", Annotations: read},
+		func(_ context.Context, _ *mcp.CallToolRequest, in engine.CoveragePair) (*mcp.CallToolResult, engine.CoverageChanges, error) {
+			report, err := engine.CompareCoverage(in)
+			return nil, report, err
 		})
 	mcp.AddTool(server, &mcp.Tool{Name: coverageBuild, Description: "Проверить активный вариант переданного XML без изменения сессии. Вернуть показатели и сообщения по источникам. Отсутствие пропусков не подтверждает точность.", Annotations: read},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in engine.CoverageBuildInput) (*mcp.CallToolResult, engine.BuildCoverage, error) {

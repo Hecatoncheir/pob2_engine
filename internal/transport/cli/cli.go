@@ -45,6 +45,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   rules                     Формулы YAML, тесты, объяснение и сравнение
   coverage                  Распознавание свойств дерева и данных каталога
   coverage build            Проверить XML и сгруппировать сообщения по источникам
+  coverage diff             Сравнить два отчёта coverage build
   coverage list             Поиск узлов и условий, параметры в coverage --help
   league                    Снимок лиги, сравнение выпусков и перенос копии XML
   native                    Автономный расчёт Go по плану JSON без PoB и сети

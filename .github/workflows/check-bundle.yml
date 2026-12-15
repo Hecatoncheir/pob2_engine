@@ -1,0 +1,54 @@
+name: Проверить движок с каталогом приложения
+run-name: Проверить комплект ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Тег обоих репозиториев, например v4.5.0
+        required: true
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Go с каталогом ${{ inputs.tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Проверить номер выпуска
+        env:
+          TAG: ${{ inputs.tag }}
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: Hecatoncheir/pob2_ui
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+          path: catalog
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /assets/ggg/client-data.json
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Сверить ревизии и каталог
+        run: |
+          git rev-parse HEAD
+          git -C catalog rev-parse HEAD
+          sha256sum catalog/assets/ggg/client-data.json
+          echo "POB2_GAME_DATA=$GITHUB_WORKSPACE/catalog/assets/ggg/client-data.json" >> "$GITHUB_ENV"
+      - name: Проверить код и исходные данные
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          python3 tool/notices.py
+          python3 tool/check_tree.py
+      - name: Выполнить тесты
+        run: go test ./...
+      - name: Проверить гонки
+        run: go test -race ./...
