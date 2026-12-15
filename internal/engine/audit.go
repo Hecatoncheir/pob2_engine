@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
@@ -61,11 +62,15 @@ func Audit(ctx context.Context, in AuditInput) (AuditReport, error) {
 		return result, err
 	}
 	m, _ := doc.Model()
-	result = AuditReport{Input: r.InputSHA256, Client: clientmeta.ClientBuild(), Package: rules.Active().Status().SHA256,
-		Class: m.Class, Ascendancy: m.Ascendancy, Level: m.Level, WeaponSet: m.WeaponSet, Nodes: len(m.Nodes),
-		Items: len(m.Items), Groups: len(m.Groups), Stats: r.Stats, Issues: r.Issues}
+	result = auditResult(m, r)
 	result.compare(in)
 	return result, nil
+}
+
+func auditResult(m build.Model, r calculation.Result) AuditReport {
+	return AuditReport{Input: r.InputSHA256, Client: clientmeta.ClientBuild(), Package: rules.Active().Status().SHA256,
+		Class: m.Class, Ascendancy: m.Ascendancy, Level: m.Level, WeaponSet: m.WeaponSet, Nodes: len(m.Nodes),
+		Items: len(m.Items), Groups: len(m.Groups), Stats: r.Stats, Issues: r.Issues}
 }
 
 func (r *AuditReport) compare(in AuditInput) {
