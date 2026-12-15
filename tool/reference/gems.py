@@ -14,6 +14,7 @@ from audit import Client
 
 ROOT = Path(__file__).resolve().parents[2]
 WEAPONS = {
+    "trap": "Clay Trap",
     "staff": "Wrapped Quarterstaff",
     "mace": "Wooden Club",
     "bow": "Shortbow",
@@ -60,9 +61,9 @@ def equip(doc, weapon):
         ET.SubElement(items.find("ItemSet"), "Slot", name=slot, itemId=str(i))
 
 
-def add(group, g):
+def add(group, g, target=10):
     key = g["id"]
-    level = min(g["levels"], key=lambda x: abs(x - 10))
+    level = min(g["levels"], key=lambda x: abs(x - target))
     ET.SubElement(
         group,
         "Gem",
@@ -76,21 +77,55 @@ def add(group, g):
     )
 
 
-def build(main, profile, support=None):
+TRIGGERS = {
+    "CastOnShock",
+    "CastOnFreeze",
+    "CastOnIgnite",
+    "CastOnElementalAilment",
+    "CastOnCritical",
+    "CastWhileChannelling",
+    "CastOnBlock",
+}
+
+
+def conditions(key, tags):
+    c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
+    if "IceCrystal" in tags:
+        c["iceCrystalDelay"] = 1
+    if "ThrowsTrap" in tags:
+        c.update(
+            trapSecondaryHits=1,
+            trapDelay=0.5,
+            freezeThreshold=500,
+            electrocutionThreshold=500,
+        )
+    if "Minion" in tags:
+        c["minionCount"] = 2
+    if "Warcry" in tags:
+        c["enduranceChargeRate"] = 1
+    if key in TRIGGERS:
+        c["triggerEnergyRate"] = 200
+    return c
+
+
+def build(main, profile, support=None, level=10):
     doc = ET.parse(BASE)
     doc.find("Build").set("level", "90")
     skill = doc.find(".//Skill")
     skill.remove(skill.find("Gem"))
     skill.set("includeInFullDPS", "true")
-    add(skill, main)
+    key = main["id"].split("SkillGem")[-1]
+    tags = profile.get("tags", [])
+    add(skill, main, level)
+    if key in TRIGGERS:
+        add(skill, {"id": "Metadata/Items/Gem/SkillGemFireball", "levels": [10]})
     if support:
         add(skill, support)
-    equip(doc, profile.get("weapon"))
-    for name, val in {
-        "enemyLevel": 70,
-        "campaignSpirit": 100,
-        "rotationSeconds": 10,
-    }.items():
+    weapon = profile.get("weapon")
+    if "ThrowsTrap" in tags or key == "AscendancyDartTraps":
+        weapon = "trap"
+    equip(doc, weapon)
+    for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
     return ET.tostring(doc.getroot(), encoding="unicode")
 
@@ -126,7 +161,27 @@ def run(args, entries):
         )
 
 
-def best(options, results):
+# Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
+PAIRS = {
+    "Overabundance": "OrbOfStorms",
+    "OverabundanceTwo": "OrbOfStorms",
+    "Unleash": "OrbOfStorms",
+    "Crescendo": "Perforate",
+    "LivingLightning": "Arc",
+    "LivingLightningTwo": "Arc",
+    "StaticShock": "Arc",
+    "Glaciation": "FreezingTrap",
+    "FrostNexus": "FreezingTrap",
+}
+
+
+def best(options, results, support):
+    preferred = PAIRS.get(support.split("SupportGem")[-1])
+    if preferred:
+        for key in options:
+            if key.endswith("/SkillGem" + preferred):
+                return key
+
     def rank(key):
         stats, issues = results[key]
         return (
@@ -220,6 +275,30 @@ def report(out, rows, profiles, targets, results):
     print(json.dumps(counts, ensure_ascii=False, indent=2))
 
 
+def verify(args, rows, profiles, targets, results):
+    cases = []
+    for i, (key, g) in enumerate(rows.items(), 1):
+        if not g["support"]:
+            cases.append((len(rows) + i, key, build(g, profiles[key], level=1)))
+            continue
+        main = targets[key]
+        active = build(rows[main], profiles[main])
+        doc = ET.fromstring(active)
+        add(doc.find(".//Skill"), g)
+        doc.findall(".//Gem")[-1].set("enabled", "false")
+        cases.append((len(rows) + i, key, ET.tostring(doc, encoding="unicode")))
+    controls = run(args, cases)
+    changed = Counter()
+    for key, (stats, issues) in controls.items():
+        if key not in targets:
+            changed["уровень меняет показатели"] += stats != results[key][0]
+        elif stats != results[targets[key]][0]:
+            raise ValueError(f"Отключённый камень меняет расчёт {key}")
+        else:
+            changed["отключённые поддержки"] += 1
+    print(dict(changed))
+
+
 def audit(args):
     rows, profiles = read_catalog(args.catalog)
     active = [
@@ -235,11 +314,12 @@ def audit(args):
         if not g["support"]:
             continue
         # Если подходящей группы нет, отдельно помечаем отрицательный контроль.
-        main = best(profiles[key].get("eligible", list(results)), results)
+        main = best(profiles[key].get("eligible", list(results)), results, key)
         targets[key] = main
         cases.append((i, key, build(rows[main], profiles[main], g)))
     results.update(run(args, cases))
     report(args.out, rows, profiles, targets, results)
+    verify(args, rows, profiles, targets, results)
 
 
 if __name__ == "__main__":
