@@ -1,4 +1,4 @@
-"""Собирает автономные параметры ресурсов из отдельного снимка Steam 27353744."""
+"""Собирает автономные параметры ресурсов из отдельного снимка Steam 27398086."""
 import argparse
 import hashlib
 import json
@@ -10,15 +10,15 @@ from client_catalog import ROOT, Table, checked
 
 OUTPUT = ROOT.parent / "internal/domain/resource/client.json"
 SHA256 = {
-    "monstervarieties.datc64": "da7e5b718931b96af4eecfbc5309d82c81763ebbf208a0ecba0727437fcb0772",
+    "monstervarieties.datc64": "0091c4fad43425484501972b03aff9b04204d23d22a09afcd16fa6bccab9438c",
     "miniongemlevelscaling.datc64": "8cc93b694637f6ca9249b869f71508b0eb1b5dccc42ff6e8d0bd1a49675feb10",
     "playerminionintrinsicstats.datc64": "cffd18b6e601f92998f6fb90f5dd8b8cd4d50642685e542b8d0ce8793e21f528",
 
     "costtypes.datc64": "a69ce9b7de98a20024093834222ee11d4587c99bb205eae4078f0ebdd9bad044",
     "weapontypes.datc64": "1d348783047a24b26c1264c3c7abc19ec9af543ddf3e5714da153e3dcb9e6a5b",
     "resistancepenaltyperarealevel.datc64": "1c5a86767cc2e35b8ae35d188ed902bc6daa352c5217fe44f2d45980250dc5b5",
-    "stat_descriptions.csd": "281224b2d0404192545660995f2413b09ba69ca7d31ecf87f147be46251fb76d",
-    "activeskills.datc64": "281de63fda3fbb482423caa4ca0feb6d9eea0089d103eb43e0ddc15a64e05f13",
+    "stat_descriptions.csd": "b795a9e64755348d30c36d28be91bdd42eda4dc16247452007cd9fce6e6d94e4",
+    "activeskills.datc64": "ad40ae6335df639392c66ccb8cd7e3500d77abcf65b9143970b27eaca513cbf3",
     "activeskilltype.datc64": "f7c207a1138c18657ee7ada1a4307bc438030408199fb79bcf558ffb176c5a64",
     "gameconstants.datc64": "e739efb87e4da9b6e9819d804ac18e258f6c8ec51b383ffcecfab890a7384577",
     "grantedeffectqualitystats.datc64": "1eb9fa2d203fa10768b8a0c6d2f2d89f38f317b75dd07b067ebe1777af55d403",
@@ -26,8 +26,8 @@ SHA256 = {
     "defaultmonsterstats.datc64": "eed7d6de8bd409780a8727f7a41522928faec2afdb5e605dc6d813daad3a19ca",
     "character.ot": "00b034ffba1097335eaa0ee370c0aeec4b2f7acea91f8c55ab313788dc30a40b",
     "characters.datc64": "0602b415ea144830f2a829ded34225542ec9c7c4ff45380b0237067b1f6a2d10",
-    "keywordpopups.datc64": "0e77c9e3020cf6f19261076325eba9dbe3f244b0e38ddf8dbb9e9a0682ce467a",
-    "grantedeffectsperlevel.datc64": "634f9750b603ab2db5a4966cc87f44df57962ee68953208f7bd135064fd1b6cd",
+    "keywordpopups.datc64": "31cbb2da6f99361d593bdc6eb4946fad7979464c61244e0e5124a65eca3fd0ba",
+    "grantedeffectsperlevel.datc64": "9ea7c453f127d1754a27da535b2c582ec8fe2bb88649aa480db01ef77c975c6d",
     "itemspirit.datc64": "1cfd61e58631f39d7026a3941dde3d3f197aed2584a245aec05ef17b18890eb7",
 }
 
@@ -139,7 +139,7 @@ def build(root):
     links = dict(gem_links(table, base))
     classes = {chars.text(i, 8): dict(life=chars.get(i, 32), mana=chars.get(i, 36))
                for i in range(chars.count)}
-    return dict(build="27353744", **growth(root), classes=classes,
+    return dict(build="27398086", **growth(root), classes=classes,
                 sceptres=sceptres(table, base), reservation=reservations(table, links),
                 rules=skill_rules(table, links))
 

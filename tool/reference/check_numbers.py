@@ -13,7 +13,7 @@ ORB = "Metadata/Items/Gems/SkillGemOrbOfStorms"
 
 
 def expectations():
-    # Радиус и длительность Сферы бурь в снимке 27353744. Каждую поддержку
+    # Радиус и длительность Сферы бурь в снимке 27398086. Каждую поддержку
     # проверяем отдельно, чтобы побочный эффект не компенсировал ошибку.
     yield None, 56, 12, 1
     yield "MagnifiedEffect", 56 * math.sqrt(1.35), 12, 1
@@ -22,6 +22,17 @@ def expectations():
     yield "OverabundanceTwo", 56, 7.2, 2
     yield "Persistence", 56, 15.6, 1
     yield "FastForward", 56, 8.4, 1
+
+
+def action_numbers():
+    # Уровень 10 без качества. База и добавочный радиус взяты
+    # из разных столбцов GrantedEffectStatSetsPerLevel.
+    yield "FrostBomb", {"SkillRadius": 24 + 3, "Cooldown": 6}
+    yield "LightningSpear", {"AttackDamagePct": 211, "BaseManaCost": 19}
+    yield "LeapSlam", {"AttackDamagePct": 226, "BaseManaCost": 41}
+    yield "StormWave", {"AttackDamagePct": 211, "BaseManaCost": 23}
+    yield "VipersBite", {"AttackDamagePct": 191, "BaseManaCost": 27}
+    yield "Hypothermia", {"HypothermiaPlayerMagnitude": 26, "HypothermiaPlayerDuration": 6.6}
 
 
 def numbers(args):
@@ -44,7 +55,14 @@ def numbers(args):
             result = client.check(build(rows[ORB], profiles[ORB], support), expected)
             if result["differences"] or result["matched"] != len(expected):
                 raise ValueError((name, result["differences"]))
-        print(f"Проверено через MCP {index * len(expected)} значений")
+        count = index * len(expected)
+        for skill, expected in action_numbers():
+            key = next(k for k in rows if k.endswith("/SkillGem" + skill))
+            result = client.check(build(rows[key], profiles[key]), expected)
+            if result["differences"] or result["matched"] != len(expected):
+                raise ValueError((skill, result["differences"]))
+            count += len(expected)
+        print(f"Проверено через MCP {count} значений")
     finally:
         client.p.stdin.close()
         client.p.wait(15)

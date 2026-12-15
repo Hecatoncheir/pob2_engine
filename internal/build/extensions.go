@@ -2,6 +2,7 @@ package build
 
 import (
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -154,6 +155,19 @@ func activeElement(node *element, model *Model) bool {
 	return node.attr("id", "1") == strconv.Itoa(selected)
 }
 
+func inspectJewel(node *element, path string, m *Model) {
+	raw := node.attr("itemId", "0")
+	if raw == "0" {
+		return
+	}
+	key := node.attr("nodeId", "")
+	position, _ := strconv.Atoi(key)
+	id, err := strconv.Atoi(raw)
+	if err != nil || id <= 0 || m.PassiveJewels[key] != id || !slices.Contains(m.Nodes, position) {
+		m.issue(path, "Самоцвет не соответствует выбранному гнезду дерева.")
+	}
+}
+
 func inspectSpecialValues(node *element, path string, model *Model) {
 	switch node.name.Local {
 	case "ModRange":
@@ -161,9 +175,7 @@ func inspectSpecialValues(node *element, path string, model *Model) {
 	case "Spec":
 		inspectSpecOptions(node, path, model)
 	case "Socket":
-		if node.attr("itemId", "0") != "0" {
-			model.issue(path, "самоцвет в гнезде учитывается только в активном гнезде дерева")
-		}
+		inspectJewel(node, path, model)
 	case "AttributeOverride":
 		inspectAttributeOverride(node, path, model)
 	case "Gem":

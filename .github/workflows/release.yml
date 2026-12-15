@@ -3,7 +3,7 @@ name: Проверить автономные комплекты движка
 on:
   push:
     branches: [main]
-    tags: ['v2.*', 'v3.*', 'v4.*', 'v5.*', 'v6.*']
+    tags: ['v2.*', 'v3.*', 'v4.*', 'v5.*', 'v6.*', 'v7.*']
   workflow_dispatch:
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           go test ./internal/domain/... ./internal/engine
-          version=6.0.0
+          version=7.0.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" == "v$version" ]]
           fi

@@ -286,7 +286,8 @@ func slotVisible(slot string, weaponSet int) bool {
 }
 
 func (c *Calculator) equipped(m build.Model) map[string]int {
-	equipped := maps.Clone(m.Slots)
+	equipped := make(map[string]int, len(m.Slots)+len(m.PassiveJewels))
+	maps.Copy(equipped, m.Slots)
 	nodes, _ := activeNodes(m)
 	for _, node := range nodes {
 		if id := m.PassiveJewels[strconv.Itoa(node)]; id > 0 && c.sockets[node] {
@@ -353,7 +354,7 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 
 func specialItemLines(m build.Model, r *calculation.Result, source string, e equipment, linked bool) {
 	for _, line := range e.unknown {
-		if grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
+		if grantFeastingBlade(m, r, line.Line, source+"."+line.Source) || grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
 			continue
 		}
 		if linked && linkedLine(r, source, line) {

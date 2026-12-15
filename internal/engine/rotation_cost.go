@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	rageReady                              float64
 	defence                                *sharedDefence
 	dead                                   bool
 	passive                                passiveFight

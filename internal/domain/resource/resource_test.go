@@ -7,7 +7,7 @@ import (
 )
 
 func TestClientReservations(t *testing.T) {
-	if client.Build != "27353744" || len(client.Reservation) != 123 {
+	if client.Build != "27398086" || len(client.Reservation) != 123 {
 		t.Fatal("изменился снимок клиента")
 	}
 	for _, tc := range []struct {

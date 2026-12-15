@@ -20,7 +20,12 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return clientmeta.Chain{}, false
 	}
 	a := chains[0]
+	if isResistanceCurse(a.Root) {
+		return a, true
+	}
 	switch a.Root.ID {
+	case "ArchmagePlayer":
+		return a, true
 	case "GhostDancePlayer", "ShroudPlayer", "LifeRemnantsPlayer":
 		return a, true
 	case "ScapegoatPlayer", "WindDancerPlayer":
@@ -68,7 +73,13 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 	a := chain.Root
 	p := a.Parts[0]
 	s := r.Stats
+	if isResistanceCurse(a) {
+		applyCurse(m, r, g, a, mods, source)
+		return
+	}
 	switch a.ID {
+	case "ArchmagePlayer":
+		applyArchmage(m, r, g, a, source)
 	case "LifeRemnantsPlayer":
 		prepareRemnants(m, r, g, a, source)
 	case "GhostDancePlayer":
@@ -157,6 +168,7 @@ func utilityShade(r *calculation.Result, g build.Gem, c clientmeta.Chain, local 
 
 // Локальные прибавки конкретной тени не должны усиливать каждую атаку игрока.
 var utilityStats = map[string][2]string{
+	"support_vitality_life_regeneration_rate_per_minute_%":   {"LifeRegenPct", modifier.Base},
 	"support_enter_shadow_gain_darkness_on_entering_stealth": {"DarknessOnStealth", modifier.Base},
 	"blind_effect_+%":                                      {"BlindEffect", modifier.Increase},
 	"support_precision_accuracy_rating_+%":                 {"Accuracy", modifier.Increase},
@@ -181,6 +193,9 @@ func (c *Calculator) utilitySupports(r *calculation.Result, gems []build.Gem, in
 			continue
 		}
 		used[c.family(g.ID)] = true
+		if _, ok := curseFields[action]; ok {
+			mods.Add("ManaCost", modifier.More, float64(rule.Costs[g.Level])-100, source)
+		}
 		supportQuality(r, g, source)
 		if !applyUtilitySupport(r, &mods, g.ID, action, source) {
 			warn(r, source, "Не учтено действие поддержки "+g.ID)
@@ -195,6 +210,9 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 		return false
 	}
 	p := chains[0].Root.Parts[0]
+	if _, ok := curseFields[action]; ok {
+		return curseSupport(local, p, source)
+	}
 	if action == "ShroudPlayer" && p.Has("support_double_number_of_cooldown_uses") && len(p.Flags) == 1 && len(p.Stats) == 1 && p.Stats["base_cooldown_speed_+%_final"] < 0 {
 		local.Add("DoubleCooldownUses", modifier.Base, 1, source)
 		local.Add("CooldownRecovery", modifier.More, p.Stats["base_cooldown_speed_+%_final"], source)
@@ -205,7 +223,7 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 	}
 	for k := range p.Stats {
 		key := utilityStats[k][0]
-		if key == "" || (key != "Accuracy" && key != "ManaRegenRate" && action != "ShroudPlayer" && action != "ScapegoatPlayer") {
+		if key == "" || (!globalUtility(key) && action != "ShroudPlayer" && action != "ScapegoatPlayer") {
 			return false
 		}
 	}
@@ -213,7 +231,10 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 		v := p.Stats[k]
 		rule := utilityStats[k]
 		out := local
-		if rule[0] == "Accuracy" || rule[0] == "ManaRegenRate" {
+		if rule[0] == "LifeRegenPct" {
+			v /= 60
+		}
+		if globalUtility(rule[0]) {
 			out = &r.Modifiers
 		}
 		out.Add(rule[0], rule[1], v, source)

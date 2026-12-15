@@ -1,4 +1,4 @@
-"""Собирает штрафы, пределы и строки предметов из снимка клиента Steam 27353744."""
+"""Собирает штрафы, пределы и строки предметов из снимка клиента Steam 27398086."""
 import argparse
 import json
 import re
@@ -52,7 +52,7 @@ def build(root):
     keywords = read(root, "keywordpopups.datc64").decode("utf-16le", errors="ignore")
     base = int(re.search(r"\bbase_maximum_all_resistances_% = (\d+)", template)[1])
     limit = int(re.search(r"Maximum resistances cannot be raised above (\d+)%", keywords)[1])
-    return dict(build="27353744", base=base, limit=limit,
+    return dict(build="27398086", base=base, limit=limit,
                 penalties=penalties(root), properties=properties(root))
 
 

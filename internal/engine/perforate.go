@@ -11,6 +11,8 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
+const readiedGain = "non_skill_base_all_damage_%_to_gain_as_physical_if_used_from_readied"
+
 type perforate struct {
 	step                                                                                int
 	repeat, free, readied, blood, sand                                                  bool
@@ -43,7 +45,7 @@ func (g *damageGroup) preparePerforate(m build.Model, r *calculation.Result, par
 	s := g.damage.Stats
 	p := &perforate{
 		repeat:   s["RepeatFinalStrike"] > 0,
-		readied:  m.Config["perforateReadied"].Value == "true",
+		readied:  m.Config["perforateReadied"].Value == "true" || m.Config["usedReadied"].Value == "true",
 		blood:    m.Config["onBloodStance"].Value == "true",
 		sand:     m.Config["onSandStance"].Value == "true",
 		normal:   1 + s["NonFinalSpeedPct"]/max(1, 100+g.damage.Mods.Resolve("Speed", native.HitScope("melee", "physical")).Increased),
@@ -56,7 +58,7 @@ func (g *damageGroup) preparePerforate(m build.Model, r *calculation.Result, par
 		contact:  configured(m, "drillContactSeconds", 0),
 		more:     drill.Stats["active_skill_bleeding_effect_+%_final"],
 		chance:   drill.Stats["base_chance_to_inflict_bleeding_%"],
-		quality:  clientmeta.Actions(g.id)[0].Root.Quality["non_skill_base_all_damage_%_to_gain_as_physical_if_used_from_readied"] * float64(gem.Quality) / 1000,
+		quality:  clientmeta.Actions(g.id)[0].Root.QualityBonus(gem.Quality, readiedGain),
 	}
 	if p.drill <= 0 || p.interval <= 0 || p.final <= 0 || p.middle <= 0 {
 		warn(r, "rotation.perforate", "В данных клиента нет параметров завершающего удара.")
@@ -115,6 +117,12 @@ func (f *fight) perforateStep(g *damageGroup) {
 	p.finishers++
 	if p.readied {
 		factor *= 1 + p.quality/100
+	}
+	if g.damage.Stats["AncestralFinal"] > 0 {
+		f.passive.stats["AncestralBoosts"]++
+		for range 2 {
+			f.drillContact(g, factor*p.drill)
+		}
 	}
 	f.drillContact(g, factor*p.drill)
 	for i := 1; float64(i)*p.interval < p.contact-1e-9; i++ {
@@ -176,4 +184,27 @@ func (p *perforate) report(s map[string]float64, index int) float64 {
 	bleed := p.bleed.Mean(s["RotationSeconds"])
 	s[prefix+"BleedDPS"] = math.Max(0, bleed)
 	return bleed
+}
+
+// Одна цель может одновременно получать несколько кровотечений.
+// Учитываем сильнейшую прибавку к получаемому урону один раз.
+func woundEffect(groups []*damageGroup, parts []native.Contribution, s map[string]float64) float64 {
+	pct := 0.
+	for i, g := range groups {
+		amount := g.bonus("OpenWound")
+		if amount <= 0 || parts[i].Bleed <= 0 {
+			continue
+		}
+		active := g.damage.BleedUptime(g.rate)
+		if g.drill != nil {
+			active = g.drill.bleed.ActiveFraction(s["RotationSeconds"])
+		} else if g.series != nil && g.series.blood != nil {
+			active = g.series.blood.ActiveFraction(s["RotationSeconds"])
+		}
+		pct = max(pct, active*amount)
+	}
+	if pct > 0 {
+		s["OpenWoundTakenPct"] = pct
+	}
+	return pct / 100
 }

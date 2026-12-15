@@ -78,6 +78,12 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 		}
 	}
 	p.rage = base("RageWhenHit")+base("RageOnTotem")+base("LifeFlaskRage")+base("HumanRageHeal")+p.killRage > 0
+	for _, g := range groups {
+		if g.bonus("RageOnMeleeHit") > 0 {
+			p.rage = true
+			break
+		}
+	}
 	if p.rage && f.rage.cap == 0 {
 		f.rage.cap = 30 + base("MaxRageBonus")
 		f.rage.current = min(f.rage.cap, configured(m, "currentRage", 0))
@@ -157,6 +163,9 @@ func (f *fight) passivePeriod(g *damageGroup, cast float64) float64 {
 	}
 	spell := clientmeta.IsSpell(g.id)
 	bonus := 0.
+	if f.rage.current < f.rage.cap {
+		bonus += g.damage.Mods.Resolve("SpeedBelowMaxRage", nil).Increased
+	}
 	if spell {
 		bonus += 15 * p.surge.probability(f.now)
 	}

@@ -1,4 +1,4 @@
-"""Дополнительные свойства качества и рун по таблицам клиента 27353744."""
+"""Дополнительные свойства качества и рун по таблицам клиента 27398086."""
 import argparse
 import hashlib
 import json
@@ -9,9 +9,9 @@ from client_combat import pairs
 
 
 SHA256 = {
-    "mods": "49386a9f3129337a35799679e6e4943b0d75468fbaa419d736c40b9e96a8c13e",
+    "mods": "fc4c9abf2df2ba5b9ae8e5d152a58af4987c7d74a492091463febbdcae5d2744",
     "grantedeffectqualitystats.datc64": "1eb9fa2d203fa10768b8a0c6d2f2d89f38f317b75dd07b067ebe1777af55d403",
-    "grantedeffects.datc64": "16ee731c55e1234b457a8256565d191a50c7bd06921b297a2b853278b47e41b8",
+    "grantedeffects.datc64": "e9b5f4c1578d87fc87ef71e62f8e852019db0fb035f24b2adf0e07c9c555ae76",
     "stats.datc64": "6081a3933d128b9f87033231096690cd598701c89b2527a250fae111c7f3975d",
     "baseitemtypes": "97c20ec978a1ae67864b4cfa4755a0e60de1d043f2dad906b5f06e966874dee0",
     "soulcores": "1c30e3ba9657809efe0b311230e346aa691dc319b2e8b208b80e0f1ac5e1ea6b",

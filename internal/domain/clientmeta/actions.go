@@ -14,11 +14,14 @@ var actionsRaw []byte
 // Цепочки одного камня могут быть альтернативами. Связь задаёт клиент,
 // а условие запуска проверяет исполнитель конкретного действия.
 type Chain struct {
-	Root   Action
-	Linked []Action
+	Categories []int
+	Unused     bool
+	Root       Action
+	Linked     []Action
 }
 
 type Action struct {
+	Kind     string
 	ID       string
 	Tags     []string
 	Parts    []Part
@@ -27,11 +30,29 @@ type Action struct {
 }
 
 type Part struct {
-	ID     string
-	Flags  []string
-	Stats  map[string]float64
-	Damage map[int]float64
-	Values map[int]map[string]float64
+	Base     map[int]map[string]float64
+	Critical map[int]float64
+	ID       string
+	Flags    []string
+	Stats    map[string]float64
+	Damage   map[int]float64
+	Values   map[int]map[string]float64
+}
+
+// Значение уровня имеет приоритет даже при явном нуле. Одноимённые
+// параметры разных столбцов одного уровня не складываем дважды.
+func (p Part) Value(level int, key string) float64 {
+	if v, ok := p.Values[level][key]; ok {
+		return v
+	}
+	if v, ok := p.Base[level][key]; ok {
+		return v
+	}
+	return p.Stats[key]
+}
+
+func (a Action) QualityBonus(quality int, key string) float64 {
+	return a.Quality[key] * float64(quality) / 1000
 }
 
 type HazardRules struct {

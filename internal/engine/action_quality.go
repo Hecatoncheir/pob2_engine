@@ -32,6 +32,16 @@ var eventQuality = map[string]string{
 // Для простых прибавок берём масштаб качества непосредственно из действия
 // GGG. Радиус выводится в единицах клиента без подмены его площади.
 func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
+	if g.ID == "Metadata/Items/Gems/SkillGemBloodiedBlade" {
+		bonus := clientmeta.Actions(g.ID)[0].Root.QualityBonus(g.Quality, "active_skill_bleeding_effect_+%_final")
+		r.Modifiers.Add("BleedMagnitude", modifier.More, bonus, source+".quality")
+		return true
+	}
+	if g.ID == "Metadata/Items/Gems/SkillGemPerforate" {
+		// Бонус действует только на первый завершающий удар из стойки.
+		r.Stats["ReadiedPhysicalGainPct"] = clientmeta.Actions(g.ID)[0].Root.QualityBonus(g.Quality, readiedGain)
+		return true
+	}
 	if bladeQuality(r, g) {
 		return true
 	}
@@ -40,8 +50,8 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	a := chains[0].Root
-	for key, scale := range a.Quality {
-		value := float64(g.Quality) * scale / 1000
+	for key := range a.Quality {
+		value := a.QualityBonus(g.Quality, key)
 		if key == "active_skill_base_area_of_effect_radius" && len(a.Parts) > 0 {
 			base := a.Parts[0].Stats[key]
 			if base <= 0 {

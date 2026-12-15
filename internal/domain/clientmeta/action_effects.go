@@ -3,6 +3,17 @@ package clientmeta
 // Только однозначные свойства одного действия. Если GGG добавит условие,
 // сохраняем диагностику всего камня до проверки нового набора свойств.
 var directEffects = map[string]string{
+	"gain_x_rage_on_melee_hit":                                  "rageStrike",
+	"support_rage_attack_damage_+%_final":                       "attackDamage",
+	"support_rage_attack_speed_+%_while_not_at_maximum_rage":    "rageAttackSpeed",
+	"base_bleed_duration_+%":                                    "bleedDurationInc",
+	"support_physical_damage_taken_while_bleeding_+%":           "openWound",
+	"support_spell_echo_number_of_echo_cascades":                "echoes",
+	"support_multicast_cast_speed_+%_final":                     "castMore",
+	"echoed_spell_area_of_effect_+%":                            "echoArea",
+	"support_precision_accuracy_rating_+%":                      "accuracyInc",
+	"support_overpower_hit_damage_stun_multiplier_+%_final":     "stunMore",
+	"support_overpower_damage_+%_final":                         "damage",
 	"support_double_barrel_number_of_crossbow_bolts_+":          "bonusBolts",
 	"support_double_barrel_crossbow_reload_speed_-%_final":      "slowerReload",
 	"crossbow_attack_%_chance_to_not_consume_ammo":              "saveAmmo",
@@ -32,7 +43,7 @@ func staticEffects(chains []Chain) map[string]float64 {
 		return nil
 	}
 	p := chains[0].Root.Parts[0]
-	if len(p.Flags) != 0 || len(p.Values) != 0 || len(p.Stats) == 0 || len(p.Damage) != 0 {
+	if len(p.Flags) != 0 || len(p.Base) != 0 || len(p.Values) != 0 || len(p.Stats) == 0 || len(p.Damage) != 0 {
 		return nil
 	}
 	effects := map[string]float64{}

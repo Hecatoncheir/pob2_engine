@@ -19,7 +19,7 @@ func actionAttacks(id string) []Attack {
 		attack.Label, attack.Weapon, attack.Element = "Разряд", "bow", "lightning"
 		attack.Conversion = first.Stats["active_skill_base_physical_damage_%_to_convert_to_lightning"]
 	default:
-		return nil
+		return primaryAttack(chains[0])
 	}
 	damage := make(map[int]int, len(first.Damage))
 	for level, v := range first.Damage {

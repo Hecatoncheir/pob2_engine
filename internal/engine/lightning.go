@@ -22,12 +22,18 @@ const (
 
 func (c *Calculator) lightningLevel(group build.Group, r *calculation.Result) build.Gem {
 	g := group.Gems[0]
-	if !clientmeta.HasTag(g.ID, "Lightning") {
-		return g
-	}
 	bonus := 0
+	if clientmeta.HasTag(g.ID, "Melee") {
+		bonus = int(r.Modifiers.Resolve("MeleeSkillLevel", nil).Base)
+	}
+	if !clientmeta.HasTag(g.ID, "Lightning") {
+		if bonus == 0 {
+			return g
+		}
+		return effectiveGem(g, r, bonus)
+	}
 	if clientmeta.HasTag(g.ID, "Spell") {
-		bonus = int(r.Modifiers.Resolve("LightningSpellLevel", nil).Base)
+		bonus += int(r.Modifiers.Resolve("LightningSpellLevel", nil).Base)
 	}
 	for _, support := range group.Gems[1:] {
 		rule, reason := c.supportRule(g.ID, support.ID, nil)
@@ -36,6 +42,9 @@ func (c *Calculator) lightningLevel(group build.Group, r *calculation.Result) bu
 			break
 		}
 	}
+	return effectiveGem(g, r, bonus)
+}
+func effectiveGem(g build.Gem, r *calculation.Result, bonus int) build.Gem {
 	if bonus != 0 && g.Level+bonus > 40 {
 		warn(r, "gem.level", "Итоговый уровень выше 40. В таблицах клиента нет такого уровня.")
 	}
@@ -102,11 +111,12 @@ func finalSkillCosts(r *calculation.Result) {
 	// Стоимость может измениться после обработки поддержек, в том числе
 	// у группы без собственных поддержек. Пересчитываем от исходной цены.
 	base, priced := s["BaseManaCost"]
+	base += s["ArchmageCost"]
 	if !priced {
 		return
 	}
 	manaCost, skillCost := mods.Resolve("ManaCost", nil), mods.Resolve("SkillCost", nil)
-	if efficiency == 0 && convert == 0 && !blood && !manaCost.Known && !skillCost.Known {
+	if s["ArchmageCost"] == 0 && efficiency == 0 && convert == 0 && !blood && !manaCost.Known && !skillCost.Known {
 		return
 	}
 	if efficiency != 0 {

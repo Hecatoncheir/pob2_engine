@@ -12,7 +12,7 @@ import (
 func passiveStats(r *calculation.Result) {
 	s := r.Stats
 	for _, key := range []string{
-		"RageWhenHit", "AggravateOnAttack", "WindBladeOnDisk", "ManaFlaskGuardDuration", "OverflowLeech", "FreshDeflect", "RageDeferral", "Unravelling", "ChaosIgnite", "ChaosShock", "ChaosFreeze", "ElementalExpression", "RageCost", "NoRageLoss", "InevitableCritical", "CultureChoice",
+		"LifeBeforeHitPct", "RageWhenHit", "AggravateOnAttack", "WindBladeOnDisk", "ManaFlaskGuardDuration", "OverflowLeech", "FreshDeflect", "RageDeferral", "Unravelling", "ChaosIgnite", "ChaosShock", "ChaosFreeze", "ElementalExpression", "RageCost", "NoRageLoss", "InevitableCritical", "CultureChoice",
 		"TotemPhysicalReduction", "RageOnIgnite", "DecaySpreadPct", "CompanionChaosResist",
 		"CompanionElementalResist", "MinionElementalResist", "MinionMaxElementalResist", "MinionChaosResist",
 		"ThornsCritChance", "ColdInfusionLimit", "AllyAccuracy", "PuppetStackChance",

@@ -9,7 +9,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
-// Клиент 27353744, дерево 1.0.0. Допуск expectStats равен 1e-8.
+// Клиент 27398086, дерево 1.0.0. Допуск expectStats равен 1e-8.
 // Вместимость щита при смешанном уроне равна 100 × 350 / (350 + 30).
 func TestIncomingExample(t *testing.T) {
 	b, err := os.ReadFile("../../../testdata/native/incoming.json")
@@ -24,7 +24,7 @@ func TestIncomingExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if clientmeta.ClientBuild() != "27353744" || r.Tree != "1.0.0" || r.Status != "partial" {
+	if clientmeta.ClientBuild() != "27398086" || r.Tree != "1.0.0" || r.Status != "partial" {
 		t.Fatal(r.Tree, r.Issues)
 	}
 	expectStats(t, r.Derived, map[string]float64{

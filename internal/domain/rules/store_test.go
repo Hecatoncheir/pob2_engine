@@ -54,7 +54,7 @@ func TestStoreAndRollback(t *testing.T) {
 }
 func TestContract(t *testing.T) {
 	t.Setenv("POB2_RULES_DIR", t.TempDir())
-	for _, pair := range [][2]string{{"27353744", "invalid"}, {"key: \"maximum life\"", "key: \"renamed\""}, {"unit: percent", "unit: seconds"}, {"key: \"life\", stat: \"LifeBonus\"", "key: \"life\", stat: \"UnknownStat\""}} {
+	for _, pair := range [][2]string{{"27398086", "invalid"}, {"key: \"maximum life\"", "key: \"renamed\""}, {"unit: percent", "unit: seconds"}, {"key: \"life\", stat: \"LifeBonus\"", "key: \"life\", stat: \"UnknownStat\""}} {
 		raw, sha := customTest(t, pair[0], pair[1])
 		if _, err := Switch("install", raw, sha); err == nil {
 			t.Error(pair)

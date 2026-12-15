@@ -25,7 +25,7 @@ const source = "ggg-native"
 
 var dataID = "ggg-" + native.CurrentVersion()
 
-const clientHash = "f42acc521625ab9ad9d026c011b83bde338aebc9212124ac0a0db26de60b4ef1"
+const clientHash = "21701019c9822159f3fff5839dda1ac8bf980acafd0e5fa93340e1c2f83d6290"
 
 type row = map[string]any
 type gem struct {

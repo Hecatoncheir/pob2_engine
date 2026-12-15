@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -75,4 +76,25 @@ func (c *Calculator) grantedGem(name string) (gem, bool) {
 		return common[0], true
 	}
 	return gem{}, false
+}
+
+// Умение предмета доступно для выбора, но само по себе не резервирует дух.
+func grantFeastingBlade(m build.Model, r *calculation.Result, line, source string) bool {
+	const id = "Metadata/Items/Gems/SkillGemBloodHarvestReservation"
+	raw, ok := strings.CutPrefix(line, "Grants Skill: Level ")
+	if !ok {
+		return false
+	}
+	raw, ok = strings.CutSuffix(raw, " Feasting Blade")
+	level, err := strconv.Atoi(raw)
+	if !ok || err != nil || level < 1 || level > 40 {
+		return false
+	}
+	r.Stats["FeastingBladeLevel"] = float64(level)
+	if grantedGroup(m, id) == 0 {
+		diagnostic(r, "info", source, fmt.Sprintf("Предмет даёт Feasting Blade уровня %d. Без включённой группы резерв и преобразование похищения не действуют.", level))
+	} else {
+		warn(r, source, "Feasting Blade включён. Накопление кровавой десятины вместо восстановления здоровья ещё не моделируется.")
+	}
+	return true
 }

@@ -102,8 +102,17 @@ def tree_data():
         return json.load(stream)
 
 
-def generate(client, folder, tree, exposure=None, seed=0):
-    rng = random.Random(client['build'] if seed == 0 else f"{client['build']}-{seed}")
+# Контрольные XML и сверка с PoB используют одну выборку при смене данных клиента.
+REFERENCE_SEED = 27353744
+
+
+def add_sample_seed(parser):
+    parser.add_argument('--sample-seed', type=int, default=REFERENCE_SEED,
+                        help='Начальное число для выборки. По умолчанию сохранён контрольный набор XML.')
+
+
+def generate(client, folder, tree, exposure=None, seed=0, sample_seed=REFERENCE_SEED):
+    rng = random.Random(sample_seed if seed == 0 else f"{sample_seed}-{seed}")
     gems = {g['name']: g['id'] for g in client['gems']}
     bases = {(b['name'], slot) for b in client['items'] for slot in b['slots']}
     for name, hero in tree['classes'].items():
@@ -132,8 +141,10 @@ if __name__ == '__main__':
     parser.add_argument('client',type=Path)
     parser.add_argument('folder',type=Path)
     parser.add_argument('--presence-exposure-base', type=int, help='Явно указать базу восприимчивости в присутствии, %%')
+    add_sample_seed(parser)
     args = parser.parse_args()
     if args.presence_exposure_base is not None and not 0 <= args.presence_exposure_base <= 100:
         parser.error('Нужна величина восприимчивости от 0 до 100')
     args.folder.mkdir(exist_ok=False)
-    generate(json.loads(args.client.read_text()),args.folder,tree_data(),args.presence_exposure_base)
+    generate(json.loads(args.client.read_text()),args.folder,tree_data(),args.presence_exposure_base,
+             sample_seed=args.sample_seed)

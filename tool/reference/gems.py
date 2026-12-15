@@ -17,6 +17,7 @@ WEAPONS = {
     "trap": "Clay Trap",
     "staff": "Wrapped Quarterstaff",
     "mace": "Wooden Club",
+    "spear": "Hardwood Spear",
     "bow": "Shortbow",
     "axe": "Dull Hatchet",
     "crossbow": "Makeshift Crossbow",
@@ -35,7 +36,7 @@ def read_catalog(path):
         or len(gems) != len(rows)
         or sum(g["support"] for g in gems) != 737
     ):
-        raise ValueError("Нужен снимок клиента 27353744 без повторов")
+        raise ValueError("Нужен снимок клиента 27398086 без повторов")
     with path.open("rb") as f:
         profiles = json.loads(
             subprocess.check_output(
@@ -163,6 +164,22 @@ def run(args, entries):
 
 # Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
 PAIRS = {
+    "CrescendoThree": "Perforate",
+    "OpenWound": "Perforate",
+    "OpenWoundTwo": "Perforate",
+    "Rage": "Perforate",
+    "RageTwo": "Perforate",
+    "RageThree": "Perforate",
+    "EnergyRetention": "CastOnBlock",
+    "Impetus": "CastOnBlock",
+    "ImpetusTwo": "CastOnBlock",
+    "SpellEcho": "IceNova",
+    "Precision": "GhostDance",
+    "PrecisionTwo": "GhostDance",
+    "Clarity": "GhostDance",
+    "ClarityTwo": "GhostDance",
+    "Vitality": "GhostDance",
+    "VitalityTwo": "GhostDance",
     "Overabundance": "OrbOfStorms",
     "OverabundanceTwo": "OrbOfStorms",
     "Unleash": "OrbOfStorms",
@@ -185,6 +202,8 @@ def best(options, results, support):
     def rank(key):
         stats, issues = results[key]
         return (
+            key.split("SkillGem")[-1] in TRIGGERS,
+            key.endswith("SkillGemArchmage"),
             bool(issues),
             stats.get("FullDPS", 0) <= 0,
             not key.endswith(("SkillGemFireball", "SkillGemPerforate", "SkillGemArc")),

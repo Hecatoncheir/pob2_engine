@@ -55,7 +55,7 @@ func targetArmour(m build.Model, r *calculation.Result, t *native.Target) bool {
 		diagnostic(r, "info", "target.reduction", "Заданный процент снижения физического урона заменяет расчёт по броне цели.")
 		return true
 	}
-	t.Armour = s["EnemyArmour"]
+	t.Armour = max(0, s["EnemyArmour"]-s["CurseArmourReduction"])
 	if t.Armour > 0 {
 		assumption(r, "target.armour", "Снижение физического урона оценено по броне цели и урону каждого попадания. Обычные и критические удары рассчитаны отдельно. Базовое значение по уровню не учитывает индивидуальные свойства монстра.")
 	}

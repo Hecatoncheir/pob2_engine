@@ -384,6 +384,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	s["CycleSeconds"] = seconds
 	assumption(r, "FullDPS", "Оценка на одной цели. Умения применяются по очереди. Учитываются завершённые применения и известные затраты за время боя. Урон состояний и сила событий усредняются.")
 	parts, best, common := contributions(groups, s)
+	wound := woundEffect(groups, parts, s)
 	withered := groups[0].damage.Target.Withered
 	hit, dot := common.Multipliers(withered)
 	witherTaken := common.WitheredTaken(withered)
@@ -393,6 +394,9 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
 	for i, g := range groups {
 		hits := (parts[i].Hits+g.surgeDPS+g.expressionDPS)*hit + parts[i].BreakBonus + parts[i].ChaosHitsOnly*witherTaken/100
+		if wound > 0 {
+			hits += g.meanDamage().PhysicalHits(g.rate) * wound
+		}
 		if g.expressionDPS > 0 {
 			s["ElementalExpressionDPS"] += g.expressionDPS * hit
 		}
@@ -401,6 +405,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 		}
 		ongoing := best["dot."+g.id].forGroup(i) * dot
 		ailments := (best["Bleed"].forGroup(i) + best["Poison"].forGroup(i) + best["Ignite"].forGroup(i)) * dot
+		ailments += best["Bleed"].forGroup(i) * wound
 		if g.special != nil {
 			gas := best["gas"].forGroup(i) * dot
 			ailments += gas
@@ -497,6 +502,9 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	}
 	if g.drill != nil {
 		p.Bleed = g.drill.report(s, g.index)
+	} else if g.series != nil && g.series.blood != nil {
+		p.Bleed = g.series.blood.Mean(s["RotationSeconds"])
+		s[fmt.Sprintf("Group%dBleedDPS", g.index)] = p.Bleed
 	}
 	if g.dot != nil {
 		p.Dot = g.dotDPS(s)

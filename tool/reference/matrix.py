@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 from audit import Client
 from regression import FIELDS
-from scenarios import generate, tree_data
+from scenarios import REFERENCE_SEED, add_sample_seed, generate, tree_data
 
 MODES = ('first', 'clear', 'boss', 'peak', 'custom')
 
@@ -32,12 +32,12 @@ def vary(xml, index):
     return ET.tostring(root, encoding='unicode')
 
 
-def corpus(client, tree, count=5000):
+def corpus(client, tree, count=5000, sample_seed=REFERENCE_SEED):
     seen = set()
     for batch in range(math.ceil(count / 540)):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            generate(client, folder, tree, seed=batch)
+            generate(client, folder, tree, seed=batch, sample_seed=sample_seed)
             for i, path in enumerate(sorted(folder.glob('*.xml'))):
                 xml = path.read_text(encoding='utf-8')
                 if batch:
@@ -127,9 +127,10 @@ def main():
     parser.add_argument('--count', type=int, choices=(5000, 10000), default=5000, help='Число уникальных сборок')
     parser.add_argument('--previous',type=Path)
     parser.add_argument('--workers',type=int,choices=range(1,17),default=4)
+    add_sample_seed(parser)
     args = parser.parse_args()
     args.output.mkdir(exist_ok=False)
-    cases = list(corpus(json.loads(args.client.read_text(encoding='utf-8')),tree_data(), args.count))
+    cases = list(corpus(json.loads(args.client.read_text(encoding='utf-8')),tree_data(), args.count, args.sample_seed))
     parts = [cases[i::args.workers] for i in range(args.workers)]
     with ThreadPoolExecutor(args.workers) as pool:
         batches = pool.map(lambda part:process(args.engine,part),parts)

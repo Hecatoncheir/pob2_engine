@@ -23,7 +23,7 @@ func TestClassExamples(t *testing.T) {
 	if err := json.Unmarshal(raw, &data); err != nil {
 		t.Fatal(err)
 	}
-	if data.Tree != "1.0.0" || data.Client != "27353744" || len(data.Examples) != 20 {
+	if data.Tree != "1.0.0" || data.Client != "27398086" || len(data.Examples) != 20 {
 		t.Fatal("проверьте версию и набор классов")
 	}
 	for _, test := range data.Examples {

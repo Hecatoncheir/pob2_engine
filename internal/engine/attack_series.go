@@ -13,7 +13,11 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
+const bloodiedBlade = "ChannelledBloodiedBladePlayer"
+
 type attackSeries struct {
+	blood                                             *native.BleedSeries
+	parried                                           bool
 	charged                                           float64
 	id                                                string
 	part, other                                       clientmeta.Part
@@ -28,7 +32,7 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
-	case "Melee1HAxePlayer", "FallingThunderPlayer", "LightningRodPlayer", "PerforatePlayer":
+	case bloodiedBlade, "Melee1HAxePlayer", "FallingThunderPlayer", "LightningRodPlayer", "PerforatePlayer":
 		return true
 	case "ShadowAssaultPlayer", "ViperStrikePlayer", "BladeOfNightPlayer":
 		return true
@@ -47,6 +51,9 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 		return
 	}
 	gem := m.Groups[g.index-1].Gems[0]
+	if level := g.damage.Stats["EffectiveGemLevel"]; level > 0 {
+		gem.Level = int(level)
+	}
 	parts := clientmeta.Actions(g.id)[0].Root.Parts
 	enabled := func(k string) bool { return m.Config[k].Value == "true" }
 	a := &attackSeries{id: choices[index].Effect, level: gem.Level, primed: enabled("enemyPrimedForStun"),
@@ -72,6 +79,11 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 		g.prepareBlades(m, r, a)
 	}
 	g.series = a
+	if a.id == bloodiedBlade {
+		a.blood = &native.BleedSeries{}
+		a.parried = enabled("enemyParried")
+		assumption(r, "attack.bloodied", "Оба взмаха направлены на одну цель. Взрыв рассчитывается при затрате заряда ярости или при парировании цели, с одним взрывом за применение.")
+	}
 	if a.id == "PerforatePlayer" {
 		g.preparePerforate(m, r, parts, gem)
 	}
@@ -216,6 +228,9 @@ func (f *fight) strike(g *damageGroup, factor float64) {
 		}
 	}
 	switch a.id {
+	case bloodiedBlade:
+		f.bloodiedStrike(g, factor)
+		return
 	case "IceStrikePlayer":
 		if int(g.uses)%3 == 0 {
 			factor *= a.ratio
@@ -349,4 +364,18 @@ func (p *rotationPlan) prepareCold(m build.Model, r *calculation.Result, t nativ
 	}
 	p.fight.frost.threshold = t.Threshold
 	assumption(r, "attack.freeze", "Для накопления заморозки принят оценочный порог состояний. Можно задать точный порог заморозки.")
+}
+
+func (f *fight) bloodiedStrike(g *damageGroup, factor float64) {
+	a := g.series
+	charged := f.charges.pools[frenzy].current >= 1 && f.charges.consume(g, frenzy, 1) > 0
+	f.strikeOnce(g, factor)
+	f.strikeOnce(g, factor)
+	a.secondaryHits++
+	if !charged && !a.parried {
+		return
+	}
+	a.parried = false
+	f.resolveStrike(g, factor*a.ratio, 100, 0)
+	a.secondaryHits++
 }

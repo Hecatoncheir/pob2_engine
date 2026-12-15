@@ -95,7 +95,8 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 }
 
 func projectileWeapon(kind string, g build.Gem) bool {
-	return kind == "bow" || kind == "crossbow" || (g.StatSet == 2 && clientmeta.ChargeAction(g.ID).Kind == "thunder")
+	// Метка Projectile может относиться только к побочному эффекту удара.
+	return spellFlag(g.ID, g.StatSet, "base_is_projectile") || kind == "bow" || kind == "crossbow" || (g.StatSet == 2 && clientmeta.ChargeAction(g.ID).Kind == "thunder")
 }
 
 func validConditions(m build.Model, r *calculation.Result, attack bool) bool {

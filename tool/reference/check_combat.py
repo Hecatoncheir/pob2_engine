@@ -876,8 +876,8 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     data = json.loads(args.data.read_text(encoding="utf-8"))
-    if str(data["build"]) != "27353744":
-        raise ValueError("Нужен снимок клиента 27353744")
+    if str(data["build"]) != "27398086":
+        raise ValueError("Нужен снимок клиента 27398086")
     catalog = {
         g["id"].split("SkillGem")[-1]: g["id"] for g in data["gems"] if not g["support"]
     }

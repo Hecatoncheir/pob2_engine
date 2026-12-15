@@ -10,8 +10,8 @@ import (
 // Для разных частей одной атаки длительность и сила кровотечения различны.
 // Выбираем самое сильное ещё действующее кровотечение с учётом промахов.
 type BleedSeries struct {
-	active      []bleedRoll
-	last, total float64
+	active                     []bleedRoll
+	last, total, activeSeconds float64
 }
 type bleedRoll struct{ end, strength, chance float64 }
 
@@ -74,6 +74,7 @@ func (b *BleedSeries) advance(to float64) {
 			none *= 1 - v.chance
 			next = min(next, v.end)
 		}
+		b.activeSeconds += (1 - none) * (next - b.last)
 		b.total += dps * (next - b.last)
 		b.last = next
 		b.active = slices.DeleteFunc(b.active, func(v bleedRoll) bool { return v.end <= next })
@@ -87,4 +88,23 @@ func (b *BleedSeries) Mean(seconds float64) float64 {
 	}
 	b.advance(seconds)
 	return b.total / seconds
+}
+
+// ActiveFraction учитывает реальное время контактов и промахи в серии.
+func (b *BleedSeries) ActiveFraction(seconds float64) float64 {
+	if seconds <= 0 {
+		return 0
+	}
+	b.advance(seconds)
+	return min(1, b.activeSeconds/seconds)
+}
+
+// BleedUptime используется для групп с равномерным темпом попаданий.
+func (d SkillDamage) BleedUptime(rate float64) float64 {
+	a := d.bleed(d.Stats["PhysicalAverage"], clientmeta.Ailments().BleedSeconds)
+	return expectedStacks(d.applicationRate(rate)*a.seconds, a.normalChance+a.criticalChance, 1)
+}
+
+func (d SkillDamage) PhysicalHits(rate float64) float64 {
+	return d.physicalHit() * d.applicationRate(rate) * d.hitProbability()
 }

@@ -1,7 +1,31 @@
 schema: 1
-version: 6.0.0
-client: "27353744"
+version: 7.0.0
+client: "27398086"
 rules:
+  - id: archmage_gain
+    name: Дополнительный урон за каждую полную сотню маны
+    inputs: [mana, percent]
+    unit: percent
+    formula: floor(mana / 100) * percent
+    tests:
+      - {input: {mana: 199, percent: 4}, expected: 4}
+      - {input: {mana: 200, percent: 4}, expected: 8}
+  - id: archmage_cost
+    name: Прибавка к базовому расходу маны чар
+    inputs: [mana, rate]
+    unit: points
+    formula: mana * rate / 10000
+    tests:
+      - {input: {mana: 500, rate: 710}, expected: 35.5}
+      - {input: {mana: 0, rate: 800}, expected: 0}
+  - id: curse_reduction
+    name: Снижение сопротивления или брони проклятием
+    inputs: [amount, effect]
+    unit: points
+    formula: floor(abs(amount) * max(0, effect))
+    tests:
+      - {input: {amount: -26, effect: 1.1}, expected: 28}
+      - {input: {amount: 1136, effect: 1}, expected: 1136}
   - id: leech_percent
     name: Похищение из десятитысячных долей в проценты
     inputs: [value]
@@ -454,6 +478,18 @@ events:
     duration: base_skill_effect_duration
     limit: firestorm_max_number_of_storms
 bindings:
+  - {group: property, key: "+# to level of all melee skills", stat: "MeleeSkillLevel", kind: BASE}
+  - {group: property, key: "+# к уровню всех умений ближнего боя", stat: "MeleeSkillLevel", kind: BASE}
+  - {group: property, key: "recover #% of missing life before being hit by an enemy", stat: "LifeBeforeHitPct", kind: BASE}
+  - {group: equipment, key: "attack speed while leeching", stat: "LeechAttackSpeed", kind: INC}
+  - {group: support, key: "rageStrike", stat: "RageOnMeleeHit", kind: BASE, label: "Ярость при попадании"}
+  - {group: support, key: "rageAttackSpeed", stat: "SpeedBelowMaxRage", kind: INC, label: "Скорость атаки при неполной ярости"}
+  - {group: support, key: "bleedDurationInc", stat: "BleedDuration", kind: INC, label: "Длительность кровотечения"}
+  - {group: support, key: "openWound", stat: "OpenWound", kind: BASE, label: "Получаемый физический урон при кровотечении"}
+  - {group: support, key: "echoes", stat: "SpellEchoes", kind: BASE, label: "Повторы чар"}
+  - {group: support, key: "echoArea", stat: "EchoArea", kind: INC, label: "Площадь повтора"}
+  - {group: support, key: "accuracyInc", stat: "Accuracy", kind: INC, label: "Меткость"}
+  - {group: support, key: "stunMore", stat: "StunBuildup", kind: MORE, label: "Накопление оглушения"}
   - {group: property, key: "gain #% of cold damage as extra lightning damage", stat: "LightningFromCold", kind: BASE}
   - {group: property, key: "gain owl feathers #% faster", stat: "FeatherSpeed", kind: INC}
   - {group: property, key: "when you shapeshift to human form, gain #% increased spell damage per second you were shapeshifted, up to a maximum of 80%, for 8 seconds", stat: "SpellPerShiftSecond", kind: INC}

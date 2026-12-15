@@ -38,8 +38,16 @@ func Attacks(id string) []Attack {
 	projectile.Conversion = min(100, a[0].Conversion+projectile.Conversion)
 	return []Attack{a[0], projectile}
 }
-func CritChance(id string, level int) float64 { return float64(data.Crit[id][level]) / 100 }
-func CritBonus() float64                      { return data.CritBonus }
+func CritChance(id string, level int) float64 {
+	if v, ok := data.Crit[id][level]; ok {
+		return float64(v) / 100
+	}
+	if a := Actions(id); len(a) == 1 && len(a[0].Root.Parts) > 0 && a[0].Root.Kind == "spell" {
+		return a[0].Root.Parts[0].Critical[level] / 100
+	}
+	return 0
+}
+func CritBonus() float64 { return data.CritBonus }
 
 type SkillLevel struct {
 	Mana                                 int

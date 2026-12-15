@@ -21,10 +21,11 @@ func gemDimensions(r *calculation.Result, g build.Gem) {
 	}
 	p := parts[index]
 	read := func(key string) float64 {
-		if v, ok := p.Values[g.Level][key]; ok {
-			return v
+		// В Frost Bomb прибавка уровня к радиусу хранится отдельно от базы.
+		if p.ID == "FrostBombPlayer" && key == "active_skill_base_area_of_effect_radius" {
+			return p.Stats[key] + p.Values[g.Level][key]
 		}
-		return p.Stats[key]
+		return p.Value(g.Level, key)
 	}
 	for _, field := range []struct{ key, metric string }{
 		{"active_skill_base_area_of_effect_radius", "SkillRadius"},
@@ -42,6 +43,14 @@ func gemDimensions(r *calculation.Result, g build.Gem) {
 
 func resolveDimensions(r *calculation.Result) {
 	s := r.Stats
+	if n := r.Modifiers.Resolve("SpellEchoes", nil).Base; n > 0 {
+		s["SpellEchoes"] = n
+		s["EchoAreaIncreasePct"] = r.Modifiers.Resolve("EchoArea", nil).Increased
+		assumption(r, "support.echo", "Повторы требуют времени, оплачивается первое применение. Площадь эха указана отдельно, цель остаётся в области.")
+	}
+	if v := r.Modifiers.Resolve("StunBuildup", nil); v.Known {
+		s["StunBuildupPct"] = v.Apply(100, modifier.Exact)
+	}
 	scale := math.Sqrt(max(0, r.Modifiers.Resolve("SkillArea", nil).Apply(1, modifier.Exact)))
 	for _, name := range []string{"SkillRadius", "SecondaryRadius", "TertiaryRadius"} {
 		base := s["Base"+name]

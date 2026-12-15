@@ -13,6 +13,13 @@ import (
 // Временные усиления задаются для выбранного момента боя. Наличие узла
 // не доказывает, что персонаж собрал огни или уже сменил форму.
 func skillBuffs(m build.Model, r *calculation.Result, kind string) {
+	if bonus := r.Modifiers.Resolve("LeechAttackSpeed", nil).Increased; bonus != 0 {
+		if m.Config["leeching"].Value == "true" || m.Config["leechingLife"].Value == "true" {
+			r.Modifiers.Add("Speed.attack", modifier.Increase, bonus, "item.leeching")
+		} else if m.Config["leeching"].Value == "" && m.Config["leechingLife"].Value == "" {
+			missing(r, "leeching", "Для прибавки к скорости атаки укажите, похищает ли персонаж ресурс.")
+		}
+	}
 	if clientmeta.HasTag(primaryGem(m).ID, "Lightning") {
 		bonus := r.Modifiers.Resolve("LightningSkillSpeed", nil).Increased
 		if bonus != 0 {

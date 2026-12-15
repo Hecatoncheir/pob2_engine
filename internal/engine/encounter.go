@@ -271,6 +271,7 @@ var encounterFields = []encounterField{
 	{"onShockedGround", "Персонаж на электризованной земле", "check"},
 	{"castRecently", "Недавно сотворены чары", "check"},
 	{"attackedRecently", "Недавно проведена атака", "check"},
+	{"enemyParried", "Цель парирована перед первой атакой", "check"},
 	{"parriedRecently", "Недавно выполнено успешное парирование", "check"},
 
 	{"enemyLevel", "Уровень противника (1–100)", "integer"},
@@ -539,7 +540,7 @@ func setWeaponConditions(flags native.Conditions, main equipment) {
 	}
 	id := main.definition.ID
 	flags["mace"] = strings.Contains(id, "HandMaces/")
-	flags["spear"] = strings.Contains(id, "/Spears/")
+	flags["spear"] = strings.Contains(id, "/OneHandSpears/")
 	flags["sword"] = strings.Contains(id, "HandSwords/")
 	flags["axe"] = strings.Contains(id, "HandAxes/")
 	flags["flail"] = strings.Contains(id, "/Flails/")
@@ -555,7 +556,7 @@ func setWeaponConditions(flags native.Conditions, main equipment) {
 }
 
 func isMeleeBase(id string) bool {
-	for _, token := range []string{"OneHandMaces/", "TwoHandMaces/", "/Staves/FourQuarterstaff", "/Spears/", "/Flails/", "HandSwords/", "HandAxes/", "/Daggers/", "/Claws/"} {
+	for _, token := range []string{"OneHandMaces/", "TwoHandMaces/", "/Staves/FourQuarterstaff", "/OneHandSpears/", "/Flails/", "HandSwords/", "HandAxes/", "/Daggers/", "/Claws/"} {
 		if strings.Contains(id, token) {
 			return true
 		}

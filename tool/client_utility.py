@@ -1,4 +1,4 @@
-"""Шкалы вспомогательных умений из проверенного снимка клиента 27353744."""
+"""Шкалы вспомогательных умений из проверенного снимка клиента 27398086."""
 import argparse
 import json
 from pathlib import Path
@@ -33,7 +33,7 @@ def extract(folder):
     for name, rows in values.items():
         if not set(range(1, 41)).issubset(rows):
             raise ValueError(f'Неполная шкала {name}')
-    return {'build': '27353744', 'values': values}
+    return {'build': '27398086', 'values': values}
 
 
 if __name__ == '__main__':

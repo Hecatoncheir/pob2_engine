@@ -108,7 +108,7 @@ func reserveCount(r *calculation.Result, index int, gems []build.Gem, count int)
 	if local.Resolve("SceptreTalisman", nil).Known && !clientmeta.HasTag(gems[0].ID, "Minion") {
 		local.Add("SpiritEfficiency", modifier.More, -50, "tree.talisman")
 	}
-	if a, ok := utilityAction(gems[0].ID); ok && a.Root.ID == "GhostDancePlayer" {
+	if a, ok := utilityAction(gems[0].ID); ok && a.Root.Has("HasReservation") {
 		local.Add("SpiritEfficiency", modifier.Increase, a.Root.Quality["base_reservation_efficiency_+%"]*float64(gems[0].Quality)/1000, source+".quality")
 	}
 	if t, ok := clientmeta.Automatic(gems[0].ID); ok {

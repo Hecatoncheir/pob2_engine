@@ -78,6 +78,8 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	factor = f.passiveHit(g, factor)
 	if g.drill != nil {
 		f.perforateBleed(g, factor, bleedChance, bleedMore)
+	} else if g.series != nil && g.series.blood != nil {
+		g.series.blood.Add(g.damage.Scaled(factor), f.now, bleedChance, bleedMore)
 	}
 	f.recordStrike(g, factor)
 	g.strikes++
@@ -122,6 +124,12 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	}
 	f.expression.trigger(f.now, g)
 	f.charges.onHit(f.now, g)
+	if v := g.bonus("RageOnMeleeHit"); v > 0 && f.now+timeEpsilon >= f.rageReady {
+		if chance := min(1, g.damage.ExpectedHits()); chance > 0 {
+			f.rage.restore(v * chance)
+			f.rageReady = f.now + clientmeta.Recovery().RageInterval
+		}
+	}
 	if n := g.bonus("MeleeAxeRage") + g.bonus("MeleeFrenzyRage"); n > 0 {
 		if g.effects.maxRage.take(g.bonus("MaximumRageChance")/100) > 0 {
 			n = f.rage.cap
@@ -226,7 +234,9 @@ func (f *fight) act(g *damageGroup) {
 	apparition := f.apparition(g)
 	plan.factor *= f.parry.consume(g.damage.Stats)
 	plan.factor *= f.sacrifice.cast(g, f.now)
-	if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {
+	if repeats := int(g.bonus("SpellEchoes")); repeats > 0 {
+		plan.repeats += repeats
+	} else if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {
 		plan.repeats++
 	}
 	if g.extraRepeat.take(extraRepeatChance(g)/100) > 0 {

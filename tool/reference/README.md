@@ -1,5 +1,7 @@
 # Сверка с отдельным планировщиком
 
+Для сравнения версий `scenarios.py` и `matrix.py` сохраняют исходную выборку 27353744 независимо от номера установленного клиента. Каталог камней, предметы и правила берутся из проверяемой версии. Для отдельной новой выборки укажите, например, `--sample-seed 27398086`. Сравнивать с эталоном можно только те же входные XML.
+
 Для разработки используется [Path of Building 0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.26.0), коммит `3d6df1a6600976d50131baa5698e606f31e51db5`. В приложение не включаются Lua, данные и исходники внешнего планировщика. Рабочий движок использует данные GGG и клиент Steam 27353744.
 
 При проверке сопоставлены [части атаки](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Data/Gems.lua#L25166-L25173), [суммирование DPS](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/Calcs.lua#L174-L182), [зависимость от расстояния](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Data/Skills/sup_dex.lua#L1353-L1360) и [сопротивление похищению](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/CalcOffence.lua#L5150-L5154). Обе кривые GGG из DefaultMonsterStats проходят сравнение со всеми 100 значениями внешнего расчёта. При изменении версии клиента или контрольной суммы снова выводится предупреждение.

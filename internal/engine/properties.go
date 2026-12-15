@@ -53,6 +53,9 @@ func parsePercentage(line, source string, custom bool) modifier.List {
 
 func parseProperty(line, source string, custom bool) modifier.List {
 	line = trimImplicit(line)
+	if line == "life leech effects are not removed when unreserved life is filled" {
+		return modifier.List{{Stat: "RetainLifeLeech", Kind: modifier.Base, Value: 1, Source: source}}
+	}
 	if mods := shadeProperty(line, source); len(mods) > 0 {
 		return mods
 	}

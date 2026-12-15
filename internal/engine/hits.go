@@ -150,7 +150,7 @@ func attackEquipment(m build.Model, main, off equipment, kind, skill string) boo
 	return isMeleeBase(main.definition.ID) || main.matchesWeapon("bow")
 }
 
-var weaponNames = map[string]string{"axe": "топор", "sword": "меч", "crossbow": "самострел", "dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
+var weaponNames = map[string]string{"spear": "копьё", "axe": "топор", "sword": "меч", "crossbow": "самострел", "dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
 
 func (e equipment) matchesWeapon(kind string) bool {
 	if e.weapon == nil || e.unverified {
@@ -158,6 +158,8 @@ func (e equipment) matchesWeapon(kind string) bool {
 	}
 	id := e.definition.ID
 	switch kind {
+	case "spear":
+		return strings.Contains(id, "/OneHandSpears/")
 	case "axe":
 		return strings.Contains(id, "/OneHandAxes/")
 	case "sword":
@@ -180,7 +182,7 @@ func (e equipment) acceptsOffHand(other equipment, kind string) bool {
 	if other.name == "" {
 		return true
 	}
-	if kind == "sword" {
+	if kind == "sword" || kind == "spear" {
 		return !other.unverified && strings.Contains(other.definition.ID, "/Shields/")
 	}
 	if kind == "dagger" {

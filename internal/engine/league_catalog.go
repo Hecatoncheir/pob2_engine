@@ -18,7 +18,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "49"
+const formulaVersion = "50"
 
 const gemFormat = 2
 
@@ -97,7 +97,7 @@ var sameInputsV15 = sync.OnceValue(func() string {
 })
 
 func sameSource(rev string) bool {
-	if clientmeta.SHA256() != "a01fc9703ee403807d0f86f4c8fcc9d43628ab5874ca09b987351b2b1570bc2b" {
+	if clientmeta.SHA256() != "e18c1982becff03a8675d6cd77978408372110b78842bfa0cf90d40e320e2556" {
 		return false
 	}
 	for _, number := range []string{"30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44"} {
@@ -105,7 +105,7 @@ func sameSource(rev string) bool {
 			return true
 		}
 	}
-	// Редакции со снимком 27353744 и теми же таблицами действий.
+	// Редакции с текущим снимком и теми же таблицами действий.
 	for _, number := range []string{"16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29"} {
 		if rev == revisionForMeta(number, previousMeta) {
 			return true
@@ -119,8 +119,65 @@ func sameSource(rev string) bool {
 	return false
 }
 
+// Переход на проверенный снимок той же лиги после сопоставления каталогов.
+// В исходном XML сохраняется редакция, с которой создан документ.
+func previousSnapshot(rev string) bool {
+	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
+		return false
+	}
+	return previousInputs[rev]
+}
+
+// Отпечатки формул 8–49 рассчитаны версией 6.0.0 на исходных таблицах 27353744.
+var previousInputs = map[string]bool{
+	"c93ac6c55f6fb55ba1a816e714066eab5e59c4962a87a65521774ccaf76e82c0": true, // 8
+	"1cee0d7a2cb6f4e856eaa306f0f11d18200a608a88f337146a91b67c19398e13": true, // 9
+	"cbfd533a788dfec458b4c101a776c735faaf16c77109c1f0fd2322e0cb9acd96": true, // 10
+	"d05010f5f4b84a767b5ce11a289d004669d95ddfa9ccf061f87291335391236e": true, // 11
+	"95425528cef7cc68911cc00eddf3929494b539264e3fa4bb3b70772a4a7c98cf": true, // 12
+	"ab50eb81352f790de69e0723781623639d88e146ee899f6a0854357a462d5cd6": true, // 13
+	"1561a6c3e5e9bf9fafc4763971cd2a5bd00bf2cc5f72e3637f024da8ec343ac5": true, // 14
+	"a09a861c8d632c301c1804c17d0db6170bd72e028abd2485814fc26e69296ef1": true, // 15
+	"3ea047d82311d1a6d34b706786fa1554fac1a51e6215fd5ef8d517f596e0a4bf": true, // 16
+	"2229ca12ba9549a237e5de93698ac9052786054fa1a8f18c6f12a6bb18090d82": true, // 17
+	"c5b83920e637a3dacb68fc1893ca9e9660e4322aee941dc1be3ca76462e56fb5": true, // 18
+	"2dea4f7e85309996ca50f4bac38793b60440fd40c02ddb766fae251e9ce82b3d": true, // 19
+	"4658c1cba9fa2e5baec513872f0883eb5c0d9514fa875b3aeed5986d10f39f1b": true, // 20
+	"3b0bb10b58567b100802bf8b5963e53d6ee88a88a118e53874b74543cb662fd1": true, // 21
+	"cfcb259df3f38e82ee8add422a520ecb8e34dba12702290f52dad4bc065ff8db": true, // 22
+	"4d9b6c3cfba1bf5a70d3a73f1d975e501f584c384bcc9a22161ea2187d65b2b8": true, // 23
+	"741572aedabbb7dba314abe00f60cac0792499f9da769405a97e553de61ebb83": true, // 24
+	"e61767ecb5367b590bea87b2e8b44032720a0c232ade98448104259e6e4f8db6": true, // 25
+	"58308c15c713b41b027c0828725507d82637e7e0885abaaf7f40f2d9c0f8c64a": true, // 26
+	"029e6753dee4247a2c07fedf5fdb4ec128d553871d5b50867393095822f558fb": true, // 27
+	"cd4a765c6c113dbb711ed906e997802fb54287fca015f4db3d1904ea223f8019": true, // 28
+	"159612de0efd139292300cf374677375f319462cabf85bf39d3db1781b4791f5": true, // 29
+	"79d283f30902070f5d716dd403d5babcda051f09c1bf9b1a8ddfa18de350caa8": true, // 30
+	"08d261c648180f99eb97139e532866f777e7d533a4f828141662d28bdcb5095c": true, // 31
+	"d30f75915e6edf86fb6f5549c5887d37de4177a8b3f0cb584e95d75f630f17b0": true, // 32
+	"57f30245edfa84549120b6f83d8c929972e61aa4cf77b7de8de0ffffa02170e9": true, // 33
+	"dfba39062dd6910ddf2e6b5265f4b75fe0e67937596ce12d6c76ccd230402a83": true, // 34
+	"c2bd978228bee996ac5bc68cfe57824e5a1e102d21d891ff98d8568aa1442b9d": true, // 35
+	"2754657ca0f5d6440f4964e36efdd218089f44e46f66879fc240bb09730e8f61": true, // 36
+	"8cc1a5be25e6aaee71688834bb6a3242f9bdc7123d33b602be6cff26f8614a2c": true, // 37
+	"96a3012dd59c43f04b84a3bea10273f3a42a3b0185cebb1ccf1a1b67d83a259f": true, // 38
+	"36c9d4f2110b07410fd0fe58f453bdd284c7f5113c0f2e3178568f490cf8139f": true, // 39
+	"bb80b5a85ea9c72be8d46f738077a9732955c705d05a26a75f3c6f45ab7261cb": true, // 40
+	"b1768a6a3209ed15beedd452b8312dff27f8943d82a081688c3bf86e60efda74": true, // 41
+	"145c355762f1b8a2e7616bb68870b3363ce9cfb3b7f62189730ce6fa5f35184b": true, // 42
+	"69c0f26eb5ccdd5311caf270b279ac69f1fdd55664ba80a91e462b1bcee315f3": true, // 43
+	"cc3b9236df4f44016c6050f293e4790489ac11aa003f957fc72a57c9307574c0": true, // 44
+	"460d6f56c8cc83435e2ea4135c62f666e6223a00f071b56c112dda4306b3ba76": true, // 45
+	"1c55f5cc73b79ff32e057141aa3a2b752b3b12dd56cbe7cf66a20705ae3f8113": true, // 46
+	"6cc03bd1ff34258b6bfceb48914827a162e4445d846ef836de4bf9ed73ffa705": true, // 47
+	"423812bde456ac1119ec5208c8fc9aaaf0e88346de546fba799ef50f8c7270d5": true, // 48
+	"20960e4bdadf53ed217471a73dc910a464bab24895424724da2f55bd8c9d3c33": true, // 49
+
+}
+
 func checkVersion(d *build.Document, tree, wantTree, wantRevision string) error {
 	compatible := (wantRevision == revision() || sameSource(wantRevision)) && sameSource(d.DataRevision())
+	compatible = compatible || wantRevision == revision() && previousSnapshot(d.DataRevision())
 	if tree != wantTree || (d.DataRevision() != "" && d.DataRevision() != wantRevision && !compatible) {
 		return fmt.Errorf("данные сборки (дерево %s) не совпадают с выбранным выпуском %s. Используйте «Смена лиги» для проверки копии", tree, wantTree)
 	}

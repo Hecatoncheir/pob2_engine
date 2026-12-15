@@ -76,6 +76,10 @@ func (p *defenceSeries) applyDot(at float64, s map[string]float64) {
 
 func (p *defenceSeries) take(s map[string]float64) {
 	hit := p.adaptedHit(s) * s["DefenceRollFactor"]
+	if hit > 0 && p.life > 0 && s["LifeBeforeHitPct"] > 0 {
+		missing := max(0, s["LifeUnreserved"]-p.life)
+		p.life += missing * min(100, s["LifeBeforeHitPct"]) / 100
+	}
 	if s["DebilitateSeconds"] > 0 && p.at > 0 && s["RotationSeconds"] > 0 {
 		step := s["RotationSeconds"] / s["DebilitateSeconds"]
 		if math.Mod(p.at, step) < 1 {
