@@ -17,6 +17,7 @@ WEAPONS = {
     "trap": "Clay Trap",
     "staff": "Wrapped Quarterstaff",
     "mace": "Wooden Club",
+    "two_hand_mace": "Felled Greatclub",
     "spear": "Hardwood Spear",
     "bow": "Shortbow",
     "axe": "Dull Hatchet",
@@ -125,6 +126,8 @@ def build(main, profile, support=None, level=10):
     weapon = profile.get("weapon")
     if "ThrowsTrap" in tags or key == "AscendancyDartTraps":
         weapon = "trap"
+    if key == "PlayerDefault2HMace":
+        weapon = "two_hand_mace"
     equip(doc, weapon)
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))

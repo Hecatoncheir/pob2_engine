@@ -141,7 +141,7 @@ func (p *defenceSeries) take(s map[string]float64) {
 
 func defenceWindow(m build.Model, r *calculation.Result) {
 	s := r.Stats
-	interval := configured(m, "incomingInterval", 0)
+	interval := enemyHitInterval(m, s)
 	seconds := configured(m, "rotationSeconds", 10)
 	_, known := s["EstimatedHitTaken"]
 	if s["SharedDefence"] > 0 || !known || interval < 0.1 || interval > 120 || seconds < 1 || seconds > 120 || s["LifeUnreserved"] <= 0 || s["StormTrials"] > 0 {

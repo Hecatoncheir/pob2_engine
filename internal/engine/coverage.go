@@ -63,7 +63,7 @@ func (r *CatalogCoverage) gem(g gem) {
 	r.Supports++
 	if rule, ok := clientmeta.SupportFor(g.ID); ok {
 		r.WithRules++
-		if len(rule.Effects) > 0 {
+		if len(rule.Effects) > 0 || mappedSupport(g.ID) {
 			r.WithEffects++
 		}
 	}

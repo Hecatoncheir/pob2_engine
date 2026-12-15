@@ -245,6 +245,9 @@ func prepareHit(r *calculation.Result, kind string, encounter native.Encounter, 
 	attack := kind == "melee" || kind == "projectileAttack"
 	if attack && (valid || encounter.HitChance != nil) {
 		chance = encounter.AttackChance(r.Stats, r.Modifiers)
+		if r.Modifiers.Resolve("AlwaysHit", nil).Known {
+			chance = 100
+		}
 		r.Stats["HitChance"] = chance
 		if extra := r.Stats["ExcessAccuracyBonus"]; extra > 0 {
 			r.Modifiers.Add("CritChance.attack", modifier.Base, extra, "accuracy.excess")

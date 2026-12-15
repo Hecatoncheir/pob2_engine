@@ -20,30 +20,6 @@ const (
 	blinkID    = "Metadata/Items/Gem/SkillGemBlink"
 )
 
-func (c *Calculator) lightningLevel(group build.Group, r *calculation.Result) build.Gem {
-	g := group.Gems[0]
-	bonus := 0
-	if clientmeta.HasTag(g.ID, "Melee") {
-		bonus = int(r.Modifiers.Resolve("MeleeSkillLevel", nil).Base)
-	}
-	if !clientmeta.HasTag(g.ID, "Lightning") {
-		if bonus == 0 {
-			return g
-		}
-		return effectiveGem(g, r, bonus)
-	}
-	if clientmeta.HasTag(g.ID, "Spell") {
-		bonus += int(r.Modifiers.Resolve("LightningSpellLevel", nil).Base)
-	}
-	for _, support := range group.Gems[1:] {
-		rule, reason := c.supportRule(g.ID, support.ID, nil)
-		if support.Enabled && reason == "" && rule.Effects["lightningLevel"] > 0 && rule.Costs[support.Level] > 0 {
-			bonus += int(rule.Effects["lightningLevel"])
-			break
-		}
-	}
-	return effectiveGem(g, r, bonus)
-}
 func effectiveGem(g build.Gem, r *calculation.Result, bonus int) build.Gem {
 	if bonus != 0 && g.Level+bonus > 40 {
 		warn(r, "gem.level", "Итоговый уровень выше 40. В таблицах клиента нет такого уровня.")
@@ -69,7 +45,7 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 		}
 		if active.ID == arcticID {
 			aux := calculation.Result{Stats: map[string]float64{}}
-			c.addSupports(&aux, i+1, group.Gems, false)
+			c.addSupports(m, &aux, i+1, group.Gems)
 			if pct := aux.Modifiers.Resolve("Clarity", nil).Base; pct > 0 {
 				r.Modifiers.Add("ManaRegenRate", modifier.Increase, pct, fmt.Sprintf("gem.%d.clarity", i+1))
 			}
@@ -87,7 +63,7 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		aux := calculation.Result{Stats: map[string]float64{}}
-		c.addSupports(&aux, i+1, group.Gems, false)
+		c.addSupports(m, &aux, i+1, group.Gems)
 		amount := clientmeta.RemnantMana(active.Level)
 		if amount == 0 {
 			continue
@@ -161,6 +137,7 @@ func applyManaBonuses(r *calculation.Result) {
 		mods.Add("Damage.spell", modifier.Increase, pct*math.Floor(r.Stats["Mana"]/100), "attribute.Mana")
 	}
 	finalSkillCosts(r)
+	finalSupportStats(r)
 	if r.Stats["LifeCost"] > 0 {
 		addPer(mods, "LifeSpellDamage", "Damage.spell", 1)
 		addLifeCostDamage(r)

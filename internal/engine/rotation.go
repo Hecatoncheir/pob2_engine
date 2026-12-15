@@ -17,6 +17,9 @@ import (
 )
 
 type damageGroup struct {
+	nextAncestor                    float64
+	zenith                          bool
+	reserve                         *useStock
 	drill                           *perforate
 	rageFactor                      float64
 	expressionDamage, expressionDPS float64
@@ -190,7 +193,8 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 		}
 		return nil
 	}
-	if part.grenade != nil || part.drill != nil || part.bonus("SurgeOnCrit")+part.bonus("BoostedOnslaught")+part.bonus("AxeOnslaught")+part.bonus("TotemOnslaughtDelay") > 0 {
+	part.prepareUses()
+	if part.reserve != nil || part.grenade != nil || part.drill != nil || part.bonus("SurgeOnCrit")+part.bonus("BoostedOnslaught")+part.bonus("AxeOnslaught")+part.bonus("TotemOnslaughtDelay") > 0 {
 		p.fight.independent = true
 	}
 	part.prepareDot(m, r)

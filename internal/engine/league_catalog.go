@@ -18,7 +18,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "50"
+const formulaVersion = "51"
 
 const gemFormat = 2
 
@@ -125,7 +125,7 @@ func previousSnapshot(rev string) bool {
 	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
 		return false
 	}
-	return previousInputs[rev]
+	return rev == formulaRevision("50") || previousInputs[rev]
 }
 
 // Отпечатки формул 8–49 рассчитаны версией 6.0.0 на исходных таблицах 27353744.
@@ -341,7 +341,7 @@ func gemDescriptionLines(g gem) []string {
 	if g.DescriptionRu != "" {
 		lines = append(lines, g.DescriptionRu)
 	}
-	if rule, ok := clientmeta.SupportFor(g.ID); ok && (rule.Costs[1] != 100 || len(rule.Effects) > 0) {
+	if rule, ok := clientmeta.SupportFor(g.ID); ok && (rule.Costs[1] != 100 || len(rule.Effects) > 0 || mappedSupport(g.ID)) {
 		lines = append(lines, supportLines(g.ID, 1)...)
 	}
 	if time := clientmeta.CastSeconds(g.ID); time > 0 {

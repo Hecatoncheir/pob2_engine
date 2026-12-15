@@ -36,7 +36,7 @@ func supportQuality(r *calculation.Result, g build.Gem, source string) {
 	warnQuality(r, g, source)
 }
 
-func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.Gem, bleeding bool) {
+func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int, gems []build.Gem) {
 	used := map[string]bool{}
 	mana, known := r.Stats["BaseManaCost"]
 	for i, g := range gems[1:] {
@@ -74,7 +74,10 @@ func (c *Calculator) addSupports(r *calculation.Result, index int, gems []build.
 		if applyLimitSupport(r, gems[0].ID, g, source) {
 			continue
 		}
-		applySupport(r, source, g, rule, bleeding)
+		if len(rule.Effects) == 0 && (supportAction{m, r, source}).apply(g.ID) {
+			continue
+		}
+		applySupport(r, source, g, rule, m.Config["enemyBleeding"].Value == "true")
 	}
 	if known {
 		mana = r.Modifiers.Resolve("SkillCost", nil).Apply(mana, modifier.Exact)

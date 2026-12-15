@@ -575,7 +575,7 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	if _, ok := utilityAction(skill.ID); ok {
 		return ""
 	}
-	skill = c.lightningLevel(group, r)
+	skill = c.supportedLevel(group, r)
 	if _, ok := clientmeta.Summon(skill.ID); ok {
 		skill = leveledSummon(group.Gems)
 	} else {
@@ -585,7 +585,7 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		}
 	}
 	addSkillCosts(r, skill, source)
-	c.addSupports(r, m.MainGroup, group.Gems, m.Config["enemyBleeding"].Value == "true")
+	c.addSupports(m, r, m.MainGroup, group.Gems)
 	applyProximity(m, r)
 	if v := clientmeta.ChargeAction(skill.ID); v.Kind == "warcry" {
 		return addWarcry(r, skill, v, source)
@@ -635,7 +635,7 @@ func addSpell(r *calculation.Result, skill build.Gem, source string, damage []an
 			}
 			return ""
 		}
-		warn(r, source, "Для основного камня нет поддерживаемого диапазона базового урона.")
+		warn(r, source, actionLimit(skill.ID))
 		return ""
 	}
 	if spellFlag(skill.ID, skill.StatSet, "is_area_damage") {

@@ -114,7 +114,7 @@ func (c *Calculator) triggerSpells(ctx context.Context, m build.Model, r *calcul
 		return nil
 	}
 	aux := calculation.Result{Stats: map[string]float64{}}
-	c.addSupports(&aux, index, meta, false)
+	c.addSupports(m, &aux, index, meta)
 	appendSkillIssues(r, aux, index)
 	for _, spell := range spells {
 		g, err := c.triggerSpell(ctx, m, b, spell, supports, target, r)

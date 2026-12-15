@@ -19,6 +19,11 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"projectileChained", "Снаряд уже отскочил по цепи", "check", 0, 1},
+	{"projectileForked", "Попадание после развилки снаряда", "check", 0, 1},
+	{"piercedTargets", "Сколько целей снаряд уже пронзил", "integer", 0, 100},
+	{"projectileHitRecently", "За последние 4 с нанесён удар снарядом атаки", "check", 0, 1},
+	{"enemyFullLife", "У цели полное здоровье", "check", 0, 1},
 	{"drillContactSeconds", "Перфорация · время контакта бура с целью, с", "float", 0, 3},
 	{"perforateReadied", "Перфорация · начать в готовой стойке", "check", 0, 1},
 	{"criticalKillsPerSecond", "Убийств критическим ударом в секунду из общего числа", "float", 0, 100},

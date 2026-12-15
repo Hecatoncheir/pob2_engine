@@ -160,6 +160,9 @@ func grenadePassives(r *calculation.Result) {
 	s["GrenadeFuseSeconds"] = delay.Apply(s["GrenadeFuseSeconds"], modifier.Exact)
 	s["ChildFuseSeconds"] = delay.Apply(s["ChildFuseSeconds"], modifier.Exact)
 	s["StoredUses"] += r.Modifiers.Resolve("ExtraCooldownUses", nil).Base + r.Modifiers.Resolve("GrenadeCooldownUses", nil).Base
+	if r.Modifiers.Resolve("DoubleCooldownUses", nil).Known {
+		s["StoredUses"] *= 2
+	}
 	if n := r.Modifiers.Resolve("GrenadeExtra", nil).Base; n > 0 {
 		s["AdditionalGrenades"] = n
 		assumption(r, "grenade.overlap", "Дополнительные гранаты учтены в числе снарядов. Число попаданий по одной цели задаётся отдельно.")

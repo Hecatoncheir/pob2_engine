@@ -94,8 +94,8 @@ func (g *damageGroup) secondaryExplosion() float64 {
 }
 
 type pendingGrenade struct {
-	group                 *damageGroup
-	at, factor, childFuse float64
+	group                           *damageGroup
+	at, factor, childFuse, launched float64
 }
 
 func (g *damageGroup) prepareGrenade() {
@@ -108,7 +108,7 @@ func (g *damageGroup) prepareGrenade() {
 func (f *fight) launch(g *damageGroup, factor float64) {
 	s := g.damage.Stats
 	child := s["ChildFuseSeconds"]
-	f.grenades = append(f.grenades, pendingGrenade{group: g, at: f.now + s["GrenadeFuseSeconds"] - child, factor: factor, childFuse: child})
+	f.grenades = append(f.grenades, pendingGrenade{group: g, launched: f.now, at: f.now + s["GrenadeFuseSeconds"] - child, factor: factor, childFuse: child})
 }
 
 func (f *fight) grenadeBoundary(limit float64) float64 {
@@ -140,6 +140,9 @@ func (f *fight) explodeGrenades(trigger bool) {
 			f.grenades = append(f.grenades, v)
 			continue
 		}
+		s := v.group.damage.Stats
+		stopped := math.Floor(max(0, f.now-v.launched) * 2)
+		v.factor *= 1 + min(s["StoppedGrenadeCap"], stopped*s["StoppedGrenadePerStep"])/100
 		f.strikeOnce(v.group, v.factor)
 		if v.group.effects.grenade.take(v.group.bonus("DoubleGrenadeChance")/100) > 0 {
 			f.strikeOnce(v.group, v.factor)

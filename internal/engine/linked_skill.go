@@ -91,7 +91,7 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 	s["WeaponPhysicalMin"], s["WeaponPhysicalMax"], s["WeaponSpeed"] = w.weapon.Min, w.weapon.Max, w.weapon.Speed
 	addCritical(r, w.weapon.Crit, source)
 	addSkillCosts(r, gem, source)
-	c.addSupports(r, m.MainGroup, m.Groups[m.MainGroup-1].Gems, false)
+	c.addSupports(m, r, m.MainGroup, m.Groups[m.MainGroup-1].Gems)
 	if s["ElementalFocus"] > 0 {
 		for _, key := range []string{"CannotIgnite", "CannotShock"} {
 			r.Modifiers.Add(key, modifier.Base, 1, source)

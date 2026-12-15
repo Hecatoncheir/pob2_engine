@@ -17,7 +17,7 @@ type sharedDefence struct {
 
 func (f *fight) startDefence(m build.Model, r *calculation.Result) {
 	s := r.Stats
-	interval := configured(m, "incomingInterval", 0)
+	interval := enemyHitInterval(m, s)
 	_, known := s["EstimatedHitTaken"]
 	if !known || interval < .1 || interval > 120 || s["LifeUnreserved"] <= 0 || s["ReferencePhysicalHit"] > 0 {
 		return

@@ -64,13 +64,18 @@ func applyGains(r *calculation.Result) {
 	if g["ElementalAsFire"]+g["ElementalAsCold"]+g["ElementalAsLightning"] > 0 {
 		elemental = elementalBases(r)
 	}
+	coldOnly := r.Modifiers.Resolve("GainAsColdInstead", nil).Known
 	for _, name := range damageElements {
 		lo := g.extra(name, total.Min, physical.Min, lightning.Min, cold.Min)
 		hi := g.extra(name, total.Max, physical.Max, lightning.Max, cold.Max)
 		lo += elemental.Min * g["ElementalAs"+name] / 100
 		hi += elemental.Max * g["ElementalAs"+name] / 100
 		if hi > 0 {
-			addRange(r, strings.ToLower(name), weaponStats{Min: lo, Max: hi}, 1, "gain."+name)
+			target := strings.ToLower(name)
+			if coldOnly {
+				target = "cold"
+			}
+			addRange(r, target, weaponStats{Min: lo, Max: hi}, 1, "gain."+name)
 		}
 	}
 	if g["Lightning"] > 0 {

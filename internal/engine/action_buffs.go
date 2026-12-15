@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"math"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
@@ -32,6 +34,8 @@ type curseField struct {
 }
 
 var curseFields = map[string]curseField{
+	"EnfeeblePlayer":          {"damage_+%_final_to_apply", nil},
+	"TemporalChainsPlayer":    {"base_skill_debuff_action_speed_+%_final_to_inflict", nil},
 	"ElementalWeaknessPlayer": {"all_elements_resistance_%_to_apply", []string{"Fire", "Cold", "Lightning"}},
 	"HypothermiaPlayer":       {"cold_damage_resistance_%_to_apply", []string{"Cold"}},
 	"FlammabilityPlayer":      {"fire_damage_resistance_%_to_apply", []string{"Fire"}},
@@ -40,7 +44,7 @@ var curseFields = map[string]curseField{
 	"VulnerabilityPlayer":     {"total_armour_-_to_grant", nil},
 }
 
-func isResistanceCurse(a clientmeta.Action) bool {
+func knownCurse(a clientmeta.Action) bool {
 	_, ok := curseFields[a.ID]
 	return a.Kind == "curse" && ok
 }
@@ -49,7 +53,11 @@ func isResistanceCurse(a clientmeta.Action) bool {
 // проклятию. Сотворения вне окна измерения не расходуют ману в ротации.
 func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, local modifier.List, source string) {
 	p, field := a.Parts[0], curseFields[a.ID]
-	value := p.Value(g.Level, "base_skill_buff_"+field.key)
+	key := "base_skill_buff_" + field.key
+	if a.ID == "TemporalChainsPlayer" {
+		key = field.key
+	}
+	value := p.Value(g.Level, key)
 	if value == 0 {
 		warn(r, source, "Неизвестна величина проклятия на этом уровне.")
 		return
@@ -65,13 +73,22 @@ func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.
 		r.Stats[a.ID+"ManaCost"] = mods.Resolve("SkillCost", nil).Apply(amount, modifier.Floor)
 	}
 	r.Stats[a.ID+"Duration"] = mods.Resolve("SkillDuration", nil).Apply(base, modifier.Exact)
-	r.Stats[a.ID+"Delay"] = p.Value(g.Level, "curse_delay_duration_ms") / 1000
+	r.Stats[a.ID+"Delay"] = mods.Resolve("CurseDelay", nil).Apply(p.Value(g.Level, "curse_delay_duration_ms")/1000, modifier.Exact)
+	radius := p.Value(g.Level, "active_skill_base_area_of_effect_radius") / 10
+	r.Stats[a.ID+"Radius"] = radius * math.Sqrt(max(0, mods.Resolve("CurseArea", nil).Apply(1, modifier.Exact)))
 	r.Stats[a.ID+"Magnitude"] = amount
 	if !activeCurse(m, r, p, g.Level, source) {
 		return
 	}
 	r.Stats["ActiveCurses"]++
-	if field.elements == nil {
+	switch a.ID {
+	case "EnfeeblePlayer":
+		r.Modifiers.Add("DamageTaken", modifier.More, -min(100, amount), source)
+	case "TemporalChainsPlayer":
+		r.Stats["EnemyActionSpeedMultiplier"] = max(0, 1-amount/100)
+		slow := rules.Number("curse_reduction", p.Value(g.Level, "base_temporal_chains_other_buff_time_passed_+%_to_apply"), effect)
+		applySlowerExpiry(r, slow, source)
+	case "VulnerabilityPlayer":
 		r.Stats["CurseArmourReduction"] = amount
 	}
 	for _, element := range field.elements {
@@ -99,24 +116,59 @@ func activeCurse(m build.Model, r *calculation.Result, p clientmeta.Part, level 
 }
 
 func globalUtility(key string) bool {
-	return key == "Accuracy" || key == "ManaRegenRate" || key == "LifeRegenPct"
+	switch key {
+	case "Accuracy", "ManaRegenRate", "LifeRegenPct", "LifeOnKillPct", "LifeFlaskRecovery", "ThornsDamage":
+		return true
+	}
+	return false
+}
+
+var curseSupportStats = map[string][2]string{
+	"support_inspiration_cost_+%_final":                    {"SkillCost", modifier.More},
+	"support_more_duration_skill_effect_duration_+%_final": {"SkillDuration", modifier.More},
+	"curse_effect_+%":                           {"CurseEffect", modifier.Increase},
+	"support_focus_curse_curse_delay_+%_final":  {"CurseDelay", modifier.More},
+	"support_ritual_curse_curse_delay_+%_final": {"CurseDelay", modifier.More},
+	"curse_area_of_effect_+%":                   {"CurseArea", modifier.Increase},
 }
 
 func curseSupport(mods *modifier.List, p clientmeta.Part, source string) bool {
-	if len(p.Stats) != 1 || len(p.Flags) != 0 || len(p.Values) != 0 || len(p.Base) != 0 {
+	if len(p.Stats) == 0 || len(p.Flags) != 0 || len(p.Values) != 0 || len(p.Base) != 0 {
 		return false
 	}
-	for key, v := range p.Stats {
-		switch key {
-		case "support_inspiration_cost_+%_final":
-			mods.Add("SkillCost", modifier.More, v, source)
-		case "support_more_duration_skill_effect_duration_+%_final":
-			mods.Add("SkillDuration", modifier.More, v, source)
-		case "curse_effect_+%":
-			mods.Add("CurseEffect", modifier.Increase, v, source)
-		default:
+	for k := range p.Stats {
+		if curseSupportStats[k][0] == "" {
 			return false
 		}
 	}
+	for k, v := range p.Stats {
+		rule := curseSupportStats[k]
+		mods.Add(rule[0], rule[1], v, source)
+	}
 	return true
+}
+
+func applySlowerExpiry(r *calculation.Result, slow float64, source string) {
+	// Проклятие не замедляет собственное истечение.
+	if slow >= 100 {
+		warn(r, source, "Для бесконечного эффекта не рассчитано время истечения.")
+		return
+	}
+	factor := 1 / (1 - slow/100)
+	r.Stats["EnemyAilmentDurationMultiplier"] = factor
+	for _, name := range []string{"Damaging", "Shock", "Chill", "Freeze", "Electrocute"} {
+		r.Modifiers.Add(name+"Duration", modifier.More, (factor-1)*100, source)
+	}
+}
+
+func enemyHitInterval(m build.Model, s map[string]float64) float64 {
+	interval := configured(m, "incomingInterval", 0)
+	speed, ok := s["EnemyActionSpeedMultiplier"]
+	if !ok || interval < 0.1 {
+		return interval
+	}
+	if speed <= 0 {
+		return 0
+	}
+	return interval / speed
 }

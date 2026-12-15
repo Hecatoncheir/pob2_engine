@@ -112,7 +112,11 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 			return "physical"
 		}
 	}
-	if !attackEquipment(m, main, off, action.Weapon, g.ID) {
+	if !validBasicWeapon(action.Effect, main, off) {
+		warn(r, source, "Для обычной атаки выберите соответствующий тип оружия и число занятых рук.")
+		return ""
+	}
+	if (r.Modifiers.Resolve("RequiresBow", nil).Known && action.Weapon != "bow") || !attackEquipment(m, main, off, action.Weapon, g.ID) {
 		warn(r, source, "Проверьте предметы в руках активного набора. Для этого умения требуется "+weaponNames[action.Weapon]+".")
 		return ""
 	}
@@ -128,6 +132,18 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 	}
 	attackHit(r, *w, source, item, g, action)
 	return "physical"
+}
+
+func validBasicWeapon(effect string, main, off equipment) bool {
+	switch effect {
+	case "Melee1HMacePlayer":
+		return strings.Contains(main.definition.ID, "/OneHandMaces/")
+	case "Melee2HMacePlayer":
+		return strings.Contains(main.definition.ID, "/TwoHandMaces/")
+	case "MeleeDaggerPlayer":
+		return !off.matchesWeapon("dagger")
+	}
+	return true
 }
 
 func attackEquipment(m build.Model, main, off equipment, kind, skill string) bool {
@@ -249,6 +265,9 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	r.Stats["AttackSeconds"] = r.Modifiers.Resolve("Seconds", nil).Base
 	addAttackRanges(r, w, a.Element, a.Conversion, source, item)
 	if a.Weapon == "crossbow" {
+		return
+	}
+	if clientmeta.BasicAttack(a.Effect) {
 		return
 	}
 	if attackRule(a.Effect) {

@@ -227,7 +227,8 @@ func (f *fight) ancestor(g *damageGroup, factor float64) float64 {
 	if p.stats == nil || g.automatic || !clientmeta.HasTag(g.id, "Attack") {
 		return factor
 	}
-	boost := p.window > f.now
+	periodic := g.periodicBoost(f.now)
+	boost := periodic || p.window > f.now
 	p.window = 0
 	if clientmeta.HasTag(g.id, "Slam") {
 		p.slams++
@@ -241,6 +242,9 @@ func (f *fight) ancestor(g *damageGroup, factor float64) float64 {
 		f.extraStrike(g, factor)
 		f.extraStrike(g, factor)
 		return factor
+	}
+	if periodic && g.bonus("DoubleAncestor") > 0 {
+		return factor * 1.6
 	}
 	return factor * 1.3
 }

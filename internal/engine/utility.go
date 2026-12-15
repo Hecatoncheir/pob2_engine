@@ -20,7 +20,7 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return clientmeta.Chain{}, false
 	}
 	a := chains[0]
-	if isResistanceCurse(a.Root) {
+	if knownCurse(a.Root) || auraFields[a.Root.ID] != nil || a.Root.ID == "HeraldOfBloodPlayer" {
 		return a, true
 	}
 	switch a.Root.ID {
@@ -73,7 +73,11 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 	a := chain.Root
 	p := a.Parts[0]
 	s := r.Stats
-	if isResistanceCurse(a) {
+	if fields := auraFields[a.ID]; fields != nil {
+		applyAura(r, g, a, source, fields)
+		return
+	}
+	if knownCurse(a) {
 		applyCurse(m, r, g, a, mods, source)
 		return
 	}
@@ -170,7 +174,10 @@ func utilityShade(r *calculation.Result, g build.Gem, c clientmeta.Chain, local 
 var utilityStats = map[string][2]string{
 	"support_vitality_life_regeneration_rate_per_minute_%":   {"LifeRegenPct", modifier.Base},
 	"support_enter_shadow_gain_darkness_on_entering_stealth": {"DarknessOnStealth", modifier.Base},
-	"blind_effect_+%":                                      {"BlindEffect", modifier.Increase},
+	"blind_effect_+%": {"BlindEffect", modifier.Increase},
+	"support_cannibalism_recover_%_maximum_life_on_kill":   {"LifeOnKillPct", modifier.Base},
+	"support_herbalism_life_recovery_+%_from_life_flasks":  {"LifeFlaskRecovery", modifier.Increase},
+	"support_thorns_spirit_cost_thorns_damage_+%":          {"ThornsDamage", modifier.Increase},
 	"support_precision_accuracy_rating_+%":                 {"Accuracy", modifier.Increase},
 	"support_clarity_mana_regeneration_rate_+%":            {"ManaRegenRate", modifier.Increase},
 	"support_shade_maximum_life_+%_final":                  {"ShadeLife", modifier.More},

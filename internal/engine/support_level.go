@@ -1,0 +1,72 @@
+package engine
+
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+)
+
+// Для отдельных мастерств совместимость с действием проверяет фильтр GGG.
+// Число соседей Утреда считаем после исключения повторов и выключенных камней.
+var levelKeys = map[string]int{
+	"supported_fire_skill_gem_level_+":                         -1,
+	"supported_cold_skill_gem_level_+":                         -1,
+	"supported_physical_skill_gem_level_+":                     -1,
+	"supported_chaos_skill_gem_level_+":                        -1,
+	"supported_active_skill_gem_level_+":                       -1,
+	"supported_active_skill_gem_level_+_if_no_other_supports":  0,
+	"supported_active_skill_gem_level_+_if_one_other_support":  1,
+	"supported_active_skill_gem_level_+_if_two_other_supports": 2,
+}
+
+const qualityKey = "supported_active_skill_gem_quality_%"
+
+func levelParam(k string) bool { _, ok := levelKeys[k]; return ok || k == qualityKey }
+
+func (c *Calculator) supportLevels(gems []build.Gem) (level, quality int) {
+	var parts []clientmeta.Part
+	used := map[string]bool{}
+	for _, g := range gems[1:] {
+		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
+		if !g.Enabled || reason != "" || rule.Costs[g.Level] <= 0 {
+			continue
+		}
+		used[c.family(g.ID)] = true
+		level += int(rule.Effects["lightningLevel"])
+		if p, ok := supportPart(g.ID); ok && mappedSupport(g.ID) {
+			parts = append(parts, p)
+		}
+	}
+	for _, p := range parts {
+		quality += int(p.Stats[qualityKey])
+		for key, other := range levelKeys {
+			if other < 0 || other == len(used)-1 {
+				level += int(p.Stats[key])
+			}
+		}
+	}
+	return
+}
+
+func (c *Calculator) supportedLevel(group build.Group, r *calculation.Result) build.Gem {
+	g := group.Gems[0]
+	if len(group.Gems) == 1 && !clientmeta.HasTag(g.ID, "Melee") && !clientmeta.HasTag(g.ID, "Lightning") {
+		return g
+	}
+	bonus, quality := c.supportLevels(group.Gems)
+	if quality > 0 {
+		g.Quality += quality
+		r.Stats["EffectiveGemQuality"] = float64(g.Quality)
+	}
+	if clientmeta.HasTag(g.ID, "Melee") {
+		bonus += int(r.Modifiers.Resolve("MeleeSkillLevel", nil).Base)
+	}
+	lightning := clientmeta.HasTag(g.ID, "Lightning")
+	if lightning && clientmeta.HasTag(g.ID, "Spell") {
+		bonus += int(r.Modifiers.Resolve("LightningSpellLevel", nil).Base)
+	}
+	if bonus == 0 && !lightning {
+		return g
+	}
+	return effectiveGem(g, r, bonus)
+}

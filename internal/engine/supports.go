@@ -114,7 +114,7 @@ func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64
 		r.Error = &build.SupportComparisonError{Code: "INCOMPATIBLE", Message: reason}
 		return r, nil
 	}
-	if before == nil || len(rule.Effects) == 0 {
+	if before == nil || len(rule.Effects) == 0 && !mappedSupport(id) {
 		r.Error = &build.SupportComparisonError{Code: "UNSUPPORTED", Message: "Нет расчёта DPS умения или эффекта этой поддержки."}
 		return r, nil
 	}

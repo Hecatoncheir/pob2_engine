@@ -75,7 +75,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	}
 	g.lastHit = f.now
 	f.recent.strike(g, f.seconds-f.now)
-	factor = f.passiveHit(g, factor)
+	factor = f.passiveHit(g, factor*g.supportFactor())
 	if g.drill != nil {
 		f.perforateBleed(g, factor, bleedChance, bleedMore)
 	} else if g.series != nil && g.series.blood != nil {
@@ -271,6 +271,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 	f.consumeAmmo(g)
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
 		g.ready = f.now + g.damage.Stats["Cooldown"]
+		g.spendReserve(f.now)
 	}
 	if f.now+cast > f.seconds+1e-9 {
 		g.unfinished++
@@ -325,7 +326,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 
 // Повторяется попадание, без оплаты, смены шага серии или повторного применения умения.
 func (f *fight) aftershocks(g *damageGroup, factor float64) {
-	chance := g.bonus("AftershockChance")
+	chance := g.bonus("AftershockChance") + math.Floor(g.attackTime()*4)*g.bonus("AftershockPerQuarter")
 	if chance <= 0 || g.automatic || g.minion || factor <= 0 {
 		return
 	}

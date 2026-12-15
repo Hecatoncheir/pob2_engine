@@ -111,7 +111,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	if flask && f.chargeFlask < 10 {
 		f.flaskMisses++
 	}
-	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life || rageShort || flask && f.chargeFlask < 10 {
+	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life+s["LifeSacrifice"] || rageShort || flask && f.chargeFlask < 10 {
 		f.record(g, "skip", 0, 0)
 		f.missed++
 		if g.automatic {
@@ -129,9 +129,11 @@ func (f *fight) pay(g *damageGroup) bool {
 		g.rageFactor = (100 + math.Floor(f.rage.current)*scale) / (100 + math.Floor(s["InitialRage"])*scale)
 		f.rage.spend(f.rageCost)
 	}
+	g.zenith = g.bonus("ZenithDamage") > 0 && f.mana.current > 0.9*s["Mana"]
 	f.mana.spend(mana)
 	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
+	f.paidSupport(g)
 	if flask {
 		f.chargeFlask -= 10
 		f.chargesSpent += 10
