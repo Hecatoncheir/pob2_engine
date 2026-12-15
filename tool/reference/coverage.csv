@@ -1,0 +1,106 @@
+Свойство,Название узла,Сборок,Пример
+tree.37543,Full Recovery,31,1-Druid-1-14
+tree.2516,Price of Power,27,1-Witch-3-00
+tree.3065,Mystic Harvest,25,1-Huntress-1-12
+tree.23352,Rupture the Soul,23,1-Witch-4-04
+tree.42275,Earthbreaker,21,1-Warrior-1-04
+tree.20701,Instruments of Power,19,1-Sorceress-3-05
+tree.14001,Charm Charges Used,11,1-Monk-2-06
+tree.12661,Asceticism,9,1-Shadow-1-16
+tree.14799,Necrolyte,9,2-Witch-2-12
+tree.5108,One Handed Ailment Chance,9,1-Mercenary-3-14
+tree.24438,Ngamahu's Scorching,8,1-Warrior-2-02
+tree.16506,Shapeshifting Elemental Ailment Chance,7,2-Druid-2-14
+tree.3688,Dynamism,7,1-Witch-2-04
+tree.45013,Press the Advantage,7,1-Duelist-2-16
+tree.30474,Banner Area,6,3-Duelist-2-13
+tree.37872,Presence Present,6,2-Mercenary-3-18
+tree.43711,Thornhide,6,1-Warrior-1-16
+tree.56893,Thicket Warding,6,3-Shadow-1-18
+tree.1087,Shockwaves,5,1-Warrior-3-13
+tree.14996,Shapeshifting Stun Buildup,5,2-Druid-2-14
+tree.42959,Low Tolerance,5,2-Ranger-1-14
+tree.48530,Life Spell Damage and Costs,5,2-Druid-2-16
+tree.6304,Stand Ground,5,1-Warrior-2-04
+tree.13864,Shade Life,4,3-Shadow-1-19
+tree.15114,Boundless Growth,4,3-Druid-2-13
+tree.19249,Valako's Tempest,4,1-Warrior-3-17
+tree.20772,Mana,4,1-Witch-4-03
+tree.37509,Shapeshifting Damage,4,4-Druid-1-15
+tree.39972,Sand Disk Travel Distance,4,2-Mercenary-1-00
+tree.46444,Weapon Mastery: Determination,4,1-Duelist-1-14
+tree.47733,One Handed Ailment Chance,4,2-Duelist-2-08
+tree.50715,Frozen Limit,4,1-Sorceress-2-16
+tree.60377,Shade Life,4,1-Shadow-2-08
+tree.64443,Impact Force,4,2-Warrior-3-11
+tree.8881,Unforgiving,4,2-Warrior-3-16
+tree.14205,Rage on Ignite,3,2-Warrior-1-01
+tree.20008,Unleash Fire,3,2-Duelist-1-19
+tree.28482,Total Incineration,3,1-Druid-2-08
+tree.29881,Surging Beast,3,2-Druid-2-14
+tree.42845,Banner Area,3,3-Mercenary-1-02
+tree.57819,Integrated Efficiency,3,4-Mercenary-3-06
+tree.60287,Implanted Gems,3,3-Mercenary-3-07
+tree.63360,Banner Glory Gained,3,3-Duelist-2-15
+item.2.Gloves.line.3 — Не определена замена свойства перчаток LifeBonus (12) для Каменных кулаков.,,2,4-Monk-1-18
+item.2.Gloves.line.3 — Не определена замена свойства перчаток LifeBonus (18) для Каменных кулаков.,,2,2-Monk-1-07
+item.2.Gloves.line.3 — Не определена замена свойства перчаток ManaBonus (13) для Каменных кулаков.,,2,1-Monk-1-00
+tree.12906,Sitting Duck,2,5-Huntress-2-13
+tree.15740,Conjurer's Cocktail,2,3-Witch-4-16
+tree.16626,Impact Area,2,2-Warrior-3-11
+tree.17107,Spell Area Damage,2,6-Sorceress-2-07
+tree.17394,Minion Stun Buildup,2,6-Witch-4-11
+tree.26070,Bolstering Yell,2,2-Warrior-1-18
+tree.34626,Recover Life on consuming Endurance Charge,2,7-Warrior-1-05
+tree.44765,Momentum,2,5-Duelist-1-04
+tree.4623,Life Spell Costs,2,4-Witch-4-17
+tree.50562,Barbaric Strength,2,4-Druid-1-06
+tree.62723,Puppet Master Chance,2,3-Sorceress-3-04
+tree.9512,Sand Disk Area,2,1-Duelist-1-04
+item.2.Gloves.line.3 — Не определена замена свойства перчаток LifeBonus (10) для Каменных кулаков.,,1,4-Monk-1-16
+item.2.Gloves.line.3 — Не определена замена свойства перчаток LifeBonus (13) для Каменных кулаков.,,1,8-Monk-1-10
+item.2.Gloves.line.3 — Не определена замена свойства перчаток LifeBonus (16) для Каменных кулаков.,,1,7-Monk-1-10
+item.2.Gloves.line.3 — Не определена замена свойства перчаток LifeBonus (5) для Каменных кулаков.,,1,6-Monk-1-05
+rotation.storm — Для расчёта «Стихийной бури» добавьте группу с уровнем дарованного умения.,,1,4-Sorceress-1-10
+tree.10267,Attack Cold Damage and Freeze Buildup,1,3-Huntress-2-10
+tree.10873,Bestial Rage,1,4-Druid-2-03
+tree.11578,Spreading Shocks,1,4-Huntress-2-12
+tree.13171,Totem Physical Damage Reduction,1,5-Warrior-1-18
+tree.14686,Puppet Master Chance,1,3-Druid-2-13
+tree.16249,Watch How I Do It,1,5-Mercenary-1-02
+tree.16940,Arcane Nature,1,2-Druid-1-11
+tree.17282,Mana Regeneration,1,7-Druid-2-15
+tree.21945,Damage vs Dazed Enemies,1,3-Shadow-1-19
+tree.24420,Fragment Skill Damage,1,6-Druid-2-17
+tree.30115,Hulking Form,1,2-Warrior-1-07
+tree.30323,Rage Decay Rate,1,7-Duelist-2-13
+tree.31159,Life Regeneration while Stationary,1,7-Druid-2-15
+tree.31433,Catalysis,1,4-Huntress-2-14
+tree.33585,Unspoken Bond,1,2-Huntress-3-08
+tree.33711,Shade Duration,1,8-Shadow-1-17
+tree.34566,Traditions of Combat,1,1-Duelist-1-09
+tree.35417,Wyvern's Breath,1,7-Druid-2-15
+tree.35762,Furious Wellspring,1,6-Druid-2-04
+tree.38365,Recover Life on consuming Endurance Charge,1,7-Warrior-1-18
+tree.3995,Crossbow Reload Speed,1,4-Duelist-2-17
+tree.40539,Aftershock Chance,1,4-Warrior-3-15
+tree.41033,Utmost Offering,1,5-Monk-3-14
+tree.4447,Pin their Motivation,1,7-Huntress-3-08
+tree.46017,Life Regeneration while Stationary,1,7-Druid-2-15
+tree.46024,Sigil of Lightning,1,5-Warrior-1-17
+tree.47821,Offering Effect,1,5-Monk-3-14
+tree.49088,Armed Force,1,6-Witch-4-11
+tree.49444,Damage while Buried Blade in Presence,1,4-Mercenary-2-10
+tree.50253,Aftershocks,1,1-Warrior-1-07
+tree.50444,Aftershock Chance,1,4-Warrior-3-15
+tree.52630,Ambush Critical Damage,1,7-Shadow-2-18
+tree.52977,Excruciation,1,4-Druid-2-01
+tree.55901,Shade Damage,1,8-Shadow-1-17
+tree.56806,Swift Blocking,1,6-Ranger-3-16
+tree.57008,Defensive Styles,1,6-Duelist-1-01
+tree.5802,Stand and Deliver,1,2-Huntress-3-08
+tree.59909,Corpses,1,4-Shadow-1-16
+tree.61026,Crystalline Flesh,1,1-Sorceress-3-11
+tree.63037,Sigil of Fire,1,8-Druid-2-15
+tree.63246,Ailment Threshold and Companion Resistance,1,2-Huntress-3-08
+tree.quality — Не учтён дополнительный эффект качества slam_aftershock_chance_% (9).,,1,2-Mercenary-3-06

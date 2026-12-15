@@ -97,8 +97,13 @@ def add_skills(root, gems, style, level, n):
                           quality=str(5*(n%5)), skillId=key, statSetIndex='1', variantId=key)
 
 
-def generate(client, folder, tree, exposure=None):
-    rng = random.Random(client['build'])
+def tree_data():
+    with gzip.open(Path(__file__).parents[2]/'internal/domain/native/tree.json.gz') as stream:
+        return json.load(stream)
+
+
+def generate(client, folder, tree, exposure=None, seed=0):
+    rng = random.Random(client['build'] if seed == 0 else f"{client['build']}-{seed}")
     gems = {g['name']: g['id'] for g in client['gems']}
     bases = {(b['name'], slot) for b in client['items'] for slot in b['slots']}
     for name, hero in tree['classes'].items():
@@ -131,5 +136,4 @@ if __name__ == '__main__':
     if args.presence_exposure_base is not None and not 0 <= args.presence_exposure_base <= 100:
         parser.error('Нужна величина восприимчивости от 0 до 100')
     args.folder.mkdir(exist_ok=False)
-    with gzip.open(Path(__file__).parents[2]/'internal/domain/native/tree.json.gz') as stream:
-        generate(json.loads(args.client.read_text()),args.folder,json.load(stream),args.presence_exposure_base)
+    generate(json.loads(args.client.read_text()),args.folder,tree_data(),args.presence_exposure_base)
