@@ -39,10 +39,6 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		active := group.Gems[0]
-		if active.ID == "Metadata/Items/Gem/SkillGemHeraldOfBlood" && spiritAvailable(r, i+1) && r.Stats["HeraldBloodMagnitude"] == 0 {
-			applyBloodHerald(active, r)
-			continue
-		}
 		if active.ID == arcticID {
 			aux := calculation.Result{Stats: map[string]float64{}}
 			c.addSupports(m, &aux, i+1, group.Gems)

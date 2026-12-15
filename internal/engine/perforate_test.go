@@ -188,3 +188,35 @@ func TestPerforateStunRequiresThresholdAndExcludesBleed(t *testing.T) {
 		t.Fatal(rate, b["RotationHeavyStunPerSecond"], b["EstimatedFirstHeavyStunSeconds"])
 	}
 }
+
+func TestBloodExplosionAreaIsLocal(t *testing.T) {
+	w, m := perforateModel(t)
+	m.Config["campaignSpirit"] = build.ConfigValue{Value: "100"}
+	herald := build.Gem{ID: "Metadata/Items/Gem/SkillGemHeraldOfBlood", Level: 10, Enabled: true}
+	w.Gems = append(w.Gems, gem{ID: herald.ID})
+	m.Groups = append(m.Groups, build.Group{Enabled: true, Gems: []build.Gem{herald}})
+	group := &m.Groups[len(m.Groups)-1]
+	plain := modelResult(t, w, m).Stats
+	for _, tc := range []struct {
+		id  string
+		pct float64
+	}{{"SupportGemMagnifiedEffect", 35}, {"SupportGemMagnifiedEffectTwo", 45}} {
+		group.Gems = []build.Gem{herald, rotationGem(tc.id, 1)}
+		r := modelResult(t, w, m)
+		for _, issue := range r.Issues {
+			if issue.Code == "unsupported" {
+				t.Fatal(issue)
+			}
+		}
+		checkValues(t, r, map[string]float64{"HeraldBloodExplosionAreaPct": tc.pct, "HeraldBloodExplosionRadius": 15 * math.Sqrt(1+tc.pct/100), "FullDPS": plain["FullDPS"]})
+		if r.Stats["SkillRadius"] != plain["SkillRadius"] {
+			t.Fatal("Поддержка Вестника изменила область основной атаки")
+		}
+		group.Gems[1].Enabled = false
+		checkValues(t, modelResult(t, w, m), map[string]float64{"HeraldBloodExplosionRadius": 15})
+	}
+	m.Config["campaignSpirit"] = build.ConfigValue{Value: "0"}
+	if modelResult(t, w, m).Stats["HeraldBloodExplosionRadius"] != 0 {
+		t.Fatal("Вестник действует без духа")
+	}
+}

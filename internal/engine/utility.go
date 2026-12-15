@@ -20,7 +20,7 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return clientmeta.Chain{}, false
 	}
 	a := chains[0]
-	if knownCurse(a.Root) || auraFields[a.Root.ID] != nil || a.Root.ID == "HeraldOfBloodPlayer" {
+	if knownCurse(a.Root) || auraFields[a.Root.ID] != nil {
 		return a, true
 	}
 	switch a.Root.ID {
@@ -30,7 +30,7 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return a, true
 	case "ScapegoatPlayer", "WindDancerPlayer":
 		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) > 0
-	case "HeraldOfAshPlayer":
+	case "HeraldOfAshPlayer", "HeraldOfBloodPlayer":
 		return a, len(a.Root.Parts) > 1
 	}
 	return clientmeta.Chain{}, false
@@ -96,6 +96,10 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 		assumption(r, source, "Восстановление щита после потери покрова показано отдельно. Расход и повторное получение покровов в серии ударов не моделируются.")
 	case "WindDancerPlayer":
 		windStages(m, r, g, chain, source)
+	case "HeraldOfBloodPlayer":
+		if s["SpiritReservationDeficit"] == 0 {
+			applyBloodHerald(g, r, a, mods)
+		}
 	case "HeraldOfAshPlayer":
 		key := "herald_of_ash_%_overkill_damage_as_fire_attack_damage"
 		s["HeraldOverkillThresholdPct"] = p.Stats["herald_of_ash_overkill_threshold_%"]
@@ -219,6 +223,9 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 	p := chains[0].Root.Parts[0]
 	if _, ok := curseFields[action]; ok {
 		return curseSupport(local, p, source)
+	}
+	if action == "HeraldOfBloodPlayer" && len(chains[0].Linked) == 0 && !chains[0].Unused {
+		return bloodAreaSupport(local, p, source)
 	}
 	if action == "ShroudPlayer" && p.Has("support_double_number_of_cooldown_uses") && len(p.Flags) == 1 && len(p.Stats) == 1 && p.Stats["base_cooldown_speed_+%_final"] < 0 {
 		local.Add("DoubleCooldownUses", modifier.Base, 1, source)
