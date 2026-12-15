@@ -7,12 +7,19 @@ import (
 )
 
 type useEffects struct {
+	supportSequence
 	more, spent, charged, denied, combo, ignored, blocks, areaPeak float64
 	spared, landed                                                 remainder
 }
 
 func (u *useEffects) report(s map[string]float64, prefix string) {
-	for k, v := range map[string]float64{"EnragedUses": u.charged, "RageSpent": u.spent, "BlockedUses": u.denied, "ComboSpent": u.combo, "BlocksSpent": u.blocks, "ComboPeakAreaPct": u.areaPeak} {
+	if u.culled {
+		s[prefix+"Culls"] = 1
+	}
+	for k, v := range map[string]float64{
+		"ArcaneSurges": u.surges, "ChargedShots": u.chargedShots, "ChargedLightning": u.extraLightning,
+		"CascadeAreas": u.extraAreas, "CascadeOverlaps": u.overlaps,
+		"ESLost": u.shieldLoss, "FreezeConsumed": u.freezeConsumed, "CullLife": u.cullLife, "CullMana": u.cullMana, "RallyLife": u.rally, "AdditionalCombo": u.extra, "EnragedUses": u.charged, "RageSpent": u.spent, "BlockedUses": u.denied, "ComboSpent": u.combo, "BlocksSpent": u.blocks, "ComboPeakAreaPct": u.areaPeak} {
 		if v > 0 {
 			s[prefix+k] = v
 		}
@@ -20,11 +27,12 @@ func (u *useEffects) report(s map[string]float64, prefix string) {
 }
 
 func (f *fight) availableCombo(g *damageGroup) float64 {
-	return max(0, math.Floor(g.bonus("InitialCombo")+f.meleeHits-g.support.ignored))
+	return max(0, math.Floor(g.bonus("InitialCombo")+f.meleeHits+g.support.extra-g.support.ignored))
 }
 
 func (f *fight) supportReady(g *damageGroup) bool {
-	if g.bonus("FinisherNeed") > f.availableCombo(g) || g.bonus("AncestralBlockCost") > g.bonus("SupportBlocks")-g.support.blocks {
+	stationary := g.bonus("StationaryMinMS") > 1000*f.stationaryTime(g)+timeEpsilon
+	if stationary || g.bonus("MissingTravel") > 0 || g.bonus("FinisherNeed") > f.availableCombo(g) || g.bonus("AncestralBlockCost") > g.bonus("SupportBlocks")-g.support.blocks {
 		g.support.denied++
 		f.record(g, "skip", 0, 0)
 		return false
@@ -34,7 +42,11 @@ func (f *fight) supportReady(g *damageGroup) bool {
 
 func (f *fight) useSupport(g *damageGroup) {
 	u := &g.support
-	factor := f.comboFactor(g) * f.consumeRage(g)
+	f.chargeSupports(g)
+	g.prepareChargedShot(f)
+	f.losePools(g)
+	f.rally(g)
+	factor := f.comboFactor(g) * f.consumeRage(g) * f.stationaryFactor(g)
 	if n := g.bonus("WarcryRage"); n > 0 {
 		f.rage.restore(n)
 	}
@@ -67,7 +79,8 @@ func (f *fight) comboFactor(g *damageGroup) float64 {
 		return 1
 	}
 	stacks := min(max(need, limit), f.availableCombo(g))
-	g.support.ignored = f.meleeHits + g.bonus("InitialCombo")
+	g.support.ignored = f.meleeHits + g.support.extra + g.bonus("InitialCombo")
+	f.charges.grant(f.now, g, power, g.support.comboPower.take(stacks*g.bonus("ComboToPower")/100))
 	g.support.combo += stacks
 	g.support.areaPeak = max(g.support.areaPeak, stacks*g.bonus("ComboArea"))
 	return 1 + (g.bonus("FinisherDamage")+g.bonus("ComboDamage")*stacks)/100
@@ -92,6 +105,7 @@ func (f *fight) supportHit(g *damageGroup) {
 	if clientmeta.HasTag(g.id, "Melee") && clientmeta.HasTag(g.id, "Strike") {
 		landed := g.support.landed.take(hits)
 		f.meleeHits += landed
+		g.support.extra += g.support.extraCombo.take(landed * g.bonus("ExtraCombo") / 100)
 		g.support.ignored += landed
 	}
 	if n := g.bonus("BleedingRage"); n > 0 {

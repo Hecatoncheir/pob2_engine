@@ -75,7 +75,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	}
 	g.lastHit = f.now
 	f.recent.strike(g, f.seconds-f.now)
-	factor = f.passiveHit(g, factor*g.supportFactor())
+	factor = f.passiveHit(g, factor*g.supportFactor()*f.consumeFreezeForDamage(g))
 	if g.drill != nil {
 		f.perforateBleed(g, factor, bleedChance, bleedMore)
 	} else if g.series != nil && g.series.blood != nil {
@@ -87,8 +87,16 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	original := g.damage
 	g.applyConduit(f.mana.current, factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
+	g.damage = g.empoweredCritical(g.damage, factor)
+	g.damage = g.lightningShot(g.damage)
+	f.strikeImpale(g)
 	boost := f.vampiricBoost(g, factor)
 	f.exposure.apply(g, f.now)
+	if len(f.hazards.exposures)+len(f.coldExposure.windows)+len(f.lightningExposure.windows) > 0 {
+		before := g.damage.DirectHits()
+		g.damage = f.applyElementalExposure(g.damage)
+		g.exposureHitBonus += g.damage.DirectHits() - before
+	}
 	f.applyStance(g)
 	if f.armour == nil {
 		g.armourLoss += g.damage.PhysicalLoss(1)
@@ -125,6 +133,8 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.expression.trigger(f.now, g)
 	f.charges.onHit(f.now, g)
 	f.supportHit(g)
+	f.directControl(g)
+	f.openExposure(g, prior, frozen)
 	if v := g.bonus("RageOnMeleeHit"); v > 0 && f.now+timeEpsilon >= f.rageReady {
 		if chance := min(1, g.damage.ExpectedHits()); chance > 0 {
 			f.rage.restore(v * chance)
@@ -247,7 +257,7 @@ func (f *fight) act(g *damageGroup) {
 		f.charges.pools[power].paused = true
 		defer func() { f.charges.pools[power].paused = false }()
 	}
-	f.repeatStrikes(g, plan, cast, surge, apparition)
+	f.repeatStrikes(g, plan, cast/(1+g.support.faster/100), surge, apparition)
 }
 
 func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
@@ -308,6 +318,8 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 	f.breakObjects(g)
 	f.strike(g, plan.factor)
 	f.aftershocks(g, plan.factor)
+	f.cascadeSupport(g, plan.factor)
+	f.seismicWaves(g, plan.factor)
 	if g.effects.echo.take(min(100, g.bonus("ReadyEcho"))/100) > 0 {
 		f.strike(g, plan.factor)
 	}
@@ -458,6 +470,9 @@ func (f *fight) readyFor(g *damageGroup) bool {
 	}
 	if !f.hazards.active && !f.independent {
 		return true
+	}
+	if g.charge.Kind == "warcry" && f.independent && g.bonus("CryRageCost") > 0 {
+		return f.now+timeEpsilon >= g.ready || f.rage.current >= g.bonus("CryRageCost")+f.rageCost
 	}
 	if g.charge.Kind == "warcry" && f.independent && f.charges.pools[endurance].current >= 1 && g.bonus("NoChargeSpend") == 0 {
 		return true

@@ -31,6 +31,7 @@ func longshot(a supportAction, v float64) {
 }
 
 func countEffects(r *calculation.Result, m build.Model) {
+	supportControl(m, r)
 	if len(r.Modifiers) == 0 {
 		return
 	}
@@ -146,6 +147,21 @@ var conditionalOps = map[string]supportOp{
 }
 
 func init() {
+	for k, op := range targetOps {
+		supportActions[k] = op
+	}
+	for k, op := range attackOps {
+		supportActions[k] = op
+	}
+	for k, op := range hazardOps {
+		supportActions[k] = op
+	}
+	for k, op := range controlOps {
+		supportActions[k] = op
+	}
+	for k, op := range paymentOps {
+		supportActions[k] = op
+	}
 	for k, op := range rotationOps {
 		supportActions[k] = op
 	}

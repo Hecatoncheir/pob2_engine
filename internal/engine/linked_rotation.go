@@ -186,6 +186,7 @@ func (f *fight) hitState(g *damageGroup) linkedHit {
 	hit.ambush = h.stealth && !g.automatic && h.triggered < 3
 	hit.detonated = hit.detonated && !g.automatic
 	if hit.ambush {
+		hit.sequence = float64(h.triggered+1) * g.bonus("AmbushStep")
 		pct := g.damage.Mods.Resolve("CarefulPlanning", nil).Increased
 		switch h.triggered {
 		case 0:
@@ -329,7 +330,7 @@ func (f *fight) linkedStrike(g *damageGroup, h linkedHit, index int, weight floa
 func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, index int, weight float64) {
 	a := g.link
 	d := h.hit(f.againstArmour(g), act, act.Parts[index])
-	d = f.fireExposure(d)
+	d = f.applyElementalExposure(d)
 	d = g.armour.empower(d)
 	if weight < 1 {
 		// Средний урон вероятностного взрыва не создаёт гарантированное
@@ -409,6 +410,7 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 			hasFreeze = true
 		}
 	}
+	p.prepareElectric(m, r, target)
 	if !p.fight.hazards.active {
 		if r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
 			r.Stats["LifeOnKill"] = math.Floor(r.Stats["Life"] * r.Stats["LifeOnKillPct"] / 100)
@@ -420,23 +422,10 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 		return
 	}
 	p.prepareDetonators(r)
+	p.prepareManualTraps()
 	h := &p.fight.hazards
 	h.darts.prepare(m, r)
 	h.kills.prepare(m, r, p.manual)
-	if m.Config["enemyRare"].Value == "true" {
-		h.rareUses = clientmeta.Hazards().AdditionalUses[0]
-	}
-	if h.unique {
-		h.rareUses = clientmeta.Hazards().AdditionalUses[1]
-	}
-	r.Stats["FreezeUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraFreezeUses", nil).Base
-	r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraElectrocuteUses", nil).Base
-	for _, g := range p.manual {
-		if g.damage.Stats["ElectrocuteMultiplier"] > 0 {
-			h.electric.prepare(m, r, target)
-			break
-		}
-	}
 	if r.Stats["HeartOfIceActive"] > 0 && m.Config["trapChilled"].Value == "" {
 		h.chilled = true
 		assumption(r, "target.chill", "Пока действует Ледяное сердце, цель считается недавно охлаждённой. Условие можно переопределить.")
@@ -499,4 +488,28 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 		next = min(next, f.hazards.kills.next)
 	}
 	return next
+}
+
+func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result, target native.Target) {
+	h := &p.fight.hazards
+	if m.Config["enemyRare"].Value == "true" {
+		h.rareUses = clientmeta.Hazards().AdditionalUses[0]
+	}
+	if h.unique {
+		h.rareUses = clientmeta.Hazards().AdditionalUses[1]
+	}
+	if h.active {
+		r.Stats["FreezeUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraFreezeUses", nil).Base
+	}
+	if h.active {
+		r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraElectrocuteUses", nil).Base
+	}
+	for _, g := range p.groups {
+		if g.damage.Stats["ElectrocuteMultiplier"] > 0 {
+			h.electric.prepare(m, r, target)
+			r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + g.bonus("ExtraElectrocuteUses")
+			break
+		}
+	}
+
 }

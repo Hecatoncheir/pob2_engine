@@ -1,6 +1,6 @@
 # Измерения 0.0.2
 
-Методика пункта 7.3 [плана выпуска](../todo_0.0.2.md). Измерения выполняет
+Методика пункта 7.3 [плана выпуска](https://github.com/Hecatoncheir/pob2_engine/blob/v7.2.0/todo_0.0.2.md). Измерения выполняет
 Linux CI; исходный вывод и состав среды сохраняются в артефакте
 `calculation-performance-linux`. Закреплён [полностью успешный запуск 44868204700](https://github.com/Hecatoncheir/pob2_engine/actions/runs/44868204700),
 commit `edafd1703e54a5cc3bb95a7faff8a661a5694367`.

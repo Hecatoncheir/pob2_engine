@@ -108,7 +108,7 @@ func (g *damageGroup) prepareGrenade() {
 func (f *fight) launch(g *damageGroup, factor float64) {
 	s := g.damage.Stats
 	child := s["ChildFuseSeconds"]
-	f.grenades = append(f.grenades, pendingGrenade{group: g, launched: f.now, at: f.now + s["GrenadeFuseSeconds"] - child, factor: factor, childFuse: child})
+	f.placeGrenade(g, pendingGrenade{group: g, launched: f.now, at: f.now + s["GrenadeFuseSeconds"] - child, factor: factor, childFuse: child})
 }
 
 func (f *fight) grenadeBoundary(limit float64) float64 {

@@ -86,6 +86,13 @@ func (d SkillDamage) passiveDamage(p *Contribution, rate float64) {
 	}
 	p.Taken = base("TargetTaken")
 	p.AddedWither = min(1, base("WitherOnHit")/100) * rate * 4
+	if pct := base("WitherTouchChance"); pct > 0 && d.Target.Threshold > 0 {
+		perHit := pct * d.Stats["ChaosAverage"] * d.mitigation("Chaos", true) / d.Target.Threshold / 100
+		if base("WitherRollover") == 0 {
+			perHit = min(1, perHit)
+		}
+		p.AddedWither += rate * perHit * base("WitherTouchMS") / 1000
+	}
 	p.EntryWither = base("EntryWitherStack")
 	p.WitherEffect = d.Mods.Resolve("WitheredMagnitude", nil).Increased
 	if base("WitherHitsOnly") > 0 {

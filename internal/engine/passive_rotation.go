@@ -31,6 +31,9 @@ func (w *procWindow) probability(at float64) float64 {
 }
 
 type passiveFight struct {
+	killResources                                                     map[string]float64
+	bounty, bountyLate                                                float64
+	delayedBounties                                                   int
 	effects                                                           combatWindows
 	stats                                                             map[string]float64
 	surge, intimidate                                                 procWindow
@@ -47,6 +50,7 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 	}
 	p := &f.passive
 	p.stats = r.Stats
+	f.prepareBounty(r.Modifiers)
 	p.windows(m, r.Modifiers)
 	base := func(k string) float64 { return r.Modifiers.Resolve(k, nil).Base }
 	active := func(k string) bool { return m.Config[k].Value == "true" }
@@ -144,15 +148,22 @@ func (f *fight) passiveAdvance(to float64) {
 	if p.effects.commandChance > 0 {
 		p.stats["UndeathArchonExpectedSeconds"] += p.effects.commandSeconds(f.now, to)
 	}
-	if p.surgeOnCrit > 0 {
+	if len(p.surge) > 0 || p.surgeOnCrit > 0 {
 		uptime := p.surge.expectedSeconds(f.now, to)
 		p.stats["ArcaneSurgeExpectedSeconds"] += uptime
 		f.mana.restore(uptime * f.mana.regen * .2)
 	}
 	for p.kills < int(math.Floor(to*p.killRate+timeEpsilon)) {
 		p.kills++
+		f.awardKill(p.bounty, true)
 		f.rage.restore(p.killRage)
 		f.life.restore(p.perKill)
+	}
+	if p.bountyLate > 0 {
+		for p.delayedBounties < int(math.Floor((to-4)*p.killRate+timeEpsilon)) {
+			p.delayedBounties++
+			f.awardKill(p.bountyLate, false)
+		}
 	}
 }
 
@@ -205,10 +216,12 @@ func (f *fight) passiveHit(g *damageGroup, scale float64) float64 {
 	if v, ok := g.damage.Stats["HitChance"]; ok {
 		hit = v / 100
 	}
+	scale = f.attrition(g, scale)
 	crit := g.damage.Stats["CritChance"]
-	if p.effects.weakness > 0 && f.now < 8 && crit > 0 {
+	weakness := presenceWeakness(p.stats, f.now, p.effects.weakness)
+	if weakness > 0 && crit > 0 {
 		bonus := g.damage.Stats["CritBonus"] / 100
-		increased := min(100, crit+p.effects.weakness)
+		increased := min(100, crit+weakness)
 		scale *= (100 + increased*bonus) / max(.01, 100+crit*bonus)
 		crit = increased
 	}

@@ -57,7 +57,7 @@ func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part,
 	}
 	v := &f.hazards.impales
 	level := int(g.damage.Stats["LinkedLevel"])
-	if count := int(p.Values[level]["inflict_impale_X_times_on_hit"]); count > 0 {
+	if count := int(p.Values[level]["inflict_impale_X_times_on_hit"] + g.bonus("SupportImpales")); count > 0 {
 		scale := 1 + p.Stats["active_skill_impale_magnitude_+%_final"]/100
 		v.extraLimit = int(g.bonus("MaxImpales"))
 		magnitude := d.Mods.Resolve("ImpaleMagnitude", nil)

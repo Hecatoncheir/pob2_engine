@@ -1,6 +1,6 @@
 # Приёмка кандидата 0.0.2
 
-Пункт 7.4 [плана](../todo_0.0.2.md) завершён. Кандидат
+Пункт 7.4 [плана](https://github.com/Hecatoncheir/pob2_engine/blob/v7.2.0/todo_0.0.2.md) завершён. Кандидат
 [v0.0.2-rc.1](https://github.com/Hecatoncheir/pob2_engine/releases/tag/v0.0.2-rc.1)
 опубликован и принят; commit `b2322bd55165092b5d956d87299a1e3ccaa813ca`.
 Окончательный `v0.0.2` относится к следующему пункту 7.5.

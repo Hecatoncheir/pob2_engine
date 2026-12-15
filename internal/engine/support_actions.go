@@ -234,11 +234,18 @@ func supportPart(id string) (clientmeta.Part, bool) {
 		return clientmeta.Part{}, false
 	}
 	p := root.Parts[0]
-	return p, len(p.Stats)+len(p.Flags) > 0 && len(p.Base)+len(p.Values) == 0
+	return p, len(p.Stats)+len(p.Flags)+len(p.Values) > 0 && len(p.Base) == 0
 }
 
 func actionKeys(p clientmeta.Part) []string {
-	keys := slices.Sorted(maps.Keys(p.Stats))
+	all := maps.Clone(p.Stats)
+	if all == nil {
+		all = map[string]float64{}
+	}
+	for _, stats := range p.Values {
+		maps.Copy(all, stats)
+	}
+	keys := slices.Sorted(maps.Keys(all))
 	return append(keys, p.Flags...)
 }
 
@@ -262,6 +269,20 @@ func (a supportAction) apply(id string) bool {
 	}
 	if !mappedSupport(id) {
 		return false
+	}
+	if len(p.Values) > 0 {
+		level := int(a.r.Stats["EffectiveGemLevel"])
+		if level == 0 {
+			level = primaryGem(a.m).Level
+		}
+		if len(p.Values[level]) == 0 {
+			return false
+		}
+		stats := make(map[string]float64)
+		maps.Copy(stats, p.Stats)
+		maps.Copy(stats, p.Values[level])
+		p.Stats = stats
+		p.Values = nil
 	}
 	for _, k := range actionKeys(p) {
 		if op := supportActions[k]; op != nil {

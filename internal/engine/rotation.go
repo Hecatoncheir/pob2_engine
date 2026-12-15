@@ -89,6 +89,8 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		return r, nil
 	}
 	plan := rotationPlan{fight: budget(m, r.Stats)}
+	plan.fight.cry.eligible = m.Config["enemyHeavyStunned"].Value == "true" || m.Config["enemyPrimedForStun"].Value == "true"
+	plan.fight.cry.power = max(configured(m, "warcryPower", 0), r.Stats["WarcryPower"])
 	for i, g := range m.Groups {
 		if !included(g, i+1 == m.MainGroup) {
 			continue
@@ -131,6 +133,9 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.calculate(&r)
 	if rate := r.Stats["RotationHeavyStunPerSecond"]; rate > 0 {
 		if v := configured(m, "enemyHeavyStunThreshold", 0); v > 0 {
+			if p := r.Stats["EnemyStunThresholdMultiplier"]; p > 0 {
+				v *= p
+			}
 			r.Stats["EstimatedFirstHeavyStunSeconds"] = v / rate
 		}
 	}
@@ -453,7 +458,13 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	if g.strikes == 0 {
 		return g.damage
 	}
-	d := g.damage.Scaled(g.weight / g.strikes)
+	d := g.damage.Scaled((g.weight + g.support.critWeight) / g.strikes)
+	if g.support.critUses != 0 || g.support.extraLightning > 0 {
+		d.Stats = maps.Clone(d.Stats)
+		d.Stats["CritChance"] += g.support.critUses / g.strikes
+		d.Stats["LightningAverage"] += g.support.extraLightning / g.strikes
+		d.Stats["AverageDamage"] += g.support.extraLightning / g.strikes
+	}
 	if g.vampiricWeight > 0 && g.weight > 0 {
 		d = vampiricDamage(d, g.vampiricWeight/g.weight)
 	}
@@ -475,6 +486,9 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	}
 	d := g.meanDamage()
 	p := d.Calculate(g.rate, nil)
+	if g.series != nil && g.series.finalHits > 0 {
+		p.Shock = g.series.tempestShock(g.damage, g.rate, g.strikes)
+	}
 	if len(g.ignitions) > 0 {
 		var active float64
 		p.Ignite, active = d.PulseIgnite(g.ignitions, s["RotationSeconds"])
@@ -551,7 +565,7 @@ func (g *damageGroup) reportControl(s map[string]float64, hits float64) {
 	d := g.damage
 	melee := clientmeta.HasTag(g.id, "Melee")
 	projectile := clientmeta.HasTag(g.id, "Projectile")
-	rate := d.HeavyStun(hits, melee, projectile)
+	rate := g.controlRate(s, fmt.Sprintf("Group%d", g.index), hits, d.HeavyStun(hits, melee, projectile))
 	s["RotationHeavyStunPerSecond"] += rate
 	s[fmt.Sprintf("Group%dHeavyStunPerSecond", g.index)] += rate
 }

@@ -14,7 +14,9 @@ func passiveBuff(c clientmeta.Chain) bool {
 		return false
 	}
 	switch c.Root.ID {
-	case "WitheringPresencePlayer", "BerserkPlayer", "ElementalConfluxPlayer", "TimeOfNeedPlayer", "AlchemistsBoonPlayer":
+	case "BarkskinPlayer", "MalicePlayer", "AttritionPlayer", "OverwhelmingPresencePlayer", "JaggedEdgePlayer", "CeaselessRagePlayer", "EternalRagePlayer":
+		return true
+	case "WitheringPresencePlayer", "UniqueWitheringPresencePlayer", "BerserkPlayer", "ElementalConfluxPlayer", "TimeOfNeedPlayer", "AlchemistsBoonPlayer":
 		return true
 	}
 	return false
@@ -26,7 +28,16 @@ func applyPassiveBuff(m build.Model, r *calculation.Result, g build.Gem, a clien
 	mods := append(utilityModifiers(r), local...)
 	duration := mods.Resolve("SkillDuration", nil).Apply(value("base_skill_effect_duration")/1000, modifier.Exact)
 	switch a.ID {
-	case "WitheringPresencePlayer":
+	case "BarkskinPlayer":
+		applyBarkskin(m, r, duration, value("barkskin_armour_to_gain_as_%_of_energy_shield_lost_to_enemy_hits"), source)
+	case "JaggedEdgePlayer":
+		jaggedEdges(m, r, g, a, mods, source)
+	case "MalicePlayer", "AttritionPlayer", "OverwhelmingPresencePlayer":
+		presenceBuff(m, r, g, a, duration, source)
+	case "EternalRagePlayer", "CeaselessRagePlayer":
+		r.Modifiers.Add("UsesRage", modifier.Base, 1, source)
+		r.Modifiers.Add("RageRegenRate", modifier.Base, value("ceaseless_rage_base_rage_regeneration_per_minute")/60, source)
+	case "WitheringPresencePlayer", "UniqueWitheringPresencePlayer":
 		interval := value("skill_withering_presence_frequency_ms") / 1000
 		witherPresence(m, r, duration, interval, source)
 	case "BerserkPlayer":
@@ -46,7 +57,7 @@ func applyPassiveBuff(m build.Model, r *calculation.Result, g build.Gem, a clien
 			s["TimeOfNeedInterval"] = value("base_cooldown_modifiable_repeat_interval_ms") / 1000 / rate
 			s["TimeOfNeedHeal"] = value("skill_time_of_need_gain_x_life")
 		}
-		warn(r, source, "Периодическое лечение учтено. Снятие проклятий и стихийных состояний не моделируется.")
+		assumption(r, source, "Благословение снимает проклятия и стихийные состояния в момент срабатывания. Время их получения задаётся в условиях боя.")
 	}
 }
 

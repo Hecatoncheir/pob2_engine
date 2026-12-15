@@ -132,6 +132,9 @@ func (v *shockEvents) prepare(m build.Model, r *calculation.Result, t native.Tar
 		missing(r, "electrocutionThreshold", "Для электризации задайте порог или включите оценку.")
 		return
 	}
+	if p := r.Stats["EnemyAilmentThresholdMultiplier"]; p > 0 && configured(m, "electrocutionThreshold", 0) > 0 {
+		v.threshold *= p
+	}
 	r.Stats["TargetElectrocutionThreshold"] = v.threshold
 	if rate := configured(m, "electrocuteConsumeRate", 0); rate > 0 {
 		v.interval = 1 / rate
@@ -190,22 +193,24 @@ func (h *hazardState) report(s map[string]float64) {
 		s["LifeRecoveredOnKill"] = h.kills.restored
 		s["RotationLifeRestored"] += h.kills.restored
 	}
-	if !h.active {
-		return
-	}
-	if h.delay > 0 || h.lifetime > 0 || h.waitForFire {
-		s["TrapsExpired"] = float64(h.expired)
-		s["TrapsWaiting"] = float64(len(h.pending))
-		s["TrapsTriggered"] = float64(h.triggered)
-	}
-	h.darts.report(s, s["RotationSeconds"])
-	h.impales.report(s)
-	if h.waitForFire {
-		s["FireDetonations"] = h.fireDetonations
-	}
 	if h.electric.threshold > 0 {
 		s["Electrocutions"] = h.electric.count
 		s["ElectrocutionsConsumed"] = h.electric.consumed
 		s["ElectrocutionBuildupPct"] = 100 * h.electric.amount / h.electric.threshold
 	}
+	h.impales.report(s)
+	if !h.active {
+		return
+	}
+	if h.delay > 0 || h.lifetime > 0 || h.waitForFire || len(h.pending) > 0 || h.expired > 0 {
+		s["TrapsExpired"] = float64(h.expired)
+		s["TrapsWaiting"] = float64(len(h.pending))
+		s["TrapsTriggered"] = float64(h.triggered)
+	}
+	h.darts.report(s, s["RotationSeconds"])
+
+	if h.waitForFire {
+		s["FireDetonations"] = h.fireDetonations
+	}
+
 }

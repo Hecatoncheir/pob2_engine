@@ -50,6 +50,10 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	a := chains[0].Root
+	switch a.ID {
+	case "StormWavePlayer", "GaleStrikePlayer", "WhirlingAssaultPlayer", "TempestFlurryPlayer", "RakePlayer", "SeismicCryPlayer":
+		return true
+	}
 	for key := range a.Quality {
 		value := a.QualityBonus(g.Quality, key)
 		if key == "active_skill_base_area_of_effect_radius" && len(a.Parts) > 0 {

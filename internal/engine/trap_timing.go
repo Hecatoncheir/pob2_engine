@@ -2,55 +2,62 @@ package engine
 
 import "math"
 
-// Момент взведения не равен моменту оплаты броска. Ожидающие ловушки
-// упорядочены по окончанию броска, срок и задержка общие для ротации.
+// Разные группы могут иметь разное время взведения и разные условия
+// подрыва. Ожидание одной ловушки не блокирует соседние.
 type placedTrap struct {
 	group          *damageGroup
 	armed, expires float64
+	manual         bool
 }
 
 func (f *fight) place(g *damageGroup) {
 	h := &f.hazards
-	if !h.waitForFire && h.delay == 0 {
+	delay := max(h.delay, g.bonus("HazardArmSeconds"))
+	manual := h.waitForFire || g.bonus("DetonatorOnly") > 0 && !h.detonated
+	lifetime := h.lifetime
+	if g.bonus("ExpiryTrap") > 0 {
+		delay = max(g.bonus("HazardArmSeconds"), g.bonus("DelayTrapMS")/1000)
+		lifetime = 0
+		manual = false
+	}
+	if !manual && delay == 0 {
 		f.activate(g)
 		return
 	}
 	expires := math.Inf(1)
-	if h.lifetime > 0 {
-		expires = f.now + h.lifetime
+	if lifetime > 0 {
+		expires = f.now + lifetime
 	}
-	h.pending = append(h.pending, placedTrap{g, f.now + h.delay, expires})
+	h.pending = append(h.pending, placedTrap{g, f.now + delay, expires, manual})
 }
-
 func (h *hazardState) trapBoundary(end float64) float64 {
-	if len(h.pending) == 0 {
-		return end
+	for _, trap := range h.pending {
+		if !trap.manual {
+			end = min(end, trap.armed)
+		}
+		end = min(end, trap.expires)
 	}
-	first := h.pending[0]
-	if !h.waitForFire {
-		end = min(end, first.armed)
-	}
-	return min(end, first.expires)
+	return end
 }
-
 func (f *fight) checkTraps(fire bool) {
 	h := &f.hazards
-	for len(h.pending) > 0 && f.steps < eventLimit {
-		trap := h.pending[0]
-		if trap.expires <= f.now+1e-9 {
+	waiting := h.pending[:0]
+	for _, trap := range h.pending {
+		switch {
+		case trap.expires <= f.now+timeEpsilon:
 			h.expired++
-		} else {
-			if (h.waitForFire && !fire) || trap.armed > f.now+1e-9 {
-				break
-			}
+		case f.steps >= eventLimit || trap.manual && !fire || trap.armed > f.now+timeEpsilon:
+			waiting = append(waiting, trap)
+			continue
+		default:
 			f.activate(trap.group)
 			if fire {
 				h.fireDetonations++
 			}
 		}
-		h.pending = h.pending[1:]
 		f.steps++
 	}
+	h.pending = waiting
 }
 
 func (f *fight) detonate() {

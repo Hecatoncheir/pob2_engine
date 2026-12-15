@@ -102,7 +102,7 @@ func (f *fight) perforateStep(g *damageGroup) {
 		f.until(min(f.seconds, f.now+period))
 		return
 	}
-	end := f.now + period
+	end := f.now + period/(1+g.support.faster/100)
 	f.until(min(f.seconds, end))
 	if f.dead || end > f.seconds+1e-9 {
 		g.unfinished++

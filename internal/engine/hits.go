@@ -98,6 +98,7 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		return ""
 	}
 	action := attacks[index]
+	weaponAction(m, r, g, source, action.Effect)
 	if action.Effect == "FallingThunderProjectilePlayer" {
 		warn(r, source, "Оценка одного снаряда при наличии заряда. Использованы шкала основного удара и суммарное преобразование в молнию. Урон самого удара не добавлен.")
 	}

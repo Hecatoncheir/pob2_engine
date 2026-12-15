@@ -33,6 +33,7 @@ func clientScenarios(m build.Model, r *calculation.Result, flags native.Conditio
 	c.observe(groups)
 	c.defence()
 	c.ailments()
+	c.timeOfNeed()
 	c.attack()
 	c.projectiles()
 	c.objects()

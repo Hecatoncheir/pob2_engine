@@ -84,11 +84,11 @@ func (a *armourEvents) report(s map[string]float64, seconds float64) {
 }
 
 type armourStrike struct {
-	alternate                                native.SkillDamage
-	flat, fromHit, duration, consume, charge float64
-	sunder                                   bool
-	landed, earned                           remainder
-	hits, bonus, seconds                     float64
+	alternate                                              native.SkillDamage
+	flat, fromHit, fromPhysical, duration, consume, charge float64
+	sunder                                                 bool
+	landed, earned                                         remainder
+	hits, bonus, seconds                                   float64
 }
 
 func breakMultiplier(kind string) float64 {
@@ -131,10 +131,11 @@ func (g *damageGroup) breakRule(mult float64) bool {
 	normal := g.damage.Mods.Resolve("ArmourBreak", nil).Apply(1, modifier.Exact)
 	critical := g.damage.Mods.Resolve("ArmourBreak", modifier.Scope{"critical": true}).Apply(1, modifier.Exact)
 	mult *= normal + (critical-normal)*g.damage.Stats["CritChance"]/100
-	b.flat = mult * g.damage.Stats["BaseArmourBreak"]
+	b.flat = mult * (g.damage.Stats["BaseArmourBreak"] + g.bonus("PinBreak"))
+	b.fromPhysical = mult * g.bonus("ParriedBreak") / 100
 	b.fromHit = mult * g.bonus("ArmourBreakFromHit") / 100
 	b.charge = g.bonus("ArmourBreakCharge") / 100
-	return b.flat > 0 || b.fromHit > 0
+	return b.flat > 0 || b.fromHit > 0 || b.fromPhysical > 0
 }
 
 func (p *rotationPlan) prepareBreak(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, t native.Target) error {
@@ -232,7 +233,8 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 	case b.consume > 0 && a.broken:
 		a.consumed++
 		a.restore()
-	case a.apply(f.now, n*(b.flat+b.fromHit*d.DamageOnHit()), b.duration):
+	case a.apply(f.now, n*(b.flat+b.fromHit*d.DamageOnHit()+b.fromPhysical*d.PhysicalHits(1)/max(1e-9, d.ExpectedHits())), b.duration):
+		f.breakDaze(g)
 		f.charges.grant(f.now, g, endurance, b.earned.take(f.charges.enemyPower*b.charge))
 	}
 	a.record(f.now)

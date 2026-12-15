@@ -79,7 +79,7 @@ func (d SkillDamage) hits(rate float64) float64 {
 	var total float64
 	for _, element := range hitTypes {
 		if element == "Physical" {
-			total += d.physicalHit()
+			total += d.physicalHit() * (1 + d.Mods.Resolve("PinnedPhysicalTaken", nil).Base/100)
 			continue
 		}
 		avg, ok := d.Stats[element+"Average"]

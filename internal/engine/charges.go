@@ -195,7 +195,7 @@ type chargeEffects struct {
 func (g *damageGroup) bonus(key string) float64 { return g.damage.Mods.Resolve(key, nil).Base }
 
 func (c *chargeSet) grant(now float64, g *damageGroup, kind int, n float64) {
-	if n <= 0 {
+	if n <= 0 || g.bonus("No"+chargeNames[kind]) > 0 {
 		return
 	}
 	if g.bonus("RotateCharges") > 0 {

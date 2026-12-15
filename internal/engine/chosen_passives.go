@@ -68,7 +68,7 @@ func rageStats(m build.Model, r *calculation.Result) {
 	scale *= r.Modifiers.Resolve("RageEffect", nil).Apply(1, modifier.Exact)
 	r.Modifiers.Add("Damage.attack", modifier.More, math.Floor(current)*scale, "tree.rage")
 	s["MaximumRage"], s["InitialRage"] = cap, current
-	if s["RageCost"] <= 0 {
+	if s["RageCost"] <= 0 && r.Modifiers.Resolve("RageRegenRate", nil).Base == 0 {
 		return
 	}
 	regen := r.Modifiers.Resolve("RageRegenRate", nil)

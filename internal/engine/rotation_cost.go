@@ -29,6 +29,11 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	control                                combatControl
+	cry                                    seismicCry
+	coldExposure, lightningExposure        supportExposure
+	culled, usedInitialFreeze              bool
+	poolShieldLoss                         float64
 	pulse                                  buffPulse
 	meleeHits, lastMovement                float64
 	rageReady                              float64
@@ -78,6 +83,10 @@ type fireEntry struct{ expires, amount float64 }
 func budget(m build.Model, s map[string]float64) *fight {
 	mana := s["ManaUnreserved"]
 	life := max(0, s["LifeUnreserved"]-1)
+	frost := newFrost(m)
+	if p := s["EnemyAilmentThresholdMultiplier"]; p > 0 {
+		frost.threshold *= p
+	}
 	return &fight{
 		lastMovement: -1,
 		pulse:        newBuffPulse(s),
@@ -85,7 +94,7 @@ func budget(m build.Model, s map[string]float64) *fight {
 		rage:         poolBudget{cap: s["MaximumRage"], current: s["InitialRage"], regen: s["RageRegenPerSecond"]},
 		cascade:      slamCascade{overlap: int(min(3, max(0, configured(m, "cascadeOverlap", 0)))), specified: m.Config["cascadeOverlap"].Value != ""},
 		independent:  m.Config["independentCooldowns"].Value == "true",
-		hazards:      newHazards(m), frost: newFrost(m),
+		hazards:      newHazards(m), frost: frost,
 		seconds: configured(m, "rotationSeconds", 10),
 		mana:    poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"], loss: s["ManaLossPerSecond"]},
 		life:    poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
@@ -138,6 +147,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	}
 	g.zenith = g.bonus("ZenithDamage") > 0 && f.mana.current > 0.9*s["Mana"]
 	f.mana.spend(mana)
+	f.manaSurge(g, mana)
 	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
 	f.paidSupport(g)
@@ -183,7 +193,10 @@ func (f *fight) report(s map[string]float64) {
 	if f.life.overflow > 0 {
 		s["RotationLifeOverflow"] = max(0, f.life.current-f.life.cap)
 	}
-	if f.mana.loss > 0 {
+	if f.life.lost > 0 {
+		s["RotationLifeLost"] = f.life.lost
+	}
+	if f.mana.loss > 0 || f.mana.lost > 0 {
 		s["RotationManaLost"] = f.mana.lost
 	}
 	if f.apparitions > 0 {
@@ -207,6 +220,8 @@ func (f *fight) report(s map[string]float64) {
 	}
 	f.sacrifice.report(s)
 	f.hazards.report(s)
+	f.cry.report(s)
+	f.control.report(s)
 	f.remnants.report(s, f.life.current+1)
 	if f.parry.uses > 0 {
 		s["ParryAttacks"] = f.parry.uses
@@ -259,8 +274,8 @@ func (f *fight) until(next float64) {
 			}
 		}
 		f.hazards.kills.process(f)
+		f.hazards.electric.tryConsume(f.now)
 		if f.hazards.active {
-			f.hazards.electric.tryConsume(f.now)
 			f.refreshHazards()
 		}
 		f.ice.tick(f)

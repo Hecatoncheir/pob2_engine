@@ -19,6 +19,17 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"baseLifeFlaskOnKill", "Базовые заряды флакона здоровья за убийство", "float", 0, 1000},
+	{"baseManaFlaskOnKill", "Базовые заряды флакона маны за убийство", "float", 0, 1000},
+	{"baseCharmOnKill", "Базовые заряды оберега за убийство", "float", 0, 1000},
+	{"minionsRevivedRecently", "Приспешники недавно возродились", "check", 0, 1},
+	{"persistentUndeadTypes", "Разных видов возрождающейся нежити", "integer", 0, 100},
+	{"incomingEffectAt", "Момент получения проклятий и состояний, с", "float", 0, 120},
+	{"jaggedEdges", "Осколков на оружии после извлечения проколов", "integer", 0, 100},
+	{"barkskinShieldLoss", "Потеря щита от ударов за время действия Дубовой кожи", "float", 0, 1e9},
+	{"playerStunPct", "Накопление тяжёлого оглушения у персонажа, %", "float", 0, 100},
+	{"perfectTiming", "Применение в идеальный момент", "check", 0, 1},
+	{"perfectWindowMS", "Базовое окно идеального момента, мс", "float", 0, 60000},
 	{"playerLifePct", "Здоровье персонажа для сравнения с целью, %", "float", 0, 100},
 	{"targetPoisonStacks", "Действующих ядов на цели", "integer", 0, 1000},
 	{"supportBlocks", "Заблокированных ударов до начала ротации", "integer", 0, 1000},
@@ -193,6 +204,10 @@ func damageTarget(m build.Model, r *calculation.Result) (native.Target, bool) {
 	}
 	if m.Config["witheredStacks"].Value == "" {
 		t.Withered = r.Stats["WitheringPresenceStacks"]
+	}
+	if p := r.Stats["EnemyAilmentThresholdMultiplier"]; p > 0 && t.Threshold > 0 {
+		t.Threshold = max(1, t.Threshold*p)
+		v["enemyAilmentThreshold"] = t.Threshold
 	}
 	presenceExposure(m, r, &t)
 	if !targetArmour(m, r, &t) {

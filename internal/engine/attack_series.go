@@ -16,6 +16,8 @@ import (
 const bloodiedBlade = "ChannelledBloodiedBladePlayer"
 
 type attackSeries struct {
+	final                                             clientmeta.Part
+	finalHits                                         float64
 	blood                                             *native.BleedSeries
 	parried                                           bool
 	charged                                           float64
@@ -32,6 +34,8 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
+	case "StormWavePlayer", "WhirlingAssaultPlayer", "GaleStrikePlayer", "TempestFlurryPlayer", "RakePlayer":
+		return true
 	case bloodiedBlade, "Melee1HAxePlayer", "FallingThunderPlayer", "LightningRodPlayer", "PerforatePlayer":
 		return true
 	case "ShadowAssaultPlayer", "ViperStrikePlayer", "BladeOfNightPlayer":
@@ -72,6 +76,14 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 	if a.part.Damage[gem.Level] <= 0 {
 		warn(r, "attack.parts", "Для выбранной части атаки нет параметров этого уровня.")
 		return
+	}
+	if a.id == "TempestFlurryPlayer" {
+		if len(parts) != 3 || parts[1].Damage[a.level] <= 0 || parts[2].Damage[a.level] <= 0 {
+			warn(r, "attack.parts", "Для третьего или завершающего удара нет данных этого уровня.")
+			return
+		}
+		a.final = parts[2]
+		assumption(r, "attack.combo", "Принята непрерывная серия из четырёх применений. Третье даёт три попадания. Для шока расчёт учитывает отдельную силу завершающего удара. Урон стихий усреднён по серии.")
 	}
 	a.ratio = a.other.Damage[gem.Level] / a.part.Damage[gem.Level]
 	a.wallDelay = configured(m, "wallBreakDelay", a.part.Stats["base_skill_effect_duration"]/1000)
@@ -193,6 +205,9 @@ func (g *damageGroup) attackTime() float64 {
 		return 1 / rate
 	}
 	cast := 1 / g.damage.Stats["Speed"]
+	if g.series != nil && g.series.id == "TempestFlurryPlayer" {
+		return cast / g.series.tempestTime(int(g.uses))
+	}
 	if g.series != nil && g.series.finalSpeed > 0 && int(g.uses)%3 == 2 {
 		return cast / g.series.finalSpeed
 	}
@@ -228,6 +243,9 @@ func (f *fight) strike(g *damageGroup, factor float64) {
 		}
 	}
 	switch a.id {
+	case "TempestFlurryPlayer":
+		f.tempestStrike(g, factor)
+		return
 	case bloodiedBlade:
 		f.bloodiedStrike(g, factor)
 		return
@@ -281,10 +299,12 @@ func (a *attackSeries) after(f *fight, g *damageGroup, factor float64) {
 		// Волна не даёт второй комплект зарядов за то же оглушение.
 		f.extraStrike(g, factor*a.ratio*chance)
 	case "VaultingImpactPlayer":
-		if a.dazed && f.now >= f.stance.until && g.damage.Stats["HitChance"] > 0 {
+		if (a.dazed || f.now < f.control.dazedUntil) && f.now >= f.stance.until && g.damage.Stats["HitChance"] > 0 {
 			s := a.other.Stats
 			f.stance = brokenStance{until: f.now + clientmeta.Hazards().DazeSeconds, remaining: int(s["broken_stance_hit_limit"]), amount: g.damage.Stats["PhysicalAverage"] * factor * s["exploit_debuff_attack_damage_to_convert_to_magnitude_%"] / 100}
 			a.dazed = false
+			f.control.dazeTime -= max(0, f.control.dazedUntil-f.now)
+			f.control.dazedUntil = f.now
 		}
 	}
 }
@@ -321,6 +341,9 @@ func (f *fight) applyStance(g *damageGroup) {
 func (a *attackSeries) report(s map[string]float64, g *damageGroup, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	s[prefix+"Followups"] = a.secondaryHits
+	if a.finalHits > 0 {
+		s[prefix+"FinalStrikes"] = a.finalHits
+	}
 	s["FollowupHits"] += a.secondaryHits
 	s["NearbyTargetDPS"] += a.secondaryDamage / seconds
 	s["AttackAttempts"] += g.strikes * g.damage.Target.HitsPerUse
