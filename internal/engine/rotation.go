@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	surgeDamage, surgeDPS        float64
+	extraRepeat                  remainder
 	proc                         remainder
 	ammoCredit                   float64
 	presence                     *presenceTimeline
@@ -83,6 +85,9 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 			return r, err
 		}
 	}
+	plan.fight.parry = parryState{melee: m.Config["parriedMelee"].Value == "true", projectile: m.Config["parriedProjectile"].Value == "true"}
+	plan.fight.sacrifice = newSacrifice(m, &r)
+	plan.fight.remnants = remnantsFrom(r.Stats)
 	plan.bombEstimate(m.MainGroup, &r)
 	plan.prepareCold(m, &r, target)
 	plan.prepareLinked(m, &r, target)
@@ -111,6 +116,9 @@ type rotationPlan struct {
 
 func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target, index int) error {
 	g := m.Groups[index-1]
+	if r.Stats[fmt.Sprintf("Group%dUmbralSouls", index)] > 0 {
+		return nil
+	}
 	if _, ok := utilityAction(g.Gems[0].ID); ok {
 		return nil
 	}
@@ -121,19 +129,28 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 		return nil
 	}
 	if t, ok := clientmeta.Automatic(g.Gems[0].ID); ok {
-		if g.ExcludeFromDPS {
-			return nil
-		}
-		b := &triggerBank{index: index, profile: t}
-		if err := c.triggerSpells(ctx, m, r, target, b); err != nil {
-			return err
-		}
-		if b.capacity > 0 && spiritAvailable(r, index) {
-			p.fight.banks = append(p.fight.banks, b)
-			p.groups = append(p.groups, b.spells...)
-		}
+		return p.collectTrigger(ctx, c, m, r, target, index, &triggerBank{index: index, profile: t})
+	}
+	return p.collectDamage(ctx, c, m, r, target, index)
+}
+
+func (p *rotationPlan) collectTrigger(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target, index int, b *triggerBank) error {
+	g := m.Groups[index-1]
+	if g.ExcludeFromDPS {
 		return nil
 	}
+	if err := c.triggerSpells(ctx, m, r, target, b); err != nil {
+		return err
+	}
+	if b.capacity > 0 && spiritAvailable(r, index) {
+		p.fight.banks = append(p.fight.banks, b)
+		p.groups = append(p.groups, b.spells...)
+	}
+	return nil
+}
+
+func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target, index int) error {
+	g := m.Groups[index-1]
 	part, ok, err := c.evaluateGroup(ctx, m, r, target, index)
 	if err != nil || !ok || g.ExcludeFromDPS {
 		return err
@@ -153,9 +170,13 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)
 	}
 	p.groups = append(p.groups, &part)
+	return p.scheduleGroup(&part, r, index)
+}
+
+func (p *rotationPlan) scheduleGroup(part *damageGroup, r *calculation.Result, index int) error {
 	if part.link != nil && part.automatic {
 		if p.fight.hazards.darts.skill == nil {
-			p.fight.hazards.darts.skill = &part
+			p.fight.hazards.darts.skill = part
 		} else {
 			warn(r, "hazard.darts", "Одно срабатывание запускает только одну группу дротиков. Используется первая включённая группа.")
 		}
@@ -167,9 +188,9 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 	}
 	switch {
 	case !part.minion:
-		p.manual = append(p.manual, &part)
+		p.manual = append(p.manual, part)
 	case part.damage.Stats["SummonSeconds"] > 0:
-		p.summons = append(p.summons, &part)
+		p.summons = append(p.summons, part)
 	case spiritAvailable(r, index):
 		part.minionSeconds = p.fight.seconds
 		part.rate = 1
@@ -219,6 +240,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 		return
 	}
 	p.fight.finish(p.groups, r)
+	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
 	rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
 	if p.fight.independent {
 		delete(r.Stats, "CycleSeconds")
@@ -332,7 +354,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	hit, dot := common.Multipliers(groups[0].damage.Target.Withered)
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
 	for i, g := range groups {
-		hits := parts[i].Hits*hit + parts[i].BreakBonus
+		hits := (parts[i].Hits+g.surgeDPS)*hit + parts[i].BreakBonus
 		if parts[i].BreakBonus > 0 {
 			s["FullPhysicalBonusDPS"] += parts[i].BreakBonus
 		}

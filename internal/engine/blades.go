@@ -2,13 +2,14 @@ package engine
 
 import (
 	"fmt"
+	"math"
+	"slices"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
-	"math"
-	"slices"
 )
 
 const shadowAssault = "ShadowAssaultPlayer"
@@ -157,17 +158,7 @@ func (b *bladeSeries) stepTime(g *damageGroup) float64 {
 
 func (f *fight) bladeStep(g *damageGroup) {
 	b := g.blades
-	if !b.free && !f.waitMana(g) {
-		return
-	}
-	end := f.now + g.attackTime()
-	if end > f.seconds+1e-9 {
-		f.until(f.seconds)
-		return
-	}
-	paid := b.free || f.pay(g)
-	f.until(min(end, f.seconds))
-	if !paid {
+	if !f.payBladeStep(g) {
 		return
 	}
 	b.incoming(f.now)
@@ -178,6 +169,9 @@ func (f *fight) bladeStep(g *damageGroup) {
 	}
 	hands := b.hands
 	factor := 1.0
+	if !b.free {
+		factor *= f.parry.consume(g.damage.Stats)
+	}
 	if b.fromStealth {
 		hands = b.ambush
 		factor += .02 * g.damage.Stats["InitialDarkness"]
@@ -188,6 +182,24 @@ func (f *fight) bladeStep(g *damageGroup) {
 		b.strike(f, g, hands, factor)
 	}
 	b.fromStealth = false
+}
+
+func (f *fight) payBladeStep(g *damageGroup) bool {
+	b := g.blades
+	if !b.free && !f.waitMana(g) {
+		return false
+	}
+	end := f.now + g.attackTime()
+	if end > f.seconds+1e-9 {
+		f.until(f.seconds)
+		return false
+	}
+	paid := b.free || f.pay(g)
+	f.until(min(end, f.seconds))
+	if !paid {
+		return false
+	}
+	return true
 }
 
 func (b *bladeSeries) shadowStep(f *fight, g *damageGroup, hands []native.SkillDamage, factor float64) {
@@ -240,6 +252,7 @@ func (b *bladeSeries) hit(f *fight, g *damageGroup, hands []native.SkillDamage, 
 	before := b.total
 	for _, hand := range hands {
 		g.damage = hand
+		f.remnantHit(hand.Stats)
 		contribution := f.againstArmour(g).Scaled(factor).Calculate(1, nil)
 		b.total += contribution.Hits
 		b.bonus += contribution.BreakBonus

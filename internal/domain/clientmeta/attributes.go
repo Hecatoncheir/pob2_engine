@@ -10,12 +10,17 @@ import (
 //go:embed attributes.json
 var attributeData []byte
 
+var supportColours map[string]string
+
+func SupportColour(id string) (string, bool) { v, ok := supportColours[id]; return v, ok }
+
 var activeAttributes map[string][3]int
 
 func loadAttributes() map[string][3]int {
 	var rows struct {
-		Build      string
-		Attributes map[string][3]int
+		SupportColours map[string]string
+		Build          string
+		Attributes     map[string][3]int
 	}
 	if err := json.Unmarshal(attributeData, &rows); err != nil {
 		panic(err)
@@ -23,6 +28,7 @@ func loadAttributes() map[string][3]int {
 	if rows.Build != ClientBuild() || len(rows.Attributes) == 0 {
 		panic("Требования камней не совпадают с версией клиента")
 	}
+	supportColours = rows.SupportColours
 	return rows.Attributes
 }
 

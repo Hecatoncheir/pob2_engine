@@ -22,14 +22,14 @@ func Rates(level int, stats map[string]float64, mods *modifier.List) {
 		if pct := mods.Resolve("ManaRegenFromLife", nil).Base; pct > 0 {
 			mods.Add("ManaRegenRate", modifier.Base, stats["Life"]*pct/100, "tree.soulless")
 		}
-		stats["ManaRegenPerSecond"] = regeneration(*mods, "Mana", mana)
+		stats["ManaRegenPerSecond"] = regeneration(*mods, "Mana", mana) * mods.Resolve("ManaRecovery", nil).Apply(1, modifier.Exact)
 	}
 	if life, ok := stats["Life"]; ok {
 		stats["LifeRegenPerSecond"] = regeneration(*mods, "Life", life) * mods.Resolve("LifeRecovery", nil).Apply(1, modifier.Exact)
 	}
 	if es, ok := stats["EnergyShield"]; ok {
 		mods.Add("EnergyShieldRechargeRate", modifier.Base, es*c.ShieldPerMinutePct/6000, "client.character")
-		stats["EnergyShieldRechargeDelay"] = c.ShieldDelaySeconds / mods.Resolve("EnergyShieldRechargeStart", nil).Apply(1, modifier.Exact)
+		stats["EnergyShieldRechargeDelay"] = max(0, c.ShieldDelaySeconds+mods.Resolve("ShieldDelay", nil).Base) / mods.Resolve("EnergyShieldRechargeStart", nil).Apply(1, modifier.Exact)
 		stats["EnergyShieldRechargePerSecond"] = max(0, mods.Resolve("EnergyShieldRechargeRate", nil).Apply(0, modifier.Exact))
 	}
 	for _, name := range rateBonuses {

@@ -12,10 +12,23 @@ const (
 	AllocationCommon     TreeAllocationMode = "common"
 	AllocationWeaponSet1 TreeAllocationMode = "weapon_set_1"
 	AllocationWeaponSet2 TreeAllocationMode = "weapon_set_2"
+	AllocationWeaponSet3 TreeAllocationMode = "weapon_set_3"
 )
 
+func (mode TreeAllocationMode) Weapon() int {
+	switch mode {
+	case AllocationWeaponSet1:
+		return 1
+	case AllocationWeaponSet2:
+		return 2
+	case AllocationWeaponSet3:
+		return 3
+	}
+	return 0
+}
+
 func (mode TreeAllocationMode) valid() bool {
-	return mode == AllocationCommon || mode == AllocationWeaponSet1 || mode == AllocationWeaponSet2
+	return mode == AllocationCommon || mode == AllocationWeaponSet1 || mode == AllocationWeaponSet2 || mode == AllocationWeaponSet3
 }
 
 type PassiveAllocationChange struct {
@@ -28,6 +41,7 @@ type PassivePoints struct {
 	Passives   int `json:"passives"`
 	WeaponSet1 int `json:"weapon_set_1"`
 	WeaponSet2 int `json:"weapon_set_2"`
+	WeaponSet3 int `json:"weapon_set_3,omitempty"`
 }
 
 type PassivePointsChange struct {
@@ -38,7 +52,7 @@ type PassivePointsChange struct {
 var weaponAllocationFields = []struct {
 	name string
 	mode TreeAllocationMode
-}{{"WeaponSet1", AllocationWeaponSet1}, {"WeaponSet2", AllocationWeaponSet2}}
+}{{"WeaponSet1", AllocationWeaponSet1}, {"WeaponSet2", AllocationWeaponSet2}, {"WeaponSet3", AllocationWeaponSet3}}
 
 func readTreeAllocations(spec *element, nodes []int) (map[string]TreeAllocationMode, error) {
 	values := make(map[string]TreeAllocationMode)
@@ -72,7 +86,7 @@ func storeWeaponAllocations(values map[string]TreeAllocationMode, nodes, ids []i
 		}
 		key := strconv.Itoa(id)
 		if values[key] != "" {
-			return fmt.Errorf("пассив %d указан в обеих ветвях оружия", id)
+			return fmt.Errorf("пассив %d указан в нескольких ветвях оружия", id)
 		}
 		values[key] = mode
 	}

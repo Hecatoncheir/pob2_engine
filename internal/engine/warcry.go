@@ -22,7 +22,7 @@ func addWarcry(r *calculation.Result, g build.Gem, rule clientmeta.ChargeSkill, 
 // Обычное применение запускает таймер. Во время перезарядки клич
 // можно оплатить зарядом. При нехватке маны этот заряд сохраняется.
 func (f *fight) startAction(g *damageGroup) bool {
-	if g.charge.Kind != "warcry" {
+	if g.charge.Kind != "warcry" || g.bonus("FreeWarcryCooldown") > 0 {
 		return f.pay(g)
 	}
 	if f.now+1e-9 >= g.ready {

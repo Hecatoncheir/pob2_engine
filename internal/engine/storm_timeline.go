@@ -22,6 +22,7 @@ type moment struct {
 }
 type stormRun struct {
 	shieldNow, lastHit, rechargeAt, targetDamage float64
+	rainPower                                    float64
 	dead, opening                                bool
 	buildup, electrocutedUntil                   float64
 	*stormPlan
@@ -133,6 +134,9 @@ func (p *stormPlan) reportConditions(r *calculation.Result) {
 }
 
 func (b *stormRun) play() bool {
+	if k := b.f.hazards.kills; k.interval > 0 {
+		b.after(k.next, b.kill)
+	}
 	b.beginDefence()
 	b.castNext()
 	for len(b.events) > 0 && b.f.steps < eventLimit && !b.dead {
@@ -149,6 +153,9 @@ func (b *stormRun) play() bool {
 		b.advance(b.f.seconds)
 	}
 	b.out["LifeUnreserved"] = b.stats["LifeUnreserved"]
+	if b.snapshots != nil && b.f.sacrifice.cost > 0 {
+		b.f.sacrifice.current = b.shieldNow
+	}
 	b.f.report(b.out)
 	delete(b.out, "LifeUnreserved")
 	if b.snapshots != nil {
@@ -159,6 +166,27 @@ func (b *stormRun) play() bool {
 		}
 	}
 	return true
+}
+
+func (b *stormRun) kill() {
+	k := &b.f.hazards.kills
+	k.process(&b.f)
+	b.after(k.interval, b.kill)
+}
+
+func (b *stormRun) sacrifice(g *damageGroup) float64 {
+	v := &b.f.sacrifice
+	if b.snapshots == nil || v.cost == 0 {
+		return v.cast(g, b.f.now)
+	}
+	// В бою с входящими ударами источник щита один для защиты и жертвы.
+	v.current = b.shieldNow
+	boost := v.cast(g, b.f.now)
+	if v.current < b.shieldNow && g.bonus("SacrificeKeepsRecharge") == 0 {
+		b.rechargeAt = b.f.now + b.stats["EnergyShieldRechargeDelay"]
+	}
+	b.shieldNow = v.current
+	return boost
 }
 
 func (b *stormRun) after(delay float64, run func()) {
@@ -231,16 +259,7 @@ func (b *stormRun) castNext() {
 	}
 	s := b.nextSkill()
 	if s == nil {
-		next := b.f.seconds
-		if len(b.events) > 0 {
-			next = b.events[0].at
-		}
-		for _, at := range b.ready {
-			if at > b.f.now {
-				next = min(next, at)
-			}
-		}
-		b.after(next-b.f.now, b.castNext)
+		b.waitForSkill()
 		return
 	}
 	speed := s.damage.Stats["Speed"]
@@ -255,30 +274,57 @@ func (b *stormRun) castNext() {
 		b.after(cast, b.castNext)
 		return
 	}
+	apparition := b.f.apparition(s.damageGroup)
+	power := b.sacrifice(s.damageGroup)
 	b.ready[s] = b.f.now + s.damage.Stats["Cooldown"]
 	infused := s.id == arcID && b.consume()
 	b.after(cast, func() {
 		b.out[s.prefix+"Uses"]++
-		b.complete(s, infused, cast)
+		b.complete(s, infused, cast, power)
+		if apparition {
+			b.castApparition(s, cast)
+		}
 		b.after(0, b.castNext)
 	})
 }
 
-func (b *stormRun) complete(s *stormSkill, infused bool, cast float64) {
+func (b *stormRun) castApparition(s *stormSkill, cast float64) {
+	if s == b.orb {
+		b.place(cast, 1)
+	} else {
+		b.hit(s, 1, false)
+	}
+}
+
+func (b *stormRun) waitForSkill() {
+	next := b.f.seconds
+	if len(b.events) > 0 {
+		next = b.events[0].at
+	}
+	for _, at := range b.ready {
+		if at > b.f.now {
+			next = min(next, at)
+		}
+	}
+	b.after(next-b.f.now, b.castNext)
+}
+
+func (b *stormRun) complete(s *stormSkill, infused bool, cast, power float64) {
 	switch s {
 	case b.rain:
+		b.rainPower = power
 		b.rainUntil = b.f.now + s.damage.Stats["Duration"]
 		b.wetUntil = b.rainUntil + 2
 		b.after(.35, b.rainHit)
 		b.discharge()
 	case b.orb:
-		b.place(cast)
+		b.place(cast, power)
 	default:
 		factor := 1.0
 		if infused {
 			factor = 2
 		}
-		b.hit(s, factor, true)
+		b.hit(s, factor*power, true)
 		b.discharge()
 	}
 }
@@ -290,7 +336,7 @@ func (b *stormRun) rainHit() {
 		return
 	}
 	if b.f.now >= b.rainReady && b.roll(b.rainCoverage) {
-		b.hit(b.rain, 1, true)
+		b.hit(b.rain, b.rainPower, true)
 		b.rainReady = b.f.now + .5
 	}
 	b.after(.2+.3*b.rng.Float64(), b.rainHit)
@@ -301,7 +347,7 @@ type stormOrb struct {
 	charges              int
 }
 
-func (b *stormRun) place(cast float64) {
+func (b *stormRun) place(cast, boost float64) {
 	s := b.orb
 	seals := int(s.bonus("Seals"))
 	if b.orbCasts > 0 && seals > 0 {
@@ -318,7 +364,7 @@ func (b *stormRun) place(cast float64) {
 		if i > 0 {
 			power += s.bonus("RepeatDamage") / 100
 		}
-		b.fields = append(b.fields, stormOrb{power, b.f.now + s.damage.Stats["Duration"], b.f.now + 4, 6})
+		b.fields = append(b.fields, stormOrb{power * boost, b.f.now + s.damage.Stats["Duration"], b.f.now + 4, 6})
 		if len(b.fields) > limit {
 			b.fields = b.fields[1:]
 		}

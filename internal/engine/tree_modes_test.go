@@ -60,3 +60,49 @@ func TestWeaponRouteAndAscendancy(t *testing.T) {
 	checkPointCounts(t, w, []any{0., 2., 0., 1.})
 	checkStat(t, w, "tree.armourPct", 20)
 }
+
+func TestThirdWeaponMasteries(t *testing.T) {
+	w := newSession(t)
+	call(t, w, "treeOptions", row{"class": 3, "ascendancy": 1, "reset": true})
+	call(t, w, "treeAction", row{"id": 50042, "action": "allocate"})
+	for i, id := range []int{8478, 13437, 32805} {
+		call(t, w, "treeOptions", row{"mode": i + 1})
+		call(t, w, "treeAction", row{"id": id, "action": "allocate"})
+	}
+	for i, id := range []int{8478, 13437, 32805} {
+		call(t, w, "selectWeaponSet", row{"index": i + 1})
+		m, err := w.doc.Model()
+		if err != nil || m.WeaponSet != i+1 {
+			t.Fatal(err, m.WeaponSet)
+		}
+		nodes, _ := activeNodes(m)
+		if !slices.Contains(nodes, id) {
+			t.Fatal(id, nodes)
+		}
+		for _, node := range nodes {
+			if weaponMastery(node) && node != id {
+				t.Fatal("Одновременно два мастерства", nodes)
+			}
+		}
+		checkStat(t, w, "Weapon3Points", 0)
+	}
+	checkStat(t, w, "GloryPerKill", 1)
+}
+
+func TestRefundThirdWeaponBranch(t *testing.T) {
+	w := newSession(t)
+	call(t, w, "treeOptions", row{"class": 3, "ascendancy": 1, "reset": true})
+	call(t, w, "treeAction", row{"id": 50042, "action": "allocate"})
+	call(t, w, "treeOptions", row{"mode": 3})
+	call(t, w, "treeAction", row{"id": 59779, "action": "allocate"})
+	checkPointCounts(t, w, []any{0., 0., 0., 2., 1.})
+	call(t, w, "selectWeaponSet", row{"index": 3})
+	call(t, w, "treeAction", row{"id": 50042, "action": "refund"})
+	m, err := w.doc.Model()
+	if err != nil || slices.Contains(m.Nodes, 59779) || m.WeaponSet == 3 {
+		t.Fatal(err, m.Nodes, m.WeaponSet)
+	}
+	checkPointCounts(t, w, []any{0., 0., 0., 1.})
+	call(t, w, "treeAction", row{"id": 59779, "action": "allocate"})
+	checkPointCounts(t, w, []any{1., 0., 0., 1.})
+}

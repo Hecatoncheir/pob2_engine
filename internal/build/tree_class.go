@@ -9,12 +9,13 @@ type TreeClassEdit struct {
 }
 
 type TreeClassChange struct {
-	Identity   TreeIdentity      `json:"identity"`
-	Spec       map[string]string `json:"spec"`
-	Attributes map[string]string `json:"attributes"`
-	WeaponOne  string            `json:"weapon_one"`
-	WeaponTwo  string            `json:"weapon_two"`
-	URL        string            `json:"url"`
+	Identity    TreeIdentity      `json:"identity"`
+	Spec        map[string]string `json:"spec"`
+	Attributes  map[string]string `json:"attributes"`
+	WeaponOne   string            `json:"weapon_one"`
+	WeaponTwo   string            `json:"weapon_two"`
+	WeaponThree string            `json:"weapon_three,omitempty"`
+	URL         string            `json:"url"`
 }
 
 func (e TreeClassEdit) validate() error {
@@ -52,6 +53,9 @@ func (d *Document) WithResolvedTreeClass(change TreeClassChange) (*Document, err
 	if err := applyTreeClassSpec(spec, change); err != nil {
 		return nil, err
 	}
+	if err := updated.syncWeaponSet(); err != nil {
+		return nil, err
+	}
 	updated.clearCachedResults()
 	return updated, nil
 }
@@ -68,6 +72,9 @@ func applyTreeClassSpec(spec *element, change TreeClassChange) error {
 		return err
 	}
 	if err := setClassWeaponNodes(spec, "WeaponSet2", change.WeaponTwo); err != nil {
+		return err
+	}
+	if err := setClassWeaponNodes(spec, "WeaponSet3", change.WeaponThree); err != nil {
 		return err
 	}
 	if err := setClassAttributeNodes(spec, change.Attributes); err != nil {

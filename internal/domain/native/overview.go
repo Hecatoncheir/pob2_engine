@@ -39,7 +39,7 @@ func (t *tree) inBranch(c character, b branch, id int, alternate bool) Position 
 
 // Overview включает все восхождения независимо от текущего выбора.
 func Overview(name string, asc int) ([]Position, error) {
-	t, err := official()
+	t, err := characterTree(name, asc)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +63,7 @@ func Overview(name string, asc int) ([]Position, error) {
 
 // Inspect разрешает просмотр. Изменения по-прежнему проходят через Lookup.
 func Inspect(name string, asc, id int) (Position, error) {
-	t, err := official()
+	t, err := characterTree(name, asc)
 	if err != nil {
 		return Position{}, err
 	}
@@ -86,7 +86,12 @@ func Inspect(name string, asc, id int) (Position, error) {
 
 // Для чужой ветви показываем отдельный путь от её старта без изменения сборки.
 func HoverRoute(name string, asc int, nodes []int, p Position, blocked map[int]bool) (Route, error) {
-	t, err := official()
+	return HoverRouteFrom(name, asc, nodes, p, blocked, 0)
+}
+
+// Дополнительная точка отсчёта разрешена только доступным узлом Следопыта.
+func HoverRouteFrom(name string, asc int, nodes []int, p Position, blocked map[int]bool, extra int) (Route, error) {
+	t, err := allocatedTree(name, asc, nodes)
 	if err != nil {
 		return Route{}, err
 	}
@@ -96,6 +101,9 @@ func HoverRoute(name string, asc int, nodes []int, p Position, blocked map[int]b
 	}
 	if !p.Preview {
 		c.blocked = blocked
+		if extra != 0 && c.selected.ID == "Ranger3" && slices.Contains(nodes, 16433) && (extra == t.Classes["Warrior"].Start || extra == t.Classes["Sorceress"].Start) {
+			c.extraStart = extra
+		}
 		return t.route(c, nodes, p.ID)
 	}
 	offset := p.ID - p.ID%alternateView

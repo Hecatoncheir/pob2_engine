@@ -2,10 +2,10 @@ package resource
 
 import (
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"slices"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 // Rule содержит признаки активного умения и особые правила из таблиц GGG.
@@ -36,6 +36,9 @@ func (r Rule) Reserve(mods *modifier.List, costs modifier.List, source string) e
 	cost := costs.Resolve("SpiritCost", nil).Base
 	if cost == 0 {
 		return nil
+	}
+	if r.Has("Persistent") && r.Has("Buff") {
+		cost = mods.Resolve("PersistentBuffCost", nil).Apply(cost, modifier.Exact)
 	}
 	*mods = append(*mods, costs...)
 	if conversion := costs.Resolve("LifePerSpirit", nil); conversion.Known {

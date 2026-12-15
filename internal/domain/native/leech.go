@@ -40,6 +40,8 @@ func (d SkillDamage) LeechSource(name string, extra float64, attack, spell bool)
 	}
 	if name == "Life" {
 		v.Amount *= d.Mods.Resolve("LifeRecovery", nil).Apply(1, modifier.Exact)
+	} else if name == "Mana" {
+		v.Amount *= d.Mods.Resolve("ManaRecovery", nil).Apply(1, modifier.Exact)
 	}
 	v.Elemental = name == "Mana" && base("ElementalManaLeech") > 0
 	v.Retain = name == "Life" && base("RetainLifeLeech") > 0
@@ -75,6 +77,9 @@ func (d SkillDamage) leechPart(v LeechSource, scale float64) float64 {
 		return 0
 	}
 	eligible := physical
+	if d.Mods.Resolve("ChaosLeech", nil).Known {
+		eligible = total - elemental
+	}
 	if v.Elemental {
 		eligible = elemental
 	}

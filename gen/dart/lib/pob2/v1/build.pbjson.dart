@@ -1542,13 +1542,15 @@ const PassivePoints$json = {
     {'1': 'passives', '3': 1, '4': 1, '5': 13, '10': 'passives'},
     {'1': 'weapon_set_1', '3': 2, '4': 1, '5': 13, '10': 'weaponSet1'},
     {'1': 'weapon_set_2', '3': 3, '4': 1, '5': 13, '10': 'weaponSet2'},
+    {'1': 'weapon_set_3', '3': 4, '4': 1, '5': 13, '10': 'weaponSet3'},
   ],
 };
 
 /// Descriptor for `PassivePoints`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List passivePointsDescriptor = $convert.base64Decode(
     'Cg1QYXNzaXZlUG9pbnRzEhoKCHBhc3NpdmVzGAEgASgNUghwYXNzaXZlcxIgCgx3ZWFwb25fc2'
-    'V0XzEYAiABKA1SCndlYXBvblNldDESIAoMd2VhcG9uX3NldF8yGAMgASgNUgp3ZWFwb25TZXQy');
+    'V0XzEYAiABKA1SCndlYXBvblNldDESIAoMd2VhcG9uX3NldF8yGAMgASgNUgp3ZWFwb25TZXQy'
+    'EiAKDHdlYXBvbl9zZXRfMxgEIAEoDVIKd2VhcG9uU2V0Mw==');
 
 @$core.Deprecated('Use passivePointsChangeDescriptor instead')
 const PassivePointsChange$json = {

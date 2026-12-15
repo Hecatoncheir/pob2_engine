@@ -2,10 +2,10 @@ package native
 
 import (
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 // Encounter задаёт расчёт для одной цели. Указанный ноль отличается от
@@ -108,11 +108,18 @@ func (e Encounter) protection(s map[string]float64, mods modifier.List) {
 	if defend := mods.Resolve("DefendArmourPct", nil); defend.Known {
 		armour *= defend.Base / 100
 	}
+	if e.Distance > 6 {
+		armour *= mods.Resolve("DistantArmour", nil).Apply(1, modifier.Exact)
+	}
+	if e.Conditions["incomingCritical"] {
+		armour *= mods.Resolve("CriticalArmour", nil).Apply(1, modifier.Exact)
+	}
+	s["ChaosArmour"] = armour * mods.Resolve("ChaosArmour", nil).Base / 100
 	s["DefendingArmour"] = armour
 	general := mods.Resolve("ElementalArmour", nil).Base
 	for _, element := range []string{"Fire", "Cold", "Lightning"} {
 		key := element + "Armour"
-		s[key] = armour * (general + mods.Resolve(key, nil).Base) / 100
+		s[key] = (armour*(general+mods.Resolve(key, nil).Base) + s["Evasion"]*mods.Resolve("ElementalFromEvasion", nil).Base) / 100
 	}
 
 }
@@ -128,12 +135,7 @@ func (e Encounter) avoid(s map[string]float64, mods modifier.List) {
 	if mods.Resolve("UnluckyEvade", nil).Known {
 		evade = rules.Number("unlucky", evade)
 	}
-	base := (s["Evasion"]*mods.Resolve("DeflectionFromEvasion", nil).Base + s["Armour"]*mods.Resolve("DeflectionFromArmour", nil).Base) / 100
-	s["Deflection"] = max(0, mods.Resolve("Deflection", nil).Apply(base, modifier.Floor))
-	deflect := avoidance(s["Deflection"], s["EnemyAccuracy"], 100)
-	if mods.Resolve("LuckyDeflect", nil).Known {
-		deflect = rules.Number("lucky", deflect)
-	}
+	deflect := e.deflection(s, mods)
 	if e.Conditions["pinned"] || e.Conditions["heavyStunned"] {
 		evade = 0
 	}
@@ -141,11 +143,27 @@ func (e Encounter) avoid(s map[string]float64, mods modifier.List) {
 		deflect = 0
 	}
 	s["DeflectedDamagePrevented"] = min(100, c.DeflectedPct+mods.Resolve("DeflectedPrevention", nil).Base)
+	if e.Conditions["inStealth"] && mods.Resolve("KeepStealth", nil).Known {
+		s["RetainStealthOnHitPct"] = deflect
+	}
 	s["EstimatedDeflectChance"] = deflect
 	s["EvadeChance"] = valueOr(e.EvadeChance, evade)
 	if e.EvadeChance == nil {
 		s["EstimatedEvadeChance"] = evade
 	}
+}
+
+func (e Encounter) deflection(s map[string]float64, mods modifier.List) float64 {
+	base := (s["Evasion"]*mods.Resolve("DeflectionFromEvasion", nil).Base + s["Armour"]*mods.Resolve("DeflectionFromArmour", nil).Base) / 100
+	s["Deflection"] = max(0, mods.Resolve("Deflection", nil).Apply(base, modifier.Floor))
+	deflect := avoidance(s["Deflection"], s["EnemyAccuracy"], 100)
+	if mods.Resolve("LuckyDeflect", nil).Known {
+		deflect = rules.Number("lucky", deflect)
+	}
+	if e.Conditions["inStealth"] && mods.Resolve("StealthDeflect", nil).Known {
+		deflect = 100
+	}
+	return deflect
 }
 
 // AttackChance применяется один раз при расчёте урона в секунду.
@@ -156,6 +174,11 @@ func (e Encounter) AttackChance(s map[string]float64, mods modifier.List) float6
 	s["EffectiveAccuracy"] = rules.Number("accuracy_at_range", s["Accuracy"], s["AccuracyPenaltyPct"])
 	if e.HitChance != nil {
 		return *e.HitChance
+	}
+	if bonus := mods.Resolve("ExcessAccuracyCrit", nil); bonus.Known {
+		raw := rules.Number("uncapped_hit_chance", s["EffectiveAccuracy"], s["EnemyEvasion"])
+		s["UncappedHitChance"] = raw
+		s["ExcessAccuracyBonus"] = max(0, raw-100) * bonus.Base / 100
 	}
 	if e.Conditions["enemyPinned"] || s["EnemyEvasion"] == 0 {
 		return 100

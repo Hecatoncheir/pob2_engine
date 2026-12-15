@@ -8,6 +8,7 @@ from client_combat import pairs
 from client_resources import read
 
 FIELDS = {
+    'LifeRemnantsPlayer': 'life_remnants_gain_per_globe',
     'GhostDancePlayer': 'base_cooldown_modifiable_repeat_interval_ms',
     'WindDancerPlayer': 'wind_dancer_stages_gained_every_x_ms',
     'CreateShadeScapegoatPlayer': 'skill_shade_base_maximum_life',

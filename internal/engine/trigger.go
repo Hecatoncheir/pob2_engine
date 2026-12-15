@@ -130,6 +130,7 @@ func (c *Calculator) triggerSpells(ctx context.Context, m build.Model, r *calcul
 		warn(r, gemSource(index, 1, meta[0]), "Для срабатывания добавьте в ту же группу активный камень чар с известным временем сотворения.")
 		return nil
 	}
+	aux.Modifiers.Add("EnergyGain", modifier.Increase, r.Modifiers.Resolve("MetaEnergy", nil).Increased, "tree.meta")
 	b.setup(m, meta[0], aux.Modifiers, r)
 	return nil
 }

@@ -40,6 +40,9 @@ func (b *stormRun) hit(s *stormSkill, power float64, direct bool) {
 	shock, exposure := b.effects()
 	damage, lightning := b.damage(s, crit, power*(1+shock/100), exposure)
 	b.addDamage(s, damage, direct)
+	if damage > 0 {
+		b.f.remnants.hit(&b.f, 1)
+	}
 	if s.living && lightning > 0 {
 		b.livingBolt(s)
 	}

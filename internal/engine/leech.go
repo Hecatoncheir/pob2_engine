@@ -28,7 +28,11 @@ func (p *poolBudget) leech(now float64, d native.SkillDamage, v native.LeechSour
 		return
 	}
 	amount := d.LeechHit(v, resist)
-	if amount <= 0 {
+	p.addLeech(now, amount, v)
+}
+
+func (p *poolBudget) addLeech(now, amount float64, v native.LeechSource) {
+	if amount <= 0 || v.Speed <= 0 {
 		return
 	}
 	p.generated += amount
@@ -77,8 +81,8 @@ func (p *poolBudget) refill(from, to float64) {
 func (p *poolBudget) recoverFor(seconds, leech float64) {
 	speed := p.regen + leech
 	loss := min(p.current+seconds*speed, seconds*p.loss)
-	amount := min(p.cap-p.current+loss, seconds*speed)
-	p.current = max(0, min(p.cap, p.current+amount-loss))
+	amount := min(max(0, p.cap-p.current+loss), seconds*speed)
+	p.current = max(0, p.current+amount-loss)
 	p.lost += loss
 	p.recovered += amount
 	if speed > 0 {
@@ -101,7 +105,7 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 	table := clientmeta.Recovery().EstimatedResistance
 	level := min(len(table), max(1, int(r.Stats["EnemyLevel"])))
 	f.resistance = configured(m, "enemyLeechResistance", table[level-1]/100)
-	anyLeech := false
+	anyLeech := f.hazards.kills.bloodLoss > 0
 	for _, g := range groups {
 		if g.minion {
 			continue

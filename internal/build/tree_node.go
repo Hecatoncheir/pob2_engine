@@ -55,7 +55,7 @@ func (e TreeNodeEdit) validate() error {
 		return fmt.Errorf("неверный идентификатор пассива")
 	}
 	if e.AllocationMode != "" && !e.AllocationMode.valid() {
-		return fmt.Errorf("режим дерева: common, weapon_set_1 или weapon_set_2")
+		return fmt.Errorf("режим дерева: common, weapon_set_1, weapon_set_2 или weapon_set_3")
 	}
 	return e.validateAction()
 }
@@ -114,6 +114,9 @@ func (d *Document) WithResolvedTreeEdit(change PassiveChange) (*Document, error)
 		return nil, err
 	}
 	if err := updated.applyResolvedTreeEdit(change); err != nil {
+		return nil, err
+	}
+	if err := updated.syncWeaponSet(); err != nil {
 		return nil, err
 	}
 	updated.clearCachedResults()

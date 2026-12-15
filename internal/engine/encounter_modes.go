@@ -11,6 +11,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
@@ -86,6 +87,16 @@ func targetConditions(m build.Model, flags native.Conditions) {
 
 func initialConditions(m build.Model, flags native.Conditions) {
 	targetConditions(m, flags)
+	if flags["lifeFlaskUsed"] || flags["manaFlaskUsed"] {
+		flags["flaskUsed"] = true
+	}
+	if m.Config["enemyHeavyStunned"].Value == "true" {
+		flags["enemyStunned"] = true
+	}
+	if v := m.Config["enemyFrozen"].Value; v != "" {
+		flags["enemyFrozen"] = v == "true"
+	}
+
 	if flags["lowLife"] {
 		flags["notFullLife"] = true
 	}
@@ -95,10 +106,14 @@ func initialConditions(m build.Model, flags native.Conditions) {
 	if v := m.Config["enemyHeavyStunned"].Value; v != "" {
 		flags["enemyHeavyStunned"] = v == "true"
 	}
+	openingConditions(m, flags)
+}
+
+func openingConditions(m build.Model, flags native.Conditions) {
 	if m.Config["combatMode"].Value != "opening" {
 		return
 	}
-	for _, key := range []string{"enemyUndead", "enemyHindered", "parrying", "inStealth", "stealthBrokenRecently", "enemyHighAlert", "enemyLowLife", "shapeshifted", "impaleLastEight", "damagingAilmentLastEight", "powerSpentRecently", "frenzySpent", "minionDiedRecently", "manaFlaskUsed", "allyNearby",
+	for _, key := range []string{"humanRecently", "enemyStunned", "enemyMaimed", "leftPresence", "powerGainedRecently", "lifeFlaskUsed", "flaskUsed", "corpseConsumedRecently", "chilledRecently", "ignitedRecently", "enemyUndead", "enemyHindered", "parrying", "inStealth", "stealthBrokenRecently", "enemyHighAlert", "enemyLowLife", "shapeshifted", "impaleLastEight", "damagingAilmentLastEight", "powerSpentRecently", "frenzySpent", "minionDiedRecently", "manaFlaskUsed", "allyNearby",
 		"shieldRechargeStarted", "lowLife", "notFullLife", "stunnedRecently", "killedRecently", "pinnedRecently", "meleeHitLastEight", "projectileHitLastEight", "enemyHeavyStunned"} {
 		if _, ok := flags[key]; !ok {
 			flags[key] = false
@@ -111,30 +126,12 @@ func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*nat
 	if e.Conditions == nil {
 		e.Conditions = native.Conditions{}
 	}
-	for _, group := range m.Groups {
-		if !included(group, true) {
-			continue
-		}
-		id := group.Gems[0].ID
-		if id == decoyID || id == "Metadata/Items/Gems/SkillGemShroud" {
-			e.Conditions["hasShades"] = true
-		}
-		if _, _, ok := clientmeta.LinkedAttack(id); ok {
-			e.Conditions["linkedHazard"] = true
-		}
-	}
-	if e.Conditions["dagger"] {
-		for _, key := range []string{"critLastEight", "hitRecently"} {
-			if _, ok := e.Conditions[key]; !ok {
-				e.Conditions[key] = false
-				assumption(r, "config."+key, "Для расчёта без заданного условия принято отсутствие события — "+conditionName(key)+".")
-			}
-		}
-	}
-	if m.Config["combatMode"].Value == "opening" && m.Config["critRecently"].Value == "" {
-		e.Conditions["critRecently"] = false
-	}
+	activeSkillConditions(m, e)
+	openingCritConditions(m, r, e)
 	nodes, choices := activeNodes(m)
+	if n := min(10, configured(m, "tailwindStacks", 0)); n > 0 && slices.Contains(nodes, 30) {
+		r.Modifiers.Add("Evasion", modifier.Increase, 10*n, "tree.tailwind")
+	}
 	allocate := func() (*native.Result, error) {
 		return native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, e.Conditions)
 	}
@@ -149,6 +146,35 @@ func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*nat
 	e.Conditions["hasEnergyShield"] = true
 	e.Conditions["fullEnergyShield"] = true
 	return allocate()
+}
+
+func openingCritConditions(m build.Model, r *calculation.Result, e native.Encounter) {
+	if e.Conditions["dagger"] {
+		for _, key := range []string{"critLastEight", "hitRecently"} {
+			if _, ok := e.Conditions[key]; !ok {
+				e.Conditions[key] = false
+				assumption(r, "config."+key, "Для расчёта без заданного условия принято отсутствие события — "+conditionName(key)+".")
+			}
+		}
+	}
+	if m.Config["combatMode"].Value == "opening" && m.Config["critRecently"].Value == "" {
+		e.Conditions["critRecently"] = false
+	}
+}
+
+func activeSkillConditions(m build.Model, e native.Encounter) {
+	for _, group := range m.Groups {
+		if !included(group, true) {
+			continue
+		}
+		id := group.Gems[0].ID
+		if id == decoyID || id == "Metadata/Items/Gems/SkillGemShroud" {
+			e.Conditions["hasShades"] = true
+		}
+		if _, _, ok := clientmeta.LinkedAttack(id); ok {
+			e.Conditions["linkedHazard"] = true
+		}
+	}
 }
 
 func estimateEnabled(m build.Model) bool {

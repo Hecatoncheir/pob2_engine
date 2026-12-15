@@ -103,8 +103,11 @@ func TestBombWindowAndDirectDamage(t *testing.T) {
 }
 
 func TestPreviousRevisionUsesSameGGGSource(t *testing.T) {
-	if !sameSource(formulaRevision("33")) || formulaRevision("33") == revision() {
-		t.Fatal("Не различаются версии формул при одинаковом клиенте")
+	for _, number := range []string{"33", "37", "38"} {
+		previous := formulaRevision(number)
+		if !sameSource(previous) || previous == revision() {
+			t.Fatalf("Не различаются редакции формул %s и %s при одинаковом клиенте", number, formulaVersion)
+		}
 	}
 }
 

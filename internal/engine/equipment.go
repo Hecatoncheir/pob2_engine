@@ -15,7 +15,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
 )
 
-var slots = []string{"Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Ring 1", "Ring 2", "Amulet", "Belt", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3"}
+var slots = []string{"Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap", "Weapon 1 Third", "Weapon 2 Third", "Helmet", "Body Armour", "Gloves", "Boots", "Ring 1", "Ring 2", "Ring 3", "Amulet", "Belt", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3"}
 var effects = map[string]string{
 	"to strength and dexterity": "Str Dex", "к силе и ловкости": "Str Dex",
 	"to strength and intelligence": "Str Int", "к силе и интеллекту": "Str Int",
@@ -282,10 +282,7 @@ func (c *Calculator) describeItem(ctx context.Context, doc *build.Document, q bu
 func (c *Calculator) compareItem(ctx context.Context, doc *build.Document, q build.EquipmentDetailsQuery) (row, error) {
 	// Для неактивной руки сравниваем две копии именно с её набором.
 	if strings.HasPrefix(q.Slot, "Weapon ") {
-		set := 1
-		if strings.HasSuffix(q.Slot, " Swap") {
-			set = 2
-		}
+		set := slotSet(q.Slot)
 		selected, err := doc.Edited(build.Edit{Selection: &build.SelectionEdit{WeaponSet: set}}, c.data)
 		if err != nil {
 			return nil, err

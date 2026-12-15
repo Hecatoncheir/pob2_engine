@@ -2,10 +2,11 @@ package native
 
 import (
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 // Hit моделирует одно гарантированное попадание за применение.
@@ -95,6 +96,19 @@ func HitScope(kind, element string) modifier.Scope {
 	}
 }
 
+func spellCriticalBase(mods modifier.List, current float64) float64 {
+	base := mods.Resolve("SpellBaseCrit", nil)
+	if !base.Known {
+		return current
+	}
+	for _, m := range mods {
+		if m.Stat == "CritChance" && m.Kind == modifier.Base && strings.HasSuffix(m.Source, ".critical") {
+			current -= m.Value
+		}
+	}
+	return current + base.Base
+}
+
 // Итоговое значение из условий уже включает прибавки дерева.
 func critical(mods modifier.List, stat string, scope modifier.Scope) float64 {
 	if stat == "CritChance" && mods.Resolve("CannotCrit", scope).Base > 0 {
@@ -103,7 +117,11 @@ func critical(mods modifier.List, stat string, scope modifier.Scope) float64 {
 	if final := mods.Resolve(stat+"Final", nil); final.Known {
 		return final.Base
 	}
-	return max(0, mods.Resolve(stat, scope).Apply(0, modifier.Exact))
+	amount := mods.Resolve(stat, scope)
+	if stat == "CritChance" && scope["spell"] {
+		amount.Base = spellCriticalBase(mods, amount.Base)
+	}
+	return max(0, amount.Apply(0, modifier.Exact))
 }
 
 // Estimate использует одинаковый набор правил для плана, мастерской и примерки.

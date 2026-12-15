@@ -83,6 +83,9 @@ func applyHeart(m build.Model, r *calculation.Result, near bool) bool {
 func linkedPresence(m build.Model, r *calculation.Result, e *native.Encounter) {
 	s := r.Stats
 	if s["LinkedLevel"] == 0 {
+		if e.Conditions["enemyBlinded"] {
+			applySight(r, configured(m, "presenceDistance", e.Distance) <= clientmeta.Hazards().Presence)
+		}
 		return
 	}
 	rules := clientmeta.Hazards()
@@ -137,7 +140,12 @@ func reportIncoming(m build.Model, r *calculation.Result) {
 	if r.Modifiers.Resolve("CannotTakeCritical", nil).Known {
 		s["EnemyCritChance"] = 0
 	} else if m.Config["enemyBaseCrit"].Value != "" {
-		s["EnemyCritChance"] = min(100, configured(m, "enemyBaseCrit", 0)*(1+s["EnemyBlindCritPct"]/100))
+		s["EnemyCritChance"] = min(100, max(0, configured(m, "enemyBaseCrit", 0)*(1+s["EnemyBlindCritPct"]/100)))
+	}
+	if r.Modifiers.Resolve("UnluckyEnemyCrit", nil).Known {
+		if chance, known := s["EnemyCritChance"]; known {
+			s["EnemyCritChance"] = chance * chance / 100
+		}
 	}
 	if a := r.Modifiers.Resolve("LifeRecovery", nil); a.Known {
 		s["LifeRecoveryPct"] = a.Increased

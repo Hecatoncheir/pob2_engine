@@ -79,7 +79,7 @@ func (e LeagueEdit) children(parent *element) error {
 
 func (e LeagueEdit) branch(n *element) error {
 	switch n.name.Local {
-	case "WeaponSet1", "WeaponSet2":
+	case "WeaponSet1", "WeaponSet2", "WeaponSet3":
 		return e.remap(n, "nodes")
 	case "URL":
 		if strings.TrimSpace(n.content()) != "" {

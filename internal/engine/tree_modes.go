@@ -17,17 +17,42 @@ func canContinue(m build.Model, from, to int) bool {
 }
 
 func routeMode(p native.Position, mode build.TreeAllocationMode) build.TreeAllocationMode {
-	if p.Branch != "" || p.Kind == "Socket" {
+	if (p.Branch != "" && !weaponMastery(p.ID)) || p.Kind == "Socket" {
 		return build.AllocationCommon
 	}
 	return mode
 }
 
+func pathSeekerStart(m build.Model) int {
+	name := ""
+	switch m.Config["warriorStart"].Value {
+	case "true":
+		name = "Warrior"
+	case "false":
+		name = "Sorceress"
+	default:
+		return 0
+	}
+	classes, err := native.Classes()
+	if err != nil {
+		return 0
+	}
+	for _, c := range classes {
+		if c.Name == name {
+			return c.Start
+		}
+	}
+	return 0
+}
+
 func allocationRoute(m build.Model, p native.Position, mode build.TreeAllocationMode) (native.Route, error) {
 	switch mode {
-	case "", build.AllocationCommon, build.AllocationWeaponSet1, build.AllocationWeaponSet2:
+	case "", build.AllocationCommon, build.AllocationWeaponSet1, build.AllocationWeaponSet2, build.AllocationWeaponSet3:
 	default:
 		return native.Route{}, fmt.Errorf("неверный режим распределения %q", mode)
+	}
+	if mode == build.AllocationWeaponSet3 && !m.HasThirdWeaponSet() {
+		return native.Route{}, fmt.Errorf("третий набор требует узел 50042")
 	}
 	mode = routeMode(p, mode)
 	blocked := map[int]bool{}
@@ -37,7 +62,7 @@ func allocationRoute(m build.Model, p native.Position, mode build.TreeAllocation
 			blocked[id] = true
 		}
 	}
-	return native.HoverRoute(m.Class, m.AscendancyID, m.Nodes, p, blocked)
+	return native.HoverRouteFrom(m.Class, m.AscendancyID, m.Nodes, p, blocked, pathSeekerStart(m))
 }
 
 func eligibleNodes(m build.Model) map[int]bool {
@@ -47,7 +72,7 @@ func eligibleNodes(m build.Model) map[int]bool {
 		if err != nil || p.Locked || p.Kind == "ClassStart" || p.Kind == "AscendClassStart" {
 			continue
 		}
-		if m.PassiveAllocations[strconv.Itoa(id)] != "" && (p.Branch != "" || p.Kind == "Socket") {
+		if m.PassiveAllocations[strconv.Itoa(id)] != "" && ((p.Branch != "" && !weaponMastery(id)) || p.Kind == "Socket") {
 			continue
 		}
 		out[id] = true
@@ -78,17 +103,31 @@ func (c *Calculator) connected(m build.Model) (build.Model, []int) {
 }
 
 func pointCounts(m build.Model, stats map[string]float64) []int {
-	counts := []int{int(stats["PassivePoints"]), 0, 0, int(stats["AscendancyPoints"])}
-	for _, mode := range m.PassiveAllocations {
-		if mode == build.AllocationWeaponSet1 {
-			counts[1]++
+	counts := []int{int(stats["PassivePoints"]), 0, 0, int(stats["AscendancyPoints"]), 0}
+	for id, mode := range m.PassiveAllocations {
+		n, _ := strconv.Atoi(id)
+		if weaponMastery(n) {
+			continue
 		}
-		if mode == build.AllocationWeaponSet2 {
-			counts[2]++
+		set := mode.Weapon()
+		if set == 0 {
+			continue
 		}
+		if set == m.WeaponSet {
+			counts[0]--
+		}
+		counts[weaponCounter(set)]++
 	}
-	if m.WeaponSet == 1 || m.WeaponSet == 2 {
-		counts[0] -= counts[m.WeaponSet]
+	if !m.HasThirdWeaponSet() {
+		return counts[:4]
 	}
 	return counts
+}
+
+// Индекс 3 занят очками восхождения.
+func weaponCounter(set int) int {
+	if set == 3 {
+		return 4
+	}
+	return set
 }

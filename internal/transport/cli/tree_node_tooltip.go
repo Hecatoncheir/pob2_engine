@@ -3,8 +3,9 @@ package cli
 import (
 	"context"
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"math"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
 )
 
 func (r runner) treeNodeTooltip(ctx context.Context, args []string) error {
@@ -13,7 +14,7 @@ func (r runner) treeNodeTooltip(ctx context.Context, args []string) error {
 	id := fs.String("session", "", "явно выбранный session_id")
 	revision := fs.Uint64("revision", 0, "ожидаемая ревизия сессии")
 	node := fs.Uint("node", 0, "ID узла")
-	mode := fs.String("allocation-mode", "common", "common, weapon_set_1 или weapon_set_2")
+	mode := fs.String("allocation-mode", "common", "common, weapon_set_1, weapon_set_2 или weapon_set_3")
 	compare := fs.Bool("compare", false, "показать изменение расчёта от узла")
 	scene := fs.Bool("scene", false, "вернуть штатную подсветку пути")
 	if err := parse(fs, args); err != nil {

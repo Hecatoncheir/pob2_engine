@@ -1,37 +1,79 @@
 package engine
 
 import (
+	"math"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
-	"math"
 )
 
 func passiveStats(r *calculation.Result) {
 	s := r.Stats
-	for _, key := range []string{"IntimidateSeconds", "RageDelay", "RegenReductionPerImpale", "LifeOnKillPct", "ManaGainKillPct", "MeleeRange", "AdditionalProjectiles", "ManaOnCriticalKill", "MaxRageBonus", "MeleeRage", "OpeningLife", "TotemElementalResist", "SealFrequency", "LifePerMinionDeathPct", "ExtraImpaleChance"} {
+	for _, key := range []string{
+		"RepeatFinalStrike", "SpectralImpalePct", "SpectralRadius", "TeachingLimit", "TeachingTimeout",
+		"BloodLossLeechPct", "PhasedDelay", "PhasedPct", "WarriorStart", "SorceressStart",
+		"HelmetRuneSockets", "BodyRuneSockets", "GlovesRuneSockets", "BootsRuneSockets", "SoulContracts",
+		"ProsperoCoinLimit", "UmbralPerSkeleton", "ApparitionOnCast", "DeferredLifePct",
+		"DeferredLifeSeconds", "TotemIntercept", "AdaptationLimit", "AdaptationReduction",
+		"SpellSacrificePct", "ExtraInfusion", "UniqueBeastLimit", "StrikeSplash", "ShockGroundChance",
+		"ChillGroundChance", "AttackRepeatChance", "SpellRepeatChance", "CascadeChance",
+		"TotemNeedsProjectile", "CullingStrike", "CrushingBlows", "CorruptedBloodImmune",
+		"LifeFlaskPersists", "LifeFlaskNoQueue", "ExtraCombo", "TotemDeathDelay", "ExtraRing",
+		"ShapeshiftIntimidate", "HigherManaFirst", "ReaperPerPower", "CurseExplosionChance",
+		"SharedFlaskRecovery", "ExtraFissureBranches", "CurseHinder", "UnaffectedBySlows",
+		"ExtraInventorySlots", "WarcryEmpowerLimit", "JadePerSecond", "GloryPerSecond", "GloryPerKill",
+		"ChillSlowLimit", "ChillLimit", "ShockLimit", "ExtraCooldownUses", "LifePerStunPct",
+		"LifeOnRevivePct", "FlaskGuardDuration", "BlockedGuardDuration", "CharmSlots",
+		"CharmChargesPerSecond", "CompanionColdGain", "TotemLimit", "FireInfusionLimit", "PresenceSlow",
+		"LifeRemnantsGranted", "NormalBodyOnly", "DamagingAilmentUnaffected", "IntimidateSeconds",
+		"RageDelay", "RegenReductionPerImpale", "LifeOnKillPct", "ManaGainKillPct", "MeleeRange",
+		"AdditionalProjectiles", "ManaOnCriticalKill", "MaxRageBonus", "MeleeRage", "OpeningLife",
+		"TotemElementalResist", "SealFrequency", "LifePerMinionDeathPct", "ExtraImpaleChance",
+	} {
 		if value := r.Modifiers.Resolve(key, nil); value.Known {
 			s[key] = value.Base
 		}
 	}
-	for _, key := range []string{"MaimOnBleed", "ForkChance", "SpellHinderChance", "PierceChance", "TerrainChainChance", "SaveFlaskCharge", "FullLifeOnKillChance"} {
+	for _, key := range []string{
+		"AttackMaim", "AdditionalChainChance", "KnockbackBleeding", "PreserveInfusion",
+		"SpellProjectilePairChance", "MaimOnBleed", "ForkChance", "SpellHinderChance", "PierceChance",
+		"TerrainChainChance", "SaveFlaskCharge", "FullLifeOnKillChance",
+	} {
 		if value := r.Modifiers.Resolve(key, nil); value.Known {
 			s[key] = min(100, max(0, value.Base))
 		}
 	}
-	for _, key := range []string{"MovingSkillPenalty", "IncomingCritBonus", "TerrainArrowChance", "PinBuildup",
+	for _, key := range []string{
+		"UniqueBeastMovement", "TimeLostRadius", "CriticalNonDamaging", "MinionMovementSpeed",
+		"MartialRequirements", "RageLoss", "ReadiedMovePenalty", "ComboChance", "StealthDetection",
+		"IncomingChillDuration", "KnockbackDistance", "AllyAttackSpeed", "IntimidateEffect",
+		"OfferingLife", "PuppetMasterEffect", "TotemCostEfficiency", "TotemSpeed", "AuraMagnitude",
+		"CompanionMovementSpeed", "MetaEnergy", "PinDuration", "ElectrocuteBuildup", "RemnantEffect",
+		"ManaRecovery", "WarcryCooldown", "OfferingDuration", "ThornsDamage", "GloryGeneration",
+		"MovingSkillPenalty", "IncomingCritBonus", "TerrainArrowChance", "PinBuildup",
 		"CurseEffectOnSelf", "ParryDuration", "ParryMagnitude", "BoltSpeed", "CurseArea", "SpellArea",
-		"WarcryDuration",
-		"AttributeRequirements", "ImpaleMagnitude", "AmbushImmobilisation", "ChillMagnitude", "ChillDuration", "FreezeDuration", "BlindEffect", "BlindDuration",
-		"ParryDamage", "ParryArea", "DecayInflicted", "StunRecovery", "StunBuildup", "MeleeStunBuildup", "CharmCharges", "CharmEffect",
-		"TotemPlacementSpeed", "TotemLife", "TotemDamage", "TotemAttackSpeed", "TotemCastSpeed", "MarkEffect", "CurseMagnitude", "WarcrySpeed", "BannerDuration",
-		"SlamArea", "WarcryArea", "MinionReviveSpeed", "HeavyStunDecay", "ReceivedAilmentDuration", "ReceivedSlow", "BuffExpiry", "DebuffExpiry", "SlowMagnitude",
-		"CompanionArea", "CompanionLife", "CompanionDamage", "PresenceArea", "SurroundedArea", "HinderDuration", "MinionLifeRecovery", "DarknessConsumed", "ThornsCritBonus", "CharmDuration", "RunicWard", "ArcaneSurgeEffect", "FlaskChargesOnKill",
-		"ImmobilisationBuildup", "ProjectileStunBuildup", "AttackCostEfficiency"} {
+		"WarcryDuration", "AttributeRequirements", "ImpaleMagnitude", "AmbushImmobilisation",
+		"ChillMagnitude", "ChillDuration", "FreezeDuration", "BlindEffect", "BlindDuration",
+		"ParryDamage", "ParryArea", "DecayInflicted", "StunRecovery", "StunBuildup", "MeleeStunBuildup",
+		"CharmCharges", "CharmEffect", "TotemPlacementSpeed", "TotemLife", "TotemDamage",
+		"TotemAttackSpeed", "TotemCastSpeed", "MarkEffect", "CurseMagnitude", "WarcrySpeed",
+		"BannerDuration", "SlamArea", "WarcryArea", "MinionReviveSpeed", "HeavyStunDecay",
+		"ReceivedAilmentDuration", "ReceivedSlow", "BuffExpiry", "DebuffExpiry", "SlowMagnitude",
+		"CompanionArea", "CompanionLife", "CompanionDamage", "PresenceArea", "SurroundedArea",
+		"HinderDuration", "MinionLifeRecovery", "DarknessConsumed", "ThornsCritBonus", "CharmDuration",
+		"RunicWard", "ArcaneSurgeEffect", "FlaskChargesOnKill", "ImmobilisationBuildup",
+		"ProjectileStunBuildup", "AttackCostEfficiency",
+	} {
 		if value := r.Modifiers.Resolve(key, nil); value.Known {
 			s[key+"Pct"] = value.Apply(100, modifier.Exact) - 100
 		}
 	}
+	derivedPassiveStats(r)
+}
+
+func derivedPassiveStats(r *calculation.Result) {
+	s := r.Stats
 	if v := r.Modifiers.Resolve("ElementalAilmentThreshold", nil); v.Known {
 		s["ElementalAilmentThreshold"] = v.Apply(s["AilmentThreshold"], modifier.Floor)
 	}
@@ -44,17 +86,29 @@ func passiveStats(r *calculation.Result) {
 	if s["AdditionalProjectiles"] > 0 && s["BoltProjectiles"] > 0 {
 		s["BoltProjectiles"] += s["AdditionalProjectiles"]
 	}
-	for _, key := range []string{"MinionReviveSpeed", "HeavyStunDecay", "TotemPlacementSpeed", "StunRecovery", "BuffExpiry", "DebuffExpiry"} {
-		if pct := s[key+"Pct"]; pct != 0 && pct > -100 {
-			s[key+"TimeFactor"] = 100 / (100 + pct)
-		}
-	}
+	passiveTimeFactors(s)
 	if pct := s["LifePerMinionDeathPct"]; pct > 0 {
 		s["LifePerMinionDeath"] = math.Floor(s["Life"] * pct / 100)
 	}
 	if s["FullLifeOnKillChance"] > 0 {
 		s["FullLifeOnKillInterval"] = 100 / s["FullLifeOnKillChance"]
 	}
+	derivedHitStats(r)
+}
+
+func passiveTimeFactors(s map[string]float64) {
+	for _, key := range []string{
+		"MinionReviveSpeed", "HeavyStunDecay", "TotemPlacementSpeed", "StunRecovery", "BuffExpiry",
+		"DebuffExpiry",
+	} {
+		if pct := s[key+"Pct"]; pct != 0 && pct > -100 {
+			s[key+"TimeFactor"] = 100 / (100 + pct)
+		}
+	}
+}
+
+func derivedHitStats(r *calculation.Result) {
+	s := r.Stats
 	if s["MeleeStunBuildupPct"] != 0 || s["ProjectileStunBuildupPct"] != 0 || s["StunBuildupPct"] != 0 {
 		s["MeleeStunFactor"] = 1 + (s["MeleeStunBuildupPct"]+s["StunBuildupPct"])/100
 		s["ProjectileStunFactor"] = 1 + (s["ProjectileStunBuildupPct"]+s["StunBuildupPct"])/100
@@ -65,7 +119,22 @@ func passiveStats(r *calculation.Result) {
 	if s["MaimOnBleed"] > 0 {
 		s["HitsPerMaimOnBleed"] = 100 / s["MaimOnBleed"]
 	}
-	for _, key := range []string{"IntimidateSeconds", "SpellHinderChance", "MaimOnBleed", "ForkChance", "ParryDamagePct", "DecayInflictedPct", "TotemDamagePct", "TotemLifePct", "MinionReviveSpeedPct", "MeleeRage", "OpeningLife", "CompanionDamagePct", "StunBuildupPct", "MarkEffectPct", "CurseMagnitudePct", "LifePerMinionDeathPct"} {
+	explainPassiveStats(r)
+}
+
+func explainPassiveStats(r *calculation.Result) {
+	s := r.Stats
+	for _, key := range []string{
+		"ThornsDamagePct", "GloryGenerationPct", "CharmSlots", "KnockbackDistancePct", "OfferingLifePct",
+		"PuppetMasterEffectPct", "AuraMagnitudePct", "TotemLimit", "PreserveInfusion",
+		"AdditionalChainChance", "JadePerSecond", "SpellProjectilePairChance", "LifeOnRevive",
+		"GloryPerKill", "ExtraFissureBranches", "SpellRepeatChance", "AttackRepeatChance",
+		"ChillGroundChance", "ShockGroundChance", "TotemNeedsProjectile", "StrikeSplash", "ChillLimit",
+		"PresenceSlow", "AttackMaim", "IntimidateSeconds", "SpellHinderChance", "MaimOnBleed",
+		"ForkChance", "ParryDamagePct", "DecayInflictedPct", "TotemDamagePct", "TotemLifePct",
+		"MinionReviveSpeedPct", "MeleeRage", "OpeningLife", "CompanionDamagePct", "StunBuildupPct",
+		"MarkEffectPct", "CurseMagnitudePct", "LifePerMinionDeathPct",
+	} {
 		if s[key] != 0 {
 			assumption(r, "tree.effects", "Отдельно показаны параметры условных действий дерева. Урон парирования, тотемов, спутников, события оглушения, ярости и возрождения не выводятся из одних процентных бонусов.")
 			break
@@ -77,7 +146,10 @@ func passiveStats(r *calculation.Result) {
 func recoupStats(r *calculation.Result) {
 	s := r.Stats
 	active := false
-	for _, key := range []string{"LifeRecoup", "ManaRecoup", "EnergyShieldRecoup", "PhysicalLifeRecoup", "ElementalLifeRecoup", "ElementalEnergyShieldRecoup"} {
+	for _, key := range []string{
+		"LifeRecoup", "ManaRecoup", "EnergyShieldRecoup", "PhysicalLifeRecoup", "ElementalLifeRecoup",
+		"ElementalEnergyShieldRecoup",
+	} {
 		if pct := r.Modifiers.Resolve(key, nil).Base; pct > 0 {
 			s[key+"Pct"] = pct
 			active = true

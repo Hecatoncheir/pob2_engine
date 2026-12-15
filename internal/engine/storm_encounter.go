@@ -81,13 +81,23 @@ func (b *stormRun) receive() {
 	hit := s["EstimatedHitTaken"]
 	if hit > 0 {
 		b.absorb(hit, s)
+		if damage := s["PhasedDamage"]; damage > 0 && s["PhasedDelay"] > 0 {
+			b.after(s["PhasedDelay"], func() {
+				b.out["PhasedDamagePaid"] += damage
+				b.spendPools(damage, s, 1)
+			})
+		}
 	}
 	b.after(b.interval, b.receive)
 }
 
 func (b *stormRun) absorb(hit float64, s map[string]float64) {
-	b.rechargeAt = b.f.now + s["EnergyShieldRechargeDelay"]
 	factor := 1 + (clientmeta.Defence().ChaosShieldCost-1)*s["EstimatedChaosHitTaken"]/hit
+	b.spendPools(hit, s, factor)
+}
+
+func (b *stormRun) spendPools(hit float64, s map[string]float64, factor float64) {
+	b.rechargeAt = b.f.now + s["EnergyShieldRechargeDelay"]
 	shield := min(b.shieldNow, hit*(1-s["ShieldBypassPct"]/100)*factor)
 	b.shieldNow -= shield
 	hit -= shield / factor

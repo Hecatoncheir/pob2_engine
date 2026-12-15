@@ -77,3 +77,6 @@ func (t *tree) overrides(out league.Entries, scope string, values map[int]passiv
 }
 
 func TreeDigest() string { return fmt.Sprintf("%x", sha256.Sum256(packed)) }
+
+// OracleDigest учитывает дополнительный граф, не меняя отпечаток старых выпусков.
+func OracleDigest() string { return fmt.Sprintf("%x", sha256.Sum256(packedOracle)) }

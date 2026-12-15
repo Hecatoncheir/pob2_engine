@@ -40,12 +40,32 @@ func addPointBudget(m build.Model, r *calculation.Result) {
 		values[i] = int(n)
 	}
 	rewards := native.Rewards{Passives: values[0], Weapon: values[1], Trials: values[2]}
-	budget, err := native.PointBudget(m.Level, rewards, [4]int(pointCounts(m, r.Stats)), r.Modifiers)
+	counts := pointCounts(m, r.Stats)
+	third := 0
+	if len(counts) > 4 {
+		third = counts[4]
+	}
+	budget, err := native.BudgetWithThird(m.Level, rewards, [4]int(counts), third, r.Modifiers)
 	if err != nil {
 		warn(r, "points", err.Error())
 		return
 	}
 	putBudget(r, budget)
+	if m.HasThirdWeaponSet() {
+		putThirdBudget(r, third)
+	}
+}
+
+func putThirdBudget(r *calculation.Result, used int) {
+	s := r.Stats
+	s["WeaponSetLimit"] = 3
+	s["Weapon3Points"] = float64(used)
+	s["Weapon3PointsLimit"] = s["Weapon1PointsLimit"]
+	left := s["Weapon3PointsLimit"] - s["Weapon3Points"]
+	s["Weapon3PointsRemaining"], s["Weapon3PointsExcess"] = max(0, left), max(0, -left)
+	if left < 0 {
+		diagnostic(r, "invalid", "points", fmt.Sprintf("Набор III — превышение на %g очков.", -left))
+	}
 }
 
 func putBudget(r *calculation.Result, b native.Budget) {

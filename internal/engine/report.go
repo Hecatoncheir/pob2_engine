@@ -4,13 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"slices"
 	"strconv"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, name string) (json.RawMessage, error) {
@@ -30,6 +30,36 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 	if _, ok := r.Stats[fmt.Sprintf("Group%dRotationPosition", m.MainGroup)]; ok {
 		info["rotationPriority"] = m.Groups[m.MainGroup-1].RotationPriority
 	}
+	items := c.reportItems(m, connected, r)
+	equipment := c.reportSlots(m, connected, r)
+	config := row{}
+	for k, v := range m.Config {
+		config[k] = configValue(v)
+	}
+	return json.Marshal(row{"rulePackage": rules.Active().Status(), "formulaDetails": formulaDetails(r.Stats), "source": source, "clientBuild": clientmeta.ClientBuild(), "dataLeague": clientmeta.League(), "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "coverage": coverage(r.Issues), "opponent": opponentReport(m, r.Stats), "warnings": messages(r.Issues), "groups": groups, "grantedSkills": r.Granted, "items": items, "slots": equipment,
+		"pointDisplay": pointDisplay(m, r.Stats), "pointCounts": pointCounts(connected, r.Stats), "disconnectedNodes": detached, "allocatedNodes": m.Nodes,
+		"ascendancyId": m.AscendancyID, "weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
+		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})
+}
+
+func (c *Calculator) reportSlots(m, connected build.Model, r calculation.Result) []row {
+	equipment := []row{}
+	for _, s := range slots {
+		locked := slotSet(s) == 3 && !connected.HasThirdWeaponSet() || s == "Ring 3" && r.Stats["ExtraRing"] == 0
+		if locked && m.Slots[s] == 0 {
+			continue
+		}
+		equipment = append(equipment, row{"name": s, "itemId": m.Slots[s], "visible": slotVisible(s, m.WeaponSet)})
+	}
+	for _, node := range m.Nodes {
+		if c.sockets[node] {
+			equipment = append(equipment, row{"name": fmt.Sprint("Socket ", node), "nodeId": node, "itemId": m.PassiveJewels[strconv.Itoa(node)]})
+		}
+	}
+	return equipment
+}
+
+func (c *Calculator) reportItems(m, connected build.Model, r calculation.Result) []row {
 	active := map[int]string{}
 	for slot, id := range c.equipped(c.validHands(m, &calculation.Result{})) {
 		active[id] = slot
@@ -47,26 +77,10 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 			item.unknown = slices.DeleteFunc(slices.Clone(item.unknown), func(line unsupportedLine) bool { return applied[source+line.Source] })
 		}
 		summary := item.summary(it)
-		summary["active"] = ok
+		summary["active"] = ok && slotRestriction(connected, slot, item) == nil
 		items = append(items, summary)
 	}
-	equipment := []row{}
-	for _, s := range slots {
-		equipment = append(equipment, row{"name": s, "itemId": m.Slots[s], "visible": slotVisible(s, m.WeaponSet)})
-	}
-	for _, node := range m.Nodes {
-		if c.sockets[node] {
-			equipment = append(equipment, row{"name": fmt.Sprint("Socket ", node), "nodeId": node, "itemId": m.PassiveJewels[strconv.Itoa(node)]})
-		}
-	}
-	config := row{}
-	for k, v := range m.Config {
-		config[k] = configValue(v)
-	}
-	return json.Marshal(row{"rulePackage": rules.Active().Status(), "formulaDetails": formulaDetails(r.Stats), "source": source, "clientBuild": clientmeta.ClientBuild(), "dataLeague": clientmeta.League(), "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "coverage": coverage(r.Issues), "opponent": opponentReport(m, r.Stats), "warnings": messages(r.Issues), "groups": groups, "items": items, "slots": equipment,
-		"pointDisplay": pointDisplay(m, r.Stats), "pointCounts": pointCounts(connected, r.Stats), "disconnectedNodes": detached, "allocatedNodes": m.Nodes,
-		"ascendancyId": m.AscendancyID, "weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
-		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})
+	return items
 }
 
 func pointDisplay(m build.Model, stats map[string]float64) string {

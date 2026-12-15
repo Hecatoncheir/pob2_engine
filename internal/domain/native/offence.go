@@ -1,12 +1,12 @@
 package native
 
 import (
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"math"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 type SkillDamage struct {
@@ -47,12 +47,18 @@ func (d SkillDamage) mitigation(element string, hit bool) float64 {
 		scope := modifier.Scope{strings.ToLower(element): true, "elemental": element != "Chaos"}
 		resist = max(0, resist-d.Mods.Resolve("Penetration", scope).Base)
 	}
-	if element == "Lightning" && d.Mods.Resolve("CritIgnoreLightning", nil).Known {
+	resist = d.criticalResistance(element, resist)
+	return 1 - resist/100
+}
+
+func (d SkillDamage) criticalResistance(element string, resist float64) float64 {
+	ignore := resist >= 0 && element != "Physical" && element != "Chaos" && d.Mods.Resolve("CritIgnorePositive", nil).Known
+	if ignore || element == "Lightning" && d.Mods.Resolve("CritIgnoreLightning", nil).Known {
 		// Доля некритических попаданий в среднем уроне после пробития.
 		crit, bonus := d.Stats["CritChance"]/100, d.Stats["CritBonus"]/100
 		resist *= (1 - crit) / (1 + crit*bonus)
 	}
-	return 1 - resist/100
+	return resist
 }
 
 func (d SkillDamage) hits(rate float64) float64 {
@@ -102,7 +108,11 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 	d = d.withStacks(rate, out)
 	ignite := d.effect("Ignite", d.Stats["FireAverage"], rules.IgniteSeconds, rules.FlammabilityStep)
 	poison := d.effect("Poison", d.Stats["PhysicalAverage"]+d.Stats["ChaosAverage"], rules.PoisonSeconds, 0)
-	bleed := d.effect("Bleed", d.Stats["PhysicalAverage"], rules.BleedSeconds, 0)
+	bleedBase := d.Stats["PhysicalAverage"]
+	if d.Mods.Resolve("ElementalBleed", nil).Known {
+		bleedBase += d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
+	}
+	bleed := d.effect("Bleed", bleedBase, rules.BleedSeconds, 0)
 	shock := d.effect("Shock", d.Stats["LightningAverage"], rules.ShockSeconds, rules.ShockStep)
 	bleedPct := rules.BleedPct
 	if d.Target.Moving || d.Target.Aggravated {
@@ -111,13 +121,7 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 	result.Ignite = ignite.damage(out, rate, rules.IgnitePct, d.mitigation("Fire", false))
 	result.Poison = poison.damage(out, rate, rules.PoisonPct, d.mitigation("Chaos", false))
 	result.Bleed = bleed.damage(out, rate, bleedPct, 1)
-	// Более сильный эффект заменяет внешний шок лишь на время действия.
-	external := 0.0
-	if d.Target.Shocked {
-		external = rules.ShockPct
-	}
-	strength := d.scale("ShockMagnitude", rules.ShockPct)
-	result.Shock = external + max(0, strength-external)*shock.uptime(out, rate)
+	d.shockEffect(shock, rate, out, &result)
 	if out != nil {
 		if _, hit := d.Stats["HitDPS"]; hit {
 			out["HitAttemptsPerSecond"] = rate
@@ -126,6 +130,34 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 		result.report(out, d.Target.Withered)
 	}
 	return result
+}
+
+func (d SkillDamage) shockEffect(shock ailment, rate float64, out map[string]float64, result *Contribution) {
+	rules := clientmeta.Ailments()
+	// Более сильный эффект заменяет внешний шок лишь на время действия.
+	external := 0.0
+	if d.Target.Shocked {
+		external = rules.ShockPct
+	}
+	strength := d.scale("ShockMagnitude", rules.ShockPct)
+	if total := shock.normalChance + shock.criticalChance; total > 0 {
+		bonus := d.Mods.Resolve("CriticalNonDamaging", nil).Increased
+		magnitude := d.Mods.Resolve("ShockMagnitude", nil)
+		magnitude.Increased += bonus * shock.criticalChance / total
+		strength = max(0, magnitude.Apply(rules.ShockPct, modifier.Exact))
+	}
+	if out != nil && d.Mods.Resolve("AllChill", nil).Known {
+		out["ChillSourceDamage"] = d.Stats["AverageDamage"]
+	}
+	coverage := shock.uptime(out, rate)
+	result.Shock = external + max(0, strength-external)*coverage
+	if d.Mods.Resolve("ShockLimit", nil).Base == 2 {
+		count := expectedStacks(rate*shock.seconds, shock.normalChance+shock.criticalChance, 2)
+		result.Shock += strength * max(0, count-coverage)
+		if out != nil {
+			out["ShockStacks"] = count
+		}
+	}
 }
 
 func (p Contribution) Multipliers(withered float64) (float64, float64) {
@@ -147,6 +179,8 @@ func (p Contribution) report(out map[string]float64, withered float64) {
 // Частота наложения и сила рассчитываются отдельно для обычного и
 // критического попадания. Критический урон уже включён в среднее попадание.
 type ailment struct {
+	locked                                         bool
+	necroticChance, necroticDuration               float64
 	name                                           string
 	normal, critical, normalChance, criticalChance float64
 	magnitude, seconds                             float64
@@ -158,8 +192,14 @@ func (d SkillDamage) effect(name string, average, duration, step float64) ailmen
 	if average <= 0 || d.Mods.Resolve("Cannot"+name, nil).Known {
 		return a
 	}
-	if name == "Poison" && d.Mods.Resolve("ExtraPoison", nil).Base > 0 {
-		a.limit = 2
+	if name == "Poison" {
+		a.locked = d.Mods.Resolve("PoisonLock", nil).Known
+		a.necroticChance = d.Mods.Resolve("NecroticChance", nil).Base / 100
+		a.necroticDuration = d.Mods.Resolve("NecroticDuration", nil).Base
+		a.limit += int(d.Mods.Resolve("ExtraPoison", nil).Base)
+		if d.Mods.Resolve("DoublePoison", nil).Known {
+			a.limit *= 2
+		}
 	}
 	crit := d.Stats["CritChance"] / 100
 	bonus := d.Stats["CritBonus"] / 100
@@ -171,11 +211,22 @@ func (d SkillDamage) effect(name string, average, duration, step float64) ailmen
 	if name != "Shock" {
 		faster := d.scale(name+"Faster", 1)
 		a.magnitude = d.damaging(name, "Magnitude", 1) * faster
+		d.criticalBleed(&a, name)
 		if faster > 0 {
 			a.seconds = d.damaging(name, "Duration", duration) / faster
 		}
 	}
 	return a
+}
+
+func (d SkillDamage) criticalBleed(a *ailment, name string) {
+	if name == "Bleed" {
+		added := d.Mods.Resolve("CriticalBleed", nil).Increased
+		existing := d.Mods.Resolve("BleedMagnitude", nil).Increased + d.Mods.Resolve("DamagingMagnitude", nil).Increased
+		if existing > -100 {
+			a.critical *= 1 + added/(100+existing)
+		}
+	}
 }
 
 func (d SkillDamage) chance(name string, damage, step float64) float64 {
@@ -211,6 +262,9 @@ func (a ailment) damage(out map[string]float64, rate, pct, mitigation float64) f
 		return 0
 	}
 	a.uptime(out, rate)
+	if a.locked {
+		return a.lethalVenom(out, rate, pct, mitigation)
+	}
 	n := rate * a.seconds
 	count := expectedStacks(n, a.normalChance+a.criticalChance, a.limit)
 	strongest := expectedStacks(n, a.criticalChance, a.limit)
@@ -218,6 +272,31 @@ func (a ailment) damage(out map[string]float64, rate, pct, mitigation float64) f
 		out[a.name+"Stacks"] = count
 	}
 	return rules.Number("ailment_dps", a.normal, a.critical, count, strongest, a.magnitude, pct, mitigation)
+}
+
+// Первое отравление блокирует следующие до истечения. При равномерных
+// ударах пропускаем все попытки внутри окна, затем ждём первого успеха.
+// По данным клиента 27353744 некротические яды не занимают обычный лимит.
+func (a ailment) lethalVenom(out map[string]float64, rate, pct, mitigation float64) float64 {
+	chance := a.normalChance + a.criticalChance
+	if rate <= 0 || chance <= 0 {
+		return 0
+	}
+	skipped := max(0, math.Ceil(rate*a.seconds-1e-9)-1)
+	perSecond := rate / (skipped + 1/chance)
+	ordinary := perSecond * a.seconds
+	necrotic := perSecond * a.necroticChance * a.necroticDuration
+	critical := a.criticalChance / chance
+	dps := func(n float64) float64 {
+		return rules.Number("ailment_dps", a.normal, a.critical, n, n*critical, a.magnitude, pct, mitigation)
+	}
+	if out != nil {
+		out["PoisonUptimePct"] = ordinary * 100
+		out["PoisonStacks"] = ordinary
+		out["NecroticPoisonStacks"] = necrotic
+		out["NecroticPoisonDPS"] = dps(necrotic)
+	}
+	return dps(ordinary + necrotic)
 }
 
 // Для равномерной серии попыток считаем вероятность хотя бы одного
@@ -234,12 +313,15 @@ func expectedStacks(attempts, p float64, limit int) float64 {
 		if p >= 1 {
 			return min(n, float64(limit))
 		}
-		none := math.Pow(1-p, n)
-		if limit == 1 {
-			return 1 - none
+		// E[min(X,L)] = сумма вероятностей X >= k при k от 1 до L.
+		miss, result, comb := 0.0, 0.0, 1.0
+		for k := 0; k < limit && float64(k) < n; k++ {
+			i := float64(k)
+			miss += comb * math.Pow(p, i) * math.Pow(1-p, n-i)
+			result += max(0, 1-miss)
+			comb *= (n - i) / (i + 1)
 		}
-		one := n * p * math.Pow(1-p, n-1)
-		return 1 - none + max(0, 1-none-one)
+		return result
 	}
 	return value(n)*(1-f) + value(n+1)*f
 }

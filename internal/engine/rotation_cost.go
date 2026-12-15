@@ -17,6 +17,10 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	apparitions float64
+	sacrifice   spellSacrifice
+	remnants    lifeRemnants
+	parry       parryState
 	grenades    []pendingGrenade
 	exposure    bombWindow
 	magazine    magazine
@@ -56,6 +60,7 @@ func (f *fight) advance(now float64) {
 	f.charges.advance(now)
 	f.mana.refill(f.now, now)
 	f.life.refill(f.now, now)
+	f.sacrifice.advance(f.now, now)
 	f.now = now
 }
 
@@ -79,6 +84,9 @@ func (f *fight) report(s map[string]float64) {
 	if f.mana.loss > 0 {
 		s["RotationManaLost"] = f.mana.lost
 	}
+	if f.apparitions > 0 {
+		s["AbyssalApparitions"] = f.apparitions
+	}
 	f.charges.report(s)
 	f.life.reportLeech(s, "Life", f.seconds)
 	f.mana.reportLeech(s, "Mana", f.seconds)
@@ -95,7 +103,12 @@ func (f *fight) report(s map[string]float64) {
 	if f.manaWait > 0 {
 		s["ManaWaitSeconds"] = f.manaWait
 	}
+	f.sacrifice.report(s)
 	f.hazards.report(s)
+	f.remnants.report(s, f.life.current+1)
+	if f.parry.uses > 0 {
+		s["ParryAttacks"] = f.parry.uses
+	}
 	f.frost.report(s, f.seconds)
 	for _, b := range f.banks {
 		s["TriggerEnergyGained"] += b.generated

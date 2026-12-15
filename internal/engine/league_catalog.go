@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -17,7 +18,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "38"
+const formulaVersion = "39"
 
 const gemFormat = 2
 
@@ -36,12 +37,21 @@ func formulaRevision(number string) string {
 	if number == "33" {
 		return bolts
 	}
-	attributes := league.Hash([]string{bolts, clientmeta.AttributeSHA256()})
+	hash := clientmeta.AttributeSHA256()
 	switch number {
+	case "34", "35", "36", "37", "38":
+		hash = "7dad65149844e13e1e43a460e5f43ed3a3305879174ac66b87eafabe9ebf9b1c"
+	}
+	attributes := league.Hash([]string{bolts, hash})
+	switch number {
+	case "38":
+		// В редакции 39 в utility.json появилась шкала сгустков жизни.
+		return league.Hash([]string{attributes, "c6500a9fa7ac66693f176e78fa78496e6da82ac2746b981f9cdb4e3ceeebed92"})
 	case "34", "35", "36", "37":
 		return attributes
 	}
-	return league.Hash([]string{attributes, clientmeta.UtilitySHA256()})
+	return league.Hash([]string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(),
+		fmt.Sprintf("%x", sha256.Sum256(ascendancyData))})
 }
 func revisionForMeta(number, meta string) string {
 	return league.Hash([]string{number, native.TreeDigest(), clientHash, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
@@ -86,8 +96,10 @@ func sameSource(rev string) bool {
 	if clientmeta.SHA256() != "a01fc9703ee403807d0f86f4c8fcc9d43628ab5874ca09b987351b2b1570bc2b" {
 		return false
 	}
-	if rev == formulaRevision("30") || rev == formulaRevision("31") || rev == formulaRevision("32") || rev == formulaRevision("33") || rev == formulaRevision("34") || rev == formulaRevision("35") || rev == formulaRevision("36") || rev == formulaRevision("37") {
-		return true
+	for _, number := range []string{"30", "31", "32", "33", "34", "35", "36", "37", "38"} {
+		if rev == formulaRevision(number) {
+			return true
+		}
 	}
 	// Редакции со снимком 27353744 и теми же таблицами действий.
 	for _, number := range []string{"16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29"} {

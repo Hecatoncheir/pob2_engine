@@ -62,7 +62,7 @@ func attributeView(m build.Model, p native.Position) native.Position {
 
 func geometryNode(m build.Model, p native.Position) build.TreeGeometryNode {
 	p = attributeView(m, p)
-	mode := map[build.TreeAllocationMode]int{build.AllocationWeaponSet1: 1, build.AllocationWeaponSet2: 2}[m.PassiveAllocations[strconv.Itoa(p.ID)]]
+	mode := m.PassiveAllocations[strconv.Itoa(p.ID)].Weapon()
 	size := 44.0
 	if p.Kind != "Normal" {
 		size = 70
@@ -163,7 +163,11 @@ func allocatePath(m build.Model, e build.TreeNodeEdit, p native.Position) (build
 		mode = build.AllocationCommon
 	}
 	for _, id := range route.Nodes {
-		change.Allocations = append(change.Allocations, build.PassiveAllocationChange{NodeID: id, After: mode})
+		after := mode
+		if weaponMastery(p.ID) && id != p.ID {
+			after = build.AllocationCommon
+		}
+		change.Allocations = append(change.Allocations, build.PassiveAllocationChange{NodeID: id, After: after})
 	}
 	return change, nil
 }
@@ -189,10 +193,12 @@ func (c *Calculator) editPosition(ctx context.Context, m build.Model, e build.Tr
 	if n.Kind == "ClassStart" || n.Kind == "AscendClassStart" {
 		return change, fmt.Errorf("недоступный узел %d", e.NodeID)
 	}
-	if n.Branch != "" || n.Kind == "Socket" {
-		e.AllocationMode = build.AllocationCommon
+	mode, err := allocationMode(m, e, n)
+	if err != nil {
+		return change, err
 	}
-	change, err := c.changePath(m, e, start, n)
+	e.AllocationMode = mode
+	change, err = c.changePath(m, e, start, n)
 	if err != nil {
 		return change, err
 	}
@@ -204,6 +210,20 @@ func (c *Calculator) editPosition(ctx context.Context, m build.Model, e build.Tr
 	}
 	change.Points = c.previewPoints(m, change)
 	return change, ctx.Err()
+}
+
+func allocationMode(m build.Model, e build.TreeNodeEdit, n native.Position) (build.TreeAllocationMode, error) {
+	if weaponMastery(n.ID) && e.Action == "allocate" {
+		if e.AllocationMode.Weapon() == 0 {
+			e.AllocationMode = weaponMode(m.WeaponSet)
+		}
+		if hasMastery(m, e.AllocationMode.Weapon()) {
+			return "", fmt.Errorf("набор уже имеет мастерство оружия")
+		}
+	} else if n.Branch != "" || n.Kind == "Socket" {
+		e.AllocationMode = build.AllocationCommon
+	}
+	return e.AllocationMode, nil
 }
 
 func (c *Calculator) previewPoints(m build.Model, change build.PassiveChange) *build.PassivePointsChange {
@@ -235,6 +255,8 @@ func spendPassive(points *build.PassivePoints, m build.Model, id int, mode build
 		points.WeaponSet1++
 	case build.AllocationWeaponSet2:
 		points.WeaponSet2++
+	case build.AllocationWeaponSet3:
+		points.WeaponSet3++
 	default:
 		points.Passives++
 	}
@@ -271,24 +293,56 @@ func (c *Calculator) changePath(m build.Model, e build.TreeNodeEdit, start int, 
 
 // Снимаем и ту часть ветви, которая теряет связь с началом дерева.
 func (c *Calculator) reachable(m build.Model, start, remove int) map[int]bool {
-	seen := map[int]bool{start: true}
 	allowed := eligibleNodes(m)
-	queue := []int{start}
-	if id := c.ascendStart(m); id != 0 {
+	seen := map[int]bool{}
+	delete(allowed, remove)
+	// Сначала обходим восхождение. От него зависят третья ветка оружия,
+	// дополнительные пути Оракула и вторая стартовая точка.
+	if asc := c.ascendStart(m); asc != 0 {
+		c.followPaths(m, []int{asc}, allowed, seen, false)
+	}
+	starts := []int{start}
+	if seen[16433] {
+		if extra := pathSeekerStart(m); extra != 0 {
+			starts = append(starts, extra)
+		}
+	}
+	c.followPaths(m, starts, allowed, seen, seen[native.UnseenPath])
+	return seen
+}
+
+func (c *Calculator) followPaths(m build.Model, queue []int, allowed, seen map[int]bool, oracle bool) {
+	for _, id := range queue {
 		seen[id] = true
-		queue = append(queue, id)
 	}
 	for i := 0; i < len(queue); i++ {
-		n, _ := c.data.Node(queue[i])
-		for _, id := range n.Neighbors {
-			if seen[id] || id == remove || !allowed[id] || !canContinue(m, queue[i], id) {
+		from := queue[i]
+		for _, id := range c.neighbors(m, from, oracle) {
+			if !allowed[id] || seen[id] || !unlockedPath(m, seen, from, id) {
 				continue
 			}
 			seen[id] = true
 			queue = append(queue, id)
 		}
 	}
-	return seen
+}
+
+func unlockedPath(m build.Model, seen map[int]bool, from, id int) bool {
+	if !seen[50042] && m.PassiveAllocations[strconv.Itoa(id)] == build.AllocationWeaponSet3 {
+		return false
+	}
+	return canContinue(m, from, id)
+}
+
+func (c *Calculator) neighbors(m build.Model, id int, oracle bool) []int {
+	if oracle {
+		v, err := native.Lookup(m.Class, m.AscendancyID, id)
+		if err == nil {
+			return v.Edges
+		}
+	}
+	n, _ := c.data.Node(id)
+	return n.Neighbors
 }
 
 func (c *Calculator) refund(m build.Model, start, remove int) build.PassiveChange {
@@ -398,5 +452,7 @@ func keepAllocation(result *build.TreeClassChange, m build.Model, key string) {
 		result.WeaponOne = appendID(result.WeaponOne)
 	case build.AllocationWeaponSet2:
 		result.WeaponTwo = appendID(result.WeaponTwo)
+	case build.AllocationWeaponSet3:
+		result.WeaponThree = appendID(result.WeaponThree)
 	}
 }

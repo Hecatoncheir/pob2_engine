@@ -3,7 +3,6 @@ package engine
 import (
 	"cmp"
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"slices"
 	"strconv"
@@ -13,6 +12,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 var ranks = map[string]string{"default": "По условиям сборки", "normal": "Обычный", "magic": "Магический", "rare": "Редкий", "unique": "Уникальный", "mapBoss": "Босс карты", "pinnacle": "Вершинный босс"}
@@ -163,6 +163,7 @@ func applyTargetLife(m build.Model, r *calculation.Result, level int, kind strin
 
 func finishOpponent(m build.Model, r *calculation.Result) {
 	s := r.Stats
+	targetLifeEffects(r)
 	if s["EnemyHitPool"] > 0 && s["FullDPS"] > 0 && s["StormTrials"] == 0 {
 		s["EstimatedKillSeconds"] = rules.Number("kill_time", s["EnemyHitPool"], s["FullDPS"])
 		assumption(r, "target.time", "Время убийства оценено по среднему DPS без фаз и восстановления цели.")

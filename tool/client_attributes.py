@@ -1,4 +1,4 @@
-"""Характеристики активных камней из таблиц GGG для Барьера добродетели."""
+"""Характеристики активных камней и цвета поддержек из таблиц GGG."""
 import argparse
 import json
 from pathlib import Path
@@ -12,17 +12,25 @@ def extract(folder, catalog):
     gems = Table(read(folder, "skillgems.datc64"), 250)
     active = {g["id"] for g in catalog["gems"] if not g["support"]}
     result = {}
+    supports = {g["id"] for g in catalog["gems"] if g["support"]}
+    colours = {}
     for i in range(gems.count):
         key = bases.text(gems.get(i, 0, "Q"))
+        required = [gems.get(i, offset) for offset in (16, 20, 24)]
+        if key in supports:
+            # Камни без единственной характеристики не окрашиваем по догадке.
+            single = [i for i, value in enumerate(required) if value > 0]
+            colours[key] = ("Red", "Green", "Blue")[single[0]] if len(single) == 1 else ""
         if key not in active:
             continue
-        required = [gems.get(i, offset) for offset in (16, 20, 24)]
         if sum(required) not in (0, 100):
             raise ValueError(f"Проверьте требования камня {key} {required}")
         result[key] = required
     if set(result) != active:
         raise ValueError("Неполная таблица требований активных камней")
-    return {"build": str(catalog["build"]), "attributes": result}
+    if set(colours) != supports:
+        raise ValueError("Неполная таблица камней поддержки")
+    return {"build": str(catalog["build"]), "attributes": result, "supportColours": colours}
 
 
 if __name__ == "__main__":

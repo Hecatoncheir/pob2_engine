@@ -160,6 +160,15 @@ func (w *Workbench) commit(ctx context.Context, d *build.Document, name string) 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if w.mode == build.AllocationWeaponSet3 {
+		m, err := d.Model()
+		if err != nil {
+			return nil, err
+		}
+		if !m.HasThirdWeaponSet() {
+			w.mode = build.AllocationCommon
+		}
+	}
 	w.doc, w.name = d, name
 	w.revision++
 	w.power = nil
@@ -262,13 +271,7 @@ func (w *Workbench) treeOptions(ctx context.Context, a row) (*build.Document, er
 		if a["mode"] == nil {
 			return nil, fmt.Errorf("укажите класс, восхождение или режим")
 		}
-		index := num(a, "mode")
-		modes := []build.TreeAllocationMode{build.AllocationCommon, build.AllocationWeaponSet1, build.AllocationWeaponSet2}
-		if index < 0 || index >= len(modes) {
-			return nil, fmt.Errorf("неверный режим распределения")
-		}
-		w.mode = modes[index]
-		return w.doc, nil
+		return w.setAllocationMode(num(a, "mode"))
 	}
 	mode := ""
 	if a["reset"] == true {
@@ -279,6 +282,25 @@ func (w *Workbench) treeOptions(ctx context.Context, a row) (*build.Document, er
 		return nil, err
 	}
 	return w.doc.WithResolvedTreeClass(change)
+}
+
+func (w *Workbench) setAllocationMode(index int) (*build.Document, error) {
+	modes := []build.TreeAllocationMode{build.AllocationCommon, build.AllocationWeaponSet1, build.AllocationWeaponSet2, build.AllocationWeaponSet3}
+	if index < 0 || index >= len(modes) {
+		return nil, fmt.Errorf("неверный режим распределения")
+	}
+	if modes[index] == build.AllocationWeaponSet3 {
+		m, err := w.doc.Model()
+		if err != nil {
+			return nil, err
+		}
+		connected, _ := w.connected(m)
+		if !connected.HasThirdWeaponSet() {
+			return nil, fmt.Errorf("третий набор требует узел 50042")
+		}
+	}
+	w.mode = modes[index]
+	return w.doc, nil
 }
 
 func (w *Workbench) tree(ctx context.Context) (row, error) {

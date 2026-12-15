@@ -10,7 +10,7 @@ import (
 )
 
 type treeNodeTooltipInput struct {
-	AllocationMode   build.TreeAllocationMode `json:"allocation_mode,omitempty" jsonschema:"common, weapon_set_1 или weapon_set_2"`
+	AllocationMode   build.TreeAllocationMode `json:"allocation_mode,omitempty" jsonschema:"common, weapon_set_1, weapon_set_2 или weapon_set_3"`
 	ExpectedRevision uint64                   `json:"expected_revision,omitempty" jsonschema:"Ноль читает последний снимок сессии"`
 	NodeID           uint32                   `json:"node_id" jsonschema:"ID узла активной спецификации"`
 	Compare          bool                     `json:"compare,omitempty" jsonschema:"Показать изменение расчёта от узла"`

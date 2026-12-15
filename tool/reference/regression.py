@@ -16,6 +16,9 @@ def reports(directory):
         if data['input'] in seen:
             raise ValueError(f'Повтор сборки {path.name}')
         seen.add(data['input'])
+        for issue in data['issues']:
+            if issue['code'] == 'unsupported':
+                raise ValueError(f"{path.stem} · {issue['path']} · {issue['message']}")
         stats = data['stats']
         yield [path.stem, data['input'], *[stats.get(key) for key in FIELDS]]
     if len(seen) != 540:

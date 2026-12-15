@@ -37,11 +37,8 @@ var hoverStats = []struct{ key, label string }{
 }
 
 func (c *Calculator) comparePath(ctx context.Context, t *build.TreeNodeTooltip, m build.Model, mode build.TreeAllocationMode) {
-	if mode == build.AllocationWeaponSet1 {
-		m.WeaponSet = 1
-	}
-	if mode == build.AllocationWeaponSet2 {
-		m.WeaponSet = 2
+	if set := mode.Weapon(); set != 0 {
+		m.WeaponSet = set
 	}
 	before, err := c.evaluate(ctx, m, calculation.Result{Stats: map[string]float64{}})
 	if err != nil {
@@ -63,7 +60,7 @@ func (c *Calculator) appendImpact(ctx context.Context, t *build.TreeNodeTooltip,
 	}
 	for _, id := range ids {
 		m.Nodes = append(m.Nodes, int(id))
-		if mode == build.AllocationWeaponSet1 || mode == build.AllocationWeaponSet2 {
+		if mode.Weapon() != 0 {
 			m.PassiveAllocations[strconv.Itoa(int(id))] = mode
 		}
 	}

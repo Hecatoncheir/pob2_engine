@@ -1,13 +1,13 @@
 package engine
 
 import (
+	"math"
+	"regexp"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
-	"math"
-	"regexp"
 )
 
 var maxDarknessLine = regexp.MustCompile(`^\+([0-9]+) (?:to maximum darkness|к максимуму тьмы)$`)
@@ -28,7 +28,7 @@ func shadeProperty(line, source string) modifier.List {
 	return mods
 }
 
-func bladeProperties(m build.Model, r *calculation.Result, e native.Encounter) {
+func bladeProperties(r *calculation.Result) {
 	s, mods := r.Stats, r.Modifiers
 	base := func(k string) float64 { return mods.Resolve(k, nil).Base }
 	s["MaxDarkness"] = 30 + base("MaxDarkness")
@@ -45,10 +45,6 @@ func bladeProperties(m build.Model, r *calculation.Result, e native.Encounter) {
 	s["DaggerReachBonus"] = base("DaggerReach")
 	s["ProjectileSpeedPct"] = mods.Resolve("ProjectileSpeed", nil).Increased
 	s["LightRadiusPct"] = mods.Resolve("LightRadius", nil).Increased
-	if e.Conditions["enemyBlinded"] && !e.Conditions["linkedHazard"] {
-		applySight(r, configured(m, "presenceDistance", e.Distance) <= clientmeta.Hazards().Presence)
-		reportIncoming(m, r)
-	}
 }
 
 func setupBlades(m build.Model, r *calculation.Result, main, off equipment, g build.Gem, source string) {

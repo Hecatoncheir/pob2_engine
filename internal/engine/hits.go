@@ -78,9 +78,7 @@ func addCritical(r *calculation.Result, chance float64, source string) {
 }
 
 func (c *Calculator) held(m build.Model, slot string) equipment {
-	if m.WeaponSet == 2 {
-		slot += " Swap"
-	}
+	slot += setSuffix(m.WeaponSet)
 	item, err := findItem(m, m.Slots[slot])
 	if err != nil {
 		return equipment{}

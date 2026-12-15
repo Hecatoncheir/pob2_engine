@@ -1,0 +1,18 @@
+{
+  "client": "27353744", "tree": "1.0.0", "tolerance": 1e-9,
+  "cases": [
+    {"build":"Witch-2-00", "skill":"Life Remnants", "conditions":{"trapKillsPerSecond":1,"collectLifeRemnants":false},
+     "expected":{"LifeRemnantsFromHits":3,"LifeRemnantsFromKills":2,"LifeRemnantsRestored":0,"RotationLifeRemaining":527}},
+    {"build":"Witch-2-00", "skill":"Life Remnants", "conditions":{"trapKillsPerSecond":1,"collectLifeRemnants":true},
+     "expected":{"LifeRemnantsRestored":1020,"LifeOverflowPeak":530,"RotationLifeRemaining":1547}},
+    {"build":"Duelist-1-02", "invalid":["tree.49122"], "expected":{"WeaponSetLimit":3}},
+    {"build":"Duelist-1-02", "masteries":{"1":32805,"3":49122}, "weaponSet":3,
+     "expected":{"WeaponSetLimit":3,"Weapon1Mastery":32805,"Weapon3Mastery":49122,"Weapon1Points":0,"Weapon3Points":0}},
+    {"build":"Warrior-3-01", "weaponSet":2, "invalid":["item.3.Body Armour"], "expected":{"Armour":303,"Dex":79}},
+    {"build":"Warrior-3-01", "weaponSet":2, "chest":"Iron Cuirass", "expected":{"Armour":665,"Dex":79}},
+    {"build":"Monk-1-03", "weaponSet":2, "expected":{"StonefistTransformed":1,"Int":104,"CooldownRecoveryPct":5,"EnergyShield":86}},
+    {"build":"Monk-1-09", "weaponSet":2, "expected":{"StonefistTransformed":1,"Dex":90,"StonefistExtraProjectileChance":24,"EnergyShield":106}},
+    {"build":"Huntress-2-01", "weaponSet":2, "conditions":{"uniqueTamedBeast":true,"rotationSeconds":45},
+     "unsupported":["tree.39887.spirit"], "expected":{"BeastSpiritWindows":3,"BeastSpiritChanges":2,"BeastSpiritLastSeconds":5,"UniqueBeastMovementFactor":1.3}}
+  ]
+}

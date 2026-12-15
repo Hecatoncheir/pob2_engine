@@ -14,6 +14,25 @@ import (
 type Conditions map[string]bool
 
 var conditionalSuffixes = []struct{ suffix, key string }{
+	{" if you've gained a power charge recently", "powerGainedRecently"},
+	{" if you've used a life flask in the past 8 seconds", "lifeFlaskUsed"},
+	{" if you've used a flask in the past 8 seconds", "flaskUsed"},
+	{" if you have consumed a corpse recently", "corpseConsumedRecently"},
+	{" if you have shapeshifted to human form recently", "humanRecently"},
+	{" if you've ignited an enemy recently", "ignitedRecently"},
+	{" while wielding a martial weapon", "martialWeapon"},
+	{" while dual wielding", "dualWielding"},
+	{" against maimed enemies", "enemyMaimed"},
+	{" against stunned enemies", "enemyStunned"},
+	{" against heavy stunned enemies", "enemyHeavyStunned"},
+	{" against enemies that have exited your presence recently", "leftPresence"},
+	{" against poisoned enemies", "enemyPoisoned"},
+	{" against frozen targets", "enemyFrozen"},
+	{" when on low life", "lowLife"},
+	{" if you've chilled an enemy recently", "chilledRecently"},
+	{" against enemies affected by blood boils", "enemyBloodBoils"},
+	{" against rare or unique enemies", "rareOrUnique"},
+	{" against enemies with an open weakness", "openWeakness"},
 	{" against undead enemies", "enemyUndead"},
 	{" against hindered enemies", "enemyHindered"},
 	{" while parrying", "parrying"},
@@ -94,7 +113,11 @@ func (c Conditions) active(key string) bool {
 // Только безусловный текст до одного из известных окончаний.
 // Неизвестный остаток не превращается в постоянное свойство.
 var conditionalStats = map[string]string{
-	"stun threshold": "StunThreshold", "skill speed": "Speed", "area of effect": "SkillArea",
+	"mana cost efficiency of attacks":    "AttackCostEfficiency",
+	"chance to inflict ailments":         "AilmentChance",
+	"minions deal damage":                "MinionDamage",
+	"duration of chill inflicted on you": "IncomingChillDuration",
+	"stun threshold":                     "StunThreshold", "skill speed": "Speed", "area of effect": "SkillArea",
 
 	"critical damage bonus": "CritBonus",
 	"critical hit chance":   "CritChance",
@@ -137,6 +160,9 @@ func conditionalBonus(line, source string) modifier.List {
 
 func (c Conditions) parse(line, source string) (modifier.List, bool) {
 	line = strings.ToLower(line)
+	if _, ok := fixedProtection[line]; ok {
+		return protectionLine(line, source), true
+	}
 	for _, rule := range conditionalSuffixes {
 		first, found := strings.CutSuffix(line, rule.suffix)
 		if !found {
@@ -172,6 +198,9 @@ func (c Conditions) match(key, line, source string) (modifier.List, bool) {
 
 // В отчёте различаем неизвестное условие и явно выключенный эффект.
 func (n *Node) needsCondition(line, source string, c Conditions) bool {
+	if _, ok := fixedProtection[strings.ToLower(line)]; ok {
+		return false
+	}
 	if c == nil {
 		return false
 	}
@@ -207,6 +236,16 @@ func (n *Node) conditionalProperty(line, source string, c Conditions) (modifier.
 	return mods, true
 }
 
+func (n *Node) protectionProperty(line, source string, c Conditions) (modifier.List, bool) {
+	if mods, ok := n.conditionalProperty(line, source, c); ok {
+		return mods, true
+	}
+	if n.needsCondition(line, source, c) {
+		return nil, true
+	}
+	return c.parse(line, source)
+}
+
 func (n *Node) protection(c Conditions) modifier.List {
 	if n.Unknown == 0 {
 		return nil
@@ -214,22 +253,10 @@ func (n *Node) protection(c Conditions) modifier.List {
 	var result modifier.List
 	source := fmt.Sprintf("tree.%d", n.Position)
 	for _, line := range n.Lines {
-		if mods, ok := n.conditionalProperty(line, source, c); ok {
-			result = append(result, mods...)
-			n.Unknown--
-			if n.Unknown == 0 {
-				break
-			}
+		if c["linkedHazard"] && strings.HasSuffix(line, "if you've Chilled an Enemy Recently") {
 			continue
 		}
-		if n.needsCondition(line, source, c) {
-			n.Unknown--
-			if n.Unknown == 0 {
-				break
-			}
-			continue
-		}
-		mods, ok := c.parse(line, source)
+		mods, ok := n.protectionProperty(line, source, c)
 		if !ok {
 			continue
 		}

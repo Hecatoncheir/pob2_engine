@@ -205,21 +205,13 @@ func (c *Calculator) importPassives(d *build.Document, tree characterTreeData, p
 	if err != nil {
 		return nil, err
 	}
-	modes := map[int]build.TreeAllocationMode{}
-	sets := map[string]build.TreeAllocationMode{"set1": build.AllocationWeaponSet1, "set2": build.AllocationWeaponSet2}
-	for key, list := range tree.Specialisations {
-		if len(list) > 0 && sets[key] == "" {
-			return nil, fmt.Errorf("неподдерживаемая специализация дерева %q", key)
-		}
-		for _, id := range list {
-			if old, ok := modes[id]; ok && old != sets[key] {
-				return nil, fmt.Errorf("узел %d одновременно в двух наборах", id)
-			}
-			modes[id] = sets[key]
-		}
+	modes, err := importWeaponModes(m, tree)
+	if err != nil {
+		return nil, err
 	}
 	ids := append(tree.Hashes, tree.Specialisations["set1"]...)
 	ids = append(ids, tree.Specialisations["set2"]...)
+	ids = append(ids, tree.Specialisations["set3"]...)
 	change := passiveImport(m, ids, modes)
 	p.Passives = len(change.Added)
 	if p.Passives == 0 {
@@ -237,6 +229,34 @@ func (c *Calculator) importPassives(d *build.Document, tree characterTreeData, p
 		return nil, fmt.Errorf("проверьте недоступные или отсоединённые пассивы %v", invalid)
 	}
 	return d, nil
+}
+
+func importWeaponModes(m build.Model, tree characterTreeData) (map[int]build.TreeAllocationMode, error) {
+	modes := map[int]build.TreeAllocationMode{}
+	sets := map[string]build.TreeAllocationMode{"set1": build.AllocationWeaponSet1, "set2": build.AllocationWeaponSet2, "set3": build.AllocationWeaponSet3}
+	m.Nodes = tree.Hashes
+	if len(tree.Specialisations["set3"]) > 0 && !m.HasThirdWeaponSet() {
+		return nil, fmt.Errorf("третий набор требует узел 50042")
+	}
+	for key, list := range tree.Specialisations {
+		if len(list) > 0 && sets[key] == "" {
+			return nil, fmt.Errorf("неподдерживаемая специализация дерева %q", key)
+		}
+		if err := assignImportedNodes(modes, list, sets[key]); err != nil {
+			return nil, err
+		}
+	}
+	return modes, nil
+}
+
+func assignImportedNodes(modes map[int]build.TreeAllocationMode, nodes []int, set build.TreeAllocationMode) error {
+	for _, id := range nodes {
+		if old, ok := modes[id]; ok && old != set {
+			return fmt.Errorf("узел %d одновременно в двух наборах", id)
+		}
+		modes[id] = set
+	}
+	return nil
 }
 
 func passiveImport(m build.Model, ids []int, modes map[int]build.TreeAllocationMode) build.PassiveChange {

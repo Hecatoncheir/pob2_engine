@@ -10,6 +10,8 @@ import (
 )
 
 type killEvents struct {
+	bloodLoss                                                       float64
+	leech                                                           native.LeechSource
 	fullChance                                                      float64
 	fullProgress                                                    remainder
 	next, interval, life, restored, probability, progress, returned float64
@@ -32,6 +34,17 @@ func (k *killEvents) prepare(m build.Model, r *calculation.Result, manual []*dam
 	if rate <= 0 {
 		return
 	}
+	if pct := r.Modifiers.Resolve("BloodLossLeechPct", nil).Base; pct > 0 {
+		lost := configured(m, "bloodLossOnKill", 0)
+		if r.Stats["EnemyLife"] > 0 {
+			lost = min(lost, r.Stats["EnemyLife"])
+		}
+		k.bloodLoss = lost * pct / 100
+		k.leech = native.SkillDamage{Mods: r.Modifiers}.LeechSource("Life", 0, false, false)
+		if m.Config["bloodLossOnKill"].Value == "" {
+			missing(r, "bloodLossOnKill", "Укажите накопленную потерю крови противника к моменту убийства.")
+		}
+	}
 	k.interval = 1 / rate
 	k.mana = r.Stats["ManaOnCriticalKill"]
 	k.criticalRate = min(1, configured(m, "criticalKillsPerSecond", 0)/rate)
@@ -50,6 +63,8 @@ func (k *killEvents) process(f *fight) {
 		return
 	}
 	k.next += k.interval
+	f.remnants.kill(f)
+	f.life.addLeech(f.now, k.bloodLoss*k.leech.Amount*(1-f.resistance/100), k.leech)
 	amount := k.life
 	if k.fullProgress.take(k.fullChance) > 0 {
 		amount = f.life.cap

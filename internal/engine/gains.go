@@ -54,22 +54,15 @@ func hasGemRange(s map[string]float64) bool {
 func applyGains(r *calculation.Result) {
 	g := damageGains(r.Modifiers)
 	g["Chaos"] += r.Stats["QualityGainChaos"]
-	physical, lightning, total := weaponStats{}, weaponStats{}, weaponStats{}
-	for _, name := range damageElements {
-		scope := modifier.Scope{strings.ToLower(name): true}
-		base := weaponStats{Min: r.Modifiers.Resolve("DamageMin", scope).Base, Max: r.Modifiers.Resolve("DamageMax", scope).Base}
-		if name == "Physical" {
-			physical = base
-		}
-		if name == "Lightning" {
-			lightning = base
-		}
-		total.Min += base.Min
-		total.Max += base.Max
-	}
+	physical, lightning, cold, total := gainBases(r)
 	for _, name := range damageElements {
 		lo := g.extra(name, total.Min, physical.Min, lightning.Min)
 		hi := g.extra(name, total.Max, physical.Max, lightning.Max)
+		if name == "Fire" {
+			ratio := r.Modifiers.Resolve("FireFromCold", nil).Base / 100
+			lo += cold.Min * ratio
+			hi += cold.Max * ratio
+		}
 		if hi > 0 {
 			addRange(r, strings.ToLower(name), weaponStats{Min: lo, Max: hi}, 1, "gain."+name)
 		}
@@ -80,6 +73,25 @@ func applyGains(r *calculation.Result) {
 	if lightning.Max > 0 && g["LightningAsCold"] > 0 {
 		r.Stats["LightningAsColdPct"] = g["LightningAsCold"]
 	}
+}
+
+func gainBases(r *calculation.Result) (physical, lightning, cold, total weaponStats) {
+	for _, name := range damageElements {
+		scope := modifier.Scope{strings.ToLower(name): true}
+		base := weaponStats{Min: r.Modifiers.Resolve("DamageMin", scope).Base, Max: r.Modifiers.Resolve("DamageMax", scope).Base}
+		if name == "Physical" {
+			physical = base
+		}
+		if name == "Cold" {
+			cold = base
+		}
+		if name == "Lightning" {
+			lightning = base
+		}
+		total.Min += base.Min
+		total.Max += base.Max
+	}
+	return
 }
 
 // У каждой части свои модификаторы конечного типа урона. Исходные свойства

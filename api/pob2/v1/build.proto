@@ -180,7 +180,7 @@ message TreeNodeEdit {
   string action = 2;
   // strength, dexterity или intelligence. При allocate поле необязательно.
   string attribute = 3;
-  // common, weapon_set_1 или weapon_set_2. Отсутствие сохраняет поведение 0.0.11.
+  // common, weapon_set_1, weapon_set_2 или weapon_set_3. Отсутствие сохраняет поведение 0.0.11.
   string allocation_mode = 4;
 }
 
@@ -452,6 +452,7 @@ message PassivePoints {
   uint32 passives = 1;
   uint32 weapon_set_1 = 2;
   uint32 weapon_set_2 = 3;
+  uint32 weapon_set_3 = 4;
 }
 
 message PassivePointsChange {

@@ -508,6 +508,9 @@ func (d *Document) editSelection(edit SelectionEdit) error {
 		info, _ := d.root.child("Build")
 		setMainGroup(info, edit.MainGroup)
 	}
+	if edit.Sets != nil && edit.WeaponSet == 0 && (edit.Sets.Tree != 0 || edit.Sets.Items != 0) {
+		return d.syncWeaponSet()
+	}
 	return d.selectWeaponSet(edit.WeaponSet)
 }
 
@@ -550,17 +553,54 @@ func (d *Document) selectSet(name, attribute string, id int) error {
 	return nil
 }
 
+func (m Model) HasThirdWeaponSet() bool {
+	return m.Class == "Duelist" && m.AscendancyID == 1 && slices.Contains(m.Nodes, 50042)
+}
+
+// После смены дерева сохраняем вещи третьего набора в документе,
+// но возвращаем активный набор на первый, если доступ потерян.
+func (d *Document) syncWeaponSet() error {
+	m, err := d.Model()
+	if err != nil {
+		return err
+	}
+	if m.WeaponSet == 3 && !m.HasThirdWeaponSet() {
+		return d.selectWeaponSet(1)
+	}
+	return nil
+}
+
+func (d *Document) checkThirdWeapon(id int) error {
+	if id != 3 {
+		return nil
+	}
+	m, err := d.Model()
+	if err != nil {
+		return err
+	}
+	if !m.HasThirdWeaponSet() {
+		return fmt.Errorf("третий набор оружия требует узел 50042")
+	}
+	return nil
+}
+
 func (d *Document) selectWeaponSet(id int) error {
 	if id == 0 {
 		return nil
 	}
-	if id != 1 && id != 2 {
-		return fmt.Errorf("вариант оружия: 1 или 2")
+	if id < 1 || id > 3 {
+		return fmt.Errorf("вариант оружия от 1 до 3")
+	}
+	if err := d.checkThirdWeapon(id); err != nil {
+		return err
 	}
 	set, err := d.active("Items", "ItemSet", "activeItemSet")
 	if err != nil {
 		return err
 	}
 	set.set("useSecondWeaponSet", strconv.FormatBool(id == 2))
+	if id == 3 || set.attr("useThirdWeaponSet", "") != "" {
+		set.set("useThirdWeaponSet", strconv.FormatBool(id == 3))
+	}
 	return nil
 }

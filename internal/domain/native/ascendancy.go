@@ -36,6 +36,9 @@ func (c character) roots() []int {
 	if c.selected.Start == 0 {
 		return []int{c.Start}
 	}
+	if c.extraStart != 0 {
+		return []int{c.Start, c.selected.Start, c.extraStart}
+	}
 	return []int{c.Start, c.selected.Start}
 }
 
@@ -81,7 +84,7 @@ func (t *tree) position(c character, id int) Position {
 }
 
 func Lookup(name string, asc, id int) (Position, error) {
-	t, err := official()
+	t, err := characterTree(name, asc)
 	if err != nil {
 		return Position{}, err
 	}

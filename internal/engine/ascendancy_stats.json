@@ -1,0 +1,1842 @@
+{
+  "bonded": {
+    "RuneAccuracy.1": {
+      "attack_additional_critical_strike_chance_permyriad": 100
+    },
+    "RuneAccuracy.3": {
+      "base_critical_strike_multiplier_+": 25
+    },
+    "RuneAccuracy.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneAccuracyGreater.1": {
+      "attack_additional_critical_strike_chance_permyriad": 100
+    },
+    "RuneAccuracyGreater.3": {
+      "base_critical_strike_multiplier_+": 25
+    },
+    "RuneAccuracyGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneAccuracyLesser.1": {
+      "attack_additional_critical_strike_chance_permyriad": 100
+    },
+    "RuneAccuracyLesser.3": {
+      "base_critical_strike_multiplier_+": 25
+    },
+    "RuneAccuracyLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneAccuracyPerfect.1": {
+      "attack_additional_critical_strike_chance_permyriad": 100
+    },
+    "RuneAccuracyPerfect.3": {
+      "base_critical_strike_multiplier_+": 25
+    },
+    "RuneAccuracyPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneCold.1": {
+      "hit_damage_freeze_multiplier_+%": 30
+    },
+    "RuneCold.3": {
+      "hit_damage_freeze_multiplier_+%": 30
+    },
+    "RuneCold.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneColdGreater.1": {
+      "hit_damage_freeze_multiplier_+%": 30
+    },
+    "RuneColdGreater.3": {
+      "hit_damage_freeze_multiplier_+%": 30
+    },
+    "RuneColdGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneColdLesser.1": {
+      "hit_damage_freeze_multiplier_+%": 30
+    },
+    "RuneColdLesser.3": {
+      "hit_damage_freeze_multiplier_+%": 30
+    },
+    "RuneColdLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneColdPerfect.1": {
+      "hit_damage_freeze_multiplier_+%": 30
+    },
+    "RuneColdPerfect.3": {
+      "hit_damage_freeze_multiplier_+%": 30
+    },
+    "RuneColdPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneDexterity.1": {
+      "attack_maximum_added_lightning_damage": 16,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_lightning_damage": 1,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneDexterity.3": {
+      "base_evasion_rating": 80
+    },
+    "RuneDexterity.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneDexterityGreater.1": {
+      "attack_maximum_added_lightning_damage": 16,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_lightning_damage": 1,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneDexterityGreater.3": {
+      "base_evasion_rating": 80
+    },
+    "RuneDexterityGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneDexterityLesser.1": {
+      "attack_maximum_added_lightning_damage": 16,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_lightning_damage": 1,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneDexterityLesser.3": {
+      "base_evasion_rating": 80
+    },
+    "RuneDexterityLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneDexterityPerfect.1": {
+      "attack_maximum_added_lightning_damage": 16,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_lightning_damage": 1,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneDexterityPerfect.3": {
+      "base_evasion_rating": 80
+    },
+    "RuneDexterityPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneEnhance.1": {
+      "broken_armour_and_sundered_armour_debuff_effect_+%": 20
+    },
+    "RuneEnhance.3": {
+      "hit_damage_immobilisation_multiplier_+%": 15
+    },
+    "RuneEnhance.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneEnhanceGreater.1": {
+      "broken_armour_and_sundered_armour_debuff_effect_+%": 20
+    },
+    "RuneEnhanceGreater.3": {
+      "hit_damage_immobilisation_multiplier_+%": 15
+    },
+    "RuneEnhanceGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneEnhanceLesser.1": {
+      "broken_armour_and_sundered_armour_debuff_effect_+%": 20
+    },
+    "RuneEnhanceLesser.3": {
+      "hit_damage_immobilisation_multiplier_+%": 15
+    },
+    "RuneEnhanceLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneEnhancePerfect.1": {
+      "broken_armour_and_sundered_armour_debuff_effect_+%": 20
+    },
+    "RuneEnhancePerfect.3": {
+      "hit_damage_immobilisation_multiplier_+%": 15
+    },
+    "RuneEnhancePerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneFire.1": {
+      "base_ignite_effect_+%": 30
+    },
+    "RuneFire.3": {
+      "base_ignite_effect_+%": 30
+    },
+    "RuneFire.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneFireGreater.1": {
+      "base_ignite_effect_+%": 30
+    },
+    "RuneFireGreater.3": {
+      "base_ignite_effect_+%": 30
+    },
+    "RuneFireGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneFireLesser.1": {
+      "base_ignite_effect_+%": 30
+    },
+    "RuneFireLesser.3": {
+      "base_ignite_effect_+%": 30
+    },
+    "RuneFireLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneFirePerfect.1": {
+      "base_ignite_effect_+%": 30
+    },
+    "RuneFirePerfect.3": {
+      "base_ignite_effect_+%": 30
+    },
+    "RuneFirePerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneIntelligence.1": {
+      "attack_maximum_added_cold_damage": 8,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_cold_damage": 5,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneIntelligence.3": {
+      "base_maximum_energy_shield": 50
+    },
+    "RuneIntelligence.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneIntelligenceGreater.1": {
+      "attack_maximum_added_cold_damage": 8,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_cold_damage": 5,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneIntelligenceGreater.3": {
+      "base_maximum_energy_shield": 50
+    },
+    "RuneIntelligenceGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneIntelligenceLesser.1": {
+      "attack_maximum_added_cold_damage": 8,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_cold_damage": 5,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneIntelligenceLesser.3": {
+      "base_maximum_energy_shield": 50
+    },
+    "RuneIntelligenceLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneIntelligencePerfect.1": {
+      "attack_maximum_added_cold_damage": 8,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_cold_damage": 5,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneIntelligencePerfect.3": {
+      "base_maximum_energy_shield": 50
+    },
+    "RuneIntelligencePerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLife.1": {
+      "maximum_life_+%": 5
+    },
+    "RuneLife.3": {
+      "maximum_life_+%": 5
+    },
+    "RuneLife.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLifeGreater.1": {
+      "maximum_life_+%": 5
+    },
+    "RuneLifeGreater.3": {
+      "maximum_life_+%": 5
+    },
+    "RuneLifeGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLifeLesser.1": {
+      "maximum_life_+%": 5
+    },
+    "RuneLifeLesser.3": {
+      "maximum_life_+%": 5
+    },
+    "RuneLifeLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLifePerfect.1": {
+      "maximum_life_+%": 5
+    },
+    "RuneLifePerfect.3": {
+      "maximum_life_+%": 5
+    },
+    "RuneLifePerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLifeRecovery.1": {
+      "life_regeneration_rate_per_minute_%": 24
+    },
+    "RuneLifeRecovery.3": {
+      "damage_taken_goes_to_life_over_4_seconds_%": 8
+    },
+    "RuneLifeRecovery.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLifeRecoveryGreater.1": {
+      "life_regeneration_rate_per_minute_%": 24
+    },
+    "RuneLifeRecoveryGreater.3": {
+      "damage_taken_goes_to_life_over_4_seconds_%": 8
+    },
+    "RuneLifeRecoveryGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLifeRecoveryLesser.1": {
+      "life_regeneration_rate_per_minute_%": 24
+    },
+    "RuneLifeRecoveryLesser.3": {
+      "damage_taken_goes_to_life_over_4_seconds_%": 8
+    },
+    "RuneLifeRecoveryLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLifeRecoveryPerfect.1": {
+      "life_regeneration_rate_per_minute_%": 24
+    },
+    "RuneLifeRecoveryPerfect.3": {
+      "damage_taken_goes_to_life_over_4_seconds_%": 8
+    },
+    "RuneLifeRecoveryPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLightning.1": {
+      "shock_effect_+%": 30
+    },
+    "RuneLightning.3": {
+      "shock_effect_+%": 30
+    },
+    "RuneLightning.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLightningGreater.1": {
+      "shock_effect_+%": 30
+    },
+    "RuneLightningGreater.3": {
+      "shock_effect_+%": 30
+    },
+    "RuneLightningGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLightningLesser.1": {
+      "shock_effect_+%": 30
+    },
+    "RuneLightningLesser.3": {
+      "shock_effect_+%": 30
+    },
+    "RuneLightningLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneLightningPerfect.1": {
+      "shock_effect_+%": 30
+    },
+    "RuneLightningPerfect.3": {
+      "shock_effect_+%": 30
+    },
+    "RuneLightningPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneMana.1": {
+      "maximum_mana_+%": 5
+    },
+    "RuneMana.3": {
+      "maximum_mana_+%": 5
+    },
+    "RuneMana.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneManaGreater.1": {
+      "maximum_mana_+%": 5
+    },
+    "RuneManaGreater.3": {
+      "maximum_mana_+%": 5
+    },
+    "RuneManaGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneManaLesser.1": {
+      "maximum_mana_+%": 5
+    },
+    "RuneManaLesser.3": {
+      "maximum_mana_+%": 5
+    },
+    "RuneManaLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneManaPerfect.1": {
+      "maximum_mana_+%": 5
+    },
+    "RuneManaPerfect.3": {
+      "maximum_mana_+%": 5
+    },
+    "RuneManaPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneManaRecovery.1": {
+      "base_skill_cost_life_instead_of_mana_%": 12
+    },
+    "RuneManaRecovery.3": {
+      "base_mana_cost_efficiency_+%": 16
+    },
+    "RuneManaRecovery.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneManaRecoveryGreater.1": {
+      "base_skill_cost_life_instead_of_mana_%": 12
+    },
+    "RuneManaRecoveryGreater.3": {
+      "base_mana_cost_efficiency_+%": 16
+    },
+    "RuneManaRecoveryGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneManaRecoveryLesser.1": {
+      "base_skill_cost_life_instead_of_mana_%": 12
+    },
+    "RuneManaRecoveryLesser.3": {
+      "base_mana_cost_efficiency_+%": 16
+    },
+    "RuneManaRecoveryLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneManaRecoveryPerfect.1": {
+      "base_skill_cost_life_instead_of_mana_%": 12
+    },
+    "RuneManaRecoveryPerfect.3": {
+      "base_mana_cost_efficiency_+%": 16
+    },
+    "RuneManaRecoveryPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneOfTheAncients24.3": {
+      "exposure_effect_+%": 20
+    },
+    "RuneSpecial1.1": {
+      "minion_damage_+%": 20
+    },
+    "RuneSpecial1.4": {
+      "minion_elemental_resistance_%": 10
+    },
+    "RuneSpecial13.1": {
+      "attack_skill_gem_level_+": 1
+    },
+    "RuneSpecial19.3": {
+      "spell_damage_+%_per_rage": 1
+    },
+    "RuneSpecial2.1": {
+      "invocation_spell_chance_to_cost_half_energy_%": 25
+    },
+    "RuneSpecial2.4": {
+      "thorns_damage_+%": 15
+    },
+    "RuneSpecial21.1": {
+      "base_maximum_fire_damage_resistance_%": 2
+    },
+    "RuneSpecial22.1": {
+      "base_maximum_cold_damage_resistance_%": 2
+    },
+    "RuneSpecial23.1": {
+      "base_maximum_lightning_damage_resistance_%": 2
+    },
+    "RuneSpecial3.1": {
+      "reservation_efficiency_+%_of_herald_skills": 15
+    },
+    "RuneSpecial3.4": {
+      "ailment_threshold_+%": 15
+    },
+    "RuneSpecial4.1": {
+      "exposure_effect_+%": 20
+    },
+    "RuneSpecial4.4": {
+      "base_self_shock_duration_-%": 10
+    },
+    "RuneSpecial5.3": {
+      "archon_delay_expires_x%_faster": 30
+    },
+    "RuneSpecial6.1": {
+      "chance_to_gain_1_more_random_charge_%": 8
+    },
+    "RuneSpecial6.3": {
+      "additional_infusion_gain_chance_%": 12
+    },
+    "RuneSpecial7.1": {
+      "non_skill_base_all_damage_%_to_gain_as_physical": 8
+    },
+    "RuneSpecial7.3": {
+      "non_skill_base_all_damage_%_to_gain_as_physical": 8
+    },
+    "RuneStrength.1": {
+      "attack_maximum_added_fire_damage": 10,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_fire_damage": 6,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneStrength.3": {
+      "base_physical_damage_reduction_rating": 100
+    },
+    "RuneStrength.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneStrengthGreater.1": {
+      "attack_maximum_added_fire_damage": 10,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_fire_damage": 6,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneStrengthGreater.3": {
+      "base_physical_damage_reduction_rating": 100
+    },
+    "RuneStrengthGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneStrengthLesser.1": {
+      "attack_maximum_added_fire_damage": 10,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_fire_damage": 6,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneStrengthLesser.3": {
+      "base_physical_damage_reduction_rating": 100
+    },
+    "RuneStrengthLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneStrengthPerfect.1": {
+      "attack_maximum_added_fire_damage": 10,
+      "attack_maximum_added_physical_damage": 10,
+      "attack_minimum_added_fire_damage": 6,
+      "attack_minimum_added_physical_damage": 6
+    },
+    "RuneStrengthPerfect.3": {
+      "base_physical_damage_reduction_rating": 100
+    },
+    "RuneStrengthPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneStun.1": {
+      "damage_+%_vs_immobilised_enemies": 40
+    },
+    "RuneStun.3": {
+      "hit_damage_immobilisation_multiplier_+%": 30
+    },
+    "RuneStun.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneStunGreater.1": {
+      "damage_+%_vs_immobilised_enemies": 40
+    },
+    "RuneStunGreater.3": {
+      "hit_damage_immobilisation_multiplier_+%": 30
+    },
+    "RuneStunGreater.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneStunLesser.1": {
+      "damage_+%_vs_immobilised_enemies": 40
+    },
+    "RuneStunLesser.3": {
+      "hit_damage_immobilisation_multiplier_+%": 30
+    },
+    "RuneStunLesser.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneStunPerfect.1": {
+      "damage_+%_vs_immobilised_enemies": 40
+    },
+    "RuneStunPerfect.3": {
+      "hit_damage_immobilisation_multiplier_+%": 30
+    },
+    "RuneStunPerfect.4": {
+      "base_maximum_life": 20,
+      "base_maximum_mana": 20
+    },
+    "RuneWard1Greater.4": {
+      "global_armour_evasion_energy_shield_+%": 15
+    },
+    "RuneWard1Lesser.4": {
+      "global_armour_evasion_energy_shield_+%": 15
+    },
+    "RuneWard1Normal.4": {
+      "global_armour_evasion_energy_shield_+%": 15
+    },
+    "RuneWard1Perfect.4": {
+      "global_armour_evasion_energy_shield_+%": 15
+    },
+    "RuneWard2Greater.4": {
+      "base_ward_regeneration_per_minute": 1200
+    },
+    "RuneWard2Lesser.4": {
+      "base_ward_regeneration_per_minute": 600
+    },
+    "RuneWard2Normal.4": {
+      "base_ward_regeneration_per_minute": 900
+    },
+    "RuneWard2Perfect.4": {
+      "base_ward_regeneration_per_minute": 1500
+    },
+    "RuneWardSpecial1.4": {
+      "base_maximum_life_%_to_gain_as_maximum_ward": 2
+    },
+    "RuneWardSpecial15.4": {
+      "flask_life_to_recover_+%": 15
+    },
+    "RuneWardSpecial16.1": {
+      "base_ward_cost_efficiency_+%": -10
+    },
+    "RuneWardSpecial18.1": {
+      "attack_speed_+%_while_missing_ward": 5
+    },
+    "RuneWardSpecial2.4": {
+      "guard_gained_+%": 8
+    },
+    "RuneWardSpecial3.1": {
+      "armour_break_amount_+%": 10
+    },
+    "RuneWardSpecial4.3": {
+      "elemental_damage_+%": 12
+    },
+    "TalismanSpecial2.1": {
+      "non_skill_base_physical_damage_%_to_gain_as_chaos": 13
+    }
+  },
+  "quality": {
+    "AlchemistsBoonPlayer": {
+      "alchemists_boon_attack_speed_granted_+%_during_life_flask": 600,
+      "alchemists_boon_cast_speed_granted_+%_during_mana_flask": 600
+    },
+    "AncestralCryPlayer": {
+      "gem_quality_ancestral_cry_global_fire_damage_granted_+%_final": 500
+    },
+    "AncestralWarriorTotemPlayer": {
+      "totems_attack_speed_+%_per_active_totem": 300
+    },
+    "AnimusExchangePlayer": {
+      "animus_exchange_gain_%_maximum_life_spent_as_ward": 250
+    },
+    "ArcPlayer": {
+      "active_skill_projectile_damage_+%_final_for_each_remaining_chain": 100
+    },
+    "ArcaneParryPlayer": {
+      "base_cooldown_speed_+%": 1500
+    },
+    "ArchmagePlayer": {
+      "archmage_all_damage_%_to_gain_as_lightning_to_grant_to_non_channelling_spells_per_100_max_mana": 50,
+      "archmage_max_mana_permyriad_to_add_to_non_channelled_spell_mana_cost": 10000
+    },
+    "ArcticArmourPlayer": {
+      "arctic_armour_armour_granted_+%_per_stage": 250
+    },
+    "ArmourBreakerPlayer": {
+      "active_skill_physical_damage_+%_final": 1000
+    },
+    "ArmourPiercingBoltsPlayer": {
+      "active_skill_attack_speed_+%_final": 1000
+    },
+    "ArtilleryBallistaPlayer": {
+      "base_number_of_totems_allowed": 50
+    },
+    "AscendancyConductiveRunesPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "AscendancyFragmentsOfThePastPlayer": {
+      "base_skill_effect_duration": 50000
+    },
+    "AscendancyLeylinesPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "AscendancyMetaRemnantsOfKalguurPlayer": {
+      "ward_remnants_gain_per_globe": 1000
+    },
+    "AttritionPlayer": {
+      "presence_area_+%": 2000
+    },
+    "BallLightningPlayer": {
+      "spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova": 500
+    },
+    "BarkskinPlayer": {
+      "active_skill_quality_duration_+%_final": 1000
+    },
+    "BarragePlayer": {
+      "charge_skip_consume_chance_%": 500
+    },
+    "BearFuryOfTheMountainPlayer": {
+      "fury_of_the_mountain_base_maximum_number_of_fissures": 150
+    },
+    "BearRampagePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "BerserkPlayer": {
+      "berserk_maximum_rage_granted_+": 250
+    },
+    "BindSpectrePlayer": {
+      "base_reservation_efficiency_+%": 1000
+    },
+    "BitterDeadPlayer": {
+      "active_skill_chill_effect_+%_final": 1000
+    },
+    "BladeConduitPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "BladePlungePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "BladeVortexPlayer": {
+      "blade_vortex_damage_+%_final_per_additional_impale_extracted": 1500
+    },
+    "BlinkPlayer": {
+      "blink_travel_distance": 1250
+    },
+    "BloodHuntPlayer": {
+      "blood_hunt_explosion_%_blood_loss_to_deal_as_life_loss": 200
+    },
+    "BloodRagePlayer": {
+      "chance_to_gain_1_more_frenzy_charge_%": 500
+    },
+    "BloodhoundsMarkExplosionPlayer": {
+      "active_skill_physical_damage_+%_final": 1000
+    },
+    "BoneCagePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "BoneOfferingPlayer": {
+      "active_skill_quality_duration_+%_final": 1500
+    },
+    "BoneshatterPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "BonestormPlayer": {
+      "active_skill_impale_magnitude_+%_final": 3000
+    },
+    "BriarpatchPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "ChannelledBloodiedBladePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "ChannelledSandScourPlayer": {
+      "sand_disk_base_number_of_disks_to_create": 50
+    },
+    "ChargeRegulationPlayer": {
+      "charge_regulation_damage_per_charge_granted_+%": 100
+    },
+    "ChargedSlashPlayer": {
+      "base_number_of_projectiles": 100
+    },
+    "ChargedStaffPlayer": {
+      "charge_skip_consume_chance_%": 500
+    },
+    "ClusterGrenadePlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_cold": 500,
+      "active_skill_base_all_damage_%_to_gain_as_lightning": 500
+    },
+    "ClusterTrapPlayer": {
+      "base_number_of_projectiles": 150,
+      "base_skill_detonation_time": 25000
+    },
+    "CobraLashPlayer": {
+      "number_of_additional_chains_to_add_after_hitting_the_first_poisoned_target": 200
+    },
+    "CombatFrenzyPlayer": {
+      "skill_combat_frenzy_x_ms_cooldown": -50000
+    },
+    "CometPlayer": {
+      "damage_+%_vs_frozen_enemies": 2000
+    },
+    "ConcussiveTrapThrowPlayer": {
+      "base_cooldown_count": 50
+    },
+    "ConductiveRunesPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "ConductivityPlayer": {
+      "curse_delay_+%": -2500
+    },
+    "ContagionPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "ContingencyPlanPlayer": {
+      "contingency_plan_additional_max_number_of_active_traps": 100
+    },
+    "ConvalescenceActivePlayer": {
+      "base_cooldown_speed_+%": 1500
+    },
+    "CullTheWeakPlayer": {
+      "chance_to_gain_1_more_random_charge_%": 1000
+    },
+    "CurseOfRepulsionShockwavePlayer": {
+      "active_skill_damage_+%_final_vs_immobilised_enemies": 1000
+    },
+    "CyclonePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "DarkEffigyPlayer": {
+      "base_number_of_totems_allowed": 50
+    },
+    "DefianceBannerReservationPlayer": {
+      "active_skill_area_of_effect_+%_final": 1500
+    },
+    "DemonMagusPlayer": {
+      "active_skill_minion_mana_cost_+%_final": -500
+    },
+    "DespairPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "DetonateDeadPlayer": {
+      "active_skill_base_physical_damage_%_to_convert_to_fire": 3000
+    },
+    "DetonateLivingPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "DetonatePlayer": {
+      "machinations_damage_+%_final": 500
+    },
+    "DetonatingArrowPlayer": {
+      "active_skill_ignite_effect_+%_final": 2000
+    },
+    "DisengagePlayer": {
+      "melee_range_+": 500
+    },
+    "DreadBannerReservationPlayer": {
+      "active_skill_area_of_effect_+%_final": 1500
+    },
+    "DuplicityPlayer": {
+      "base_maximum_active_block_distance_for_non_projectiles": 500,
+      "base_maximum_active_block_distance_for_projectiles": 500
+    },
+    "EarthquakePlayer": {
+      "gem_quality_earthquake_damaging_ailment_effect_+%_final": 2000
+    },
+    "EarthrendPlayer": {
+      "skill_additional_fissure_chance_%": 1000
+    },
+    "EarthshatterPlayer": {
+      "slam_aftershock_chance_%": 1000
+    },
+    "EchoingStrikesPlayer": {
+      "skill_echoing_strikes_duplicant_damage_+%_final": 500
+    },
+    "EclipsePlayer": {
+      "eclipse_base_darkness_drain_per_minute": 6000,
+      "eclipse_duration_until_darkness_drain_starts_ms": 100000
+    },
+    "ElectrocutingArrowPlayer": {
+      "electrocuting_arrow_damage_taken_+%": 1000
+    },
+    "ElectrocutionTrapThrowPlayer": {
+      "trap_rearm_surpassing_%_chance": 1000
+    },
+    "ElementalConfluxPlayer": {
+      "base_skill_effect_duration": 200000
+    },
+    "ElementalSunderingPlayer": {
+      "active_skill_critical_strike_chance_+%_final": 1000
+    },
+    "ElementalWeaknessPlayer": {
+      "curse_delay_+%": -2500
+    },
+    "EmberFusilladePlayer": {
+      "active_skill_damage_+%_final": -1250,
+      "active_skill_quality_duration_+%_final": -2000
+    },
+    "EmergencyReloadPlayer": {
+      "emergency_reload_damage_+%_final": 500
+    },
+    "EnfeeblePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "EngagePlayer": {
+      "active_skill_hit_damage_stun_multiplier_+%_final": 2000
+    },
+    "EngulfedInDarknessPlayer": {
+      "base_skill_effect_duration": 100000
+    },
+    "EntanglePlayer": {
+      "base_number_of_entangle_roots_allowed": 200
+    },
+    "EscapeShotPlayer": {
+      "damage_+%_vs_frozen_enemies": 2000
+    },
+    "EssenceDrainPlayer": {
+      "number_of_chains": 200
+    },
+    "EternalMarchPlayer": {
+      "base_cooldown_speed_+%": 2000
+    },
+    "EternalRagePlayer": {
+      "base_spirit_reservation_efficiency_+%": 750
+    },
+    "EtherealKnivesPlayer": {
+      "active_skill_impale_magnitude_+%_final": 2500
+    },
+    "EvisceratePlayer": {
+      "base_frenzy_charge_skip_consume_chance_%": 500
+    },
+    "ExplosiveGrenadePlayer": {
+      "base_number_of_projectiles": 100
+    },
+    "ExplosiveShotAmmoPlayer": {
+      "base_number_of_crossbow_bolts": 100
+    },
+    "ExplosiveSpearPlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_fire": 1500
+    },
+    "EyeOfWinterPlayer": {
+      "projectile_return_%_chance": 1000
+    },
+    "FallingThunderPlayer": {
+      "shock_effect_+%": 1000
+    },
+    "FangsOfFrostPlayer": {
+      "melee_range_+": 500
+    },
+    "FireTrapPlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_chaos_vs_engulfed_enemies": 1500
+    },
+    "FireballPlayer": {
+      "spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova": 500
+    },
+    "FirestormPlayer": {
+      "chance_to_not_consume_infusion_%": 1000
+    },
+    "FlameWallPlayer": {
+      "active_skill_fire_damage_+%_final": 2000
+    },
+    "FlameblastPlayer": {
+      "gem_quality_flameblast_damaging_ailment_effect_per_stage_+%_final": 500
+    },
+    "FlammabilityPlayer": {
+      "curse_delay_+%": -2500
+    },
+    "FlashGrenadePlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_cold": 500,
+      "active_skill_base_all_damage_%_to_gain_as_lightning": 500
+    },
+    "FlickerStrikePlayer": {
+      "active_skill_damage_+%_final_against_enemies_on_full_life": 1500
+    },
+    "ForgeHammerPlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_fire": 1000
+    },
+    "FortifyingCryPlayer": {
+      "fortifying_cry_guard_gained_+%_final": 1000
+    },
+    "FortifyingCryShockwavePlayer": {
+      "base_secondary_skill_effect_duration": 2000
+    },
+    "FragmentationRoundsAmmoPlayer": {
+      "active_skill_reload_speed_+%_final": 5000
+    },
+    "FragmentsOfThePastPlayer": {
+      "base_skill_effect_duration": 50000
+    },
+    "FreezingMarkPlayer": {
+      "freezing_mark_damage_buff_damage_%_to_gain_as_cold": 500
+    },
+    "FreezingSalvoPlayer": {
+      "base_maximum_seals_for_skill": 200
+    },
+    "FreezingTrapPlayer": {
+      "active_skill_base_area_of_effect_radius": 150
+    },
+    "FrostBombPlayer": {
+      "base_maximum_number_of_frost_bombs": 150
+    },
+    "FrostDartsPlayer": {
+      "number_of_additional_forks_base": 50
+    },
+    "FrostWallPlayer": {
+      "ice_crystal_maximum_life_+%": 5000
+    },
+    "FrostboltPlayer": {
+      "spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova": 500
+    },
+    "FrostflameNovaPlayer": {
+      "damage_+%_vs_frozen_enemies": 2000
+    },
+    "FrozenLocusPlayer": {
+      "base_number_of_frozen_locus_allowed": 50
+    },
+    "FuriousSlamPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "GaleStrikePlayer": {
+      "armour_break_physical_damage_%_dealt_as_armour_break": 2000
+    },
+    "GalvanicRoundsPlayer": {
+      "shock_effect_+%": 1500
+    },
+    "GasArrowPlayer": {
+      "active_skill_fire_damage_+%_final": 1000
+    },
+    "GasShotSkeletonSniperMinion": {
+      "active_skill_fire_damage_+%_final": 2500
+    },
+    "GatheringStormPlayer": {
+      "chance_for_extra_damage_roll_with_lightning_damage_%": 1500
+    },
+    "GhostDancePlayer": {
+      "ghost_dance_max_stacks": 50
+    },
+    "GlacialBoltPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "GlacialCascadePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "GlacialLancePlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_cold": 1500
+    },
+    "GladiatorsProwessPlayer": {
+      "active_skill_area_of_effect_+%_final": 500,
+      "sand_disk_base_number_of_disks_to_create": 50
+    },
+    "GrimBargainPlayer": {
+      "skill_buff_grants_critical_strike_chance_+%_while_not_at_maximum_darkness": 1000
+    },
+    "GrimFeastPlayer": {
+      "remnant_pickup_range_+%": 2000
+    },
+    "GrimPillarsPlayer": {
+      "active_skill_base_secondary_area_of_effect_radius": 200
+    },
+    "HaemorrhagePlayer": {
+      "apply_ruptured_bleeding_as_%_of_physical_damage_dealt": 1000
+    },
+    "HailstormRoundsPlayer": {
+      "active_skill_freeze_duration_+%_final": 2000
+    },
+    "HammerOfTheGodsPlayer": {
+      "chance_to_not_consume_glory_%": 1000
+    },
+    "HandOfChayulaPlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_chaos": 1000
+    },
+    "HeraldOfAshPlayer": {
+      "herald_of_ash_fire_damage_+%": 1000
+    },
+    "HeraldOfBloodPlayer": {
+      "herald_of_blood_global_physical_damage_granted_+%": 1000
+    },
+    "HeraldOfIcePlayer": {
+      "herald_of_ice_cold_damage_+%": 1000
+    },
+    "HeraldOfPlaguePlayer": {
+      "active_skill_area_of_effect_+%_final": 1500
+    },
+    "HeraldOfThunderPlayer": {
+      "herald_of_thunder_lightning_damage_+%": 1000
+    },
+    "HexblastPlayer": {
+      "active_skill_critical_strike_chance_+%_final": 2000
+    },
+    "HighVelocityRoundsPlayer": {
+      "active_skill_physical_damage_+%_final": 1000
+    },
+    "HollowShellPlayer": {
+      "base_skill_effect_duration": 100000
+    },
+    "HypothermiaPlayer": {
+      "curse_delay_+%": -2500
+    },
+    "IceNovaPlayer": {
+      "chance_to_not_consume_infusion_%": 1000
+    },
+    "IceShardsPlayer": {
+      "active_skill_hit_damage_freeze_multiplier_+%_final": 10000
+    },
+    "IceShotPlayer": {
+      "movement_speed_penalty_+%_while_performing_action": -1000
+    },
+    "IceStrikePlayer": {
+      "active_skill_critical_strike_chance_+%_final": 1000
+    },
+    "IceTippedArrowsPlayer": {
+      "shearing_bolts_number_of_empowered_attacks": 100
+    },
+    "IncendiaryShotPlayer": {
+      "base_number_of_projectiles": 200
+    },
+    "IncineratePlayer": {
+      "incinerate_maximum_fuel": 100000
+    },
+    "InfernalCryPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "IntimidatePlayer": {
+      "warcry_speed_+%": 2000
+    },
+    "IronWardNovaPlayer": {
+      "active_skill_physical_damage_+%_final": 1000
+    },
+    "JaggedEdgePlayer": {
+      "skill_buff_grants_jagged_edge_base_buff_duration_ms": 200000
+    },
+    "KillingPalmPlayer": {
+      "recover_%_maximum_life_on_cull": 500
+    },
+    "LeapSlamPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "LeechBearerPlayer": {
+      "leech_bearer_gains_%_of_base_physical_damage_to_deal_per_second_from_total_life_recovery_per_minute_from_leech": 1000
+    },
+    "LeylinesPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "LightningArrowPlayer": {
+      "chance_for_extra_damage_roll_with_lightning_damage_%": 1500
+    },
+    "LightningConduitPlayer": {
+      "lightning_conduit_x_additional_strikes_if_consumed_a_shock": 100
+    },
+    "LightningRodPlayer": {
+      "number_of_lightning_rods_allowed": 100
+    },
+    "LightningSpearPlayer": {
+      "chance_%_to_double_effect_of_removing_charges": 500
+    },
+    "LightningWarpPlayer": {
+      "active_skill_cast_speed_+%_final": 1000
+    },
+    "LingeringIllusionPlayer": {
+      "base_spirit_reservation_efficiency_+%": 2000
+    },
+    "LivingBombPlayer": {
+      "active_skill_fire_damage_+%_final": 2500,
+      "living_bomb_damage_threshold_%_of_ailment_threshold": 10000
+    },
+    "LunarAssaultPlayer": {
+      "active_skill_freeze_duration_+%_final": 2000
+    },
+    "MagmaBarrierPlayer": {
+      "magma_barrier_maximum_block_chance_granted_%": 250
+    },
+    "MagneticSalvoPlayer": {
+      "active_skill_lightning_damage_+%_final": 1000
+    },
+    "ManaRemnantsPlayer": {
+      "mana_remnants_global_mana_regeneration_rate_granted_+%": 2000
+    },
+    "ManaTempestPlayer": {
+      "mana_tempest_mana_cost_%_to_add_to_cost_per_second": -400
+    },
+    "MantraOfDestructionPlayer": {
+      "base_secondary_skill_effect_duration": 250000
+    },
+    "MetaAnimusSplintersPlayer": {
+      "skill_effect_duration_+%": 1000
+    },
+    "MetaCastOnCritPlayer": {
+      "cast_on_crit_global_critical_hit_chance_granted_+%": 500
+    },
+    "MetaCastOnDodgePlayer": {
+      "cast_on_dodge_dodge_roll_distance_granted_+": 250
+    },
+    "MetaCastOnElementalAilmentPlayer": {
+      "base_reservation_efficiency_+%": 2000
+    },
+    "MetaFeralInvocationPlayer": {
+      "base_reservation_efficiency_+%": 2000
+    },
+    "MetaMirageArcherPlayer": {
+      "base_reservation_efficiency_+%": 1000
+    },
+    "MetaMortarCannonPlayer": {
+      "base_number_of_totems_allowed": 50
+    },
+    "MetaRemnantsOfKalguurPlayer": {
+      "ward_remnants_gain_per_globe": 1000
+    },
+    "MirageArcherSpawnPlayer": {
+      "base_reservation_efficiency_+%": 1000
+    },
+    "MoltenBlastPlayer": {
+      "base_number_of_projectiles": 100
+    },
+    "MoltenForgeAnvilPlayer": {
+      "anvil_physical_damage_%_as_fire_if_ignited": 1250
+    },
+    "OilBarragePlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_lightning": 1500
+    },
+    "OilGrenadePlayer": {
+      "skill_base_oil_exposure_-_to_total_elemental_resistance": 500
+    },
+    "OrbOfStormsPlayer": {
+      "orb_of_storms_maximum_number_of_hits": 300
+    },
+    "PainOfferingPlayer": {
+      "pain_offering_attack_and_cast_speed_+%": 1000
+    },
+    "PerfectStrikePlayer": {
+      "active_skill_damage_+%_final_against_heavy_stunned_enemies": 1500
+    },
+    "PerforatePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "PermafrostBoltsAmmoPlayer": {
+      "active_skill_reload_speed_+%_final": 5000
+    },
+    "PestilentVolleyPlayer": {
+      "pestilent_volley_explosion_radius_+_if_target_poisoned": 300
+    },
+    "PlagueBearerPlayer": {
+      "poison_effect_+%_vs_non_poisoned_enemies": 2500
+    },
+    "PlasmaBlastPlayer": {
+      "base_number_of_projectiles": 100
+    },
+    "PoisonBurstArrowPlayer": {
+      "armour_break_for_%_of_poison_damage_over_poison_duration": 1000
+    },
+    "PoisonTrapPlayer": {
+      "active_skill_ignite_effect_+%_final": 2000
+    },
+    "PoweredByVerisiumPlayer": {
+      "additional_infusion_gain_chance_%": 1000
+    },
+    "PrimalStrikesPlayer": {
+      "active_skill_critical_strike_chance_+%_final": 1000
+    },
+    "ProfaneRitualPlayer": {
+      "active_skill_quality_duration_+%_final": 5000
+    },
+    "RagingSpiritsPlayer": {
+      "active_skill_minion_damage_+%_final": 2500
+    },
+    "RainOfArrowsPlayer": {
+      "active_skill_damage_+%_final": 1000
+    },
+    "RainOfBladesTriggeredPlayer": {
+      "hit_damage_immobilisation_multiplier_+%": 1500
+    },
+    "RainOfSteelPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "RaiseZombiePlayer": {
+      "base_number_of_zombies_allowed": 200
+    },
+    "RakePlayer": {
+      "base_aggravate_bleeding_on_attack_hit_chance_%": 1000
+    },
+    "RapidAssaultPlayer": {
+      "active_skill_bleeding_effect_+%_final": 2000
+    },
+    "RapidShotPlayer": {
+      "active_skill_attack_speed_+%_final": 1000
+    },
+    "RavenousSwarmPlayer": {
+      "base_cooldown_modifiable_repeat_interval_ms": -100000
+    },
+    "RefutationPlayer": {
+      "base_skill_effect_duration": 50000
+    },
+    "RendingDashPlayer": {
+      "base_cooldown_speed_+%": 1500
+    },
+    "ResonatingShieldPlayer": {
+      "stun_threshold_+%_while_channelling": 5000
+    },
+    "RhoaMountPlayer": {
+      "base_reservation_efficiency_+%": 1500
+    },
+    "RollingMagmaPlayer": {
+      "number_of_chains": 200
+    },
+    "RollingSlamPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "RunicReprievePlayer": {
+      "rune_ward_block_%_damage_taken": -100
+    },
+    "SacrificePlayer": {
+      "sacrifice_minion_life_granted_+%": 2000
+    },
+    "SandblastPlayer": {
+      "active_skill_base_area_of_effect_radius": 500
+    },
+    "SavageFuryActivePlayer": {
+      "wild_beast_energy_per_hit": 50
+    },
+    "ScavengedPlatingPlayer": {
+      "scavenged_plating_armour_+%_final_per_stack": 50
+    },
+    "ScrapCollectorPlayer": {
+      "surpassing_chance_%_to_gain_x_scrap_part_remnants_on_grenade_or_trap_detonation": 750
+    },
+    "SeethingMetalReservationPlayer": {
+      "base_cooldown_speed_+%": 1500
+    },
+    "SeismicCryPlayer": {
+      "active_skill_base_physical_damage_%_to_gain_as_fire": 1000
+    },
+    "ShadowAssaultShadeStabPlayer": {
+      "apply_X_stacks_of_critical_weakness_on_hit": 50
+    },
+    "ShadowExtractionPlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_chaos": 1000
+    },
+    "ShardScavengerPlayer": {
+      "active_skill_quality_duration_+%_final": 1000
+    },
+    "ShatteringPalmExplosionPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "ShatteringPalmPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "ShieldChargePlayer": {
+      "shield_charge_extra_distance": 1500
+    },
+    "ShieldWallPlayer": {
+      "active_skill_base_physical_damage_%_to_gain_as_fire": 1000
+    },
+    "ShockAndAwePlayer": {
+      "active_skill_hundred_times_generates_glory_per_shock": 500
+    },
+    "ShockGrenadePlayer": {
+      "active_skill_lightning_damage_+%_final": 1000
+    },
+    "ShockburstShardsAmmoPlayer": {
+      "base_number_of_crossbow_bolts": 100
+    },
+    "ShockchainArrowPlayer": {
+      "active_skill_projectile_damage_+%_final_for_each_remaining_chain": 250
+    },
+    "ShockwaveTotemPlayer": {
+      "base_number_of_totems_allowed": 50
+    },
+    "ShroudPlayer": {
+      "base_cooldown_speed_+%": 1000
+    },
+    "SiegeBallistaPlayer": {
+      "base_number_of_totems_allowed": 50
+    },
+    "SiegeCascadeAmmoPlayer": {
+      "base_number_of_crossbow_bolts": 150
+    },
+    "SiphonElementsPlayer": {
+      "remnant_pickup_range_+%": 1500
+    },
+    "SiphoningStrikePlayer": {
+      "chance_to_gain_1_more_charge_%": 2500
+    },
+    "SkyfallPlayer": {
+      "damage_+%_vs_frozen_enemies": 2000
+    },
+    "SlicingWindsPlayer": {
+      "charge_skip_consume_chance_%": 500
+    },
+    "SnapPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "SnipePlayer": {
+      "active_skill_damage_+%_final": 1000,
+      "perfect_timing_window_ms_+%": 1000
+    },
+    "SnipersMarkPlayer": {
+      "gem_quality_marked_enemy_damage_dealt_+%_final": -500
+    },
+    "SoulExtractionPlayer": {
+      "active_skill_base_area_of_effect_radius": 1000
+    },
+    "SoulOfferingPlayer": {
+      "power_offering_buff_spell_damage_+%": 1000
+    },
+    "SparkPlayer": {
+      "base_number_of_projectiles": 150
+    },
+    "SpearOfSolarisPlayer": {
+      "active_skill_fire_damage_+%_final": 1000
+    },
+    "SpearfieldPlayer": {
+      "spear_wall_maximum_active_spears": 1000
+    },
+    "SpiralVolleyPlayer": {
+      "chance_%_to_double_effect_of_removing_charges": 500
+    },
+    "SpiritsOfSoleraiPlayer": {
+      "base_number_of_spirits_of_solerai_allowed": 150
+    },
+    "StaggeringPalmProjectilePlayer": {
+      "base_number_of_projectiles": 100
+    },
+    "StampedePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "StormLancePlayer": {
+      "base_number_of_projectiles": 100
+    },
+    "StormWavePlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "StormblastBoltsAmmoPlayer": {
+      "base_number_of_crossbow_bolts": 100
+    },
+    "StormcallerArrowPlayer": {
+      "base_number_of_projectiles": 100
+    },
+    "SulphiteGrenadePlayer": {
+      "active_skill_lightning_damage_+%_final": 1000
+    },
+    "SummonBeastPlayer": {
+      "active_skill_minion_attack_speed_+%_final": 1000
+    },
+    "SummonMercenaryCompanionPlayer": {
+      "companion_maximum_life_+%": 1000
+    },
+    "SummonSkeletalArsonistsPlayer": {
+      "base_number_of_projectiles": 100
+    },
+    "SummonSkeletalBrutesPlayer": {
+      "active_skill_minion_life_+%_final": 1500
+    },
+    "SummonSkeletalClericsPlayer": {
+      "minion_damage_taken_+%": -1000
+    },
+    "SummonSkeletalFrostMagesPlayer": {
+      "base_spirit_reservation_efficiency_+%": 1000
+    },
+    "SummonSkeletalReaversPlayer": {
+      "armour_break_physical_damage_%_dealt_as_armour_break": 750
+    },
+    "SummonSkeletalStormMagesPlayer": {
+      "minion_cast_speed_+%": 1000
+    },
+    "SummonSpectrePlayer": {
+      "base_reservation_efficiency_+%": 1000
+    },
+    "SunderPlayer": {
+      "sunder_armor_break_extra_magnitude": 500
+    },
+    "SuperchargedSlamPlayer": {
+      "active_skill_hit_damage_stun_multiplier_+%_final": 5000
+    },
+    "SupportBarrierInvocationPlayer": {
+      "triggered_skill_damage_+%": 1000
+    },
+    "SupportBlasphemyPlayer": {
+      "curse_effect_+%": 1000
+    },
+    "SupportElementalInvocationPlayer": {
+      "triggered_skill_damage_+%": 1000
+    },
+    "SupportFerociousRoarPlayer": {
+      "base_cooldown_speed_+%": 2000
+    },
+    "SupportMetaCastOnMinionDeathPlayer": {
+      "triggered_skill_damage_+%": 1000
+    },
+    "SupportMetaTotemSpellTotemPlayer": {
+      "totems_spells_cast_speed_+%_per_active_totem": 400
+    },
+    "SupportReapersInvocationPlayer": {
+      "triggered_skill_damage_+%": 1000
+    },
+    "SupportWeaverTrapPlayer": {
+      "trap_rearm_surpassing_%_chance": 500
+    },
+    "TameBeastPlayer": {
+      "base_mana_cost_-%": 2500
+    },
+    "TempestBellPlayer": {
+      "bell_hit_limit": 250
+    },
+    "TempestFlurryPlayer": {
+      "final_strike_number_of_spirit_strikes": 100
+    },
+    "TemporalChainsPlayer": {
+      "curse_delay_+%": -2500
+    },
+    "ThrashingVinesPlayer": {
+      "plant_skill_damage_+%_final_when_wet": 1000
+    },
+    "ThunderousLeapPlayer": {
+      "slam_aftershock_chance_%": 1000
+    },
+    "ThunderstormPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "TimeOfNeedPlayer": {
+      "time_of_need_global_life_regeneration_rate_granted_+%": 1000
+    },
+    "TornadoPlayer": {
+      "number_of_tornados_allowed": 50
+    },
+    "TornadoShotPlayer": {
+      "base_number_of_tornado_shots_allowed": 100
+    },
+    "ToxicDomainPlayer": {
+      "toxic_domain_buff_linger_duration_ms": 100000
+    },
+    "ToxicGrenadePlayer": {
+      "active_skill_fire_damage_+%_final": 1000
+    },
+    "ToxicGrowthPlayer": {
+      "base_poison_duration_+%": 2000
+    },
+    "TriggeredExplosiveTransmutationExplosionPlayer": {
+      "base_ward_cost_efficiency_+%": 1500
+    },
+    "TriggeredManifestRunePlayer": {
+      "base_number_of_verisium_runes_allowed": 100
+    },
+    "TriggeredTrailOfCaltropsPlayer": {
+      "active_skill_physical_damage_+%_final": 1000
+    },
+    "TriggeredWindDancerPlayer": {
+      "wind_dancer_damage_+%_final_per_stage": 2000
+    },
+    "TrinityPlayer": {
+      "trinity_%_physical_damage_to_convert_to_random_element_granted": 1000
+    },
+    "TriskelionCascadePlayer": {
+      "triskelion_cascade_next_skill_area_of_effect_+%_final": 250
+    },
+    "TwisterPlayer": {
+      "active_skill_quality_duration_+%_final": 1000
+    },
+    "UnearthPlayer": {
+      "active_skill_minion_attack_speed_+%_final": 1500
+    },
+    "UniqueRendingDashPlayer": {
+      "base_cooldown_speed_+%": 1500
+    },
+    "VaultingImpactPlayer": {
+      "active_skill_damage_+%_final_against_heavy_stunned_enemies": 2500
+    },
+    "VineArrowPlayer": {
+      "active_skill_quality_duration_+%_final": 2000
+    },
+    "ViperStrikePlayer": {
+      "viper_strike_on_first_hit_from_stealth_empower_the_next_X_melee_attacks_to_trigger_poison_nova": 100
+    },
+    "VipersBitePlayer": {
+      "viper_bite_%_chance_to_summon_additional_snake": 1500
+    },
+    "VolcanicFissurePlayer": {
+      "active_skill_fire_damage_+%_final": 1000
+    },
+    "VolcanoPlayer": {
+      "active_skill_quality_duration_+%_final": 1000
+    },
+    "VoltaicBarrierTriggeredChainLightningPlayer": {
+      "number_of_chains": 100
+    },
+    "VoltaicMarkPlayer": {
+      "thaumaturgist_mark_damage_buff_damage_%_to_gain_as_lightning": 500
+    },
+    "VulnerabilityPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    },
+    "WalkingCalamityPlayer": {
+      "chance_to_not_consume_glory_%": 1000
+    },
+    "WarBannerReservationPlayer": {
+      "active_skill_area_of_effect_+%_final": 1500
+    },
+    "WardboundMinionsPlayer": {
+      "base_skill_effect_duration": 250000
+    },
+    "WaveOfFrostPlayer": {
+      "frozen_monsters_take_increased_damage": 1000
+    },
+    "WhirlingAssaultPlayer": {
+      "active_skill_physical_damage_+%_final": 1000
+    },
+    "WhirlingBladesPlayer": {
+      "active_skill_impale_magnitude_+%_final": 5000
+    },
+    "WhirlingSlashPlayer": {
+      "windstorm_gain_all_damage_%_as_corresponding_element_if_empowered": 750
+    },
+    "WhirlwindLancePlayer": {
+      "windstorm_gain_all_damage_%_as_corresponding_element_if_empowered": 750
+    },
+    "WhispersOfTheDamnedPlayer": {
+      "base_skill_effect_duration": 100000
+    },
+    "WindBladeAttackPlayer": {
+      "active_skill_physical_damage_+%_final": 1000
+    },
+    "WindSerpentsFuryPlayer": {
+      "active_skill_base_all_damage_%_to_gain_as_chaos": 1000
+    },
+    "WingBlastPlayer": {
+      "active_skill_physical_damage_+%_final": 1000
+    },
+    "WitheringPresencePlayer": {
+      "skill_withering_presence_frequency_ms": -25000
+    },
+    "WolfArcticHowlPlayer": {
+      "chance_for_exerted_attacks_to_not_reduce_count_%": 1000
+    },
+    "WolfCrossSlashPlayer": {
+      "active_skill_base_physical_damage_%_to_convert_to_cold": 2000
+    },
+    "WolfLunarBlessingPlayer": {
+      "base_cooldown_speed_+%": 2000
+    },
+    "WolfPackPlayer": {
+      "active_skill_minion_attack_speed_+%_final": 1000
+    },
+    "WolfPounceSummonWolfPlayer": {
+      "number_of_wolves_allowed": 200
+    },
+    "WorldcutterPlayer": {
+      "world_cutter_damage_+%_final_per_additional_stage": 2500
+    },
+    "WyvernDevourPlayer": {
+      "chance_to_gain_1_more_charge_%": 1000
+    },
+    "WyvernFlameBreathPlayer": {
+      "active_skill_area_of_effect_+%_final": 1000
+    }
+  },
+  "stonefist": {
+    "Dex": [
+      {
+        "end": 18,
+        "high": 8,
+        "low": 5,
+        "start": 15,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      },
+      {
+        "end": 22,
+        "high": 12,
+        "low": 9,
+        "start": 19,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      },
+      {
+        "end": 26,
+        "high": 16,
+        "low": 13,
+        "start": 23,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      },
+      {
+        "end": 30,
+        "high": 20,
+        "low": 17,
+        "start": 27,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      },
+      {
+        "end": 35,
+        "high": 24,
+        "low": 21,
+        "start": 31,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      },
+      {
+        "end": 40,
+        "high": 27,
+        "low": 25,
+        "start": 36,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      },
+      {
+        "end": 45,
+        "high": 30,
+        "low": 28,
+        "start": 41,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      },
+      {
+        "end": 50,
+        "high": 33,
+        "low": 31,
+        "start": 46,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      },
+      {
+        "end": 60,
+        "high": 36,
+        "low": 34,
+        "start": 51,
+        "stat": "chance_to_fire_1_additional_projectile_%_with_rollover"
+      }
+    ],
+    "Int": [
+      {
+        "end": 8,
+        "high": 8,
+        "low": 5,
+        "start": 5,
+        "stat": "base_cooldown_speed_+%"
+      },
+      {
+        "end": 12,
+        "high": 12,
+        "low": 9,
+        "start": 9,
+        "stat": "base_cooldown_speed_+%"
+      },
+      {
+        "end": 16,
+        "high": 16,
+        "low": 13,
+        "start": 13,
+        "stat": "base_cooldown_speed_+%"
+      },
+      {
+        "end": 20,
+        "high": 20,
+        "low": 17,
+        "start": 17,
+        "stat": "base_cooldown_speed_+%"
+      },
+      {
+        "end": 24,
+        "high": 24,
+        "low": 21,
+        "start": 21,
+        "stat": "base_cooldown_speed_+%"
+      },
+      {
+        "end": 28,
+        "high": 27,
+        "low": 25,
+        "start": 25,
+        "stat": "base_cooldown_speed_+%"
+      },
+      {
+        "end": 32,
+        "high": 30,
+        "low": 28,
+        "start": 29,
+        "stat": "base_cooldown_speed_+%"
+      },
+      {
+        "end": 36,
+        "high": 33,
+        "low": 31,
+        "start": 33,
+        "stat": "base_cooldown_speed_+%"
+      }
+    ],
+    "Str": [
+      {
+        "end": 8,
+        "high": 8,
+        "low": 5,
+        "start": 7,
+        "stat": "attack_area_of_effect_+%"
+      },
+      {
+        "end": 10,
+        "high": 12,
+        "low": 9,
+        "start": 9,
+        "stat": "attack_area_of_effect_+%"
+      },
+      {
+        "end": 12,
+        "high": 16,
+        "low": 13,
+        "start": 11,
+        "stat": "attack_area_of_effect_+%"
+      },
+      {
+        "end": 14,
+        "high": 20,
+        "low": 17,
+        "start": 13,
+        "stat": "attack_area_of_effect_+%"
+      },
+      {
+        "end": 16,
+        "high": 24,
+        "low": 21,
+        "start": 15,
+        "stat": "attack_area_of_effect_+%"
+      },
+      {
+        "end": 18,
+        "high": 27,
+        "low": 25,
+        "start": 17,
+        "stat": "attack_area_of_effect_+%"
+      },
+      {
+        "end": 20,
+        "high": 30,
+        "low": 28,
+        "start": 19,
+        "stat": "attack_area_of_effect_+%"
+      },
+      {
+        "end": 22,
+        "high": 33,
+        "low": 31,
+        "start": 21,
+        "stat": "attack_area_of_effect_+%"
+      }
+    ]
+  }
+}

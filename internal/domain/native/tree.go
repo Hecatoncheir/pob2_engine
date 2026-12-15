@@ -41,11 +41,12 @@ type vertex struct {
 }
 
 type character struct {
-	ID       int
-	Branches []branch
-	blocked  map[int]bool
-	selected branch
-	Start    int
+	ID         int
+	Branches   []branch
+	extraStart int
+	blocked    map[int]bool
+	selected   branch
+	Start      int
 	Attributes
 	Overrides map[int]passive
 }
@@ -197,6 +198,7 @@ func (t *tree) search(c character, allocated []int, query string) []Match {
 type Node struct {
 	Position int `json:"position"`
 	passive
+	Granted   []string `json:"granted,omitempty"`
 	Missing   []string `json:"-"`
 	Attribute string   `json:"attribute,omitempty"`
 }
@@ -219,6 +221,7 @@ func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Re
 			}
 			delete(left, pos)
 		}
+		t.connectedArmour(&node, allocated, r)
 		r.addNode(node)
 	}
 	if len(left) > 0 {
@@ -241,6 +244,7 @@ func (r *Result) choose(node Node) error {
 
 func (r *Result) addNode(n Node) {
 	extra := n.effects(r.conditions)
+	n.readGrants()
 	if n.Unknown > 0 {
 		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d (%s) — не учтено свойств: %d", n.Position, n.Name, n.Unknown))
 	}

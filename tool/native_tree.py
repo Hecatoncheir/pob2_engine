@@ -198,10 +198,13 @@ def ascendant(n):
     return "AscendNotable" if n.get("isNotable") else "AscendNormal"
 
 
-def build(tree, version="1.0.0"):
+def build(tree, version="1.0.0", *, oracle=False):
     nodes = tree["nodes"]
     allowed = {k for k, v in nodes.items() if v.get("id") and not EXCLUDE.intersection(v)}
     allowed.update(k for k, v in nodes.items() if v.get("ascendancyId") and v["id"])
+    if oracle:
+        allowed.update(k for k, v in nodes.items() if v.get("id") and not v.get("isMastery")
+                       and v.get("unlockConstraint") == {"nodes": [5571], "ascendancy": "Druid1"})
     asc_starts = {v["ascendancyId"]: int(k) for k, v in nodes.items() if v.get("isAscendancyStart")}
     starts = {i: int(k) for k, v in nodes.items() for i in v.get("classStartIndex", [])}
     classes = {}
@@ -249,7 +252,14 @@ def main():
     source = args.file.read_bytes()
     if hashlib.sha256(source).hexdigest() != digest:
         raise SystemExit(f"Требуется исходный data.json GGG {version} с известной контрольной суммой")
-    data = build(json.loads(source), version)
+    tree = json.loads(source)
+    data = build(tree, version)
+    if not args.previous:
+        # Добавляем только новые узлы и соседей, у которых появились новые связи.
+        extended = build(tree, version, oracle=True)["nodes"]
+        changes = {k: v for k, v in extended.items() if data["nodes"].get(k) != v}
+        extra = json.dumps(changes, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+        output.with_name("oracle.json.gz").write_bytes(gzip.compress(extra, compresslevel=9, mtime=0))
     raw = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     output.write_bytes(gzip.compress(raw, compresslevel=9, mtime=0))
     print("Классов", len(data["classes"]), "вершин", len(data["nodes"]))

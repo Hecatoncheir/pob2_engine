@@ -58,6 +58,45 @@ var encounterFields = []encounterField{
 	{"fullEnergyShield", "Энергетический щит полон", "check"},
 	{"enemyLowLife", "У цели осталось не более 35% здоровья", "check"},
 	{"critRecently", "Недавний критический удар", "check"},
+	{"parriedMelee", "Перед боем парирован удар ближнего боя", "check"},
+	{"parriedProjectile", "Перед боем парирован снаряд", "check"},
+	{"collectLifeRemnants", "Сразу подбирать сгустки жизни", "check"},
+	{"powerGainedRecently", "Недавно получен заряд энергии", "check"},
+	{"flaskUsed", "За последние 8 с использован флакон", "check"},
+	{"lifeFlaskUsed", "За последние 8 с использован флакон здоровья", "check"},
+	{"corpseConsumedRecently", "Недавно поглощён труп", "check"},
+	{"humanRecently", "Недавно принят человеческий облик", "check"},
+	{"ignitedRecently", "Недавно подожгли врага", "check"},
+	{"chilledRecently", "Недавно охладили врага", "check"},
+	{"enemyMaimed", "Противник искалечен", "check"},
+	{"enemyStunned", "Противник оглушён", "check"},
+	{"leftPresence", "Цель недавно вышла из области присутствия", "check"},
+	{"stunCount", "Сколько раз персонаж был недавно оглушён", "integer"},
+	{"enemiesWithinTwo", "Враги в радиусе 2 м", "integer"},
+	{"blindedInPresence", "Ослеплённые враги в присутствии героя", "integer"},
+	{"empoweredAttack", "Атака усилена", "check"},
+	{"openingBlow", "Удар считается начальным", "check"},
+	{"currentRage", "Текущая ярость", "integer"},
+	{"enemyElectrocuted", "Враг наэлектризован", "check"},
+	{"enemyBloodBoils", "Враг под действием кипения крови", "check"},
+	{"openWeakness", "У врага открыта уязвимость", "check"},
+	{"tailwindStacks", "Заряды Попутного ветра перед действием (0–10)", "integer"},
+	{"sandsPhase", "Фаза Песков времени, с (0–20)", "float"},
+	{"minionCritRecently", "Приспешники недавно нанесли критический удар", "check"},
+	{"enemyCursedByYou", "Цель проклята персонажем", "check"},
+	{"corpseLife", "Здоровье трупа для взрыва", "float"},
+	{"enemyDemon", "Цель относится к демонам", "check"},
+	{"concentrationPct", "Оставшаяся концентрация врага, %", "float"},
+	{"spentCombo", "Потрачено очков комбо", "integer"},
+	{"initialTotemLife", "Остаток здоровья ближайшего тотема", "float"},
+	{"idolCount", "Число установленных идолов вне редактора рун", "integer"},
+	{"otherAugments", "Прочие вставки помимо рун редактора и идолов", "integer"},
+	{"spentGlory", "Потрачено славы", "integer"},
+	{"movedMetres", "Пройдено метров перед атакой", "float"},
+	{"secondsBeforeRoll", "Время накопления перьев перед перекатом, с", "float"},
+	{"summonedTotems", "Тотемов установлено за бой", "integer"},
+	{"timeLostRadius", "Базовый радиус неуникального самоцвета", "float"},
+	{"incomingCritical", "Входящее попадание критическое (урон уже включает бонус)", "check"},
 	{"virtuousBarrier", "Барьер добродетели активен", "check"},
 	{"strengthMotes", "Частицы силы", "integer"},
 	{"dexterityMotes", "Частицы ловкости", "integer"},
@@ -68,6 +107,18 @@ var encounterFields = []encounterField{
 	{"blinded", "Персонаж ослеплён", "check"},
 	{"pinned", "Персонаж пригвождён", "check"},
 	{"heavyStunned", "Персонаж тяжело оглушён", "check"},
+	{"farProjectiles", "Специализация снарядов — усиление вдали (выкл. — вблизи)", "check"},
+	{"deflectInStealth", "В тени — отклонять все удары (выкл. — сохранять скрытность при отклонении)", "check"},
+	{"warriorStart", "Следопыт — старт воина (выкл. — чародейки)", "check"},
+	{"prosperoCoins", "Экипировано монет Просперо", "integer"},
+	{"uniqueBossKills", "Убито уникальных боссов", "integer"},
+	{"bloodLossOnKill", "Потеря крови цели при убийстве", "float"},
+	{"mountainTeachings", "Уроки горы перед действием (0–30)", "integer"},
+	{"lastTeachingSeconds", "Секунд с последнего получения уроков горы", "float"},
+	{"immobilisedEnemy", "Только что обездвижен противник", "check"},
+	{"surgeLevel", "Уровень стихийного всплеска (1–40)", "integer"},
+	{"surgeHits", "Попадания всплеска у цели за атаку", "float"},
+	{"uniqueTamedBeast", "Призван уникальный приручённый зверь", "check"},
 	{"inStealth", "Герой в скрытности", "check"},
 	{"stealthBrokenRecently", "Герой недавно вышел из скрытности", "check"},
 	{"enemyBlinded", "Противник ослеплён", "check"},
@@ -102,9 +153,13 @@ func readField(e *native.Encounter, field encounterField, text string) bool {
 		return true
 	}
 	n, ok := parseNumber(text)
-	if !ok || n < 0 {
+	if !ok || n < 0 || field.kind == "integer" && n != math.Trunc(n) {
 		return false
 	}
+	return setEncounterNumber(e, field, n)
+}
+
+func setEncounterNumber(e *native.Encounter, field encounterField, n float64) bool {
 	switch field.key {
 	case "enemyLevel":
 		if n < 1 || n > 100 || math.Trunc(n) != n {
@@ -138,21 +193,7 @@ func readField(e *native.Encounter, field encounterField, text string) bool {
 
 func (c *Calculator) encounter(m build.Model, r *calculation.Result) (native.Encounter, bool) {
 	e := native.Encounter{Conditions: native.Conditions{}}
-	valid := true
-	for _, field := range encounterFields {
-		value := m.Config[field.key].Value
-		if value != "" && !readField(&e, field, value) {
-			warn(r, "config."+field.key, "Проверьте поле «"+field.name+"». Оценка боя недоступна.")
-			valid = false
-		}
-	}
-	if e.EnemyLevel == 0 && m.Config["areaLevel"].Value != "" {
-		field := encounterField{key: "enemyLevel"}
-		valid = readField(&e, field, m.Config["areaLevel"].Value) && valid
-	}
-	if e.EnemyLevel == 0 && valid {
-		e.EnemyLevel = profileLevel(m)
-	}
+	valid := readEncounterFields(m, r, &e)
 	if manual := r.Modifiers.Resolve("HitChance", nil); manual.Known {
 		e.HitChance = &manual.Base
 	}
@@ -164,9 +205,29 @@ func (c *Calculator) encounter(m build.Model, r *calculation.Result) (native.Enc
 	e.Conditions["holdingShield"] = !second.unverified && strings.Contains(second.definition.ID, "/Shields/")
 	e.Conditions["withinTwoMetres"] = e.Distance <= 2
 	e.Conditions["dualWielding"] = e.Conditions["oneHanded"] && off["oneHanded"]
+	e.Conditions["martialWeapon"] = e.Conditions["meleeWeapon"] || e.Conditions["bow"] || e.Conditions["crossbow"] || off["meleeWeapon"]
 	initialConditions(m, e.Conditions)
 	e.AddConditions(&r.Modifiers)
 	return e, valid
+}
+
+func readEncounterFields(m build.Model, r *calculation.Result, e *native.Encounter) bool {
+	valid := true
+	for _, field := range encounterFields {
+		value := m.Config[field.key].Value
+		if value != "" && !readField(e, field, value) {
+			warn(r, "config."+field.key, "Проверьте поле «"+field.name+"». Оценка боя недоступна.")
+			valid = false
+		}
+	}
+	if e.EnemyLevel == 0 && m.Config["areaLevel"].Value != "" {
+		field := encounterField{key: "enemyLevel"}
+		valid = readField(e, field, m.Config["areaLevel"].Value) && valid
+	}
+	if e.EnemyLevel == 0 && valid {
+		e.EnemyLevel = profileLevel(m)
+	}
+	return valid
 }
 
 // Сопоставляем ID активного оружия. Само название предмета или выбранное

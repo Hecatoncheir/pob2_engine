@@ -373,6 +373,14 @@ rules:
     tests:
       - {input: {pool: 100, dps: 50}, expected: 2}
       - {input: {pool: 100, dps: 0}, expected: 0}
+  - id: uncapped_hit_chance
+    name: Шанс попадания до ограничения в 100 процентов
+    inputs: [accuracy, evasion]
+    unit: percent
+    formula: "max(5, round(125 * accuracy / max(1, accuracy + 0.3 * evasion)))"
+    tests:
+      - {input: {accuracy: 576, evasion: 996}, expected: 82}
+      - {input: {accuracy: 180, evasion: 0}, expected: 125}
   - id: player_hit_chance
     name: Шанс попадания атакой по цели
     inputs: [accuracy, evasion]
@@ -446,6 +454,49 @@ events:
     duration: base_skill_effect_duration
     limit: firestorm_max_number_of_storms
 bindings:
+  - {group: property, key: "#% increased warcry cooldown recovery rate", stat: "WarcryCooldown", kind: INC}
+  - {group: property, key: "skills have #% chance to not remove elemental infusions but still count as consuming them", stat: "PreserveInfusion", kind: BASE}
+  - {group: property, key: "enemies within # metres have 15% reduced stealth detection range", stat: "StealthDetection", kind: INC, formula: opposite}
+  - {group: property, key: "#% chance for spell skills to fire 2 additional projectiles", stat: "SpellProjectilePairChance", kind: BASE}
+  - {group: property, key: "recover #% of maximum life when one of your minions is revived", stat: "LifeOnRevivePct", kind: BASE}
+  - {group: property, key: "#% increased effect of intimidate", stat: "IntimidateEffect", kind: INC}
+  - {group: property, key: "exposure you inflict lowers resistances by an additional #%", stat: "ExposureEffect", kind: BASE}
+  - {group: property, key: "#% increased grenade detonation time", stat: "GrenadeDelay", kind: INC}
+  - {group: property, key: "#% reduced area of effect", stat: "SkillArea", kind: INC, formula: opposite}
+  - {group: property, key: "#% increased electrocute buildup", stat: "ElectrocuteBuildup", kind: INC}
+  - {group: property, key: "#% increased pin duration", stat: "PinDuration", kind: INC}
+  - {group: property, key: "attacks have #% chance to maim on hit", stat: "AttackMaim", kind: BASE}
+  - {group: property, key: "#% increased knockback distance", stat: "KnockbackDistance", kind: INC}
+  - {group: property, key: "#% increased mana recovery rate", stat: "ManaRecovery", kind: INC}
+  - {group: property, key: "companions gain #% damage as extra cold damage", stat: "CompanionColdGain", kind: BASE}
+  - {group: property, key: "offerings have #% increased maximum life", stat: "OfferingLife", kind: INC}
+  - {group: property, key: "#% reduced movement speed penalty while readied", stat: "ReadiedMovePenalty", kind: INC, formula: opposite}
+  - {group: property, key: "#% increased magnitude of ailments you inflict", stat: "DamagingMagnitude ShockMagnitude ChillMagnitude", kind: INC}
+  - {group: property, key: "meta skills gain #% increased energy", stat: "MetaEnergy", kind: INC}
+  - {group: property, key: "#% increased effect of puppet master", stat: "PuppetMasterEffect", kind: INC}
+  - {group: property, key: "offering skills have #% increased duration", stat: "OfferingDuration", kind: INC}
+  - {group: property, key: "#% reduced spell area damage", stat: "AreaSpellDamage", kind: INC, formula: opposite}
+  - {group: property, key: "#% chance to knock back bleeding enemies with hits", stat: "KnockbackBleeding", kind: BASE}
+  - {group: property, key: "aura skills have #% increased magnitudes", stat: "AuraMagnitude", kind: INC}
+  - {group: property, key: "companions have #% increased movement speed", stat: "CompanionMovementSpeed", kind: INC}
+  - {group: property, key: "charms gain # charges per second", stat: "CharmChargesPerSecond", kind: BASE}
+  - {group: property, key: "#% chance when you gain an endurance charge to gain an additional endurance charge", stat: "ExtraEnduranceCharge", kind: BASE}
+  - {group: property, key: "allies in your presence have #% increased attack speed", stat: "AllyAttackSpeed", kind: INC}
+  - {group: property, key: "#% increased duration of ignite, shock and chill on enemies", stat: "IgniteDuration ShockDuration ChillDuration", kind: INC}
+  - {group: property, key: "#% less movement speed penalty from using skills while moving", stat: "MovingSkillPenalty", kind: INC, formula: opposite}
+  - {group: property, key: "#% increased chance to inflict ailments with projectiles", stat: "ProjectileAilmentChance", kind: INC}
+  - {group: property, key: "#% chance to build an additional combo on hit", stat: "ComboChance", kind: INC}
+  - {group: property, key: "+# to maximum fire infusions", stat: "FireInfusionLimit", kind: BASE}
+  - {group: property, key: "+# charm slot", stat: "CharmSlots", kind: BASE}
+  - {group: property, key: "#% more charm charges gained", stat: "CharmCharges", kind: MORE}
+  - {group: property, key: "+# to maximum number of summoned totems", stat: "TotemLimit", kind: BASE}
+  - {group: property, key: "#% increased cost efficiency of skills used by totems", stat: "TotemCostEfficiency", kind: INC}
+  - {group: property, key: "skills used by totems have #% more skill speed", stat: "TotemSpeed", kind: MORE}
+  - {group: property, key: "projectiles have #% additional chance to chain", stat: "AdditionalChainChance", kind: BASE}
+  - {group: property, key: "targets can be affected by +# of your poisons at the same time", stat: "ExtraPoison", kind: BASE}
+  - {group: property, key: "#% less magnitude of chill you inflict", stat: "ChillMagnitude", kind: MORE, formula: opposite}
+  - {group: property, key: "your chills can slow targets by up to a maximum of #%", stat: "ChillSlowLimit", kind: BASE}
+  - {group: property, key: "-# second to base energy shield recharge delay", stat: "ShieldDelay", kind: BASE, formula: opposite}
   - {group: property, key: "regenerate mana equal to #% of maximum life per second", stat: "ManaRegenFromLife", kind: BASE}
   - {group: property, key: "#% increased magnitude of unholy might buffs you grant per 100 maximum mana", stat: "UnholyMightPerMana", kind: BASE}
   - {group: support, key: "bonusBolts", stat: "ExtraBolts", kind: BASE, label: "Дополнительные болты за зарядку"}

@@ -86,6 +86,7 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	if g.pulses != nil && g.damage.Stats["FireAverage"] > 0 {
 		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
 	}
+	f.remnantHit(g.damage.Stats)
 	f.drain(g, g.damage)
 	if g.automatic {
 		if f.frost.hit(g.damage, f.now, f.seconds) {
@@ -166,24 +167,91 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 
 func (f *fight) act(g *damageGroup) {
 	cast := g.attackTime()
+	if !f.beginStrike(g, cast) {
+		return
+	}
+	surge := f.charges.surge.use(g, f.now)
+	plan := f.charges.plan(g)
+	apparition := f.apparition(g)
+	plan.factor *= f.parry.consume(g.damage.Stats)
+	plan.factor *= f.sacrifice.cast(g, f.now)
+	if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {
+		plan.repeats++
+	}
+	if g.extraRepeat.take(extraRepeatChance(g)/100) > 0 {
+		plan.repeats++
+	}
+	if g.charge.Kind == "repeat" {
+		f.charges.pools[power].paused = true
+		defer func() { f.charges.pools[power].paused = false }()
+	}
+	f.repeatStrikes(g, plan, cast, surge, apparition)
+}
+
+func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 	if g.link != nil {
 		f.throwTrap(g, cast)
-		return
+		return false
 	}
 	if g.blades != nil {
 		f.bladeStep(g)
-		return
+		return false
 	}
 	if !f.loadBolt(g) {
-		return
+		return false
 	}
 	if !f.waitMana(g) {
-		return
+		return false
 	}
 	if !f.startAction(g) {
 		f.until(min(f.seconds, f.now+cast))
-		return
+		return false
 	}
+	f.consumeAmmo(g)
+	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
+		g.ready = f.now + g.damage.Stats["Cooldown"]
+	}
+	if f.now+cast > f.seconds+1e-9 {
+		g.unfinished++
+	}
+	return true
+}
+
+func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, surge, apparition bool) {
+	for i := 0; i <= plan.repeats && f.steps < eventLimit; i++ {
+		end := f.now + cast
+		f.until(min(f.seconds, end))
+		if end > f.seconds+1e-9 {
+			break
+		}
+		if i == 0 {
+			g.uses++
+		}
+		f.finishStrike(g, plan, surge && i == 0, apparition && i == 0)
+		cast = rules.Number("repeat_period", g.damage.Stats["Speed"], g.charge.RepeatSpeed)
+	}
+}
+
+func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition bool) {
+	if g.detonator {
+		f.detonate()
+	} else if len(f.hazards.clouds) > 0 && clientmeta.HasTag(g.id, "Detonator") {
+		f.explodeClouds()
+	}
+	f.breakObjects(g)
+	f.strike(g, plan.factor)
+	if surge {
+		f.charges.surge.blast(g)
+	}
+	if apparition {
+		copy := *g
+		copy.automatic = true
+		f.strike(&copy, 1)
+		g.strikes, g.weight, g.lastHit = copy.strikes, copy.weight, copy.lastHit
+	}
+}
+
+func (f *fight) consumeAmmo(g *damageGroup) {
 	if g.grenade != nil {
 		g.grenade.refill(f.now, g.damage.Stats)
 		g.grenade.take(f.now, g.damage.Stats)
@@ -196,38 +264,6 @@ func (f *fight) act(g *damageGroup) {
 		} else {
 			f.magazine.left--
 		}
-	}
-	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
-		g.ready = f.now + g.damage.Stats["Cooldown"]
-	}
-	if f.now+cast > f.seconds+1e-9 {
-		g.unfinished++
-	}
-	plan := f.charges.plan(g)
-	if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {
-		plan.repeats++
-	}
-	if g.charge.Kind == "repeat" {
-		f.charges.pools[power].paused = true
-		defer func() { f.charges.pools[power].paused = false }()
-	}
-	for i := 0; i <= plan.repeats && f.steps < eventLimit; i++ {
-		end := f.now + cast
-		f.until(min(f.seconds, end))
-		if end > f.seconds+1e-9 {
-			break
-		}
-		if i == 0 {
-			g.uses++
-		}
-		if g.detonator {
-			f.detonate()
-		} else if len(f.hazards.clouds) > 0 && clientmeta.HasTag(g.id, "Detonator") {
-			f.explodeClouds()
-		}
-		f.breakObjects(g)
-		f.strike(g, plan.factor)
-		cast = rules.Number("repeat_period", g.damage.Stats["Speed"], g.charge.RepeatSpeed)
 	}
 }
 

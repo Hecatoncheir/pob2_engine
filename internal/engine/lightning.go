@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -81,7 +80,7 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		amount += 2 * float64(active.Quality)
-		r.Stats["ManaPerRemnant"] = aux.Modifiers.Resolve("RemnantEffect", nil).Apply(amount, modifier.Floor)
+		r.Stats["ManaPerRemnant"] = remnantGain(aux.Modifiers, r.Modifiers, amount)
 		if pct := aux.Modifiers.Resolve("Clarity", nil).Base; pct > 0 {
 			r.Modifiers.Add("ManaRegenRate", modifier.Increase, pct, fmt.Sprintf("gem.%d.clarity", i+1))
 		}
@@ -167,6 +166,6 @@ func shieldThresholds(r *calculation.Result) {
 		during.Increased += pct
 		s["StunThresholdDuringAction"] = during.Apply(stun, modifier.Floor)
 	}
-	s["AilmentThreshold"] = math.Floor(life/2 + es*mods.Resolve("ShieldToAilment", nil).Base/100 + s["Dex"]*mods.Resolve("AilmentPerDexterity", nil).Base)
+	s["AilmentThreshold"] = math.Floor(life/2 + s["Evasion"]*mods.Resolve("AilmentFromEvasion", nil).Base/100 + es*mods.Resolve("ShieldToAilment", nil).Base/100 + s["Dex"]*mods.Resolve("AilmentPerDexterity", nil).Base)
 	s["ReceivedShockPct"] = mods.Resolve("ShockReceived", nil).Apply(clientmeta.Ailments().ShockPct, modifier.Exact)
 }

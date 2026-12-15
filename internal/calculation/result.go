@@ -9,7 +9,17 @@ import (
 // LocalPoBDataID обозначает расчёт из явно выбранного каталога PoB.
 const LocalPoBDataID = "pob-lua-local"
 
+// GrantedSkill описывает доступность умения, а не применение его эффекта.
+type GrantedSkill struct {
+	Position int    `json:"position"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Group    int    `json:"group,omitempty"`
+	Choice   bool   `json:"choice,omitempty"`
+}
+
 type Result struct {
+	Granted     []GrantedSkill     `json:"grantedSkills,omitempty"`
 	Status      string             `json:"status"`
 	DataID      string             `json:"data_id"`
 	DataSHA256  string             `json:"data_sha256"`

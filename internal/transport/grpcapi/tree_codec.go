@@ -81,12 +81,12 @@ func localPassiveChange(change *pb.PassiveChange) *build.PassiveChange {
 
 func wirePassivePoints(points build.PassivePoints) *pb.PassivePoints {
 	return &pb.PassivePoints{
-		Passives: uint32(points.Passives), WeaponSet_1: uint32(points.WeaponSet1), WeaponSet_2: uint32(points.WeaponSet2),
+		Passives: uint32(points.Passives), WeaponSet_1: uint32(points.WeaponSet1), WeaponSet_2: uint32(points.WeaponSet2), WeaponSet_3: uint32(points.WeaponSet3),
 	}
 }
 
 func localPassivePoints(points *pb.PassivePoints) build.PassivePoints {
 	return build.PassivePoints{
-		Passives: int(points.GetPassives()), WeaponSet1: int(points.GetWeaponSet_1()), WeaponSet2: int(points.GetWeaponSet_2()),
+		Passives: int(points.GetPassives()), WeaponSet1: int(points.GetWeaponSet_1()), WeaponSet2: int(points.GetWeaponSet_2()), WeaponSet3: int(points.GetWeaponSet_3()),
 	}
 }

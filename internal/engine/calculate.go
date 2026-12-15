@@ -3,7 +3,6 @@ package engine
 import (
 	"context"
 	"fmt"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 	"maps"
 	"math"
 	"slices"
@@ -16,6 +15,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 func (c *Calculator) GenerateBuild(ctx context.Context, id *uint32, level uint32) (string, error) {
@@ -82,8 +82,9 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	if len(c.Gems) == 0 {
 		warn(&r, "catalog", "Для справочника камней и баз предметов подключите локальный client-data.json.")
 	}
-	m = c.validHands(m, &r)
 	m, detached := c.connected(m)
+	m = validateWeaponSets(m, &r)
+	m = c.validHands(m, &r)
 	for _, id := range detached {
 		warn(&r, fmt.Sprintf("tree.%d", id), fmt.Sprintf("Узел %d отсоединён или недоступен. Его свойства и самоцвет исключены.", id))
 	}
@@ -112,15 +113,22 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 		return r, err
 	}
 	r.Modifiers = tree.Modifiers
+	combatPassives(m, &r, kind, encounter)
+	ascendancyEffects(m, &r, encounter)
+	advancedQuality(m, &r)
 	applyArcaneEffect(r.Modifiers)
 	skillBuffs(m, &r, kind)
 	closeProjectile(m, &r, kind)
 	addCharacterStats(&r, tree)
-	if encounter.Conditions["dagger"] {
-		bladeProperties(m, &r, encounter)
+	c.grantedSkills(m, &r, tree.Nodes)
+	if encounter.Conditions["dagger"] || r.Modifiers.Resolve("KalguurGrant", nil).Known {
+		bladeProperties(&r)
 	}
 	c.linkedSkill(m, &r)
+	equipmentPassives(m, &r)
 	addResources(m, &r)
+	umbralSouls(m, &r)
+	resourcePassives(m, &r)
 	c.utilitySkills(m, &r)
 	c.persistentSkills(m, &r)
 	applySkillScope(&r, primaryGem(m))
@@ -137,6 +145,9 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 		encounter.Apply(m.Level, r.Stats, r.Modifiers)
 		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
+	encounterEvents(m, &r)
+	conditionalEvents(m, &r)
+	eventStats(&r)
 	applyTiming(&r)
 	if valid && kind != "" {
 		finishLinked(&r, encounter, m)
@@ -205,7 +216,7 @@ func activeNodes(m build.Model) ([]int, map[int]string) {
 	for _, id := range m.Nodes {
 		key := strconv.Itoa(id)
 		mode := m.PassiveAllocations[key]
-		if mode == build.AllocationWeaponSet1 && m.WeaponSet != 1 || mode == build.AllocationWeaponSet2 && m.WeaponSet != 2 {
+		if mode.Weapon() != 0 && mode.Weapon() != m.WeaponSet {
 			continue
 		}
 		nodes = append(nodes, id)
@@ -235,7 +246,7 @@ func slotVisible(slot string, weaponSet int) bool {
 	if !strings.HasPrefix(slot, "Weapon ") {
 		return true
 	}
-	return strings.HasSuffix(slot, " Swap") == (weaponSet == 2)
+	return slotSet(slot) == weaponSet
 }
 
 func (c *Calculator) equipped(m build.Model) map[string]int {
@@ -258,6 +269,10 @@ func compatible(e equipment, slot string) bool {
 	if strings.HasPrefix(slot, "Socket ") {
 		slot = "Jewel"
 	}
+	slot = strings.TrimSuffix(slot, " Third")
+	if slot == "Ring 3" {
+		slot = "Ring 2"
+	}
 	return slices.Contains(e.allowed, slot)
 }
 
@@ -273,11 +288,76 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		warn(r, source, "База неоднозначна или не соответствует слоту. Предмет не учтён.")
 		return false
 	}
+	if err := slotRestriction(m, slot, e); err != nil {
+		diagnostic(r, "invalid", source, err.Error()+". Предмет не учтён.")
+		return false
+	}
+	applyItemPassives(m, r, slot, source, &e)
 	if e.unverified {
 		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
 	}
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
+	source = itemDefences(r, slot, source, e)
+	itemModifiers(r, slot, source, e)
+	specialItemLines(m, r, source, e, linked)
+	return true
+}
+
+func specialItemLines(m build.Model, r *calculation.Result, source string, e equipment, linked bool) {
+	for _, line := range e.unknown {
+		if linked && linkedLine(r, source, line) {
+			continue
+		}
+		if line.Line == "Hits treat Frozen Enemy Monster Elemental Resistance values as inverted" && !linked {
+			invertFrozen(m, r, source, line)
+			continue
+		}
+		warn(r, source+"."+line.Source, fmt.Sprintf("%s — не учтено свойство «%s»", e.name, line.Line))
+	}
+}
+
+func linkedLine(r *calculation.Result, source string, line unsupportedLine) bool {
+	if grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
+		return true
+	}
+	if line.Line == "Blind Chilled Enemies on Hit" {
+		r.Modifiers.Add("BlindChilled", modifier.Base, 1, source+"."+line.Source)
+		return true
+	}
+	return addLinkedItem(&r.Modifiers, line.Line, source+"."+line.Source)
+}
+
+func invertFrozen(m build.Model, r *calculation.Result, source string, line unsupportedLine) {
+	if m.Config["enemyFrozen"].Value == "true" {
+		r.Modifiers.Add("InvertFrozen", modifier.Base, 1, source+"."+line.Source)
+		r.Stats["FrozenTarget"] = 1
+	} else if m.Config["enemyFrozen"].Value == "" {
+		missing(r, "config.enemyFrozen", "Для обращения сопротивлений укажите, заморожена ли цель при попадании.")
+	}
+}
+
+func itemModifiers(r *calculation.Result, slot, source string, e equipment) {
+	for _, mod := range e.mods {
+		if mod.Stat == "EnergyShield" && mod.Kind == modifier.Base && mod.Source == "base" {
+			if slot == "Helmet" {
+				r.Modifiers.Add("HelmetBaseShield", modifier.Base, mod.Value, source)
+			}
+			if strings.HasSuffix(e.definition.Name, " Focus") {
+				r.Modifiers.Add("FocusBaseShield", modifier.Base, mod.Value, source)
+			}
+		}
+		mod.Source = source + "." + mod.Source
+		r.Modifiers = append(r.Modifiers, mod)
+	}
+}
+
+func itemDefences(r *calculation.Result, slot, source string, e equipment) string {
+	if slot == "Helmet" || slot == "Gloves" || slot == "Boots" {
+		r.Modifiers.Add("OuterBaseEvasion", modifier.Base, e.mods.Resolve("Evasion", nil).Base, source)
+		r.Modifiers.Add(slot+"ItemES", modifier.Base, e.mods.Resolve("EnergyShield", nil).Base, source)
+	}
 	if slot == "Body Armour" {
+		r.Modifiers.Add("BodyEquipped", modifier.Base, 1, source)
 		for _, k := range []string{"Armour", "Evasion", "EnergyShield"} {
 			r.Modifiers.Add("BodyBase"+k, modifier.Base, e.mods.Resolve(k, nil).Base, source)
 		}
@@ -293,50 +373,37 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 	if strings.Contains(e.definition.ID, "/Armours/") {
 		r.Modifiers.Add("ItemArmour", modifier.Base, e.mods.Resolve("Armour", nil).Base, source)
 	}
-	for _, mod := range e.mods {
-		if mod.Stat == "EnergyShield" && mod.Kind == modifier.Base && mod.Source == "base" {
-			if slot == "Helmet" {
-				r.Modifiers.Add("HelmetBaseShield", modifier.Base, mod.Value, source)
-			}
-			if strings.HasSuffix(e.definition.Name, " Focus") {
-				r.Modifiers.Add("FocusBaseShield", modifier.Base, mod.Value, source)
-			}
+	return source
+}
+
+func applyItemPassives(m build.Model, r *calculation.Result, slot, source string, e *equipment) {
+	if slot == "Gloves" {
+		if nodes, _ := activeNodes(m); slices.Contains(nodes, 39595) {
+			stonefist(m.Level, e, r, source)
 		}
-		mod.Source = source + "." + mod.Source
-		r.Modifiers = append(r.Modifiers, mod)
 	}
-	for _, line := range e.unknown {
-		if linked && grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
-			continue
+	if e.runes.invalid == "" && len(e.runes.selected) > 0 {
+		r.Modifiers.Add("EquippedRunes", modifier.Base, float64(len(e.runes.selected)), source)
+		if nodes, _ := activeNodes(m); slices.Contains(nodes, 42253) {
+			bondedRunes(r, e.runes, source)
 		}
-		if linked && line.Line == "Blind Chilled Enemies on Hit" {
-			r.Modifiers.Add("BlindChilled", modifier.Base, 1, source+"."+line.Source)
-			continue
-		}
-		if line.Line == "Hits treat Frozen Enemy Monster Elemental Resistance values as inverted" && !linked {
-			if m.Config["enemyFrozen"].Value == "true" {
-				r.Modifiers.Add("InvertFrozen", modifier.Base, 1, source+"."+line.Source)
-				r.Stats["FrozenTarget"] = 1
-			} else if m.Config["enemyFrozen"].Value == "" {
-				missing(r, "config.enemyFrozen", "Для обращения сопротивлений укажите, заморожена ли цель при попадании.")
-			}
-			continue
-		}
-		if linked && addLinkedItem(&r.Modifiers, line.Line, source+"."+line.Source) {
-			continue
-		}
-		warn(r, source+"."+line.Source, fmt.Sprintf("%s — не учтено свойство «%s»", e.name, line.Line))
 	}
-	return true
+	if strings.HasPrefix(slot, "Charm ") {
+		r.Modifiers.Add("EquippedCharms", modifier.Base, 1, source)
+	}
 }
 
 func applySkillScope(r *calculation.Result, skill build.Gem) {
+	if clientmeta.ChargeAction(skill.ID).Kind == "warcry" && r.Modifiers.Resolve("FreeWarcryCooldown", nil).Known {
+		r.Stats["FreeWarcry"] = 1
+	}
 	if r.Modifiers.Resolve("Triggered", nil).Known && clientmeta.IsSpell(skill.ID) {
 		r.Modifiers.Add("Damage.spell", modifier.Increase, r.Modifiers.Resolve("TriggeredSpellDamage", nil).Increased, "trigger.spell")
 	}
 	for _, rule := range []struct{ tag, from, to string }{
 		{"Grenade", "GrenadeCooldown", "CooldownRecovery"}, {"Grenade", "GrenadeArea", "SkillArea"},
 		{"Slam", "SlamArea", "SkillArea"}, {"Plant", "PlantDamage", "Damage"}, {"Grenade", "GrenadeDamage", "Damage"},
+		{"Warcry", "WarcryCooldown", "CooldownRecovery"}, {"Offering", "OfferingDuration", "SkillDuration"},
 		{"Warcry", "WarcryArea", "SkillArea"}, {"Warcry", "WarcrySpeed", "Speed"}, {"Banner", "BannerDuration", "SkillDuration"},
 		{"Channel", "ChannelDamage", "Damage"}, {"Channel", "ChannelSpeed", "Speed"},
 	} {
@@ -344,6 +411,10 @@ func applySkillScope(r *calculation.Result, skill build.Gem) {
 			r.Modifiers.Add(rule.to, modifier.Increase, v.Increased, "skill."+rule.tag)
 		}
 	}
+	applyActiveSkillScope(r, skill)
+}
+
+func applyActiveSkillScope(r *calculation.Result, skill build.Gem) {
 	_, _, linked := clientmeta.LinkedAttack(skill.ID)
 	if linked || len(clientmeta.Attacks(skill.ID)) > 0 {
 		if v := r.Modifiers.Resolve("AttackCostEfficiency", nil); v.Known {

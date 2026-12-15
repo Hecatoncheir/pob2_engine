@@ -184,35 +184,40 @@ func addGemDamage(r *calculation.Result, damage []any, source string) string {
 }
 
 func estimateHit(r *calculation.Result, kind, element string, encounter native.Encounter, valid bool) {
-	if r.Modifiers.Resolve("AreaHit", nil).Base > 0 {
-		if a := r.Modifiers.Resolve("AttackArea", nil); a.Known {
-			r.Stats["AttackAreaPct"] = a.Increased
-		}
-	}
-	chance := 100.0
-	attack := kind == "melee" || kind == "projectileAttack"
-	if attack && (valid || encounter.HitChance != nil) {
-		chance = encounter.AttackChance(r.Stats, r.Modifiers)
-		r.Stats["HitChance"] = chance
-	}
+	chance, attack := prepareHit(r, kind, encounter, valid)
 	result, err := combinedHit(r, kind, element)
 	if err != nil {
 		warn(r, "HitDPS", err.Error())
 		return
 	}
 	r.Stats["CritChance"], r.Stats["CritBonus"] = result.CritChance, result.CritBonus
+	if attack && result.Average > 0 {
+		parryHit(r, kind, element, result.Average)
+	}
 	r.Stats["AverageDamage"] = result.Average
 	conduitHit(r, kind)
+	recordHitRate(r, result, attack, valid, chance, encounter)
+}
+
+func limitByCooldown(s map[string]float64, rate float64) float64 {
+	if s["BaseCooldown"] <= 0 || s["FreeWarcry"] != 0 {
+		return rate
+	}
+	if s["Cooldown"] <= 0 {
+		return 0
+	}
+	return min(rate, 1/s["Cooldown"])
+}
+
+func recordHitRate(r *calculation.Result, result *native.Damage, attack, valid bool, chance float64, encounter native.Encounter) {
 	rate := boltRate(r, result.Rate)
 	if rate <= 0 {
 		return
 	}
 	r.Stats["Speed"] = rate
-	if r.Stats["BaseCooldown"] > 0 {
-		if r.Stats["Cooldown"] <= 0 {
-			return
-		}
-		rate = min(rate, 1/r.Stats["Cooldown"])
+	rate = limitByCooldown(r.Stats, rate)
+	if rate <= 0 {
+		return
 	}
 	if attack {
 		r.Stats["HitDPSBeforeAccuracy"] = result.Average * rate
@@ -227,6 +232,24 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 	r.Stats["SuccessfulHitsPerSecond"] = rate * (chance / 100)
 	r.Stats["HitDPS"] = result.Average * rate * (chance / 100)
 	diagnostic(r, "info", "HitDPS", "Базовый DPS основного умения. Оценка одного попадания за применение без защиты цели, повторов и состояний. Учитывается перезарядка без запаса зарядов.")
+}
+
+func prepareHit(r *calculation.Result, kind string, encounter native.Encounter, valid bool) (float64, bool) {
+	if r.Modifiers.Resolve("AreaHit", nil).Base > 0 {
+		if a := r.Modifiers.Resolve("AttackArea", nil); a.Known {
+			r.Stats["AttackAreaPct"] = a.Increased
+		}
+	}
+	chance := 100.0
+	attack := kind == "melee" || kind == "projectileAttack"
+	if attack && (valid || encounter.HitChance != nil) {
+		chance = encounter.AttackChance(r.Stats, r.Modifiers)
+		r.Stats["HitChance"] = chance
+		if extra := r.Stats["ExcessAccuracyBonus"]; extra > 0 {
+			r.Modifiers.Add("CritChance.attack", modifier.Base, extra, "accuracy.excess")
+		}
+	}
+	return chance, attack
 }
 
 // Меткость проверяет подтверждение крита также при успешном попадании.
@@ -265,6 +288,10 @@ func applyTiming(r *calculation.Result) {
 	}
 	base, known := r.Stats["BaseCooldown"]
 	if !known {
+		return
+	}
+	if r.Stats["FreeWarcry"] > 0 {
+		r.Stats["Cooldown"] = 0
 		return
 	}
 	rate := r.Modifiers.Resolve("CooldownRecovery", modifier.Scope{"trap": r.Stats["TrapThrow"] > 0}).Apply(1, modifier.Exact)

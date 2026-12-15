@@ -1538,7 +1538,7 @@ type TreeNodeEdit struct {
 	Action string `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
 	// strength, dexterity или intelligence. При allocate поле необязательно.
 	Attribute string `protobuf:"bytes,3,opt,name=attribute,proto3" json:"attribute,omitempty"`
-	// common, weapon_set_1 или weapon_set_2. Отсутствие сохраняет поведение 0.0.11.
+	// common, weapon_set_1, weapon_set_2 или weapon_set_3. Отсутствие сохраняет поведение 0.0.11.
 	AllocationMode string `protobuf:"bytes,4,opt,name=allocation_mode,json=allocationMode,proto3" json:"allocation_mode,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -4169,6 +4169,7 @@ type PassivePoints struct {
 	Passives      uint32                 `protobuf:"varint,1,opt,name=passives,proto3" json:"passives,omitempty"`
 	WeaponSet_1   uint32                 `protobuf:"varint,2,opt,name=weapon_set_1,json=weaponSet1,proto3" json:"weapon_set_1,omitempty"`
 	WeaponSet_2   uint32                 `protobuf:"varint,3,opt,name=weapon_set_2,json=weaponSet2,proto3" json:"weapon_set_2,omitempty"`
+	WeaponSet_3   uint32                 `protobuf:"varint,4,opt,name=weapon_set_3,json=weaponSet3,proto3" json:"weapon_set_3,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4220,6 +4221,13 @@ func (x *PassivePoints) GetWeaponSet_1() uint32 {
 func (x *PassivePoints) GetWeaponSet_2() uint32 {
 	if x != nil {
 		return x.WeaponSet_2
+	}
+	return 0
+}
+
+func (x *PassivePoints) GetWeaponSet_3() uint32 {
+	if x != nil {
+		return x.WeaponSet_3
 	}
 	return 0
 }
@@ -4831,13 +4839,15 @@ const file_pob2_v1_build_proto_rawDesc = "" +
 	"\x17PassiveAllocationChange\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\rR\x06nodeId\x12\x16\n" +
 	"\x06before\x18\x02 \x01(\tR\x06before\x12\x14\n" +
-	"\x05after\x18\x03 \x01(\tR\x05after\"o\n" +
+	"\x05after\x18\x03 \x01(\tR\x05after\"\x91\x01\n" +
 	"\rPassivePoints\x12\x1a\n" +
 	"\bpassives\x18\x01 \x01(\rR\bpassives\x12 \n" +
 	"\fweapon_set_1\x18\x02 \x01(\rR\n" +
 	"weaponSet1\x12 \n" +
 	"\fweapon_set_2\x18\x03 \x01(\rR\n" +
-	"weaponSet2\"s\n" +
+	"weaponSet2\x12 \n" +
+	"\fweapon_set_3\x18\x04 \x01(\rR\n" +
+	"weaponSet3\"s\n" +
 	"\x13PassivePointsChange\x12.\n" +
 	"\x06before\x18\x01 \x01(\v2\x16.pob2.v1.PassivePointsR\x06before\x12,\n" +
 	"\x05after\x18\x02 \x01(\v2\x16.pob2.v1.PassivePointsR\x05after\"_\n" +

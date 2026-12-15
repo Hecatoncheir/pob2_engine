@@ -21,7 +21,7 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 	}
 	a := chains[0]
 	switch a.Root.ID {
-	case "GhostDancePlayer", "ShroudPlayer":
+	case "GhostDancePlayer", "ShroudPlayer", "LifeRemnantsPlayer":
 		return a, true
 	case "ScapegoatPlayer", "WindDancerPlayer":
 		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) > 0
@@ -69,6 +69,8 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 	p := a.Parts[0]
 	s := r.Stats
 	switch a.ID {
+	case "LifeRemnantsPlayer":
+		prepareRemnants(m, r, g, a, source)
 	case "GhostDancePlayer":
 		s["GhostShroudsMax"] = p.Stats["ghost_dance_max_stacks"]
 		rate := utilityModifiers(r).Resolve("CooldownRecovery", nil).Apply(1, modifier.Exact)

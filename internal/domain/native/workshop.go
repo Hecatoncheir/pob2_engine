@@ -57,7 +57,7 @@ func CatalogPositions() ([]Position, error) {
 	return positions("", 0, true)
 }
 func positions(name string, asc int, all bool) ([]Position, error) {
-	t, err := official()
+	t, err := characterTree(name, asc)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func positions(name string, asc int, all bool) ([]Position, error) {
 }
 
 func Path(name string, asc int, nodes []int, target int) ([]int, error) {
-	t, err := official()
+	t, err := allocatedTree(name, asc, nodes)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func Allocated(name string, asc int, nodes []int, choices map[int]string, extra 
 }
 
 func AllocatedWithConditions(name string, asc int, nodes []int, choices map[int]string, extra modifier.List, conditions Conditions) (*Result, error) {
-	t, err := official()
+	t, err := allocatedTree(name, asc, nodes)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +171,7 @@ func (flags Conditions) RouteImpacts(name string, asc int, nodes []int, choices 
 	if err != nil {
 		return nil, err
 	}
-	t, _ := official()
+	t, _ := allocatedTree(name, asc, nodes)
 	c, _ := t.character(name, asc)
 	raw := t.impactValue(c, choices, stat, flags)
 	cache := map[int]float64{}
@@ -231,7 +231,7 @@ type PowerRoute struct {
 }
 
 func PowerRoutes(name string, asc int, nodes []int, blocked map[int]bool, limit int) ([]PowerRoute, error) {
-	t, err := official()
+	t, err := allocatedTree(name, asc, nodes)
 	if err != nil {
 		return nil, err
 	}

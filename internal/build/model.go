@@ -288,6 +288,16 @@ func (m *Model) readItems(items *element) error {
 	if err != nil {
 		return err
 	}
+	third, err := boolean(set.attr("useThirdWeaponSet", "false"), "ItemSet/useThirdWeaponSet")
+	if err != nil {
+		return err
+	}
+	if second && third {
+		return fmt.Errorf("одновременно выбраны два набора оружия")
+	}
+	if third {
+		m.WeaponSet = 3
+	}
 	if second {
 		m.WeaponSet = 2
 	}

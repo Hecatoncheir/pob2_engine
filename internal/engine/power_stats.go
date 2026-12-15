@@ -40,7 +40,7 @@ func (c *Calculator) powerCalculator(m build.Model) *Calculator {
 func inactiveNodes(m build.Model) map[int]bool {
 	blocked := map[int]bool{}
 	for key, mode := range m.PassiveAllocations {
-		if mode == build.AllocationWeaponSet1 && m.WeaponSet == 2 || mode == build.AllocationWeaponSet2 && m.WeaponSet == 1 {
+		if mode.Weapon() > 0 && mode.Weapon() != m.WeaponSet {
 			id, _ := strconv.Atoi(key)
 			blocked[id] = true
 		}

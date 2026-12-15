@@ -9,10 +9,11 @@ import (
 )
 
 type impaleEvents struct {
-	recent                                                      []float64
-	bonus                                                       remainder
-	stored                                                      []float64
-	poisonUntil, applied, extracted, extra, eruption, fragments float64
+	spectral, explosion, poison, peak, last, immuneUntil, activeUntil, triggers float64
+	recent                                                                      []float64
+	bonus                                                                       remainder
+	stored                                                                      []float64
+	poisonUntil, applied, extracted, extra, eruption, fragments                 float64
 }
 
 // Самый сильный прокол извлекается первым. При заполнении запаса
@@ -66,6 +67,26 @@ func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part,
 		limit += int(v.bonus.take(g.bonus("ExtraImpaleChance") / 100))
 	}
 	damage, count := v.take(f.now, limit)
+	f.reduceImpaledRegen(g, count)
+	// Не применяем к извлечённому урону повторно конверсию, крит и усиления.
+	if g.bonus("BlackVenom") > 0 {
+		v.extractSpectral(f.now, d, damage, g.bonus("SpectralImpalePct"))
+	} else {
+		d.AddFixedPhysical(damage)
+	}
+	if count > 0 && p.ID == "FreezingTrapPlayer" {
+		f.scheduleIce(g, h, count)
+	}
+	if p.Has("global_poison_on_hit") && d.Stats["PhysicalAverage"]+d.Stats["ChaosAverage"] > 0 {
+		v.poisonUntil = f.now + clientmeta.Ailments().PoisonSeconds
+	}
+	if p.Has("global_maim_on_hit") {
+		f.hazards.darts.onHit(f)
+	}
+}
+
+func (f *fight) reduceImpaledRegen(g *damageGroup, count int) {
+	v := &f.hazards.impales
 	if per := g.bonus("RegenReductionPerImpale"); per > 0 && count > 0 {
 		for len(v.recent) > 0 && v.recent[0] <= f.now-8 {
 			v.recent = v.recent[1:]
@@ -76,16 +97,40 @@ func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part,
 		reduction := min(100, per*float64(len(v.recent)))
 		g.damage.Stats["PeakEnemyRegenReduction"] = max(g.damage.Stats["PeakEnemyRegenReduction"], reduction)
 	}
-	// Не применяем к извлечённому урону повторно конверсию, крит и усиления.
-	d.AddFixedPhysical(damage)
-	if count > 0 && p.ID == "FreezingTrapPlayer" {
-		f.scheduleIce(g, h, count)
+}
+
+// Взрыв наносит 60% хранимого урона также основной цели. По данным
+// KeywordPopups только урон по области накапливает нейротоксин.
+func (v *impaleEvents) extractSpectral(now float64, d *native.SkillDamage, damage, pct float64) {
+	if now < v.activeUntil {
+		d.Stats["ChaosAverage"] *= 1.2
 	}
-	if p.Has("global_poison_on_hit") && d.Stats["PhysicalAverage"]+d.Stats["ChaosAverage"] > 0 {
-		v.poisonUntil = f.now + clientmeta.Ailments().PoisonSeconds
+	if damage <= 0 {
+		return
 	}
-	if p.Has("global_maim_on_hit") {
-		f.hazards.darts.onHit(f)
+	blast := damage * pct / 100
+	v.spectral += damage
+	v.explosion += blast
+	total := damage + blast
+	if now < v.activeUntil {
+		total *= 1.2
+	}
+	d.Stats["ChaosAverage"] += total
+	d.Stats["AverageDamage"] += total
+	if now < v.immuneUntil || d.Target.Threshold <= 0 || !d.Mods.Resolve("Neurotoxin", nil).Known {
+		return
+	}
+	if now-v.last >= 8 {
+		v.poison = 0
+	}
+	v.last = now
+	v.poison = min(100, v.poison+blast*max(0, 1-d.Target.Resist["Chaos"]/100)*20/d.Target.Threshold)
+	v.peak = max(v.peak, v.poison)
+	if v.poison >= 100 {
+		v.triggers++
+		v.poison = 0
+		v.activeUntil = now + 5
+		v.immuneUntil = v.activeUntil + 12
 	}
 }
 
@@ -113,7 +158,13 @@ func (v *impaleEvents) report(s map[string]float64) {
 	}
 	s["ImpalesApplied"] = v.applied
 	s["ImpalesExtracted"] = v.extracted
-	s["ImpaleExtraPhysical"] = v.extra
+	s["ImpaleExtraPhysical"] = max(0, v.extra-v.spectral)
+	if v.spectral > 0 {
+		s["ImpaleExtraChaos"] = v.spectral
+		s["SpectralExplosionChaos"] = v.explosion
+		s["NeurotoxinPeakPct"] = v.peak
+		s["NeurotoxinTriggers"] = v.triggers
+	}
 	s["ImpalePoisonEruption"] = v.eruption
 	s["IceFragmentHits"] = v.fragments
 }

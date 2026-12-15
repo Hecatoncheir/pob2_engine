@@ -14,8 +14,6 @@ var bladePercent = map[string]string{
 	"increased Shade duration":                           "ShadeDuration",
 	"increased Light Radius":                             "LightRadius",
 	"increased Projectile Speed while wielding a Dagger": "ProjectileSpeed",
-	"Chance to build an additional Combo on Hit":         "ComboChance",
-	"increased Area of Effect for Attacks":               "AttackArea",
 }
 var bladeNumber = regexp.MustCompile(`^([0-9]+)% (.+)$`)
 var shadeLife = regexp.MustCompile(`^Shades have ([0-9]+)% increased maximum Life$`)
@@ -77,7 +75,7 @@ func (n *Node) blades(dagger bool) modifier.List {
 			break
 		}
 		key, kind, val := bladeLine(line)
-		if !dagger && !strings.HasPrefix(key, "Shade") && key != "Scapegoat" {
+		if !dagger && !strings.HasPrefix(key, "Ward") && !strings.HasPrefix(key, "Kalguur") && !strings.HasPrefix(key, "Shade") && key != "Scapegoat" {
 			continue
 		}
 		if key != "" {

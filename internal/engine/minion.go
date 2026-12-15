@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
@@ -52,6 +53,68 @@ func addMinionBase(r *calculation.Result, g build.Gem, v clientmeta.Minion, sour
 		return
 	}
 	warnQuality(r, g, source)
+}
+
+// Значения из Umbral Souls в KeywordPopups клиента 27353744.
+// Резервирование скелетов выполняется до замены, как и для обычной группы.
+type soulBonus struct {
+	stat, kind string
+	amount     float64
+}
+
+var soulBonuses = map[string]soulBonus{
+	"SkeletalWarriorWeaponSkill": {"BlockChance", modifier.Increase, 10},
+	"SkeletalSniper":             {"PierceChance", modifier.Base, 25},
+	"SkeletalCleric":             {"EnergyShield", modifier.Increase, 15},
+	"SkeletalArsonist":           {"IgniteMagnitude", modifier.Increase, 20},
+	"SkeletalStormMage":          {"ManaRegenRate", modifier.Increase, 20},
+	"SkeletalFrostMage":          {"GainCold", modifier.Base, 10},
+	"SkeletalBrute":              {"ImmobilisationBuildup", modifier.Increase, 25},
+	"SkeletalReaver":             {"ImpaleMagnitude", modifier.Increase, 20},
+}
+
+func umbralSouls(m build.Model, r *calculation.Result) {
+	if !r.Modifiers.Resolve("UmbralPerSkeleton", nil).Known {
+		return
+	}
+	for i, g := range m.Groups {
+		if !included(g, true) {
+			continue
+		}
+		id := g.Gems[0].ID
+		v, ok := soulBonuses[strings.TrimPrefix(id, "Metadata/Items/Gems/SkillGem")]
+		if !ok {
+			continue
+		}
+		if !spiritAvailable(r, i+1) {
+			continue
+		}
+		count := summonCount(m, i+1, id)
+		applySoulBonus(r, i, v, count)
+	}
+	if r.Stats["UmbralSouls"] > 0 {
+		assumption(r, "tree.umbral", "Скелеты заменены сумрачными душами с сохранением резервирования. Число существ берётся из включённых групп.")
+	}
+}
+
+func applySoulBonus(r *calculation.Result, i int, v soulBonus, count float64) {
+	source := fmt.Sprintf("gem.%d.umbral", i+1)
+	r.Stats["UmbralSouls"] += count
+	r.Stats[fmt.Sprintf("Group%dUmbralSouls", i+1)] = count
+	r.Modifiers.Add(v.stat, v.kind, count*v.amount, source)
+	if v.stat == "EnergyShield" {
+		shield := r.Modifiers.Resolve("EnergyShield", nil)
+		extra := r.Modifiers.Resolve("ShieldFromSlots", nil).Base + r.Modifiers.Resolve("EnergyShieldFromShield", nil).Base
+		addDefence(r, "EnergyShield", math.Round(shield.Apply(0, modifier.Exact)+extra*shield.MoreFactor))
+	}
+	if v.stat == "ImmobilisationBuildup" {
+		for _, stat := range []string{"FreezeBuildup", "StunBuildup", "ElectrocutionBuildup", "PinBuildup"} {
+			r.Modifiers.Add(stat, modifier.Increase, count*v.amount, source)
+		}
+	}
+	if v.stat == "PierceChance" {
+		r.Stats["SurpassingPierceChance"] += count * v.amount
+	}
 }
 
 func requestedMinions(m build.Model, index int) float64 {

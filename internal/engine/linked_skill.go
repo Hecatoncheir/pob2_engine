@@ -177,7 +177,7 @@ func addLinkedProperties(r *calculation.Result, a clientmeta.Action, g build.Gem
 	case "ElectrocutionTrapPlayer":
 		r.Modifiers.Add("CannotShock", modifier.Base, 1, source)
 		pct := part.Stats["active_skill_electrocutes_as_though_dealt_damage_+%_final"] + a.Quality["active_skill_electrocutes_as_though_dealt_damage_+%_final"]*float64(g.Quality)/1000
-		s["ElectrocuteMultiplier"] = 1 + pct/100
+		s["ElectrocuteMultiplier"] = (1 + pct/100) * r.Modifiers.Resolve("ElectrocuteBuildup", nil).Apply(1, modifier.Exact)
 		assumption(r, source, "Рассчитаны прямой удар и электризация. Дополнительный урон наэлектризованного прокола не включён.")
 	case "ShrapnelTrapPlayer":
 		assumption(r, source, "Проколы хранят физический урон до защиты цели. Очерёдность наложения и извлечения рассчитана для попаданий, урон усреднён по меткости.")

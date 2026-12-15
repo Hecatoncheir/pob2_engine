@@ -1986,7 +1986,7 @@ class TreeNodeEdit extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearAttribute() => $_clearField(3);
 
-  /// common, weapon_set_1 или weapon_set_2. Отсутствие сохраняет поведение 0.0.11.
+  /// common, weapon_set_1, weapon_set_2 или weapon_set_3. Отсутствие сохраняет поведение 0.0.11.
   @$pb.TagNumber(4)
   $core.String get allocationMode => $_getSZ(3);
   @$pb.TagNumber(4)
@@ -5401,11 +5401,13 @@ class PassivePoints extends $pb.GeneratedMessage {
     $core.int? passives,
     $core.int? weaponSet1,
     $core.int? weaponSet2,
+    $core.int? weaponSet3,
   }) {
     final result = PassivePoints._();
     if (passives != null) result.passives = passives;
     if (weaponSet1 != null) result.weaponSet1 = weaponSet1;
     if (weaponSet2 != null) result.weaponSet2 = weaponSet2;
+    if (weaponSet3 != null) result.weaponSet3 = weaponSet3;
     return result;
   }
 
@@ -5427,6 +5429,8 @@ class PassivePoints extends $pb.GeneratedMessage {
         protoName: 'weapon_set_1', fieldType: $pb.PbFieldType.OU3)
     ..aI(3, _omitFieldNames ? '' : 'weaponSet2',
         protoName: 'weapon_set_2', fieldType: $pb.PbFieldType.OU3)
+    ..aI(4, _omitFieldNames ? '' : 'weaponSet3',
+        protoName: 'weapon_set_3', fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5477,6 +5481,15 @@ class PassivePoints extends $pb.GeneratedMessage {
   $core.bool hasWeaponSet2() => $_has(2);
   @$pb.TagNumber(3)
   void clearWeaponSet2() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get weaponSet3 => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set weaponSet3($core.int value) => $_setUnsignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasWeaponSet3() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearWeaponSet3() => $_clearField(4);
 }
 
 class PassivePointsChange extends $pb.GeneratedMessage {

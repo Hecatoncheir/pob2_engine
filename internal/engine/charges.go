@@ -37,6 +37,8 @@ type chargePool struct {
 }
 
 type chargeSet struct {
+	surge                                   surgeState
+	now                                     float64
 	pools                                   [3]chargePool
 	primed                                  bool
 	rank                                    int
@@ -44,6 +46,7 @@ type chargeSet struct {
 }
 
 func (c *chargeSet) setup(m build.Model, r *calculation.Result, groups []*damageGroup) {
+	c.surge.setup(m, r)
 	c.primed = m.Config["enemyPrimedForStun"].Value == "true"
 	c.enemyPower = configured(m, "enemyPower", 1)
 	if m.Config["enemyRare"].Value == "true" {
@@ -109,7 +112,9 @@ func nextCharge(count, rate float64) float64 {
 	return (count + 1) / rate
 }
 
-func (p *chargePool) advance(now float64) {
+func (p *chargePool) advance(now float64) { p.advanceWithSurge(now, nil) }
+
+func (p *chargePool) advanceWithSurge(now float64, v *surgeState) {
 	for {
 		gain, use := nextCharge(p.incoming, p.gainRate), nextCharge(p.outgoing, p.spendRate)
 		if min(gain, use) > now+1e-9 {
@@ -122,19 +127,24 @@ func (p *chargePool) advance(now float64) {
 		}
 		p.outgoing++
 		p.expire(use)
-		if p.current > 0 {
-			p.spend(1, 0)
-		} else {
+		if p.current <= 0 {
 			p.missed++
+			continue
+		}
+		p.spend(1, 0)
+		if v != nil {
+			v.gain(use, 1)
 		}
 	}
 	p.expire(now)
 }
 
 func (c *chargeSet) advance(now float64) {
+	c.now = now
 	for i := range c.pools {
-		c.pools[i].advance(now)
+		c.pools[i].advanceWithSurge(now, &c.surge)
 	}
+	c.surge.expire(now)
 }
 
 func (c *chargeSet) report(s map[string]float64) {
@@ -211,8 +221,25 @@ func (c *chargeSet) consume(g *damageGroup, kind int, limit float64) float64 {
 	}
 	saved := g.effects.keep.take(n * g.bonus("KeepCharge") / 100)
 	p.spend(n, min(n, saved))
+	c.surge.gain(c.now, n)
 	g.chargedUses++
 	return n
+}
+
+// Двойник сотворяет те же чары без дополнительной оплаты и времени
+// персонажа. Проверка выполняется только для первичного ручного действия.
+func (f *fight) apparition(g *damageGroup) bool {
+	if g.bonus("ApparitionOnCast") == 0 || f.charges.pools[power].current < 1 || g.automatic || g.damage.Stats["Cooldown"] > 0 {
+		return false
+	}
+	if !clientmeta.IsSpell(g.id) || clientmeta.HasTag(g.id, "Channel") || clientmeta.HasTag(g.id, "Channelling") || clientmeta.HasTag(g.id, "Triggered") || g.charge.Kind != "" {
+		return false
+	}
+	if f.charges.consume(g, power, 1) == 0 {
+		return false
+	}
+	f.apparitions++
+	return true
 }
 
 type strikePlan struct {

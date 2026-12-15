@@ -52,7 +52,7 @@ func purpleFlames(m build.Model, r *calculation.Result) {
 	}
 	base := actions[0].Root.Parts[0].Stats["breach_flame_chaos_addition_%"]
 	// Сначала округляется прибавка отдельного огня.
-	pct := math.Floor(base*(100+remnantEffect[level-1])/100) * float64(n)
+	pct := math.Floor(base*(100+remnantEffect[level-1]+r.Modifiers.Resolve("RemnantEffect", nil).Increased)/100) * float64(n)
 	r.Modifiers.Add("GainChaos", modifier.Base, pct, "config.purpleFlames")
 	assumption(r, "config.purpleFlames", "Принято постоянное число фиолетовых огней Чаюлы. Для сохранения усиления огни нужно собирать в бою.")
 }
