@@ -20,6 +20,14 @@ func (r *Result) addProperties(n Node) {
 		value := n.Stats[key]
 		if key == "choice" {
 			key = n.Attribute
+			switch key {
+			case "travelDamage", "travelDefence", "travelCost":
+				stats := map[string]string{"travelDamage": "Damage", "travelDefence": "Armour Evasion EnergyShield", "travelCost": "CostEfficiency"}
+				for _, stat := range strings.Fields(stats[key]) {
+					r.Modifiers.Add(stat, modifier.Increase, value, source)
+				}
+				continue
+			}
 		}
 		if key == "" {
 			continue
@@ -76,13 +84,13 @@ func (r *Result) itemBonuses() {
 
 func (r *Result) totals(extra modifier.List) {
 	r.Modifiers = append(r.Modifiers, extra...)
+	r.shareClientBonuses()
 	r.equippedDefences()
 	r.itemBonuses()
 	r.Modifiers.Add("Evasion", modifier.Base, clientmeta.Evasion(), "client.character")
 	r.applySlotShield()
-	if r.conditions["linkedHazard"] || r.conditions["dagger"] {
-		r.hazardDefence(r.Modifiers.Resolve("Int", nil).Apply(0, modifier.Nearest))
-	}
+	r.clientBonuses()
+	r.hazardDefence(r.Modifiers.Resolve("Int", nil).Apply(0, modifier.Nearest))
 	r.DefenceBase = map[string]float64{}
 	for _, name := range []string{"Armour", "Evasion", "EnergyShield"} {
 		r.DefenceBase[name] = r.Modifiers.Resolve(name, nil).Base
@@ -99,6 +107,10 @@ func (r *Result) totals(extra modifier.List) {
 		Armour:       math.Round(r.armour() + value("ArmourFromShield")*r.Modifiers.Resolve("Armour", nil).MoreFactor),
 		Evasion:      math.Round(value("Evasion") + (value("EvasionFromBody")+value("EvasionFromShield"))*r.Modifiers.Resolve("Evasion", nil).MoreFactor),
 		EnergyShield: math.Round(value("EnergyShield") + (value("ShieldFromSlots")+value("EnergyShieldFromShield"))*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor),
+	}
+	if r.Modifiers.Resolve("ConvertEvasion", nil).Known {
+		r.Totals.Armour += r.Totals.Evasion
+		r.Totals.Evasion = 0
 	}
 }
 

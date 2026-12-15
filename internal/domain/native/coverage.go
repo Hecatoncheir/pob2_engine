@@ -20,6 +20,12 @@ type PassiveCoverage struct {
 	Recognized    int              `json:"recognized"`
 	Partial       int              `json:"partial"`
 	Unknown       int              `json:"unknown"`
+	Scenario      int              `json:"scenario"`
+	ScenarioLines int              `json:"scenarioLines"`
+	BonusOnly     int              `json:"bonusOnly"`
+	BonusLines    int              `json:"bonusLines"`
+	Pending       int              `json:"pending"`
+	PendingLines  int              `json:"pendingLines"`
 	UnparsedLines int              `json:"unparsedLines"`
 	Conditional   int              `json:"conditional"`
 }
@@ -40,6 +46,18 @@ func (c *PassiveCoverage) record(pos int, variant string, p passive, flags Condi
 		c.Examples = append(c.Examples, PassiveExample{pos, p.Name, variant, n.Unknown})
 	}
 	c.Total++
+	if count := n.scenarioCount(); count > 0 {
+		c.Scenario++
+		c.ScenarioLines += count
+	}
+	if count := n.bonusCount(); count > 0 {
+		c.BonusOnly++
+		c.BonusLines += count
+	}
+	if count := n.pendingCount(); count > 0 {
+		c.Pending++
+		c.PendingLines += count
+	}
 	c.UnparsedLines += n.Unknown
 	if len(n.Missing) > 0 {
 		c.Conditional++

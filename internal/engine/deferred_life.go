@@ -16,6 +16,13 @@ func (p *defenceSeries) adaptedHit(s map[string]float64) float64 {
 	if best == 0 {
 		return hit
 	}
+	if duration := s["AdaptationSeconds"]; duration > 0 {
+		for len(p.adaptedAt) > 0 && p.adaptedAt[0]+duration <= p.at {
+			p.adaptedAt = p.adaptedAt[1:]
+		}
+		p.adaptation = min(float64(len(p.adaptedAt)), s["AdaptationLimit"])
+		p.adaptedAt = append(p.adaptedAt, p.at)
+	}
 	saved := best * min(1, p.adaptation*s["AdaptationReduction"]/100)
 	p.adaptation = min(s["AdaptationLimit"], p.adaptation+1)
 	s["Adaptations"] = p.adaptation

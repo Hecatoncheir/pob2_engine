@@ -21,8 +21,10 @@ type SkillDamage struct {
 
 // Contribution хранит урон до общих для всех умений эффектов на цели.
 type Contribution struct {
-	Hits, Dot, Ignite, Poison, Bleed, Shock float64
-	BreakBonus                              float64
+	Hits, Dot, Ignite, Poison, Bleed, Shock       float64
+	BreakBonus                                    float64
+	Taken, AddedWither, EntryWither, WitherEffect float64
+	ChaosHitsOnly                                 float64
 }
 
 func (d SkillDamage) scale(stat string, base float64) float64 {
@@ -31,7 +33,7 @@ func (d SkillDamage) scale(stat string, base float64) float64 {
 
 func (d SkillDamage) mitigation(element string, hit bool) float64 {
 	resist := d.Target.Resist[element]
-	if !hit && element == "Physical" {
+	if element == "Physical" && (!hit || d.Mods.Resolve("IgnorePhysicalReduction", nil).Known) {
 		return 1
 	}
 	if !hit {
@@ -43,6 +45,18 @@ func (d SkillDamage) mitigation(element string, hit bool) float64 {
 	if element == "Fire" && d.Mods.Resolve("IgnoreFire", nil).Known {
 		return 1
 	}
+	normal := d.afterPenetration(element, resist)
+	if element == "Physical" || element == "Chaos" {
+		return normal
+	}
+	p := percent(d.Mods.Resolve("InvertResistance", nil).Base) / 100
+	if p == 0 {
+		return normal
+	}
+	// Пробитие останавливается на нуле отдельно для каждого исхода.
+	return normal*(1-p) + p*d.afterPenetration(element, -resist)
+}
+func (d SkillDamage) afterPenetration(element string, resist float64) float64 {
 	if resist > 0 && element != "Physical" {
 		scope := modifier.Scope{strings.ToLower(element): true, "elemental": element != "Chaos"}
 		resist = max(0, resist-d.Mods.Resolve("Penetration", scope).Base)
@@ -70,7 +84,7 @@ func (d SkillDamage) hits(rate float64) float64 {
 		}
 		avg, ok := d.Stats[element+"Average"]
 		if ok {
-			total += avg * d.mitigation(element, true)
+			total += avg * d.mitigation(element, true) * (1 + d.Mods.Resolve(element+"Taken", nil).Base/100)
 		}
 	}
 	return total * rate
@@ -112,22 +126,35 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 	if d.Mods.Resolve("ElementalBleed", nil).Known {
 		bleedBase += d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
 	}
-	bleed := d.effect("Bleed", bleedBase, rules.BleedSeconds, 0)
+	bleed := d.bleed(bleedBase, rules.BleedSeconds)
+	if faster := d.scale("BleedFaster", 1); faster > 1 {
+		bleed.magnitude *= faster
+		bleed.seconds /= faster
+	}
 	shock := d.effect("Shock", d.ShockBase(), rules.ShockSeconds, rules.ShockStep)
 	bleedPct := rules.BleedPct
-	if d.Target.Moving || d.Target.Aggravated {
+	if d.Target.Moving || d.Target.Aggravated || d.Mods.Resolve("CrimsonAssault", nil).Known {
 		bleedPct *= 1 + rules.MovingBonus/100
 	} else if bleed.seconds > 0 && d.Stats["AttackDamagePct"] > 0 {
 		pct := d.aggravatedFraction(rate, bleed.seconds)
+		if after := d.Mods.Resolve("AggravateAfter", nil).Base; after > 0 && after < bleed.seconds {
+			pct = max(pct, (1-after/bleed.seconds)*d.aggravationTime(rate, bleed.seconds-after, 1))
+		}
+		pct += (1 - pct) * percent(d.Mods.Resolve("AggravateOnInflict", nil).Base) / 100
 		bleedPct *= 1 + pct*rules.MovingBonus/100
 		if pct > 0 && out != nil {
 			out["AggravatedBleedPct"] = pct * 100
 		}
 	}
-	result.Ignite = ignite.damage(out, rate, rules.IgnitePct, d.mitigation("Fire", false))
+	igniteType := "Fire"
+	if d.Mods.Resolve("FireSpellChaos", nil).Known {
+		igniteType = "Chaos"
+	}
+	result.Ignite = ignite.damage(out, rate, rules.IgnitePct, d.mitigation(igniteType, false)*(1+d.Mods.Resolve(igniteType+"Taken", nil).Base/100))
 	result.Poison = poison.damage(out, rate, rules.PoisonPct, d.mitigation("Chaos", false))
 	result.Bleed = bleed.damage(out, rate, bleedPct, 1)
 	d.shockEffect(shock, rate, out, &result)
+	d.passiveDamage(&result, rate*d.hitProbability())
 	if out != nil {
 		if _, hit := d.Stats["HitDPS"]; hit {
 			out["HitAttemptsPerSecond"] = rate
@@ -138,10 +165,22 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 	return result
 }
 
+func (d SkillDamage) bleed(base, seconds float64) ailment {
+	if !d.Mods.Resolve("CrimsonAssault", nil).Known {
+		return d.effect("Bleed", base, seconds, 0)
+	}
+	a := d.effect("Bleed", base, 1, 0)
+	a.magnitude *= 1.5
+	return a
+}
+
 // Средняя доля времени усугубления существующего кровотечения при
 // равномерном потоке последующих попаданий этой же атакой.
 func (d SkillDamage) aggravatedFraction(rate, seconds float64) float64 {
-	p := min(1, d.Mods.Resolve("AggravateOnAttack", nil).Base/100)
+	return d.aggravationTime(rate, seconds, min(1, d.Mods.Resolve("AggravateOnAttack", nil).Base/100))
+}
+
+func (d SkillDamage) aggravationTime(rate, seconds, p float64) float64 {
 	expected := rate * d.hitProbability() * seconds * p
 	if expected <= 0 {
 		return 0
@@ -158,7 +197,7 @@ func (d SkillDamage) shockEffect(shock ailment, rate float64, out map[string]flo
 	}
 	strength := d.scale("ShockMagnitude", rules.ShockPct)
 	if total := shock.normalChance + shock.criticalChance; total > 0 {
-		bonus := d.Mods.Resolve("CriticalNonDamaging", nil).Increased
+		bonus := d.Mods.Resolve("CriticalNonDamaging", nil).Increased + d.Mods.Resolve("CriticalShockMagnitude", nil).Increased
 		magnitude := d.Mods.Resolve("ShockMagnitude", nil)
 		magnitude.Increased += bonus * shock.criticalChance / total
 		strength = max(0, magnitude.Apply(rules.ShockPct, modifier.Exact))
@@ -178,15 +217,31 @@ func (d SkillDamage) shockEffect(shock ailment, rate float64, out map[string]flo
 }
 
 func (p Contribution) Multipliers(withered float64) (float64, float64) {
-	hit := 1 + p.Shock/100
-	return hit, hit + withered*clientmeta.Ailments().WitherPct/100
+	hit := 1 + (p.Shock+p.Taken)/100
+	return hit, hit + p.WitheredTaken(withered)/100
+}
+
+// Заряд при входе в область присутствия возникает один раз, даже если
+// в ротации несколько умений. Уже иссушённая цель его не получает.
+func (p Contribution) witheredStacks(external float64) float64 {
+	if external == 0 {
+		external = p.EntryWither
+	}
+	return min(clientmeta.Ailments().WitherLimit, external+p.AddedWither)
+}
+
+func (p Contribution) WitheredTaken(external float64) float64 {
+	return p.witheredStacks(external) * clientmeta.Ailments().WitherPct * max(0, 1+p.WitherEffect/100)
 }
 
 func (p Contribution) report(out map[string]float64, withered float64) {
 	hit, dot := p.Multipliers(withered)
 	out["ShockTakenPct"] = p.Shock
-	out["WitheredTakenPct"] = withered * clientmeta.Ailments().WitherPct
-	out["EffectiveHitDPS"] = p.Hits*hit + p.BreakBonus
+	out["WitheredTakenPct"] = p.WitheredTaken(withered)
+	if p.AddedWither+p.EntryWither > 0 {
+		out["ExpectedWitheredStacks"] = p.witheredStacks(withered)
+	}
+	out["EffectiveHitDPS"] = p.Hits*hit + p.BreakBonus + p.ChaosHitsOnly*out["WitheredTakenPct"]/100
 	out["EffectiveDotDPS"] = p.Dot * dot
 	out["BleedDPS"], out["PoisonDPS"], out["IgniteDPS"] = p.Bleed*dot, p.Poison*dot, p.Ignite*dot
 	out["AilmentDPS"] = out["BleedDPS"] + out["PoisonDPS"] + out["IgniteDPS"]

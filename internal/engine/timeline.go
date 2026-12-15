@@ -32,6 +32,12 @@ func (f *fight) stack(g *damageGroup) float64 {
 }
 
 func (f *fight) charge(b *triggerBank, base float64) {
+	if b.nextInvocation > 0 {
+		if f.now+timeEpsilon < b.nextInvocation {
+			return
+		}
+		b.nextInvocation += 2
+	}
 	b.generated += base * b.gain
 	b.energy += base * b.gain
 	if b.energy+1e-9 < b.capacity {
@@ -54,6 +60,10 @@ func (f *fight) charge(b *triggerBank, base float64) {
 }
 
 func (f *fight) strikeOnce(g *damageGroup, factor float64) {
+	f.resolveStrike(g, factor, 0, 0)
+}
+
+func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore float64) {
 	if factor <= 0 {
 		return
 	}
@@ -65,6 +75,10 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	}
 	g.lastHit = f.now
 	f.recent.strike(g, f.seconds-f.now)
+	factor = f.passiveHit(g, factor)
+	if g.drill != nil {
+		f.perforateBleed(g, factor, bleedChance, bleedMore)
+	}
 	f.recordStrike(g, factor)
 	g.strikes++
 	g.weight += factor
@@ -108,6 +122,12 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	}
 	f.expression.trigger(f.now, g)
 	f.charges.onHit(f.now, g)
+	if n := g.bonus("MeleeAxeRage") + g.bonus("MeleeFrenzyRage"); n > 0 {
+		if g.effects.maxRage.take(g.bonus("MaximumRageChance")/100) > 0 {
+			n = f.rage.cap
+		}
+		f.rage.restore(n)
+	}
 	if len(f.banks) == 0 {
 		return
 	}
@@ -138,6 +158,7 @@ func (f *fight) summon(slot *summonSlot) {
 		}
 		return
 	}
+	g.minionSeconds = f.seconds
 	duration := s["MinionLifetime"]
 	slot.ready = f.now + duration
 	weight, count := 1.0, 1.0
@@ -171,7 +192,7 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 }
 
 func (f *fight) castTime(g *damageGroup) float64 {
-	cast := g.attackTime()
+	cast := f.passivePeriod(g, g.attackTime())
 	s := g.damage.Stats
 	bonus := s["FullManaCastSpeedPct"]
 	if bonus == 0 || !clientmeta.IsSpell(g.id) {
@@ -186,6 +207,10 @@ func (f *fight) castTime(g *damageGroup) float64 {
 }
 
 func (f *fight) act(g *damageGroup) {
+	if g.drill != nil {
+		f.perforateStep(g)
+		return
+	}
 	cast := f.castTime(g)
 	if !f.beginStrike(g, cast) {
 		return
@@ -248,6 +273,7 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 			break
 		}
 		if i == 0 {
+			plan.factor = f.ancestor(g, plan.factor)
 			g.uses++
 		}
 		f.finishStrike(g, plan, surge && i == 0, apparition && i == 0)
@@ -267,6 +293,12 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 	f.breakObjects(g)
 	f.strike(g, plan.factor)
 	f.aftershocks(g, plan.factor)
+	if g.effects.echo.take(min(100, g.bonus("ReadyEcho"))/100) > 0 {
+		f.strike(g, plan.factor)
+	}
+	if g.bonus("EchoForged") > 0 && clientmeta.HasTag(g.id, "Strike") {
+		f.strike(g, plan.factor)
+	}
 	if surge {
 		f.charges.surge.blast(g)
 	}
@@ -439,9 +471,20 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	f.cascade.report(r)
 	f.report(s)
 	f.recent.report(s)
+	if r.Modifiers.Resolve("ShareLeech", nil).Known {
+		s["CompanionLifeLeechGenerated"] = f.life.generated
+	}
 	s["TriggerCooldownMisses"] = f.blocked
 	for _, g := range groups {
 		g.reportTimeline(s, f.seconds)
+		if g.special != nil && s["UndeathArchonExpectedSeconds"] > 0 {
+			// Средневзвешенная доля усиления за время боя с учётом запрета повторной активации.
+			pct := f.passive.effects.archonDamage * s["UndeathArchonExpectedSeconds"] / f.seconds
+			g.special.total.hits *= 1 + pct
+			g.special.total.chaos *= 1 + pct
+			g.special.total.bonus *= 1 + pct
+			g.special.gasDPS *= 1 + pct
+		}
 	}
 	if f.manaWait > 0 {
 		if len(groups) > 0 && groups[0].uses == 0 {

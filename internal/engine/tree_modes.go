@@ -75,6 +75,11 @@ func eligibleNodes(m build.Model) map[int]bool {
 		if m.PassiveAllocations[strconv.Itoa(id)] != "" && ((p.Branch != "" && !weaponMastery(id)) || p.Kind == "Socket") {
 			continue
 		}
+		if p.Branch == "Duelist1" {
+			if gem := native.WarbandGem(id); gem != "" && grantedGroup(m, gem) == 0 {
+				continue
+			}
+		}
 		out[id] = true
 	}
 	return out

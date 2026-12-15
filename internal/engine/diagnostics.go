@@ -68,6 +68,17 @@ func conditionName(key string) string {
 
 func missingPassives(r *calculation.Result, nodes []native.Node) {
 	for _, node := range nodes {
+		for _, effect := range node.ClientEffects {
+			if effect.Scenario {
+				assumption(r, fmt.Sprintf("tree.%d", node.Position), fmt.Sprintf("Узел %d (%s). Условное событие. Результат зависит от заданных условий и последовательности действий, часть последствий показана отдельно — %s", node.Position, node.Name, effect.Line))
+			}
+			if effect.BonusOnly {
+				assumption(r, fmt.Sprintf("tree.%d", node.Position), fmt.Sprintf("Узел %d (%s). Учтена только величина бонуса, его действие в бою не моделируется — %s", node.Position, node.Name, effect.Line))
+			}
+			if effect.Pending {
+				warn(r, fmt.Sprintf("tree.%d", node.Position), fmt.Sprintf("Узел %d (%s). Свойство распознано, но пока не участвует в расчёте — %s", node.Position, node.Name, effect.Line))
+			}
+		}
 		for _, key := range node.Missing {
 			missing(r, key, fmt.Sprintf("Узел %d (%s). Задайте условие «%s».", node.Position, node.Name, conditionName(key)))
 		}

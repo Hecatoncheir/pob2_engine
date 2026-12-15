@@ -82,7 +82,7 @@ func attackSupport(r *calculation.Result, g build.Gem, source, id string) bool {
 		r.Modifiers.Add("ShadeElementalResistance", modifier.Base, p.Stats["support_shade_all_elemental_resistance_%"], source)
 		return true
 	}
-	if p.Has("repeat_last_step_of_combo_attack") && clientmeta.Attacks(id)[0].Effect == "ShadowAssaultPlayer" {
+	if p.Has("repeat_last_step_of_combo_attack") && (clientmeta.Attacks(id)[0].Effect == shadowAssault || clientmeta.Attacks(id)[0].Effect == "PerforatePlayer") {
 		r.Stats["RepeatFinalStrike"] = 1
 		r.Stats["NonFinalSpeedPct"] = p.Stats["support_crescendo_non_final_strike_attack_speed_+%"]
 		return true

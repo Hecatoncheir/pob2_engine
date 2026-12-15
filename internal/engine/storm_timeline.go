@@ -84,7 +84,7 @@ func (p *stormPlan) reportGroups(s map[string]float64) {
 	s["FullHitDPS"] = s["FullDPS"]
 	s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0
 	if p.orb != nil {
-		s["OrbLimit"] = 1 + p.orb.bonus("ElementalLimit")
+		s["OrbLimit"] = 1 + p.orb.bonus("ElementalLimit") + p.orb.bonus("OrbLimit")
 	}
 	if p.bolt != nil {
 		if p.bolt.index == 0 {
@@ -363,7 +363,7 @@ func (b *stormRun) place(cast, boost float64) {
 	b.lastOrb = b.f.now
 	b.out["UnleashRepeats"] += float64(seals)
 	b.out["OrbsCreated"] += float64(1 + seals)
-	limit := 1 + int(s.bonus("ElementalLimit"))
+	limit := 1 + int(s.bonus("ElementalLimit")+s.bonus("OrbLimit"))
 	for i := 0; i <= seals; i++ {
 		power := 1.0
 		if i > 0 {

@@ -11,6 +11,10 @@ func actionAttacks(id string) []Attack {
 	attack := Attack{Label: "Удар кинжалом", Effect: first.ID, Weapon: "dagger"}
 	switch first.ID {
 	case "ShadowAssaultPlayer", "ViperStrikePlayer", "BladeOfNightPlayer":
+	case "Melee1HAxePlayer":
+		attack.Label, attack.Weapon = "Обычный удар", "axe"
+	case "PerforatePlayer":
+		attack.Label, attack.Weapon = "Уколы и бурение", "sword"
 	case "LightningRodPlayer":
 		attack.Label, attack.Weapon, attack.Element = "Разряд", "bow", "lightning"
 		attack.Conversion = first.Stats["active_skill_base_physical_damage_%_to_convert_to_lightning"]

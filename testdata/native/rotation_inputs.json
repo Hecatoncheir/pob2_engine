@@ -1,0 +1,107 @@
+{
+  "1502-main": {
+    "channelling": true
+  },
+  "15435-main": {
+    "moving": false
+  },
+  "1680-main": {
+    "parrying": true
+  },
+  "17600-main": {
+    "companionNearby": true
+  },
+  "17646-Mercenary2": {
+    "enemyLowLife": false
+  },
+  "19245-main": {
+    "buriedBlade": false
+  },
+  "23537-main": {
+    "readyStanceRecently": false
+  },
+  "28254-Huntress2": {
+    "companionNearby": true
+  },
+  "31129-main": {
+    "companionNearby": true
+  },
+  "32979-main": {
+    "buriedBlade": false
+  },
+  "33229-main": {
+    "corpseConsumedRecently": false
+  },
+  "36341-main": {
+    "rareInPresence": false
+  },
+  "40904-main": {
+    "surrounded": false
+  },
+  "43370-main": {
+    "readyStanceRecently": false
+  },
+  "47514-main": {
+    "enemyDazed": false
+  },
+  "4810-main": {
+    "corpseConsumedRecently": false
+  },
+  "48617-main": {
+    "enemyUndead": false
+  },
+  "53187-main": {
+    "allyNearby": false
+  },
+  "55131-main": {
+    "surrounded": false
+  },
+  "56112-main": {
+    "empoweredAttack": false
+  },
+  "56388-main": {
+    "surrounded": false
+  },
+  "56860-main": {
+    "parrying": true
+  },
+  "57376-main": {
+    "buriedBlade": false
+  },
+  "57388-main": {
+    "enemyStunned": false
+  },
+  "58817-main": {
+    "hasTotem": true
+  },
+  "60992-main": {
+    "companionNearby": true
+  },
+  "62455-main": {
+    "surrounded": false
+  },
+  "62609-main": {
+    "hasTotem": true
+  },
+  "64650-main": {
+    "stunnedRecently": false
+  },
+  "765-Huntress2": {
+    "companionNearby": true
+  },
+  "7782-main": {
+    "corpseConsumedRecently": false
+  },
+  "8791-main": {
+    "companionNearby": true
+  },
+  "9290-main": {
+    "enemyBleeding": true
+  },
+  "9652-main": {
+    "notFullLife": false
+  },
+  "9863-main": {
+    "surrounded": false
+  }
+}

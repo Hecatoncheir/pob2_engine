@@ -55,7 +55,14 @@ func (t *tree) origins(c character, nodes []int) []int {
 
 func (t *tree) checkChoices(ids []int) error {
 	chosen := map[int]int{}
+	warband := ""
 	for _, id := range ids {
+		if gem := warbandGem(t.Nodes[id]); gem != "" {
+			if warband != "" && gem != warband {
+				return fmt.Errorf("нельзя сочетать пассивные умения разных отрядов")
+			}
+			warband = gem
+		}
 		parent := t.Nodes[id].Parent
 		if parent == 0 {
 			continue

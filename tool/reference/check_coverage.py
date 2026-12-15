@@ -49,8 +49,10 @@ def check_diff(engine, client, first, last):
 def verify(engine, client, files):
     if cli(engine) != call(client, 'league_coverage'):
         raise ValueError('Разные сводки каталога в CLI и MCP')
-    if cli(engine, 'list', '--limit', '10') != call(client, 'coverage_list', limit=10):
-        raise ValueError('Разные страницы дерева в CLI и MCP')
+    for kind in ('missing', 'bonus', 'pending', 'scenario', 'conditional'):
+        page = cli(engine, 'list', '--kind', kind, '--limit', '10')
+        if page != call(client, 'coverage_list', kind=kind, limit=10):
+            raise ValueError(f'Разные страницы дерева в CLI и MCP для {kind}')
     first = None
     for i, path in enumerate(files):
         report = check_document(client, path)

@@ -1,0 +1,179 @@
+package engine
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+)
+
+type perforate struct {
+	step                                                                                int
+	repeat, free, readied, blood, sand                                                  bool
+	middle, final, normal, drill, interval, contact, more, chance, quality, slash, disk float64
+	stabs, finishers, repeats, contacts, extras                                         float64
+	bleed                                                                               native.BleedSeries
+}
+
+func applyBloodHerald(g build.Gem, r *calculation.Result) {
+	chain := clientmeta.Actions(g.ID)
+	if len(chain) != 1 || len(chain[0].Root.Parts) < 2 {
+		return
+	}
+	parts := chain[0].Root.Parts
+	pct := parts[0].Values[g.Level]["herald_of_blood_bleeding_effect_granted_+%"]
+	r.Modifiers.Add("BleedMagnitude", modifier.Increase, pct, "herald.blood")
+	r.Stats["HeraldBloodMagnitude"] = pct
+	const explosion = "skill_herald_bleeding_enemies_explode_for_%_blood_loss_as_unscalable_physical_damage"
+	r.Stats["HeraldBloodExplosionPct"] = parts[1].Values[g.Level][explosion] + chain[0].Root.Quality[explosion]*float64(g.Quality)/1000
+}
+
+func (g *damageGroup) preparePerforate(m build.Model, r *calculation.Result, parts []clientmeta.Part, gem build.Gem) {
+	byID := map[string]clientmeta.Part{}
+	for _, p := range parts {
+		byID[p.ID] = p
+	}
+	drill := byID["PerforateFinalStrikeDrillPlayer"]
+	const speed = "supplementary_stat_container_attack_speed_+%_final"
+	base := parts[0].Damage[gem.Level]
+	s := g.damage.Stats
+	p := &perforate{
+		repeat:   s["RepeatFinalStrike"] > 0,
+		readied:  m.Config["perforateReadied"].Value == "true",
+		blood:    m.Config["onBloodStance"].Value == "true",
+		sand:     m.Config["onSandStance"].Value == "true",
+		normal:   1 + s["NonFinalSpeedPct"]/max(1, 100+g.damage.Mods.Resolve("Speed", native.HitScope("melee", "physical")).Increased),
+		middle:   1 + byID["PerforateMiddleStrikesPlayer"].Stats[speed]/100,
+		final:    1 + byID["PerforateFinalStrikePlayer"].Stats[speed]/100,
+		drill:    drill.Damage[gem.Level] / base,
+		slash:    byID["PerforateFinalStrikeBloodSlashPlayer"].Damage[gem.Level] / base,
+		disk:     byID["PerforateFinalStrikeMiniSandPlayer"].Damage[gem.Level] / base,
+		interval: drill.Stats["perforate_drill_hit_frequency_ms"] / 1000,
+		contact:  configured(m, "drillContactSeconds", 0),
+		more:     drill.Stats["active_skill_bleeding_effect_+%_final"],
+		chance:   drill.Stats["base_chance_to_inflict_bleeding_%"],
+		quality:  clientmeta.Actions(g.id)[0].Root.Quality["non_skill_base_all_damage_%_to_gain_as_physical_if_used_from_readied"] * float64(gem.Quality) / 1000,
+	}
+	if p.drill <= 0 || p.interval <= 0 || p.final <= 0 || p.middle <= 0 {
+		warn(r, "rotation.perforate", "В данных клиента нет параметров завершающего удара.")
+		return
+	}
+	if p.readied {
+		p.step = 3
+	}
+	g.drill = p
+	assumption(r, "rotation.perforate", "Перфорация рассчитана для одной цели. Три укола и завершающее бурение. После первого контакта дополнительные попадания зависят от времени контакта с целью. По умолчанию учитывается один контакт.")
+}
+
+func (p *perforate) period(g *damageGroup) float64 {
+	speed := g.damage.Stats["Speed"]
+	switch p.step {
+	case 0:
+		return 1 / (speed * p.normal)
+	case 1, 2:
+		return 1 / (speed * p.normal * p.middle)
+	default:
+		return 1 / (speed * p.final)
+	}
+}
+
+func (f *fight) perforateStep(g *damageGroup) {
+	p := g.drill
+	period := f.passivePeriod(g, p.period(g))
+	if !p.free && (!f.waitMana(g) || !f.startAction(g)) {
+		f.until(min(f.seconds, f.now+period))
+		return
+	}
+	end := f.now + period
+	f.until(min(f.seconds, end))
+	if end > f.seconds+1e-9 {
+		g.unfinished++
+		return
+	}
+	if !p.free {
+		g.uses++
+	} else {
+		p.repeats++
+	}
+	factor := 1.
+	if g.rageFactor > 0 {
+		factor = g.rageFactor
+	}
+	if !p.free {
+		factor = f.ancestor(g, factor)
+	}
+	if p.step < 3 {
+		p.stabs++
+		p.step++
+		f.strikeOnce(g, factor)
+		return
+	}
+	p.finishers++
+	if p.readied {
+		factor *= 1 + p.quality/100
+	}
+	f.drillContact(g, factor*p.drill)
+	for i := 1; float64(i)*p.interval < p.contact-1e-9; i++ {
+		at := f.now + float64(i)*p.interval
+		if at > f.seconds+1e-9 {
+			break
+		}
+		f.pulses = append(f.pulses, pulseStream{group: g, at: at, count: 1, drill: true, factor: factor * p.drill})
+	}
+	if p.readied {
+		f.coatedStrike(g, factor)
+	}
+	p.free = p.repeat && !p.free
+	if !p.free {
+		p.step = 0
+		p.readied = false
+	}
+}
+
+func (f *fight) perforateBleed(g *damageGroup, factor, chance, more float64) {
+	d := g.damage.Scaled(factor)
+	w := &f.passive.effects
+	if w.bloodSpeed > 0 && f.now >= w.bloodEnd {
+		d.Mods = append(modifier.List(nil), d.Mods...)
+		d.Mods.Add("BleedFaster", modifier.Increase, -w.bloodSpeed, "rotation.stance")
+	}
+	g.drill.bleed.Add(d, f.now, chance, more)
+}
+
+func (f *fight) drillContact(g *damageGroup, factor float64) {
+	p := g.drill
+	p.contacts++
+	f.resolveStrike(g, factor, p.chance, p.more)
+}
+
+func (f *fight) coatedStrike(g *damageGroup, factor float64) {
+	p := g.drill
+	if p.blood {
+		before := f.charges.primed
+		f.charges.primed = false
+		f.resolveStrike(g, factor*p.slash, 100, 0)
+		f.charges.primed = before
+		p.extras++
+	}
+	if p.sand {
+		f.extraStrike(g, factor*p.disk)
+		p.extras++
+	}
+}
+
+func (p *perforate) report(s map[string]float64, index int) float64 {
+	prefix := fmt.Sprintf("Group%d", index)
+	s[prefix+"Stabs"] = p.stabs
+	s[prefix+"FinalStrikes"] = p.finishers
+	s[prefix+"FinalRepeats"] = p.repeats
+	s[prefix+"DrillContacts"] = p.contacts
+	s[prefix+"CoatingHits"] = p.extras
+	s[prefix+"DrillInterval"] = p.interval
+	bleed := p.bleed.Mean(s["RotationSeconds"])
+	s[prefix+"BleedDPS"] = math.Max(0, bleed)
+	return bleed
+}

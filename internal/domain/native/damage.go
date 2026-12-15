@@ -151,6 +151,12 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 	}
 	multiplier := damage.Apply(1, modifier.Exact)
 	avg := rules.Number("average_damage", h.Min, h.Max, multiplier, h.CritChance, h.CritBonus)
+	lucky := LuckyChance(mods, element)
+	if lucky > 0 && h.Max > h.Min {
+		// Среднее большего из двух независимых равномерных бросков.
+		best := rules.Number("average_damage", h.Min+(h.Max-h.Min)/3, h.Max, multiplier, h.CritChance, h.CritBonus)
+		avg += (best - avg) * lucky
+	}
 	rate := rules.Number("skill_rate", speed.Apply(1, modifier.Exact), h.Seconds)
 	if !inRange(0, math.MaxFloat64, multiplier, avg, rate, avg*rate, h.Max*multiplier) {
 		return nil, fmt.Errorf("недопустимый результат расчёта попадания")
@@ -160,6 +166,18 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 		Min: h.Min * multiplier, Max: h.Max * multiplier,
 		Average: avg, Rate: rate, DPS: avg * rate,
 	}, nil
+}
+
+// LuckyChance возвращает долю удачных бросков для компонента урона.
+func LuckyChance(mods modifier.List, element string) float64 {
+	if element == "physical" && mods.Resolve("LuckyPhysicalHit", nil).Known {
+		return 1
+	}
+	chance := mods.Resolve("LuckyHitChance", nil).Base
+	if element == "lightning" {
+		chance += mods.Resolve("LuckyLightningChance", nil).Base
+	}
+	return percent(chance) / 100
 }
 
 // CriticalStats учитывает заданные пользователем итоговые значения.

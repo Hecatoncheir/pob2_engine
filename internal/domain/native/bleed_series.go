@@ -1,0 +1,90 @@
+package native
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+)
+
+// Для разных частей одной атаки длительность и сила кровотечения различны.
+// Выбираем самое сильное ещё действующее кровотечение с учётом промахов.
+type BleedSeries struct {
+	active      []bleedRoll
+	last, total float64
+}
+type bleedRoll struct{ end, strength, chance float64 }
+
+func (b *BleedSeries) Add(d SkillDamage, at, guaranteed, more float64) {
+	if d.Mods.Resolve("WitherHitsOnly", nil).Known || d.Mods.Resolve("CannotBleed", nil).Known {
+		return
+	}
+	rules := clientmeta.Ailments()
+	a := d.bleed(d.Stats["PhysicalAverage"], rules.BleedSeconds)
+	if a.seconds <= 0 {
+		return
+	}
+	b.advance(at)
+	strength := a.magnitude * rules.BleedPct / 100 * (1 + more/100)
+	aggravated := percent(d.Mods.Resolve("AggravateOnInflict", nil).Base) / 100
+	if d.Target.Moving || d.Target.Aggravated || d.Mods.Resolve("CrimsonAssault", nil).Known {
+		aggravated = 1
+	}
+	if guaranteed > 0 {
+		crit := percent(d.Stats["CritChance"]) / 100
+		hit := d.hitProbability() * min(1, guaranteed/100)
+		a.normalChance = hit * (1 - crit)
+		a.criticalChance = hit * crit
+	}
+	end := at + a.seconds
+	high := strength * (1 + rules.MovingBonus/100)
+	b.outcomes([]bleedRoll{
+		{end, a.normal * strength, a.normalChance * (1 - aggravated)},
+		{end, a.normal * high, a.normalChance * aggravated},
+		{end, a.critical * strength, a.criticalChance * (1 - aggravated)},
+		{end, a.critical * high, a.criticalChance * aggravated},
+	})
+}
+
+func stronger(x, y bleedRoll) int { return cmp.Compare(y.strength, x.strength) }
+
+// Исходы одного удара взаимоисключающие. Для каждого более слабого варианта
+// храним вероятность при условии, что ни один более сильный не выпал.
+// Тогда при слиянии серий достаточно одного прохода по убыванию силы.
+func (b *BleedSeries) outcomes(rolls []bleedRoll) {
+	slices.SortFunc(rolls, stronger)
+	left := 1.
+	for _, v := range rolls {
+		if v.chance <= 0 || v.strength <= 0 || left <= 0 {
+			continue
+		}
+		chance := min(1, v.chance/left)
+		left -= v.chance
+		v.chance = chance
+		i, _ := slices.BinarySearchFunc(b.active, v, stronger)
+		b.active = slices.Insert(b.active, i, v)
+	}
+}
+
+func (b *BleedSeries) advance(to float64) {
+	for b.last < to && len(b.active) > 0 {
+		next, none, dps := to, 1.0, 0.0
+		for _, v := range b.active {
+			dps += v.strength * v.chance * none
+			none *= 1 - v.chance
+			next = min(next, v.end)
+		}
+		b.total += dps * (next - b.last)
+		b.last = next
+		b.active = slices.DeleteFunc(b.active, func(v bleedRoll) bool { return v.end <= next })
+	}
+	b.last = to
+}
+
+func (b *BleedSeries) Mean(seconds float64) float64 {
+	if seconds <= 0 {
+		return 0
+	}
+	b.advance(seconds)
+	return b.total / seconds
+}

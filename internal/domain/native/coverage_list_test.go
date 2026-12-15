@@ -11,9 +11,9 @@ func TestCoveragePagesMatchSummary(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		q := CoverageQuery{Group: "main", Mode: mode, Limit: 2}
+		q := CoverageQuery{Group: "main", Mode: mode, Kind: "all", Limit: 2}
 		page, err := ListCoverage(q)
-		if err != nil || page.Total != summary.Main.Partial+summary.Main.Unknown || len(page.Entries) != 2 {
+		if err != nil || page.Total != summary.Main.Total || len(page.Entries) != 2 {
 			t.Fatal(mode, page, err)
 		}
 		q.Limit, q.Offset = 1, 1

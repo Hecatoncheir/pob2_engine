@@ -141,6 +141,9 @@ func (f *fight) explodeGrenades(trigger bool) {
 			continue
 		}
 		f.strikeOnce(v.group, v.factor)
+		if v.group.effects.grenade.take(v.group.bonus("DoubleGrenadeChance")/100) > 0 {
+			f.strikeOnce(v.group, v.factor)
+		}
 	}
 }
 

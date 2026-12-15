@@ -20,7 +20,6 @@ func (t *tree) connectedArmour(n *Node, allocated []int, r *Result) {
 			count++
 		}
 	}
-	n.Unknown--
 	r.Modifiers.Add("Armour", modifier.Base, float64(count)*200, fmt.Sprintf("tree.%d", n.Position))
 }
 

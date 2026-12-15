@@ -13,6 +13,7 @@ import (
 )
 
 type triggerBank struct {
+	nextInvocation                        float64
 	index                                 int
 	profile                               clientmeta.Trigger
 	spells                                []*damageGroup
@@ -130,16 +131,30 @@ func (c *Calculator) triggerSpells(ctx context.Context, m build.Model, r *calcul
 		warn(r, gemSource(index, 1, meta[0]), "Для срабатывания добавьте в ту же группу активный камень чар с известным временем сотворения.")
 		return nil
 	}
+	aux.Modifiers.Add("RefundHalf", modifier.Base, r.Modifiers.Resolve("HalfEnergyRefund", nil).Base, "tree.meta")
+	if clientmeta.HasTag(meta[0].ID, "Invocation") {
+		if r.Modifiers.Resolve("TimedInvocation", nil).Known {
+			b.nextInvocation = 2
+			aux.Modifiers.Add("EnergyCapacity", modifier.More, -50, "tree.invocation")
+		}
+		aux.Modifiers.Add("RefundHalf", modifier.Base, r.Modifiers.Resolve("HalfInvocationCostChance", nil).Base, "tree.invocation")
+		aux.Modifiers.Add("EnergyCapacity", modifier.Increase, r.Modifiers.Resolve("InvocationMaxEnergy", nil).Increased, "tree.invocation")
+	}
 	aux.Modifiers.Add("EnergyGain", modifier.Increase, r.Modifiers.Resolve("MetaEnergy", nil).Increased, "tree.meta")
 	b.setup(m, meta[0], aux.Modifiers, r)
 	return nil
 }
 
 func (c *Calculator) triggerSpell(ctx context.Context, m build.Model, b *triggerBank, spell build.Gem, supports []build.Gem, target native.Target, r *calculation.Result) (*damageGroup, error) {
+	invocation := clientmeta.HasTag(m.Groups[b.index-1].Gems[0].ID, "Invocation")
 	m.MainGroup = b.index
 	m.Groups = slices.Clone(m.Groups)
 	m.Groups[b.index-1].Gems = append([]build.Gem{spell}, supports...)
 	skill := calculation.Result{Stats: map[string]float64{}}
+	if invocation {
+		skill.Modifiers.Add("Damage.spell", modifier.Increase, r.Modifiers.Resolve("InvokedSpellDamage", nil).Increased, "tree.invocation")
+		skill.Modifiers.Add("CritBonus", modifier.Increase, r.Modifiers.Resolve("InvocationCritBonus", nil).Increased, "tree.invocation")
+	}
 	skill.Modifiers.Add("Triggered", modifier.Base, 1, "trigger.spell")
 	skill.Modifiers.Add("Damage", modifier.More, b.profile.Damage, fmt.Sprintf("gem.%d.trigger", b.index))
 	result, err := c.evaluateSkill(ctx, m, skill)

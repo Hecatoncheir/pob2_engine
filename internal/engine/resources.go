@@ -51,11 +51,16 @@ func addResources(m build.Model, r *calculation.Result) {
 			}
 		}
 	}
+	if r.Modifiers.Resolve("EldritchBattery", nil).Known {
+		r.Modifiers.Add("ManaBonus", modifier.Base, r.Stats["EnergyShield"], "tree.battery")
+		r.Stats["EnergyShield"] = 0
+	}
 	pools, err := resource.Calculate(m.Class, max(1, m.Level), r.Stats["Str"], r.Stats["Int"], &r.Modifiers)
 	if err != nil {
 		warn(r, "resources", err.Error())
 		return
 	}
+	r.Stats["EnergyShield"] += r.Modifiers.Resolve("ConvertedShield", nil).Base
 	putPool(r, "Life", pools.Life)
 	putPool(r, "Mana", pools.Mana)
 	putPool(r, "Spirit", pools.Spirit)
@@ -93,6 +98,16 @@ func reserveCount(r *calculation.Result, index int, gems []build.Gem, count int)
 		addGemCost(r, rule, &costs, g, gemSource(index, i+1, g))
 	}
 	local := append(modifier.List(nil), r.Modifiers...)
+	if local.Resolve("TwinCompanions", nil).Known {
+		bonus := -20.
+		if clientmeta.HasTag(gems[0].ID, "CreatesCompanion") || clientmeta.HasTag(gems[0].ID, "Companion") {
+			bonus = 30
+		}
+		local.Add("SpiritEfficiency", modifier.More, bonus, "tree.companions")
+	}
+	if local.Resolve("SceptreTalisman", nil).Known && !clientmeta.HasTag(gems[0].ID, "Minion") {
+		local.Add("SpiritEfficiency", modifier.More, -50, "tree.talisman")
+	}
 	if a, ok := utilityAction(gems[0].ID); ok && a.Root.ID == "GhostDancePlayer" {
 		local.Add("SpiritEfficiency", modifier.Increase, a.Root.Quality["base_reservation_efficiency_+%"]*float64(gems[0].Quality)/1000, source+".quality")
 	}

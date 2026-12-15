@@ -64,7 +64,12 @@ type tree struct {
 
 var official = sync.OnceValues(loadTree)
 
-func loadTree() (*tree, error) { return unpackTree(packed) }
+func loadTree() (*tree, error) {
+	if clientStatsErr != nil {
+		return nil, clientStatsErr
+	}
+	return unpackTree(packed)
+}
 
 func unpackTree(packed []byte) (*tree, error) {
 	r, err := gzip.NewReader(bytes.NewReader(packed))
@@ -83,6 +88,16 @@ func unpackTree(packed []byte) (*tree, error) {
 	// В PassiveSkills это dummy_master_at_arms_warband_required. Точки
 	// лишь показывают, где откроются умения выбранного отряда.
 	for id, v := range t.Nodes {
+		if warbandGem(v) != "" {
+			v.Locked = false
+			t.Nodes[id] = v
+		}
+		// Пустое гнездо не содержит строки модификатора. Вставленный самоцвет
+		// обрабатывается отдельно как предмет соответствующего слота.
+		if v.Kind == "Socket" && len(v.Lines) == 0 && len(v.Stats) == 0 && strings.HasPrefix(v.ID, "jewel_slot") {
+			v.Unknown = 0
+			t.Nodes[id] = v
+		}
 		if strings.HasPrefix(v.ID, "AscendancyDuelist1BlankNotable") && len(v.Stats) == 0 {
 			v.Locked = true
 			t.Nodes[id] = v
@@ -208,7 +223,8 @@ func (t *tree) search(c character, allocated []int, query string) []Match {
 }
 
 type Node struct {
-	Position int `json:"position"`
+	ClientEffects []ClientEffect `json:"clientEffects,omitempty"`
+	Position      int            `json:"position"`
 	passive
 	Granted   []string `json:"granted,omitempty"`
 	Missing   []string `json:"-"`
@@ -217,6 +233,11 @@ type Node struct {
 
 func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Result) error {
 	r.Modifiers = c.Attributes.modifiers("class." + r.Class)
+	// GGG 1.0.0, unlockConstraint узла Sacred Unity. Сам узел
+	// бесплатный и не требует отдельного очка в сохранённой сборке.
+	if c.selected.ID == "Huntress2" && slices.Contains(allocated, 41401) && slices.Contains(allocated, 62743) && slices.Contains(allocated, 46070) && !slices.Contains(allocated, 28254) {
+		allocated = append(slices.Clone(allocated), 28254)
+	}
 	left := maps.Clone(choices)
 	effect := t.smallEffect(c, allocated)
 	for _, pos := range allocated[1:] {
@@ -247,7 +268,7 @@ func (r *Result) choose(node Node) error {
 	switch node.Attribute {
 	case "":
 		r.Issues = append(r.Issues, fmt.Sprintf("Позиция %d — выберите характеристику", node.Position))
-	case "strength", "dexterity", "intelligence":
+	case "strength", "dexterity", "intelligence", "travelDamage", "travelDefence", "travelCost":
 		return nil
 	default:
 		return fmt.Errorf("неизвестная характеристика для позиции %d", node.Position)

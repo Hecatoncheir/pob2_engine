@@ -78,6 +78,9 @@ func applyMartialRequirements(item equipment, r *calculation.Result) {
 	setWeaponConditions(flags, item)
 	if flags["meleeWeapon"] || flags["bow"] || flags["crossbow"] {
 		r.Stats["AttributeRequirementsPct"] += r.Stats["MartialRequirementsPct"]
+		if r.Modifiers.Resolve("GiantsBlood", nil).Known {
+			r.Stats["AttributeRequirementsPct"] = (r.Stats["AttributeRequirementsPct"]+100)*3 - 100
+		}
 	}
 }
 
@@ -131,6 +134,16 @@ func (c *Calculator) checkPair(m build.Model, slot string, e equipment) error {
 	}
 	bow := main.categoryIs("/Bows/", "bows", "луки")
 	quiver := other.categoryIs("/Quivers/", "quivers", "колчаны")
+	early := earlyPassives(m)
+	if bow && early.Resolve("WandBow", nil).Known && other.categoryIs("/Wands/", "wands", "жезлы") {
+		return nil
+	}
+	if main.categoryIs("/Talismans/", "talismans", "талисманы") && other.categoryIs("/Sceptres/", "sceptres", "скипетры") && other.rarity != "UNIQUE" && other.rarity != "УНИКАЛЬНЫЙ" && early.Resolve("SceptreTalisman", nil).Known {
+		return nil
+	}
+	if early.Resolve("GiantsBlood", nil).Known && !quiver && (strings.Contains(main.definition.ID, "/TwoHandMaces/") || strings.Contains(main.definition.ID, "/TwoHandAxes/") || strings.Contains(main.definition.ID, "/TwoHandSwords/")) {
+		return nil
+	}
 	if bow != quiver {
 		return fmt.Errorf("набор %d — лук допускает только колчан, а колчан требует лук", m.WeaponSet)
 	}

@@ -101,22 +101,37 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 
 // evaluate получает уже проверенную часть дерева или отдельную копию для подсказки.
 func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
+	result, _, err := c.skillWithEvents(ctx, m, r)
+	return result, err
+}
+
+// Для основной группы оставляем условия до завершения ротации.
+// Вторичные группы передают свои попадания через damageGroup.
+func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, native.Conditions, error) {
 	c.addGear(m, &r)
 	kind := hitConditions(m, &r)
 	encounter, valid := c.encounter(m, &r)
 	element := c.addMainSkill(m, &r)
 	tree, err := treeAtStart(m, &r, encounter)
 	if err != nil {
-		return r, err
+		return r, nil, err
 	}
 	if err := afterHitEvasion(m, &r, tree, encounter); err != nil {
-		return r, err
+		return r, nil, err
 	}
 	r.Modifiers = tree.Modifiers
+	applyCounters(m, &r, encounter)
+	clientCombat(m, &r, encounter.Conditions)
+	if r.Modifiers.Resolve("CompanionWeaponDamage", nil).Known {
+		main := c.held(m, "Weapon 1")
+		if main.weapon != nil && !main.unverified {
+			r.Stats["CompanionWeaponBase"] = (main.weapon.Min + main.weapon.Max) / 2
+		}
+	}
 	combatPassives(m, &r, kind, encounter)
 	ascendancyEffects(m, &r, encounter)
 	advancedQuality(m, &r)
-	applyArcaneEffect(r.Modifiers)
+
 	skillBuffs(m, &r, kind)
 	closeProjectile(m, &r, kind)
 	addCharacterStats(&r, tree)
@@ -127,6 +142,11 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	c.linkedSkill(m, &r)
 	equipmentPassives(m, &r)
 	addResources(m, &r)
+	if step := r.Stats["SurgePerMissing"]; step > 0 && r.Stats["Mana"] > 0 {
+		missingMana := max(0, r.Stats["Mana"]-configured(m, "initialMana", r.Stats["ManaUnreserved"]))
+		r.Modifiers.Add("ArcaneSurgeEffect", modifier.Increase, step*math.Floor(10*missingMana/r.Stats["Mana"]), "tree.missingMana")
+	}
+	applyArcaneEffect(r.Modifiers)
 	umbralSouls(m, &r)
 	resourcePassives(m, &r)
 	c.utilitySkills(m, &r)
@@ -139,6 +159,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	chosenPassives(m, &r)
 	reportFlasks(&r)
 	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)
+	clientRecovery(m, &r)
 	addResistances(m, &r)
 	if valid {
 		linkedPresence(m, &r, &encounter)
@@ -159,7 +180,15 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
 		estimateHit(&r, kind, element, encounter, valid)
 	}
-	return r, ctx.Err()
+	if combatInputs(m) {
+		return r, encounter.Conditions, ctx.Err()
+	}
+	for _, node := range tree.Nodes {
+		if len(node.ClientEffects) > 0 {
+			return r, encounter.Conditions, ctx.Err()
+		}
+	}
+	return r, nil, ctx.Err()
 }
 
 func addCharacterStats(r *calculation.Result, tree *native.Result) {
@@ -230,14 +259,20 @@ func activeNodes(m build.Model) ([]int, map[int]string) {
 
 func (c *Calculator) addGear(m build.Model, r *calculation.Result) {
 	equipped := c.equipped(m)
+	early := earlyPassives(m)
 	seen := map[int]string{}
 	for _, slot := range slices.Sorted(maps.Keys(equipped)) {
+		if strings.HasPrefix(slot, "Charm ") && early.Resolve("NoCharm", nil).Known {
+			continue
+		}
 		id := equipped[slot]
 		if first, ok := seen[id]; ok {
 			warn(r, fmt.Sprintf("item.%d.%s", id, slot), "Предмет уже учтён в слоте "+first+". Повторное применение пропущено.")
 			continue
 		}
+		start := len(r.Modifiers)
 		if c.applyItem(m, r, slot, id) {
+			clientItem(r.Modifiers[start:], early, slot)
 			seen[id] = slot
 		}
 	}
@@ -293,6 +328,9 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		diagnostic(r, "invalid", source, err.Error()+". Предмет не учтён.")
 		return false
 	}
+	if slot == "Helmet" || slot == "Boots" || slot == "Gloves" {
+		r.Modifiers.Add("EquippedStrengthRequirement", modifier.Base, float64(e.requires()[0]), source)
+	}
 	applyItemPassives(m, r, slot, source, &e)
 	if strings.HasPrefix(slot, "Weapon 2") && equippedFocus(m, e) {
 		reduceFocus(&e)
@@ -301,6 +339,12 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 		warn(r, source, "Не удалось однозначно определить базу «"+e.name+"». Проверьте свойства и требования.")
 	}
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
+	if strings.HasPrefix(slot, "Weapon ") {
+		r.Modifiers.Add("WeaponAccuracy", modifier.Base, e.mods.Resolve("Accuracy", nil).Base, source)
+		if e.categoryIs("/Wands/", "wands", "жезлы") && earlyPassives(m).Resolve("WandBow", nil).Known {
+			reduceFocus(&e)
+		}
+	}
 	source = itemDefences(r, slot, source, e)
 	itemModifiers(r, slot, source, e)
 	specialItemLines(m, r, source, e, linked)
@@ -382,6 +426,8 @@ func movementPenalty(slot string, e equipment) float64 {
 
 func itemDefences(r *calculation.Result, slot, source string, e equipment) string {
 	if slot == "Helmet" || slot == "Gloves" || slot == "Boots" {
+		r.Modifiers.Add(slot+"ItemArmour", modifier.Base, e.mods.Resolve("Armour", nil).Base, source)
+		r.Modifiers.Add(slot+"ItemEvasion", modifier.Base, e.mods.Resolve("Evasion", nil).Base, source)
 		r.Modifiers.Add("OuterBaseEvasion", modifier.Base, e.mods.Resolve("Evasion", nil).Base, source)
 		r.Modifiers.Add(slot+"ItemES", modifier.Base, e.mods.Resolve("EnergyShield", nil).Base, source)
 	}

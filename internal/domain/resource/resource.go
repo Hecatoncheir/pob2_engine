@@ -55,14 +55,33 @@ func Calculate(class string, level int, strength, intelligence float64, list *mo
 	list.Add("Mana", modifier.Base, b.Mana, "class."+class)
 	list.Add("Life", modifier.Base, rules.Number("life_from_level", client.LifePerLevel, float64(level)), "level")
 	list.Add("Mana", modifier.Base, rules.Number("mana_from_level", client.ManaPerLevel, float64(level)), "level")
-	list.Add("Life", modifier.Base, rules.Number("life_from_strength", client.LifePerStrength, strength)*factor, "attribute.Str")
+	strengthFactor := factor
+	if list.Resolve("GiantsBlood", nil).Known {
+		strengthFactor *= .5
+	}
+	list.Add("Life", modifier.Base, rules.Number("life_from_strength", client.LifePerStrength, strength)*strengthFactor, "attribute.Str")
 	list.Add("Mana", modifier.Base, rules.Number("mana_from_intelligence", client.ManaPerIntelligence, intelligence)*factor, "attribute.Int")
 
 	life := maximum(*list, "Life")
+	if pct := list.Resolve("ConvertLifeToES", nil).Base; pct > 0 {
+		converted := math.Floor(life * min(100, pct) / 100)
+		list.Add("ConvertedShield", modifier.Base, converted, "tree.lifeConversion")
+		life -= converted
+	}
+	if step := list.Resolve("ShieldPerLife", nil).Base; step > 0 {
+		list.Add("ConvertedShield", modifier.Base, math.Floor(life/step), "tree.shieldPerLife")
+	}
 	if err := addFromLife(list, life); err != nil {
 		return Pools{}, err
 	}
 	mana, spirit := maximum(*list, "Mana"), maximum(*list, "Spirit")
+	if list.Resolve("Nightguard", nil).Known {
+		spirit = 0
+	}
+	if list.Resolve("BloodMagic", nil).Known {
+		mana = 0
+		list.Add("LifeInstead", modifier.Base, 100, "tree.bloodMagic")
+	}
 	if !finite(life, mana, spirit) {
 		return Pools{}, fmt.Errorf("недопустимый максимум ресурса")
 	}

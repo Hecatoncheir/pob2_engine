@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	drill                           *perforate
 	rageFactor                      float64
 	expressionDamage, expressionDPS float64
 	surgeDamage, surgeDPS           float64
@@ -74,12 +75,13 @@ func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.
 }
 
 func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
-	r, err := c.evaluateSkill(ctx, m, r)
+	r, events, err := c.skillWithEvents(ctx, m, r)
 	if err != nil {
 		return r, err
 	}
 	target, valid := damageTarget(m, &r)
 	if !valid {
+		clientScenarios(m, &r, events, nil)
 		return r, nil
 	}
 	plan := rotationPlan{fight: budget(m, r.Stats)}
@@ -99,6 +101,8 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.windBlades(m, &r, target)
 	plan.prepareLinked(m, &r, target)
 	plan.fight.prepareRecovery(m, &r, plan.groups)
+	plan.fight.openPassives(m, &r, plan.groups)
+	openingDisables(m, &r, events)
 	plan.fight.expression.setup(m, &r)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
@@ -106,7 +110,9 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		return r, err
 	}
 	if storms != nil {
-		return r, storms.simulate(ctx, &r)
+		err = storms.simulate(ctx, &r)
+		clientScenarios(m, &r, events, nil)
+		return r, err
 	}
 	plan.orderManual(m, &r)
 	if err := plan.prepareBreak(ctx, c, m, &r, target); err != nil {
@@ -114,6 +120,12 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	plan.preparePresence(m, &r)
 	plan.calculate(&r)
+	if rate := r.Stats["RotationHeavyStunPerSecond"]; rate > 0 {
+		if v := configured(m, "enemyHeavyStunThreshold", 0); v > 0 {
+			r.Stats["EstimatedFirstHeavyStunSeconds"] = v / rate
+		}
+	}
+	clientScenarios(m, &r, events, plan.groups)
 	return r, nil
 }
 
@@ -173,7 +185,7 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 		}
 		return nil
 	}
-	if part.grenade != nil {
+	if part.grenade != nil || part.drill != nil || part.bonus("SurgeOnCrit")+part.bonus("BoostedOnslaught")+part.bonus("AxeOnslaught")+part.bonus("TotemOnslaughtDelay") > 0 {
 		p.fight.independent = true
 	}
 	part.prepareDot(m, r)
@@ -245,6 +257,9 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	}
 	seconds := cycle(p.manual)
 	p.fight.waitForMana = len(p.manual) == 1 && len(p.summons) == 0 && len(p.fight.banks) == 0 && !p.fight.hazards.active && p.manual[0].charge.Kind != "warcry"
+	if delay := r.Stats["RotationDisabledSeconds"]; delay > 0 {
+		p.fight.until(min(delay, p.fight.seconds))
+	}
 	p.fight.run(p.manual, p.summons, seconds)
 	if p.fight.steps >= eventLimit {
 		warn(r, "rotation", "Превышен предел числа событий. Сократите длительность боя.")
@@ -364,10 +379,15 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	s["CycleSeconds"] = seconds
 	assumption(r, "FullDPS", "Оценка на одной цели. Умения применяются по очереди. Учитываются завершённые применения и известные затраты за время боя. Урон состояний и сила событий усредняются.")
 	parts, best, common := contributions(groups, s)
-	hit, dot := common.Multipliers(groups[0].damage.Target.Withered)
+	withered := groups[0].damage.Target.Withered
+	hit, dot := common.Multipliers(withered)
+	witherTaken := common.WitheredTaken(withered)
+	if witherTaken > 0 {
+		s["RotationWitheredTakenPct"] = witherTaken
+	}
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
 	for i, g := range groups {
-		hits := (parts[i].Hits+g.surgeDPS+g.expressionDPS)*hit + parts[i].BreakBonus
+		hits := (parts[i].Hits+g.surgeDPS+g.expressionDPS)*hit + parts[i].BreakBonus + parts[i].ChaosHitsOnly*witherTaken/100
 		if g.expressionDPS > 0 {
 			s["ElementalExpressionDPS"] += g.expressionDPS * hit
 		}
@@ -382,6 +402,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 			s["MinionSpecialDPS"] += g.special.extra.hits*hit + gas + g.special.extra.bonus
 			s["MinionGasDPS"] += gas
 		}
+		g.reportControl(s, parts[i].Hits*hit+parts[i].BreakBonus+parts[i].ChaosHitsOnly*witherTaken/100)
 		s["FullHitDPS"] += hits
 		s["FullDotDPS"] += ongoing
 		s["FullAilmentDPS"] += ailments
@@ -469,8 +490,14 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 		p.Hits += v
 		s["IgnitedExplosionDPS"] += v
 	}
+	if g.drill != nil {
+		p.Bleed = g.drill.report(s, g.index)
+	}
 	if g.dot != nil {
 		p.Dot = g.dotDPS(s)
+	}
+	if d.Mods.Resolve("WitherHitsOnly", nil).Known {
+		p.Bleed, p.Poison, p.Ignite, p.Dot = 0, 0, 0, 0
 	}
 	return p
 }
@@ -486,6 +513,10 @@ func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contri
 		}
 		parts[i] = p
 		common.Shock = max(common.Shock, p.Shock)
+		common.Taken = max(common.Taken, p.Taken)
+		common.AddedWither += p.AddedWither
+		common.EntryWither = max(common.EntryWither, p.EntryWither)
+		common.WitherEffect = max(common.WitherEffect, p.WitherEffect)
 		for key, value := range map[string]float64{"Bleed": p.Bleed, "Ignite": p.Ignite, "Poison": p.Poison, "dot." + g.id: p.Dot} {
 			if value > best[key].value {
 				best[key] = strongest{i, value}
@@ -493,4 +524,16 @@ func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contri
 		}
 	}
 	return parts, best, common
+}
+
+func (g *damageGroup) reportControl(s map[string]float64, hits float64) {
+	if g.minion || hits <= 0 {
+		return
+	}
+	d := g.damage
+	melee := clientmeta.HasTag(g.id, "Melee")
+	projectile := clientmeta.HasTag(g.id, "Projectile")
+	rate := d.HeavyStun(hits, melee, projectile)
+	s["RotationHeavyStunPerSecond"] += rate
+	s[fmt.Sprintf("Group%dHeavyStunPerSecond", g.index)] += rate
 }

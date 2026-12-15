@@ -70,6 +70,14 @@ func Calculate(areaLevel int, mods *modifier.List) (map[string]float64, error) {
 	if areaLevel < 1 || areaLevel > len(client.Penalties) {
 		return nil, fmt.Errorf("уровень области должен быть от 1 до %d", len(client.Penalties))
 	}
+	if mods.Resolve("ShareMaximumFire", nil).Known {
+		for _, m := range *mods {
+			if m.Stat == "FireResistMax" {
+				mods.Add("ColdResistMax", m.Kind, m.Value, m.Source+".fire")
+				mods.Add("LightningResistMax", m.Kind, m.Value, m.Source+".fire")
+			}
+		}
+	}
 	// Копируем только модификаторы. Штраф области и пределы сюда не входят.
 	if share := mods.Resolve("ShareFireResist", nil).Base; share > 0 {
 		for _, m := range *mods {

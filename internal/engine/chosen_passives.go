@@ -24,7 +24,7 @@ func chosenPassives(m build.Model, r *calculation.Result) {
 	if s["Unravelling"] > 0 {
 		assumption(r, "tree.3781", "Случайная смена состояния раз в две секунды оценена по равным долям времени. Вклад хаоса в каждое состояние усреднён.")
 	}
-	if s["RageDeferral"] > 0 || s["RageCost"] > 0 {
+	if r.Modifiers.Resolve("RageOnKill", nil).Known || r.Modifiers.Resolve("RageOnTotem", nil).Known || r.Modifiers.Resolve("HumanRageHeal", nil).Known || r.Modifiers.Resolve("LifeFlaskRage", nil).Known || s["RageDeferral"] > 0 || s["RageCost"] > 0 || r.Modifiers.Resolve("UsesRage", nil).Known || r.Modifiers.Resolve("RageEffect", nil).Known || r.Modifiers.Resolve("RageKeystone", nil).Known {
 		rageStats(m, r)
 	}
 	if s["FreshDeflect"] > 0 {
@@ -46,6 +46,10 @@ func cultureChoice(m build.Model, r *calculation.Result) {
 func rageStats(m build.Model, r *calculation.Result) {
 	s := r.Stats
 	cap := max(0, 30+s["MaxRageBonus"])
+	keystone := r.Modifiers.Resolve("RageKeystone", nil).Known
+	if keystone {
+		cap *= 2
+	}
 	current := min(cap, max(0, configured(m, "currentRage", 0)))
 	if m.Config["currentRage"].Value == "" {
 		missing(r, "currentRage", "Укажите начальную ярость. До выбора расчёт начинается без ярости.")
@@ -56,7 +60,14 @@ func rageStats(m build.Model, r *calculation.Result) {
 		s["DeferredLifeSeconds"] = 4
 		scale = .7
 	}
+	if keystone {
+		s["MaximumRage"], s["InitialRage"] = cap, current
+		s["RageRegenPerSecond"] = math.Floor(configured(m, "rageSpent", 0) / 4)
+		return
+	}
+	scale *= r.Modifiers.Resolve("RageEffect", nil).Apply(1, modifier.Exact)
 	r.Modifiers.Add("Damage.attack", modifier.More, math.Floor(current)*scale, "tree.rage")
+	s["MaximumRage"], s["InitialRage"] = cap, current
 	if s["RageCost"] <= 0 {
 		return
 	}

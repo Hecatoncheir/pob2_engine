@@ -135,6 +135,9 @@ func AllocatedWithConditions(name string, asc int, nodes []int, choices map[int]
 		return nil, err
 	}
 	r.totals(extra)
+	if conditions == nil {
+		r.reportClientIssues()
+	}
 	return r, nil
 }
 

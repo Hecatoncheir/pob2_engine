@@ -104,7 +104,14 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 	if action.Weapon == "shield" {
 		return shieldHit(r, main, off, source, g, action)
 	}
-	if !main.matchesWeapon(action.Weapon) || !main.acceptsOffHand(off, action.Weapon) {
+	if main.name == "" && off.name == "" && action.Weapon == "staff" {
+		if w, ok := hollowPalm(m, r, g.Level); ok {
+			r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"], r.Stats["WeaponSpeed"] = w.Min, w.Max, w.Speed
+			attackHit(r, w, source, "tree.hollowPalm", g, action)
+			return "physical"
+		}
+	}
+	if !attackEquipment(m, main, off, action.Weapon, g.ID) {
 		warn(r, source, "Проверьте предметы в руках активного набора. Для этого умения требуется "+weaponNames[action.Weapon]+".")
 		return ""
 	}
@@ -122,7 +129,27 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 	return "physical"
 }
 
-var weaponNames = map[string]string{"crossbow": "самострел", "dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
+func attackEquipment(m build.Model, main, off equipment, kind, skill string) bool {
+	if main.matchesWeapon(kind) && main.acceptsOffHand(off, kind) {
+		return true
+	}
+	if main.weapon == nil || main.unverified || off.unverified {
+		return false
+	}
+	early := earlyPassives(m)
+	if kind == "bow" && main.matchesWeapon("bow") && early.Resolve("WandBow", nil).Known {
+		return off.categoryIs("/Wands/", "wands", "жезлы")
+	}
+	if kind == "mace" && main.matchesWeapon("mace") && early.Resolve("GiantsBlood", nil).Known {
+		return strings.Contains(off.definition.ID, "/Shields/") || off.matchesWeapon("mace")
+	}
+	if _, ok := clientmeta.Grenade(skill); !ok || !early.Resolve("GrenadeFlask", nil).Known {
+		return false
+	}
+	return isMeleeBase(main.definition.ID) || main.matchesWeapon("bow")
+}
+
+var weaponNames = map[string]string{"axe": "топор", "sword": "меч", "crossbow": "самострел", "dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
 
 func (e equipment) matchesWeapon(kind string) bool {
 	if e.weapon == nil || e.unverified {
@@ -130,6 +157,10 @@ func (e equipment) matchesWeapon(kind string) bool {
 	}
 	id := e.definition.ID
 	switch kind {
+	case "axe":
+		return strings.Contains(id, "/OneHandAxes/")
+	case "sword":
+		return strings.Contains(id, "HandSwords/")
 	case "dagger":
 		return strings.Contains(id, "/Daggers/")
 	case "mace":
@@ -147,6 +178,9 @@ func (e equipment) matchesWeapon(kind string) bool {
 func (e equipment) acceptsOffHand(other equipment, kind string) bool {
 	if other.name == "" {
 		return true
+	}
+	if kind == "sword" {
+		return !other.unverified && strings.Contains(other.definition.ID, "/Shields/")
 	}
 	if kind == "dagger" {
 		return other.matchesWeapon(kind) || !other.unverified && strings.Contains(other.definition.ID, "/Shields/")

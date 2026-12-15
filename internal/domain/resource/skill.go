@@ -49,7 +49,7 @@ func (r Rule) Reserve(mods *modifier.List, costs modifier.List, source string) e
 	for _, tag := range r.Tags {
 		scope[tag] = true
 	}
-	efficiency := mods.Resolve("SpiritEfficiency", scope).Increased
+	efficiency := mods.Resolve("SpiritEfficiency", scope).Apply(100, modifier.Exact) - 100
 	if efficiency <= -100 {
 		return fmt.Errorf("эффективность резервирования духа должна быть выше −100%%")
 	}

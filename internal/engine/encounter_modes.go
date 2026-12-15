@@ -111,7 +111,7 @@ func initialConditions(m build.Model, flags native.Conditions) {
 }
 
 func recentConditions(m build.Model, flags native.Conditions) {
-	for _, key := range []string{"enemyIgnited", "enemyShocked", "enemyDazed"} {
+	for _, key := range []string{"enemyIgnited", "enemyShocked", "enemyDazed", "enemyChilled"} {
 		if v := m.Config[key].Value; v != "" {
 			flags[key] = v == "true"
 		}
@@ -146,8 +146,14 @@ func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*nat
 		e.Conditions = native.Conditions{}
 	}
 	activeSkillConditions(m, e)
+	clientConditions(m, r, e)
+	if value := m.Config["currentRage"].Value; value != "" {
+		r.Modifiers.Add("CurrentRage", modifier.Base, configured(m, "currentRage", 0), "config.currentRage")
+	}
 	openingCritConditions(m, r, e)
 	nodes, choices := activeNodes(m)
+	travelChoices(m, r, nodes, choices)
+	situationalBonuses(m, r, e.Conditions, earlyPassives(m))
 	if n := min(10, configured(m, "tailwindStacks", 0)); n > 0 && slices.Contains(nodes, 30) {
 		r.Modifiers.Add("Evasion", modifier.Increase, 10*n, "tree.tailwind")
 	}

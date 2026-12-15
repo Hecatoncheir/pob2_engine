@@ -204,13 +204,16 @@ func (f *fight) payBladeStep(g *damageGroup) bool {
 
 // Прибавка действует лишь для рывков теней и складывается с другими увеличениями урона.
 func shadeHands(hands []native.SkillDamage) []native.SkillDamage {
-	if len(hands) == 0 || !hands[0].Mods.Resolve("ShadeDamage", nil).Known {
+	if len(hands) == 0 || !hands[0].Mods.Resolve("ShadeDamage", nil).Known && !hands[0].Mods.Resolve("SpectralShades", nil).Known {
 		return hands
 	}
 	out := slices.Clone(hands)
 	for i, hand := range out {
 		hand.Mods = slices.Clone(hand.Mods)
 		addPer(&hand.Mods, "ShadeDamage", "Damage", 1)
+		if hand.Mods.Resolve("SpectralShades", nil).Known {
+			hand.Mods.Add("SpectralConversion", modifier.Base, 1, "tree.shades")
+		}
 		out[i] = bladeHand(hand, false, false)
 	}
 	return out

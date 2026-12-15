@@ -11,12 +11,16 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
+	reserved                                              []delayedDamage
+	adaptedAt                                             []float64
+	companion                                             float64
 	phased                                                []delayedDamage
 	deferred                                              []lifeDebt
 	adaptation                                            float64
 	totem                                                 float64
 	stock                                                 int
 	shadeUntil                                            float64
+	sorcery                                               float64
 	ward, intercepted, wardSpent, shadeLife, triggerReady float64
 	recoup                                                []recoupWindow
 	life, mana, shield                                    float64
@@ -40,22 +44,67 @@ func (p *defenceSeries) restore(at float64, s map[string]float64) {
 	elapsed := at - p.at
 	p.ward = min(s["MaxRunicWard"], p.ward+elapsed*s["RunicWardRegen"])
 	p.restoreRecoup(s, at)
-	p.life = min(s["LifeUnreserved"], p.life+elapsed*s["LifeRegenPerSecond"])
+	life := p.life + elapsed*s["LifeRegenPerSecond"]
+	if s["OverflowRegen"] > 0 {
+		p.shield = min(s["EnergyShield"], p.shield+max(0, life-s["LifeUnreserved"]))
+	}
+	p.life = min(s["LifeUnreserved"], life)
 	p.mana = max(0, min(s["ManaUnreserved"], p.mana+elapsed*(s["ManaRegenPerSecond"]-s["ManaLossPerSecond"])))
 	charge := max(0, at-max(p.recharge, p.at))
+	p.life = min(s["LifeUnreserved"], p.life+charge*s["LifeRechargePerSecond"])
 	p.shield = min(s["EnergyShield"], p.shield+charge*s["EnergyShieldRechargePerSecond"])
 	p.payDebt(at, s)
+	p.applyDot(at, s)
 	p.at = at
+}
+
+func (p *defenceSeries) applyDot(at float64, s map[string]float64) {
+	end := min(at, s["IncomingDotSeconds"])
+	if end <= p.at {
+		return
+	}
+	first := max(0, min(end, 1)-p.at)
+	lost := first*s["IncomingDotFirstRate"] + (end-p.at-first)*s["IncomingDotLaterRate"]
+	blocked := min(p.shield, lost*(1-s["ShieldBypassPct"]/100))
+	p.shield -= blocked
+	p.life = max(0, p.life-lost+blocked)
+	s["DefenceDotTaken"] += lost
 }
 
 func (p *defenceSeries) take(s map[string]float64) {
 	hit := p.adaptedHit(s) * s["DefenceRollFactor"]
+	if s["DebilitateSeconds"] > 0 && p.at > 0 && s["RotationSeconds"] > 0 {
+		step := s["RotationSeconds"] / s["DebilitateSeconds"]
+		if math.Mod(p.at, step) < 1 {
+			hit *= .9
+		}
+	}
+	if pct := s["EnemyCriticalChance"]; pct > 0 {
+		hit *= 1 + pct*s["SeriesEnemyCritBonus"]/10000
+	}
 	if next := s["StyleFirstDeflect"] + s["StyleDeflections"]*s["StyleDeflectPeriod"]; next > 0 && p.at+timeEpsilon >= next {
 		hit *= 1 - s["DeflectedDamagePrevented"]/100
 		s["StyleDeflections"]++
 	}
+	if p.sorcery > 0 {
+		eligible := s["EstimatedFireHitTaken"] + s["EstimatedColdHitTaken"] + s["EstimatedLightningHitTaken"]
+		if _, ok := s["WardExtraAbsorption"]; ok {
+			eligible = s["EstimatedHitTaken"]
+		}
+		used := min(p.sorcery, hit*eligible/max(.0001, s["EstimatedHitTaken"]))
+		p.sorcery -= used
+		hit -= used
+		s["SorceryWardAbsorbed"] += used
+	}
 	hit = p.shareWithShade(s, hit)
 	hit = p.redirectTotem(hit, s)
+	if p.companion > 0 {
+		diverted := min(p.companion, hit*s["CompanionIntercept"]/100)
+		p.companion -= diverted
+		hit -= diverted
+		s["CompanionDamageTaken"] += diverted
+	}
+	hit = p.reserveNightguard(hit, s)
 	if hit <= 0 {
 		return
 	}
@@ -76,7 +125,9 @@ func (p *defenceSeries) take(s map[string]float64) {
 	}
 	mana := min(p.mana, hit*pct/100)
 	p.mana -= mana
-	p.loseLife(p.deferLife(hit-mana, s))
+	if s["LockLife"] == 0 || p.shield <= 0 {
+		p.loseLife(p.deferLife(hit-mana, s))
+	}
 	p.createDecoy(s)
 	p.recharge = p.at + s["EnergyShieldRechargeDelay"]
 }
@@ -94,6 +145,8 @@ func defenceWindow(m build.Model, r *calculation.Result) {
 		return
 	}
 	p := initialDefenceSeries(m, s)
+	p.sorcery = configured(m, "baseWard", 0)
+	p.companion = configured(m, "companionLife", 0)
 	p.takeHits(s, interval, seconds)
 	if s["MaxRunicWard"] > 0 {
 		s["DefenceWardLeft"] = p.ward
@@ -148,4 +201,25 @@ func initialDefenceSeries(m build.Model, s map[string]float64) defenceSeries {
 		p.recharge = s["EnergyShieldRechargeDelay"]
 	}
 	return p
+}
+
+// Каждая порция резерва освобождается отдельно через пять секунд.
+// При нехватке ресурса следующий удар проходит по обычным правилам.
+func (p *defenceSeries) reserveNightguard(hit float64, s map[string]float64) float64 {
+	available := s["MaximumNightguard"]
+	if hit <= 0 || available == 0 {
+		return hit
+	}
+	for len(p.reserved) > 0 && p.reserved[0].at <= p.at+timeEpsilon {
+		p.reserved = p.reserved[1:]
+	}
+	for _, v := range p.reserved {
+		available -= v.amount
+	}
+	if hit > available {
+		return hit
+	}
+	p.reserved = append(p.reserved, delayedDamage{p.at + 5, hit})
+	s["NightguardPrevented"] += hit
+	return 0
 }

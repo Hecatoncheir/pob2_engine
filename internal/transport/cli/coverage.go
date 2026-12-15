@@ -13,7 +13,7 @@ const coverageHelp = `coverage
 coverage diff --from ДО.json --to ПОСЛЕ.json
 coverage build --file СБОРКА.xml   (или --file - для stdin)
 coverage list [--group main|ascendancies|classes|branches] [--mode default|traps|daggers]
-              [--kind missing|partial|unknown|conditional|recognized|all]
+              [--kind missing|partial|unknown|pending|bonus|scenario|conditional|recognized|all]
               [--query ТЕКСТ] [--offset N] [--limit N]
 Без параметров list показывает первые 25 узлов с пропусками.
 `

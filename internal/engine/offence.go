@@ -19,6 +19,8 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"drillContactSeconds", "Перфорация · время контакта бура с целью, с", "float", 0, 3},
+	{"perforateReadied", "Перфорация · начать в готовой стойке", "check", 0, 1},
 	{"criticalKillsPerSecond", "Убийств критическим ударом в секунду из общего числа", "float", 0, 100},
 	{"incomingMinimumPct", "Минимальный входящий урон в процентах от максимального", "float", 0, 100},
 	{"windStages", "Стадии Танцующего с ветром перед ударом", "integer", 0, 3},
@@ -173,6 +175,7 @@ func damageTarget(m build.Model, r *calculation.Result) (native.Target, bool) {
 		valid = false
 	}
 	for _, element := range []string{"Fire", "Cold", "Lightning", "Chaos"} {
+		t.Resist[element] += r.Modifiers.Resolve("Enemy"+element+"Resist", nil).Base
 		r.Stats["Enemy"+element+"Resist"] = t.Resist[element]
 	}
 	for _, key := range []string{"enemyAilmentThreshold", "electrocutionThreshold", "shockChance"} {

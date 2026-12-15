@@ -54,6 +54,10 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		active := group.Gems[0]
+		if active.ID == "Metadata/Items/Gem/SkillGemHeraldOfBlood" && spiritAvailable(r, i+1) && r.Stats["HeraldBloodMagnitude"] == 0 {
+			applyBloodHerald(active, r)
+			continue
+		}
 		if active.ID == arcticID {
 			aux := calculation.Result{Stats: map[string]float64{}}
 			c.addSupports(&aux, i+1, group.Gems, false)
@@ -91,24 +95,33 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 // уменьшает расход маны, дополнительная стоимость кровью — нет.
 func finalSkillCosts(r *calculation.Result) {
 	mods, s := r.Modifiers, r.Stats
-	efficiency := mods.Resolve("ManaCostEfficiency", nil).Increased
+	general := mods.Resolve("CostEfficiency", nil).Increased
+	efficiency := mods.Resolve("ManaCostEfficiency", nil).Increased + general
 	convert := min(100, max(0, mods.Resolve("LifeInstead", nil).Base)) / 100
 	blood := mods.Resolve("AdditionalLifeCost", nil).Known
-	if efficiency == 0 && convert == 0 && !blood && mods.Resolve("ManaCost", nil).Increased == 0 {
+	// Стоимость может измениться после обработки поддержек, в том числе
+	// у группы без собственных поддержек. Пересчитываем от исходной цены.
+	base, priced := s["BaseManaCost"]
+	if !priced {
 		return
 	}
-	s["ManaCostEfficiency"] = efficiency
+	manaCost, skillCost := mods.Resolve("ManaCost", nil), mods.Resolve("SkillCost", nil)
+	if efficiency == 0 && convert == 0 && !blood && !manaCost.Known && !skillCost.Known {
+		return
+	}
+	if efficiency != 0 {
+		s["ManaCostEfficiency"] = efficiency
+	}
 	if _, known := s["ManaCost"]; !known {
 		return
 	}
-	amount := mods.Resolve("ManaCost", nil).Apply(s["BaseManaCost"], modifier.Exact)
-	amount = mods.Resolve("SkillCost", nil).Apply(amount, modifier.Exact)
+	amount := skillCost.Apply(manaCost.Apply(base, modifier.Exact), modifier.Exact)
 	life := amount * convert
 	if blood {
 		life += amount
 	}
 	if life > 0 {
-		s["LifeCost"] = mods.Resolve("SkillLifeCost", nil).Apply(life, modifier.Floor)
+		s["LifeCost"] = mods.Resolve("SkillLifeCost", nil).Apply(life/max(.01, 1+general/100), modifier.Floor)
 	}
 	mana := max(0, amount*(1-convert)) / max(.01, 1+efficiency/100)
 	s["ManaCost"] = math.Floor(math.Nextafter(mana, math.Inf(1)))
@@ -166,6 +179,9 @@ func shieldThresholds(r *calculation.Result) {
 	if v := mods.Resolve("StunBaseShield", nil); v.Known {
 		base = es * v.Base / 100
 	}
+	if mods.Resolve("ManaThresholds", nil).Known {
+		es = s["Mana"]
+	}
 	stun := base + es*mods.Resolve("ShieldToStun", nil).Base/100
 	stun += s["Str"]*mods.Resolve("StunPerStrength", nil).Base + mods.Resolve("ItemArmour", nil).Base*mods.Resolve("StunFromItems", nil).Base/100
 	s["StunThreshold"] = mods.Resolve("StunThreshold", nil).Apply(stun, modifier.Floor)
@@ -175,6 +191,7 @@ func shieldThresholds(r *calculation.Result) {
 		s["StunThresholdDuringAction"] = during.Apply(stun, modifier.Floor)
 	}
 	ailment := life/2 + s["Evasion"]*mods.Resolve("AilmentFromEvasion", nil).Base/100 + es*mods.Resolve("ShieldToAilment", nil).Base/100 + s["Dex"]*mods.Resolve("AilmentPerDexterity", nil).Base
+	ailment = mods.Resolve("AilmentThreshold", nil).Apply(ailment, modifier.Exact)
 	s["AilmentThreshold"] = math.Floor(ailment)
 	freeze := mods.Resolve("FreezeThreshold", nil)
 	extra := mods.Resolve("ShieldToFreeze", nil)

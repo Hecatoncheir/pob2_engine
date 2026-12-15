@@ -270,9 +270,8 @@ func rollHit(r *calculation.Result, kind, element string) (*native.Damage, error
 		return result, nil
 	}
 	mean := rules.Number("attack_mean", result.Min, result.Max)
-	if element == "physical" && r.Modifiers.Resolve("LuckyPhysicalHit", nil).Known {
-		mean += (math.Round(result.Max) - math.Round(result.Min)) / 6
-	}
+	lucky := native.LuckyChance(r.Modifiers, element)
+	mean += lucky * (math.Round(result.Max) - math.Round(result.Min)) / 6
 	result.Average = mean * rules.Number("critical_factor", result.CritChance, result.CritBonus)
 	result.DPS = result.Average * result.Rate
 	return result, nil

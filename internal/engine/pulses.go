@@ -12,6 +12,7 @@ type pulsePlan struct {
 	limit                     int
 }
 type pulseStream struct {
+	drill           bool
 	count           int
 	group           *damageGroup
 	at, end, factor float64
@@ -121,6 +122,10 @@ func (f *fight) deliver(p pulseStream) {
 			return
 		}
 		f.steps++
+		if p.drill {
+			f.drillContact(p.group, p.factor)
+			continue
+		}
 		f.strikeOnce(p.group, p.factor)
 	}
 }

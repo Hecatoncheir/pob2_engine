@@ -15,6 +15,7 @@ import (
 // На всех участников ротации приходится одна цель. Удары с одинаковой
 // отметкой времени обрабатываются в порядке событий, без шага симуляции.
 type armourEvents struct {
+	overbreak                                 bool
 	trackMinions                              bool
 	history                                   armourHistory
 	base, left, until, last                   float64
@@ -51,12 +52,16 @@ func (a *armourEvents) apply(now, amount, duration float64) bool {
 	if a.sundered || amount <= 0 || a.base <= 0 || duration <= 0 {
 		return false
 	}
-	a.left = max(0, a.left-amount)
+	floor := 0.
+	if a.overbreak {
+		floor = -a.base
+	}
+	a.left = max(floor, a.left-amount)
 	a.until = now + duration
 	if a.broken || a.left > 1e-9 {
 		return false
 	}
-	a.left, a.broken = 0, true
+	a.left, a.broken = min(0, a.left), true
 	if a.breaks == 0 {
 		a.first = now
 	}
@@ -150,7 +155,7 @@ func (p *rotationPlan) prepareBreak(ctx context.Context, c *Calculator, m build.
 	s := r.Stats
 	duration := r.Modifiers.Resolve("ArmourBreakDuration", nil).Apply(clientmeta.Hazards().ArmourBreakSeconds, modifier.Exact)
 	s["ArmourBreakSeconds"] = duration
-	a := &armourEvents{left: s["EnemyArmour"], base: s["EnemyArmour"] + s["EnemyArmourLost"], broken: t.BrokenArmour, sundered: t.SunderedArmour}
+	a := &armourEvents{overbreak: r.Modifiers.Resolve("NegativeArmour", nil).Known, left: s["EnemyArmour"], base: s["EnemyArmour"] + s["EnemyArmourLost"], broken: t.BrokenArmour, sundered: t.SunderedArmour}
 	if a.broken || a.left < a.base {
 		a.until = configured(m, "enemyArmourBreakRemaining", duration)
 	}

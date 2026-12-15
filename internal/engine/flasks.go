@@ -92,9 +92,21 @@ func reportFlaskRecovery(r *calculation.Result, prefix string) {
 	}
 	duration *= scale / rate
 	amount *= scale
+	recovery := r.Modifiers.Resolve(prefix+"Recovery", nil)
+	if prefix == "ManaFlask" && r.Modifiers.Resolve("ManaRegenFlask", nil).Known {
+		recovery.Increased += r.Modifiers.Resolve("ManaRegenRate", nil).Increased
+	}
+	amount = max(0, recovery.Apply(amount, modifier.Exact))
+	instant := 0.
+	if prefix == "LifeFlask" {
+		instant = min(1, r.Modifiers.Resolve("InstantLifeFlaskPct", nil).Base/100) * amount
+		if instant > 0 {
+			r.Stats["LifeFlaskInstant"] = instant
+		}
+	}
 	r.Stats[prefix+"Duration"] = duration
 	r.Stats[prefix+"Amount"] = amount
-	r.Stats[prefix+"PerSecond"] = amount / duration
+	r.Stats[prefix+"PerSecond"] = (amount - instant) / duration
 	gain := r.Modifiers.Resolve(prefix+"Gain", nil)
 	if gain.Known {
 		r.Stats[prefix+"ChargesGainedPct"] = gain.Increased
@@ -107,6 +119,9 @@ func reportFlaskRecovery(r *calculation.Result, prefix string) {
 func reportFlasks(r *calculation.Result) {
 	base := func(key string) float64 { return r.Modifiers.Resolve(key, nil).Base }
 	for _, prefix := range []string{"LifeFlask", "ManaFlask"} {
+		if capacity := base(prefix + "Capacity"); capacity > 0 {
+			r.Stats[prefix+"Capacity"] = capacity
+		}
 		if cost := r.Modifiers.Resolve(prefix+"Cost", nil).Apply(0, modifier.Floor); cost > 0 {
 			r.Stats[prefix+"Cost"] = cost
 			uses := math.Floor(base(prefix+"Capacity") / cost)
@@ -117,6 +132,10 @@ func reportFlasks(r *calculation.Result) {
 			}
 		}
 		reportFlaskRecovery(r, prefix)
+	}
+	if base("NoCharm") > 0 {
+		r.Stats["CharmSlots"] = 0
+		return
 	}
 	if slots := base("CharmSlots"); slots > 0 {
 		r.Stats["CharmSlots"] = min(3, slots)

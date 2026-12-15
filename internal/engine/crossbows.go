@@ -61,6 +61,10 @@ func boltRate(r *calculation.Result, firing float64) float64 {
 	s["BoltFiringRate"] = firing
 	s["BoltReloadSpeed"] = firing / base
 	s["BoltReloadSeconds"] = rules.Number("bolt_reload", s["BoltReloadBase"], s["BoltReloadSpeed"], s["BoltReloadModifier"])
+	if instant := r.Modifiers.Resolve("InstantReloadChance", nil).Base; instant > 0 {
+		s["InstantReloadChance"] = min(100, instant)
+		s["BoltReloadSeconds"] *= 1 - s["InstantReloadChance"]/100
+	}
 	return rules.Number("bolt_rate", s["ShotsPerLoad"], firing, s["BoltReloadSeconds"])
 }
 

@@ -85,7 +85,11 @@ func demonForm(m build.Model, r *calculation.Result) {
 	if len(actions) != 1 || len(actions[0].Root.Parts) == 0 {
 		return
 	}
-	n := buffCount(m, r, "demonflame", 10)
+	limit := 10
+	if r.Modifiers.Resolve("UnlimitedDemonflame", nil).Known {
+		limit = math.MaxInt
+	}
+	n := buffCount(m, r, "demonflame", limit)
 	pct := actions[0].Root.Parts[0].Stats["demon_form_spell_damage_+%_final_per_stack"]
 	r.Modifiers.Add("Speed.spell", modifier.Increase, demonCastSpeed[level-1], "config.demonFormLevel")
 	r.Modifiers.Add("Damage.spell", modifier.More, pct*float64(n), "config.demonflame")

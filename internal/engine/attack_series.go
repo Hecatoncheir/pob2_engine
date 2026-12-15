@@ -28,7 +28,7 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
-	case "FallingThunderPlayer", "LightningRodPlayer":
+	case "Melee1HAxePlayer", "FallingThunderPlayer", "LightningRodPlayer", "PerforatePlayer":
 		return true
 	case "ShadowAssaultPlayer", "ViperStrikePlayer", "BladeOfNightPlayer":
 		return true
@@ -72,6 +72,9 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 		g.prepareBlades(m, r, a)
 	}
 	g.series = a
+	if a.id == "PerforatePlayer" {
+		g.preparePerforate(m, r, parts, gem)
+	}
 	if a.id == "LightningRodPlayer" {
 		a.spread = int(min(a.part.Stats["lightning_rod_number_of_chains_allowed"], configured(m, "rodChains", 0)))
 		assumption(r, "attack.rod", "Вспышка при приземлении и заданные цепные разряды отнесены к моменту попадания. Без настройки цепей учитывается только приземление и шанс второй вспышки.")
@@ -168,6 +171,9 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 }
 
 func (g *damageGroup) attackTime() float64 {
+	if g.drill != nil {
+		return g.drill.period(g)
+	}
 	if g.blades != nil {
 		return g.blades.stepTime(g)
 	}

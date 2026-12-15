@@ -9,15 +9,18 @@ import (
 
 // И подсказка, и итоговый расчёт используют одинаковый набор правил.
 func (n *Node) effects(flags Conditions) modifier.List {
-	mods := n.additional()
+	lines := n.Lines
+	mods := n.clientEffects(flags)
+	mods = append(mods, n.additional()...)
 	mods = append(mods, n.choiceEffects(flags)...)
 	mods = append(mods, n.protection(flags)...)
-	if flags["dagger"] || flags["hasShades"] || n.Position == 15622 {
+	if flags["dagger"] || flags["hasShades"] || n.Position == 15622 || n.ID == "AscendancyShadow2Notable7" {
 		mods = append(mods, n.blades(flags["dagger"])...)
 	}
 	if flags["linkedHazard"] || n.Position == 52001 || n.Position == 38263 {
 		mods = append(mods, n.hazards()...)
 	}
+	n.Lines = lines
 	return mods
 }
 

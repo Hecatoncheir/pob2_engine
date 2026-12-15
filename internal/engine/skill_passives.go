@@ -43,7 +43,9 @@ func implantChoice(m build.Model, r *calculation.Result) int {
 func withSkillQuality(m build.Model, r *calculation.Result) build.Model {
 	bonus := passiveQuality(m)
 	attribute := implantChoice(m, r)
-	if bonus <= 0 && attribute < 0 {
+	early := earlyPassives(m)
+	cold, chaos := int(early.Resolve("ColdLevels", nil).Base), int(early.Resolve("ChaosLevels", nil).Base)
+	if bonus <= 0 && attribute < 0 && cold+chaos == 0 {
 		return m
 	}
 	r.Stats["SkillQualityBonus"] = float64(bonus)
@@ -55,6 +57,12 @@ func withSkillQuality(m build.Model, r *calculation.Result) build.Model {
 		m.Groups[i].Gems = slices.Clone(group.Gems)
 		gem := &m.Groups[i].Gems[0]
 		gem.Quality += bonus
+		if clientmeta.HasTag(gem.ID, "Cold") {
+			gem.Level += cold
+		}
+		if clientmeta.HasTag(gem.ID, "Chaos") {
+			gem.Level += chaos
+		}
 		if attribute >= 0 && clientmeta.SkillAttributes(gem.ID)[attribute] > 0 {
 			gem.Level += 2
 			r.Stats["ImplantedSkills"]++

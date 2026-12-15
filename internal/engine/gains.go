@@ -23,7 +23,10 @@ func damageGains(mods modifier.List) gains {
 	g["FireFromCold"] = mods.Resolve("FireFromCold", nil).Base
 	g["LightningAsCold"] = mods.Resolve("LightningAsCold", nil).Base
 	g["PhysicalAsChaos"] = mods.Resolve("PhysicalAsExtraChaos", nil).Base
-	g["PhysicalAsFire"] = mods.Resolve("PhysicalAsExtraFire", nil).Base
+	for _, name := range []string{"Fire", "Lightning", "Cold"} {
+		g["PhysicalAs"+name] = mods.Resolve("PhysicalAsExtra"+name, nil).Base
+		g["ElementalAs"+name] = mods.Resolve("ElementalAsExtra"+name, nil).Base
+	}
 	random := mods.Resolve("GainRandom", nil).Base / 3
 	for _, name := range []string{"Cold", "Fire", "Lightning"} {
 		g[name] += random
@@ -32,14 +35,12 @@ func damageGains(mods modifier.List) gains {
 }
 
 func (g gains) extra(name string, total, physical, lightning, cold float64) float64 {
-	v := total * g[name]
+	v := total*g[name] + physical*g["PhysicalAs"+name]
 	switch name {
-	case "Chaos":
-		v += physical * g["PhysicalAsChaos"]
 	case "Cold":
 		v += lightning * g["LightningAsCold"]
 	case "Fire":
-		v += physical*g["PhysicalAsFire"] + cold*g["FireFromCold"]
+		v += cold * g["FireFromCold"]
 	case "Lightning":
 		v += cold * g["LightningFromCold"]
 	}
@@ -59,9 +60,15 @@ func applyGains(r *calculation.Result) {
 	g := damageGains(r.Modifiers)
 	g["Chaos"] += r.Stats["QualityGainChaos"]
 	physical, lightning, cold, total := gainBases(r)
+	elemental := weaponStats{}
+	if g["ElementalAsFire"]+g["ElementalAsCold"]+g["ElementalAsLightning"] > 0 {
+		elemental = elementalBases(r)
+	}
 	for _, name := range damageElements {
 		lo := g.extra(name, total.Min, physical.Min, lightning.Min, cold.Min)
 		hi := g.extra(name, total.Max, physical.Max, lightning.Max, cold.Max)
+		lo += elemental.Min * g["ElementalAs"+name] / 100
+		hi += elemental.Max * g["ElementalAs"+name] / 100
 		if hi > 0 {
 			addRange(r, strings.ToLower(name), weaponStats{Min: lo, Max: hi}, 1, "gain."+name)
 		}
@@ -72,6 +79,15 @@ func applyGains(r *calculation.Result) {
 	if lightning.Max > 0 && g["LightningAsCold"] > 0 {
 		r.Stats["LightningAsColdPct"] = g["LightningAsCold"]
 	}
+}
+
+func elementalBases(r *calculation.Result) (v weaponStats) {
+	for _, name := range []string{"cold", "lightning", "fire"} {
+		scope := modifier.Scope{name: true}
+		v.Min += r.Modifiers.Resolve("DamageMin", scope).Base
+		v.Max += r.Modifiers.Resolve("DamageMax", scope).Base
+	}
+	return v
 }
 
 func gainBases(r *calculation.Result) (physical, lightning, cold, total weaponStats) {
@@ -99,6 +115,15 @@ func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, e
 	local := *r
 	local.Modifiers = slices.Clone(r.Modifiers)
 	applyGains(&local)
+	convertClientDamage(local.Modifiers)
+	if element == "physical" && local.Modifiers.Resolve("SpectralConversion", nil).Known {
+		element = "chaos"
+	}
+	if local.Modifiers.Resolve("AvatarOfFire", nil).Known {
+		element = "fire"
+	} else if element == "fire" && local.Modifiers.Resolve("FireSpellChaos", nil).Known {
+		element = "chaos"
+	}
 	main, err := rollHit(&local, kind, element)
 	if err != nil {
 		return nil, err

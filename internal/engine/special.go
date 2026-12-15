@@ -77,11 +77,17 @@ func (f *fight) command(a *specialAttack) {
 	f.until(min(complete, f.seconds))
 	a.start = f.now
 	a.count++
+	if f.passive.stats != nil {
+		f.passive.stats["MinionCommands"]++
+	}
+	archon := f.passive.commandArchon(f.now)
 	if a.rule.Kind == "rage" {
 		return
 	}
 	a.commands = append(a.commands, f.now)
-	a.ready = f.now + a.rule.CooldownMS/1000/a.group.damage.Mods.Resolve("CommandRecovery", nil).Apply(1, modifier.Exact)
+	recovery := a.group.damage.Mods.Resolve("CommandRecovery", nil)
+	recovery.Increased += 100 * archon
+	a.ready = f.now + a.rule.CooldownMS/1000/max(.01, recovery.Apply(1, modifier.Exact))
 	if !a.detonate {
 		// Несколько газовых облаков на одной цели не суммируют яд.
 		end := min(f.seconds, f.now+a.rule.CloudMS/1000)
@@ -120,7 +126,7 @@ func (a *specialAttack) brute(seconds float64) {
 	if rate <= 0 || a.rule.CooldownMS <= 0 {
 		return
 	}
-	delay := max(1/rate, a.rule.CooldownMS/1000)
+	delay := max(1/rate, a.rule.CooldownMS/1000/max(.01, g.damage.Mods.Resolve("MinionCooldown", nil).Apply(1, modifier.Exact)))
 	for at := 1 / rate; at <= g.aliveUntil(seconds)+1e-9; at += delay {
 		t := g.targetAt(at)
 		damage := g.minionHit(t, a.rule.Hit/10000)

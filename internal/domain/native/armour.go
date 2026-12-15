@@ -34,7 +34,10 @@ func (t Target) physicalAfterReduction(hit float64) float64 {
 	if pct, ok := t.Resist["Physical"]; ok {
 		return hit * (1 - pct/100)
 	}
-	if t.BrokenArmour || t.Armour <= 0 {
+	if t.Armour < 0 {
+		return hit * (1 + physicalReduction(-t.Armour, hit, clientmeta.Combat().MonsterPhysicalCap)/100)
+	}
+	if t.BrokenArmour || t.Armour == 0 {
 		return hit
 	}
 	reduction := physicalReduction(t.Armour, hit, clientmeta.Combat().MonsterPhysicalCap)
@@ -70,7 +73,7 @@ func (d SkillDamage) physicalHit() float64 {
 
 // Потери вычисляются до умножения на частоту попаданий.
 func (d SkillDamage) PhysicalLoss(uses float64) float64 {
-	if d.Target.Armour <= 0 {
+	if d.Target.Armour == 0 {
 		return 0
 	}
 	return (d.Stats["PhysicalAverage"] - d.physicalHit()) * d.applicationRate(uses) * d.hitProbability()

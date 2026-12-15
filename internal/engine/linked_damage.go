@@ -30,7 +30,7 @@ func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]fl
 			hi += d.Stats["WeaponPhysicalMax"]
 			hi = d.Mods.Resolve("DamageMax", modifier.Scope{"physical": true}).Apply(hi, modifier.Exact)
 		}
-		v[element] = rules.Number("linked_range", lo, hi, h.lucky)
+		v[element] = rules.Number("linked_range", lo, hi, min(1, h.lucky+native.LuckyChance(d.Mods, strings.ToLower(element))))
 	}
 	base := v["Physical"]
 	for _, element := range damageElements[1:] {
@@ -49,6 +49,12 @@ func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]fl
 		v[name] += gains.extra(name, total, physical, lightning, cold)
 	}
 	v["Cold"] += total * h.extraCold / 100
+	if d.Mods.Resolve("AvatarOfFire", nil).Known {
+		for _, k := range []string{"Physical", "Lightning", "Cold", "Chaos"} {
+			v["Fire"] += .75 * v[k]
+			v[k] = 0
+		}
+	}
 	return v
 }
 

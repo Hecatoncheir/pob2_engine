@@ -80,8 +80,8 @@ func (e Encounter) Apply(level int, stats map[string]float64, mods modifier.List
 	level = max(1, min(level, len(c.Monsters)))
 	base := c.Monsters[level-1]
 	stats["EnemyLevel"] = float64(level)
-	stats["EnemyEvasion"] = valueOr(e.EnemyEvasion, base[0])
-	stats["EnemyAccuracy"] = valueOr(e.EnemyAccuracy, base[1])
+	stats["EnemyEvasion"] = max(0, mods.Resolve("EnemyEvasion", nil).Apply(valueOr(e.EnemyEvasion, base[0]), modifier.Exact))
+	stats["EnemyAccuracy"] = mods.Resolve("EnemyAccuracy", nil).Apply(valueOr(e.EnemyAccuracy, base[1]), modifier.Exact)
 	if e.Conditions["enemyBlinded"] {
 		blind := min(100, mods.Resolve("BlindEffect", nil).Apply(c.BlindPct, modifier.Exact))
 		stats["EnemyEvasion"] *= 1 - blind/100
@@ -142,7 +142,11 @@ func (e Encounter) avoid(s map[string]float64, mods modifier.List) {
 	if e.Conditions["heavyStunned"] {
 		deflect = 0
 	}
-	s["DeflectedDamagePrevented"] = min(100, c.DeflectedPct+mods.Resolve("DeflectedPrevention", nil).Base)
+	prevented := c.DeflectedPct + mods.Resolve("DeflectedPrevention", nil).Base
+	if e.Conditions["incomingCritical"] {
+		prevented += mods.Resolve("CriticalDeflectedPrevention", nil).Base
+	}
+	s["DeflectedDamagePrevented"] = percent(prevented)
 	if e.Conditions["inStealth"] && mods.Resolve("KeepStealth", nil).Known {
 		s["RetainStealthOnHitPct"] = deflect
 	}
@@ -183,7 +187,7 @@ func (e Encounter) AttackChance(s map[string]float64, mods modifier.List) float6
 		s["UncappedHitChance"] = raw
 		s["ExcessAccuracyBonus"] = max(0, raw-100) * bonus.Base / 100
 	}
-	if e.Conditions["enemyPinned"] || s["EnemyEvasion"] == 0 {
+	if mods.Resolve("CannotEvade", nil).Known || e.Conditions["enemyPinned"] || s["EnemyEvasion"] == 0 {
 		return 100
 	}
 	chance := rules.Number("player_hit_chance", s["EffectiveAccuracy"], s["EnemyEvasion"])

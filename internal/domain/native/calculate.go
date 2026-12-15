@@ -46,6 +46,7 @@ type Plan struct {
 
 type Result struct {
 	conditions       Conditions
+	needsRage        bool
 	Budget           Budget             `json:"pointBudget"`
 	Derived          map[string]float64 `json:"derived"`
 	DefenceBase      map[string]float64 `json:"defenceBase"`
@@ -173,6 +174,7 @@ func Calculate(p Plan, query string) (*Result, error) {
 		r.evaluateDamage(p)
 	}
 	r.Matches = t.search(c, allocated, query)
+	r.reportClientIssues()
 	if len(r.Issues) > 0 {
 		r.Status = "partial"
 	}

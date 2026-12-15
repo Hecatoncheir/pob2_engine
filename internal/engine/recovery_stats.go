@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
@@ -142,6 +143,7 @@ func derivedHitStats(r *calculation.Result) {
 }
 
 func explainPassiveStats(r *calculation.Result) {
+	recoupStats(r)
 	s := r.Stats
 	for _, key := range []string{
 		"RageWhenHit", "IncomingIgniteMagnitudePct", "DazeMagnitudePct", "ArchonDurationPct", "JaggedGroundDurationPct",
@@ -152,15 +154,17 @@ func explainPassiveStats(r *calculation.Result) {
 		"ChillGroundChance", "ShockGroundChance", "TotemNeedsProjectile", "StrikeSplash", "ChillLimit",
 		"PresenceSlow", "AttackMaim", "IntimidateSeconds", "SpellHinderChance", "MaimOnBleed",
 		"ForkChance", "ParryDamagePct", "DecayInflictedPct", "TotemDamagePct", "TotemLifePct",
-		"MinionReviveSpeedPct", "MeleeRage", "OpeningLife", "CompanionDamagePct", "StunBuildupPct",
+		"MinionReviveSpeedPct", "MeleeRage", "OpeningLife", "CompanionDamagePct",
 		"MarkEffectPct", "CurseMagnitudePct", "LifePerMinionDeathPct",
 	} {
 		if s[key] != 0 {
 			assumption(r, "tree.effects", "Отдельно показаны параметры условных действий дерева. Урон парирования, тотемов, спутников, события оглушения, ярости и возрождения не выводятся из одних процентных бонусов.")
-			break
+			return
 		}
 	}
-	recoupStats(r)
+	if _, known := s["MeleeStunFactor"]; known {
+		assumption(r, "tree.effects", fmt.Sprintf("Накопление тяжёлого оглушения от попаданий. Общий бонус %+.4g%%, с учётом ближнего боя %+.4g%%, для снарядов %+.4g%%. Время до первого оглушения оценивается при заданном пороге противника.", s["StunBuildupPct"], s["StunBuildupPct"]+s["MeleeStunBuildupPct"], s["StunBuildupPct"]+s["ProjectileStunBuildupPct"]))
+	}
 }
 
 func recoupStats(r *calculation.Result) {
@@ -185,8 +189,17 @@ func recoupStats(r *calculation.Result) {
 // Урон щиту тоже входит в полученный удар. Переданная тени часть исключена.
 func (p *defenceSeries) recoupHit(s map[string]float64, hit float64) {
 	duration := s["RecoupSeconds"]
+	if duration <= 0 && s["ShieldRecoupPerHit"]+s["DeflectedLifeRecoup"] > 0 {
+		duration = rules.Number("recoup_duration", 0)
+	}
 	if duration <= 0 || s["EstimatedHitTaken"] <= 0 {
 		return
+	}
+	if v := s["DeflectedLifeRecoup"]; v > 0 {
+		p.recoup = append(p.recoup, recoupWindow{p.at + duration, v / duration, "Life"})
+	}
+	if v := s["ShieldRecoupPerHit"]; v > 0 {
+		p.recoup = append(p.recoup, recoupWindow{p.at + duration, v / duration, "EnergyShield"})
 	}
 	scale := hit / s["EstimatedHitTaken"]
 	physical := s["EstimatedPhysicalHitTaken"] * scale
@@ -206,6 +219,9 @@ func (p *defenceSeries) restoreWindow(s map[string]float64, w recoupWindow, elap
 		current, maximum = &p.mana, s["ManaUnreserved"]
 	case "EnergyShield":
 		current, maximum = &p.shield, s["EnergyShield"]
+		if _, ok := s["ShieldRecoupPerHit"]; ok {
+			maximum = min(maximum, s["Armour"])
+		}
 	}
 	actual := min(elapsed*w.rate, max(0, maximum-*current))
 	*current += actual

@@ -9,6 +9,7 @@ import (
 )
 
 type impaleEvents struct {
+	extraLimit                                                                  int
 	spectral, explosion, poison, peak, last, immuneUntil, activeUntil, triggers float64
 	recent                                                                      []float64
 	bonus                                                                       remainder
@@ -26,7 +27,7 @@ func (v *impaleEvents) add(amount float64, count int) {
 		v.stored = append(v.stored, amount)
 	}
 	slices.Sort(v.stored)
-	if n := len(v.stored) - clientmeta.Hazards().ImpaleLimit; n > 0 {
+	if n := len(v.stored) - clientmeta.Hazards().ImpaleLimit - v.extraLimit; n > 0 {
 		v.stored = v.stored[n:]
 	}
 	v.applied += float64(count)
@@ -58,7 +59,12 @@ func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part,
 	level := int(g.damage.Stats["LinkedLevel"])
 	if count := int(p.Values[level]["inflict_impale_X_times_on_hit"]); count > 0 {
 		scale := 1 + p.Stats["active_skill_impale_magnitude_+%_final"]/100
-		scale = d.Mods.Resolve("ImpaleMagnitude", nil).Apply(scale, modifier.Exact)
+		v.extraLimit = int(g.bonus("MaxImpales"))
+		magnitude := d.Mods.Resolve("ImpaleMagnitude", nil)
+		if clientmeta.IsSpell(g.id) {
+			magnitude.Increased += d.Mods.Resolve("SpellImpaleMagnitude", nil).Increased
+		}
+		scale = magnitude.Apply(scale, modifier.Exact)
 		v.add(d.Stats["PhysicalAverage"]*clientmeta.Hazards().ImpalePct/100*scale, count)
 		return
 	}

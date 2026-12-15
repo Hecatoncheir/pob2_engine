@@ -175,6 +175,10 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 		return false
 	}
 	n := summonCount(m, g.index, g.id)
+	if v.CastMS > 0 && s["ZombieLimit"] > 0 {
+		s["ZombieLimit"] += d.Mods.Resolve("TemporaryMinionLimit", nil).Base
+		n = min(100, max(1, requestedMinions(m, g.index)), s["ZombieLimit"])
+	}
 	base := rules.Number("minion_base", summons.Damage[level-1], v.DamagePct)
 	if s["ZombieLimit"] > 0 && m.Config["minionBaseHit"].Value == "" {
 		base = rules.Number("summon_mean", base, 30)
@@ -190,6 +194,13 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	damage.Increased += d.Mods.Resolve("MinionPhysicalDamage", nil).Increased
 	hit := max(0, damage.Apply(base, modifier.Exact)) * (1 + chance*bonus/10000)
 	speed := max(0, d.Mods.Resolve("MinionAttackSpeed", nil).Apply(1000/v.AttackMS, modifier.Exact))
+	gain := d.Mods.Resolve("MinionPhysicalAsChaos", nil).Base
+	if clientmeta.HasTag(g.id, "CreatesCompanion") || clientmeta.HasTag(g.id, "Companion") {
+		gain += d.Mods.Resolve("CompanionGainChaos", nil).Base
+	}
+	if gain > 0 {
+		s["MinionExtraChaosHit"] = hit * gain / 100
+	}
 	weighted := minionWeight(m, d, n)
 	if requestedMinions(m, g.index) > n {
 		warn(r, "config.minionCount", "Число приспешников ограничено пределом умения.")
@@ -213,6 +224,7 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	if v.CastMS > 0 {
 		s["MinionTravelSeconds"] = configured(m, "minionTravelSeconds", 0)
 		s["MinionLifetime"] = min(s["Duration"], configured(m, "minionLifetime", s["Duration"]))
+		g.limitMinionLife(m)
 		assumption(r, fmt.Sprintf("gem.%d.minion", g.index), "Атаки отсчитываются после призыва и подхода до гибели или окончания действия. По умолчанию цель рядом и зомби живёт весь срок. В данных клиента есть бонус критического удара, его шанс можно задать отдельно.")
 		return true
 	}
@@ -254,7 +266,29 @@ func (g *damageGroup) minionDamagePart() minionDamage {
 }
 func (g *damageGroup) minionPart() native.Contribution {
 	d := g.minionDamagePart()
-	return native.Contribution{Hits: d.hits, BreakBonus: d.bonus}
+	if extra := g.damage.Stats["MinionExtraChaosHit"]; extra > 0 {
+		amount := g.damage.Stats["MinionAverageDamage"]
+		if amount > 0 {
+			d.hits += d.hits * extra / amount * (1 - g.damage.Target.Resist["Chaos"]/100)
+		}
+	}
+	p := native.Contribution{Hits: d.hits, BreakBonus: d.bonus, Taken: g.damage.Mods.Resolve("TargetTaken", nil).Base}
+	if chance := g.damage.Mods.Resolve("MinionWither", nil).Base; chance > 0 {
+		p.AddedWither = 4 * g.minionHitRate() * min(1, chance/100)
+	}
+	return p
+}
+
+func (g *damageGroup) minionHitRate() float64 {
+	s := g.damage.Stats
+	rate := s["MinionAttackRate"] * s["MinionCount"] * g.rate
+	if g.minionSeconds <= 0 {
+		return rate
+	}
+	if s["SummonSeconds"] > 0 {
+		return s["SummonedAttacks"] / g.minionSeconds
+	}
+	return rate * g.aliveUntil(g.minionSeconds) / g.minionSeconds
 }
 
 type summonSlot struct {

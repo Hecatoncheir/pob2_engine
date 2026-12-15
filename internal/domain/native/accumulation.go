@@ -23,13 +23,30 @@ func (d SkillDamage) chaosFor(name string) float64 {
 
 func (d SkillDamage) IgniteBase() float64 {
 	base := d.Stats["FireAverage"] + d.chaosFor("Ignite")
+	if d.Mods.Resolve("FireSpellChaos", nil).Known {
+		base = d.Stats["ChaosAverage"]
+	}
 	if d.Stats["ColdAverage"] > 0 && d.Mods.Resolve("ColdIgnite", nil).Known {
 		base += d.Stats["ColdAverage"]
 	}
 	return base
 }
 
-func (d SkillDamage) ShockBase() float64 { return d.Stats["LightningAverage"] + d.chaosFor("Shock") }
+func (d SkillDamage) ShockBase() float64 {
+	if d.Mods.Resolve("AllShock", nil).Known {
+		var sum float64
+		for _, element := range hitTypes {
+			if element != "Lightning" || !d.Mods.Resolve("NoLightningShock", nil).Known {
+				sum += d.Stats[element+"Average"]
+			}
+		}
+		return sum
+	}
+	if d.Mods.Resolve("NoLightningShock", nil).Known {
+		return d.chaosFor("Shock")
+	}
+	return d.Stats["LightningAverage"] + d.chaosFor("Shock")
+}
 
 // FireStack возвращает ожидаемый прирост горючести за одну попытку,
 // в процентных пунктах. Указанный итоговый шанс не меняет источник огня.

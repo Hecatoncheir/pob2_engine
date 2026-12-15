@@ -5,6 +5,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
 // У здоровья оставляем одну единицу. Восстановление сверх доступного
@@ -16,40 +17,49 @@ type poolBudget struct {
 	cap, current, regen, spent, recovered float64
 }
 
+func (p *poolBudget) restore(amount float64) {
+	gain := min(max(0, amount), max(0, p.cap-p.current))
+	p.current += gain
+	p.recovered += gain
+}
+
 func (p *poolBudget) spend(n float64) {
 	p.spent += n
 	p.current = max(0, p.current-n)
 }
 
 type fight struct {
-	expression           expressionState
-	rage                 poolBudget
-	rageCost, rageMisses float64
-	cascade              slamCascade
-	log                  calculation.CombatLog
-	skipLog              bool
-	recent               recentEvents
-	vampiricReady        float64
-	apparitions          float64
-	sacrifice            spellSacrifice
-	remnants             lifeRemnants
-	parry                parryState
-	grenades             []pendingGrenade
-	exposure             bombWindow
-	magazine             magazine
-	pulses               []pulseStream
-	armour               *armourEvents
-	ice                  barrier
-	independent          bool
-	waitForMana          bool
-	stance               brokenStance
-	walls                []wallEvent
-	spikeGroups          []*damageGroup
-	manaWait             float64
-	hazards              hazardState
-	charges              chargeSet
-	resistance           float64
-	specials             []*specialAttack
+	passive                                passiveFight
+	chargeFlask, chargesSpent, flaskMisses float64
+	chaosShieldLoss                        float64
+	expression                             expressionState
+	rage                                   poolBudget
+	rageCost, rageMisses                   float64
+	cascade                                slamCascade
+	log                                    calculation.CombatLog
+	skipLog                                bool
+	recent                                 recentEvents
+	vampiricReady                          float64
+	apparitions                            float64
+	sacrifice                              spellSacrifice
+	remnants                               lifeRemnants
+	parry                                  parryState
+	grenades                               []pendingGrenade
+	exposure                               bombWindow
+	magazine                               magazine
+	pulses                                 []pulseStream
+	armour                                 *armourEvents
+	ice                                    barrier
+	independent                            bool
+	waitForMana                            bool
+	stance                                 brokenStance
+	walls                                  []wallEvent
+	spikeGroups                            []*damageGroup
+	manaWait                               float64
+	hazards                                hazardState
+	charges                                chargeSet
+	resistance                             float64
+	specials                               []*specialAttack
 
 	frost                                               frostMeter
 	seconds, now, missed, missedTrigger, blocked, steps float64
@@ -83,17 +93,22 @@ func (f *fight) advance(now float64) {
 	f.mana.refill(f.now, now)
 	f.life.refill(f.now, now)
 	f.sacrifice.advance(f.now, now)
+	f.passiveAdvance(now)
 	f.now = now
 }
 
 func (f *fight) pay(g *damageGroup) bool {
 	s := g.damage.Stats
 	mana, life := s["ManaCost"], s["LifeCost"]
+	flask := g.bonus("GrenadeFlask") > 0 && g.grenade != nil
 	rageShort := f.rage.current+1e-9 < f.rageCost
 	if rageShort {
 		f.rageMisses++
 	}
-	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life || rageShort {
+	if flask && f.chargeFlask < 10 {
+		f.flaskMisses++
+	}
+	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life || rageShort || flask && f.chargeFlask < 10 {
 		f.record(g, "skip", 0, 0)
 		f.missed++
 		if g.automatic {
@@ -101,20 +116,50 @@ func (f *fight) pay(g *damageGroup) bool {
 		}
 		return false
 	}
-	if f.rageCost > 0 {
+	if f.rageCost > 0 || f.passive.rage && g.damage.Stats["AttackDamagePct"] > 0 {
 		// Урон атаки рассчитан при начальной ярости. Для этого применения
 		// заменяем её текущей величиной до оплаты, не начисляя бонус дважды.
-		g.rageFactor = (100 + math.Floor(f.rage.current)) / (100 + math.Floor(s["InitialRage"]))
+		scale := g.damage.Mods.Resolve("RageEffect", nil).Apply(1, modifier.Exact)
+		if g.bonus("RageKeystone") > 0 {
+			scale = 0
+		}
+		g.rageFactor = (100 + math.Floor(f.rage.current)*scale) / (100 + math.Floor(s["InitialRage"])*scale)
 		f.rage.spend(f.rageCost)
 	}
 	f.mana.spend(mana)
+	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
+	if flask {
+		f.chargeFlask -= 10
+		f.chargesSpent += 10
+	}
+	if pct := g.bonus("ChaosLoss"); pct > 0 {
+		if g.bonus("LockLife") == 0 {
+			f.life.spend(min(f.life.current, s["Life"]*pct/100))
+		}
+		f.chaosShieldLoss += s["EnergyShield"] * pct / 100
+	}
+	if g.charge.Kind == "warcry" {
+		pct := g.bonus("WarcryRecovery") / 100
+		if g.bonus("VaalPact")+g.bonus("LockLife") == 0 {
+			f.life.restore(s["Life"] * pct)
+		}
+		f.mana.restore(s["Mana"] * pct)
+	}
 	f.record(g, "use", 0, 0)
 	return true
 }
 
 func (f *fight) report(s map[string]float64) {
 	s["RotationSeconds"] = f.seconds
+	if f.chargesSpent > 0 || f.flaskMisses > 0 {
+		s["ManaFlaskChargesSpent"] = f.chargesSpent
+		s["ManaFlaskChargesRemaining"] = f.chargeFlask
+		s["ManaFlaskChargeMisses"] = f.flaskMisses
+	}
+	if f.chaosShieldLoss > 0 {
+		s["ChaosSkillShieldLoss"] = f.chaosShieldLoss
+	}
 	if f.rage.cap > 0 {
 		s["RotationRageSpent"], s["RotationRageRestored"] = f.rage.spent, f.rage.recovered
 		s["RotationRageRemaining"], s["RageResourceMisses"] = f.rage.current, f.rageMisses
@@ -179,13 +224,17 @@ func (f *fight) until(next float64) {
 		limit = f.hazards.boundary(limit)
 		dt := limit - f.now
 		for _, b := range f.banks {
+			if b.nextInvocation > 0 {
+				dt = min(dt, max(0, b.nextInvocation-f.now))
+				continue
+			}
 			if speed := b.external * b.gain; speed > 0 {
 				dt = min(dt, max(0, b.capacity-b.energy)/speed)
 			}
 		}
 		f.advance(min(next, f.now+dt))
 		for _, b := range f.banks {
-			if b.external > 0 {
+			if b.external > 0 || b.nextInvocation > 0 {
 				f.charge(b, b.external*dt)
 			}
 		}

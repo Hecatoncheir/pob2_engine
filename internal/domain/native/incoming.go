@@ -85,6 +85,12 @@ func (h incoming) mitigate(s map[string]float64, mods modifier.List) (incoming, 
 		}
 		after := h[i]
 		armour := s["DefendingArmour"]
+		if i == physical {
+			if mods.Resolve("CombineEvasion", nil).Known {
+				armour += s["Evasion"]
+			}
+			armour += mods.Resolve("ShieldForArmour", nil).Base * s["CurrentShieldForArmour"] / 100
+		}
 		if i != physical {
 			resist, known := s[name+"Resist"]
 			if !known {
@@ -94,9 +100,19 @@ func (h incoming) mitigate(s map[string]float64, mods modifier.List) (incoming, 
 			armour = s[name+"Armour"]
 		}
 		reduction := physicalReduction(armour, after, s["PhysicalReductionMax"])
+		if p := percent(mods.Resolve("DoubleArmourChance", nil).Base) / 100; p > 0 {
+			reduction += p * (physicalReduction(2*armour, after, s["PhysicalReductionMax"]) - reduction)
+		}
 		beforeTaken += rules.Number("mitigated_hit", after, reduction, 1)
 		scope := modifier.Scope{"elemental": i != physical && i != chaos}
 		taken[i] = rules.Number("mitigated_hit", after, reduction, mods.Resolve("DamageTaken", scope).Apply(1, modifier.Exact))
+		if i == physical {
+			taken[i] = max(0, taken[i]+mods.Resolve("PhysicalFlatTaken", nil).Base)
+			prevented := max(0, h[i]-taken[i])
+			if pct := mods.Resolve("RecoupPreventedPhysical", nil).Base; pct > 0 {
+				s["LifeRecoupPerPhysicalHit"] = prevented * pct / 100
+			}
+		}
 		s["Estimated"+name+"Reduction"] = reduction
 		s["Estimated"+name+"HitTaken"] = taken[i]
 	}

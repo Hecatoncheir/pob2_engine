@@ -39,6 +39,8 @@ type chargePool struct {
 }
 
 type chargeSet struct {
+	mana                                    *poolBudget
+	maxMana                                 float64
 	surge                                   surgeState
 	now                                     float64
 	pools                                   [3]chargePool
@@ -184,6 +186,7 @@ func (c *chargeSet) frozen(now float64) {
 }
 
 type chargeEffects struct {
+	grenade, frenzyDouble, echo, maxRage      remainder
 	specific                                  [3]remainder
 	extra, random, keep, twice, stun, success remainder
 	next                                      int
@@ -193,6 +196,13 @@ func (g *damageGroup) bonus(key string) float64 { return g.damage.Mods.Resolve(k
 
 func (c *chargeSet) grant(now float64, g *damageGroup, kind int, n float64) {
 	if n <= 0 {
+		return
+	}
+	if g.bonus("RotateCharges") > 0 {
+		kind = map[int]int{frenzy: power, power: endurance, endurance: frenzy}[kind]
+	}
+	if g.bonus("ShareCharges") > 0 {
+		g.damage.Stats["Ally"+chargeNames[kind]+"Charges"] += n
 		return
 	}
 	e := &g.effects
@@ -232,13 +242,22 @@ func (c *chargeSet) consume(g *damageGroup, kind int, limit float64) float64 {
 		p.missed++
 		return 0
 	}
-	saved := g.effects.keep.take(n * g.bonus("KeepCharge") / 100)
+	saved := g.effects.keep.take(n * min(100, g.bonus("KeepCharge")+g.bonus("RetainChargeChance")) / 100)
 	p.spend(n, min(n, saved))
 	if n > saved {
 		p.lastSpent = c.now
 	}
 	c.surge.gain(c.now, n)
 	g.chargedUses++
+	if kind == power {
+		if c.mana != nil {
+			c.mana.restore(n * c.maxMana * g.bonus("ManaOnPowerSpent") / 100)
+		}
+		n += g.bonus("ExtraPowerSpent")
+	}
+	if kind == frenzy {
+		n += g.effects.frenzyDouble.take(n * g.bonus("DoubleFrenzyEffectChance") / 100)
+	}
 	return n
 }
 

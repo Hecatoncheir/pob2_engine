@@ -6,6 +6,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
@@ -24,7 +25,7 @@ type killEvents struct {
 func (k *killEvents) prepare(m build.Model, r *calculation.Result, manual []*damageGroup) {
 	k.fullChance = min(1, r.Modifiers.Resolve("FullLifeOnKillChance", nil).Base/100)
 	k.life = r.Stats["LifeOnKill"] + r.Modifiers.Resolve("LifeGainKill", nil).Base
-	k.perKill = math.Floor(r.Stats["Mana"] * r.Modifiers.Resolve("ManaGainKillPct", nil).Base / 100)
+	k.perKill = r.Stats["ManaRecoveryOnKill"] + math.Floor(r.Stats["Mana"]*r.Modifiers.Resolve("ManaGainKillPct", nil).Base/100)
 	chance := r.Modifiers.Resolve("TrapUsePerAilment", nil).Base
 	k.probability = min(1, chance*configured(m, "trapAilmentsPerKill", 0)/100)
 	if chance > 0 {
@@ -163,7 +164,7 @@ func (v *shockEvents) hit(now float64, d native.SkillDamage, multiplier float64,
 	}
 	v.amount = 0
 	v.uses = uses
-	v.expires = now + clientmeta.Hazards().ElectrocuteSeconds
+	v.expires = now + d.Mods.Resolve("ElectrocuteDuration", nil).Apply(clientmeta.Hazards().ElectrocuteSeconds, modifier.Exact)
 	v.count++
 }
 

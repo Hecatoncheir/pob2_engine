@@ -123,6 +123,9 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 		f.life.overflow = math.Floor(r.Stats["Life"] / 2)
 	}
 	f.charges.setup(m, r, groups)
+	f.charges.mana = &f.mana
+	f.charges.maxMana = r.Stats["Mana"]
+	f.chargeFlask = r.Stats["ManaFlaskCapacity"]
 	table := clientmeta.Recovery().EstimatedResistance
 	level := min(len(table), max(1, int(r.Stats["EnemyLevel"])))
 	f.resistance = configured(m, "enemyLeechResistance", table[level-1]/100)
@@ -156,6 +159,9 @@ func (f *fight) drain(g *damageGroup, d native.SkillDamage) {
 
 func (f *fight) drainBoosted(g *damageGroup, d native.SkillDamage, boost bool) {
 	life := g.life
+	if f.passive.effects.ravenous(f.now) {
+		life.Amount *= 2
+	}
 	if boost {
 		life.Physical += 30
 	}
