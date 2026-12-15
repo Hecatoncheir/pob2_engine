@@ -9,14 +9,16 @@ import (
 )
 
 type StageEstimate struct {
+	Issues   *LeagueIssues      `json:"issues,omitempty"`
 	Level    int                `json:"level"`
 	Status   string             `json:"status"`
 	Warnings int                `json:"warnings"`
 	Stats    map[string]float64 `json:"stats"`
 }
 type StageComparison struct {
-	Before *StageEstimate `json:"before,omitempty"`
-	After  StageEstimate  `json:"after"`
+	IssueDiff *LeagueIssueDiff `json:"issueDiff,omitempty"`
+	Before    *StageEstimate   `json:"before,omitempty"`
+	After     StageEstimate    `json:"after"`
 }
 
 func (c *Calculator) estimateStage(ctx context.Context, m build.Model) (StageEstimate, error) {
@@ -24,7 +26,8 @@ func (c *Calculator) estimateStage(ctx context.Context, m build.Model) (StageEst
 	if err != nil {
 		return StageEstimate{}, err
 	}
-	result := StageEstimate{Level: m.Level, Status: r.Status, Warnings: len(r.Issues), Stats: map[string]float64{}}
+	issues := leagueIssues(r.Issues)
+	result := StageEstimate{Issues: issues, Level: m.Level, Status: r.Status, Warnings: len(issues.Pending), Stats: map[string]float64{}}
 	for _, key := range []string{"Life", "Mana", "Spirit", "EnergyShield", "EffectiveHitPool", "FullDPS", "FireResist", "ColdResist", "LightningResist", "ChaosResist"} {
 		if value, ok := r.Stats[key]; ok {
 			result.Stats[key] = value
@@ -45,6 +48,7 @@ func (m *migration) compareStage(ctx context.Context, c *Calculator, model build
 			return fmt.Errorf("этап не соответствует исходному снимку")
 		}
 		entry.Before = &m.old.Stages[i]
+		entry.IssueDiff = compareIssues(entry.Before.Issues, after.Issues)
 	}
 	m.Stages = append(m.Stages, entry)
 	return nil

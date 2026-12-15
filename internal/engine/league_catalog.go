@@ -195,6 +195,7 @@ func gemRecord(g gem) league.Entry {
 }
 
 type Baseline struct {
+	Issues  *LeagueIssues      `json:"issues,omitempty"`
 	Stages  []StageEstimate    `json:"stages,omitempty"`
 	Catalog league.Catalog     `json:"catalog"`
 	XML     string             `json:"xml,omitempty"`
@@ -232,6 +233,7 @@ func (b *Baseline) attach(ctx context.Context, c *Calculator, xml []byte) error 
 		return err
 	}
 	b.Stats, b.XML = r.Stats, string(xml)
+	b.Issues = leagueIssues(r.Issues)
 	m, _ := doc.Model()
 	b.Items = map[int]string{}
 	for _, it := range m.Items {

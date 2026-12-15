@@ -12,6 +12,7 @@ import (
 )
 
 type LeagueReport struct {
+	IssueDiff        *LeagueIssueDiff       `json:"issueDiff,omitempty"`
 	Stages           []StageComparison      `json:"stages,omitempty"`
 	ProgressionSteps int                    `json:"progressionSteps,omitempty"`
 	Page             *league.Page           `json:"page,omitempty"`
@@ -231,10 +232,11 @@ func (m *migration) calculate(ctx context.Context, c *Calculator, doc *build.Doc
 		return err
 	}
 	m.After, m.Status = result.Stats, result.Status
+	m.IssueDiff = compareIssues(m.old.Issues, leagueIssues(result.Issues))
 	m.Warnings = append(m.Warnings, messages(result.Issues)...)
 	m.ProgressionSteps = steps
 	m.Copy = data
-	m.Preview = league.Hash([]any{m.old, m.To, data, m.Before, m.After, m.Stages, m.Affected, m.Warnings})
+	m.Preview = league.Hash([]any{m.old, m.To, data, m.Before, m.After, m.Stages, m.Affected, m.Warnings, m.IssueDiff})
 	return nil
 }
 
