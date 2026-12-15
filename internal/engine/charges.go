@@ -301,6 +301,10 @@ func (c *chargeSet) plan(g *damageGroup) strikePlan {
 		n := c.consume(g, frenzy, math.Inf(1))
 		if n > 0 {
 			action.factor = g.chargeMultiplier(n)
+			if per := g.bonus("VolleyChains"); per > 0 {
+				g.support.volleyChains += n * per
+				g.support.volleyUses++
+			}
 		}
 	case "thunder":
 		n := c.consume(g, power, math.Inf(1))

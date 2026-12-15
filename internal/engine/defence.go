@@ -19,7 +19,7 @@ var localPercentages = map[string][]string{
 	"energy shield": {"EnergyShield"}, "энергетического щита": {"EnergyShield"},
 	"armour and evasion rating": {"Armour", "Evasion"}, "брони и уклонения": {"Armour", "Evasion"},
 	"armour and energy shield": {"Armour", "EnergyShield"}, "брони и энергетического щита": {"Armour", "EnergyShield"},
-	"evasion rating and energy shield": {"Evasion", "EnergyShield"}, "уклонения и энергетического щита": {"Evasion", "EnergyShield"},
+	"evasion and energy shield": {"Evasion", "EnergyShield"}, "evasion rating and energy shield": {"Evasion", "EnergyShield"}, "уклонения и энергетического щита": {"Evasion", "EnergyShield"},
 }
 
 var pairedDefence = regexp.MustCompile(`^\+([0-9]+) (to armour|to evasion rating) and \+([0-9]+) (to evasion rating|to maximum energy shield)$`)

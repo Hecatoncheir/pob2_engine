@@ -282,7 +282,7 @@ func (b *stormRun) castNext() {
 	apparition := b.f.apparition(s.damageGroup)
 	power := b.sacrifice(s.damageGroup)
 	b.ready[s] = b.f.now + s.damage.Stats["Cooldown"]
-	infused := s.id == arcID && b.consume()
+	infused := s.id == arcID && s.bonus("KeepInfusion")+s.bonus("KeepLightningInfusion") == 0 && b.consume()
 	b.after(cast, func() {
 		b.out[s.prefix+"Uses"]++
 		b.complete(s, infused, cast, power)

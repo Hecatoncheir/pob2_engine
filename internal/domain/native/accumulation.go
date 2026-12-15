@@ -122,3 +122,8 @@ func (d SkillDamage) IgniteWindow(prior float64) (float64, float64) {
 	chance := min(1.0, max(0.0, a.normalChance+a.criticalChance))
 	return 1 - math.Pow(1-chance, d.applicationRate(1)), a.seconds
 }
+
+// ChaosOnHit исключает промахи. Вероятность уже учтена счётчиком попаданий.
+func (d SkillDamage) ChaosOnHit() float64 {
+	return d.Stats["ChaosAverage"] * d.mitigation("Chaos", true) * (1 + d.Mods.Resolve("ChaosTaken", nil).Base/100)
+}

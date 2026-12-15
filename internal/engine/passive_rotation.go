@@ -217,6 +217,9 @@ func (f *fight) passiveHit(g *damageGroup, scale float64) float64 {
 		hit = v / 100
 	}
 	scale = f.attrition(g, scale)
+	if f.gains.projectileWeakness > 0 && clientmeta.HasTag(g.id, "Attack") && clientmeta.HasTag(g.id, "Projectile") {
+		scale *= 1 + f.gains.projectileWeakness/100
+	}
 	crit := g.damage.Stats["CritChance"]
 	weakness := presenceWeakness(p.stats, f.now, p.effects.weakness)
 	if weakness > 0 && crit > 0 {

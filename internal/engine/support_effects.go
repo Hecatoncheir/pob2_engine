@@ -65,6 +65,9 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 		}
 		mana *= float64(percent) / 100
 		r.Modifiers.Add("ManaCost", modifier.More, float64(percent)-100, source)
+		if _, ok := heraldHit(gems[0].ID); ok && heraldGlobal(g.ID) {
+			continue
+		}
 		if r.Stats["LinkedLevel"] > 0 && linkedSupport(r, g, source) {
 			continue
 		}

@@ -63,7 +63,7 @@ func (f *fight) strikeImpale(g *damageGroup) {
 	if !clientmeta.HasTag(g.id, "Attack") {
 		return
 	}
-	extra, n := v.take(f.now, landed+int(v.bonus.take(float64(landed)*g.bonus("ExtraImpaleChance")/100)))
+	extra, n := v.take(f.now, landed*(1+int(g.bonus("ExtraImpalesExtracted")))+int(v.bonus.take(float64(landed)*g.bonus("ExtraImpaleChance")/100)))
 	f.reduceImpaledRegen(g, n)
 	if extra > 0 {
 		d.Stats = maps.Clone(d.Stats)

@@ -217,6 +217,11 @@ func (m *Model) readTree(tree *element) error {
 		return err
 	}
 	m.ActiveSets.Tree, m.TreeVersion = id, node.attr("treeVersion", "")
+	// В экспорте poe.ninja дерево GGG 1.0.0 обозначено как 1_0.
+	// Не меняем исходный документ и не расширяем соответствие на другие лиги.
+	if m.TreeVersion == "1_0" {
+		m.TreeVersion = "1.0.0"
+	}
 	m.ClassID, err = integer(node.attr("classId", ""), "Spec/classId", 1, 100)
 	if err != nil {
 		return err
@@ -348,12 +353,20 @@ func (m *Model) readSkills(skills *element) error {
 		return err
 	}
 	m.ActiveSets.Skills = id
-	for i, node := range activeSkillGroups(set) {
+	groups := activeSkillGroups(set)
+	// При экспорте без выбранной ротации все отметки бывают nil.
+	// Включаем только основное умение, сохраняя явные исключения.
+	unset := true
+	for i, node := range groups {
+		unset = unset && node.attr("includeInFullDPS", "") == "nil"
 		group, err := readSkillGroup(node, i+1)
 		if err != nil {
 			return err
 		}
 		m.Groups = append(m.Groups, group)
+	}
+	if unset && m.MainGroup > 0 && m.MainGroup <= len(m.Groups) {
+		m.Groups[m.MainGroup-1].ExcludeFromDPS = false
 	}
 	return nil
 }
@@ -479,6 +492,30 @@ func validConfigValue(result ConfigValue) (ConfigValue, error) {
 	return result, nil
 }
 
+// Только эквивалентные условия. Например, число соседей в радиусе
+// и число дополнительных целей для снарядов имеют разный смысл.
+func configName(name string) string {
+	switch name {
+	case "conditionBeenHitRecently":
+		return "hitRecently"
+	case "conditionCritRecently":
+		return "critRecently"
+	case "conditionEnemyBleeding":
+		return "enemyBleeding"
+	case "conditionEnemyChilled":
+		return "enemyChilled"
+	case "conditionEnemyIgnited":
+		return "enemyIgnited"
+	case "conditionEnemyFrozen":
+		return "enemyFrozen"
+	case "conditionEnemyShocked":
+		return "enemyShocked"
+	case "conditionEnemyDazed":
+		return "enemyDazed"
+	}
+	return name
+}
+
 func (m *Model) readConfig(config *element) error {
 	set, id, err := selectedByID(config, "ConfigSet", "activeConfigSet")
 	if err != nil {
@@ -486,7 +523,7 @@ func (m *Model) readConfig(config *element) error {
 	}
 	m.ActiveSets.Config = id
 	for _, input := range set.children("Input") {
-		name := input.attr("name", "")
+		name := configName(input.attr("name", ""))
 		if _, exists := m.Config[name]; name == "" || exists {
 			return fmt.Errorf("пустой или повторный параметр Config/Input")
 		}

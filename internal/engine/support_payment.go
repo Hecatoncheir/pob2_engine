@@ -20,6 +20,8 @@ func (f *fight) cullingHit(g *damageGroup) {
 		return
 	}
 	f.culled = true
+	f.thrill(g)
+	f.cullDashes(g)
 	u := &g.support
 	u.culled = true
 	mana, life := f.mana.current, f.life.current

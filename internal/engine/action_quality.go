@@ -32,6 +32,9 @@ var eventQuality = map[string]string{
 // Для простых прибавок берём масштаб качества непосредственно из действия
 // GGG. Радиус выводится в единицах клиента без подмены его площади.
 func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
+	if _, ok := heraldHit(g.ID); ok {
+		return true
+	}
 	if g.ID == "Metadata/Items/Gems/SkillGemBloodiedBlade" {
 		bonus := clientmeta.Actions(g.ID)[0].Root.QualityBonus(g.Quality, "active_skill_bleeding_effect_+%_final")
 		r.Modifiers.Add("BleedMagnitude", modifier.More, bonus, source+".quality")
@@ -51,7 +54,7 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 	}
 	a := chains[0].Root
 	switch a.ID {
-	case "StormWavePlayer", "GaleStrikePlayer", "WhirlingAssaultPlayer", "TempestFlurryPlayer", "RakePlayer", "SeismicCryPlayer":
+	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer", "StormWavePlayer", "GaleStrikePlayer", "WhirlingAssaultPlayer", "TempestFlurryPlayer", "RakePlayer", "SeismicCryPlayer":
 		return true
 	}
 	for key := range a.Quality {

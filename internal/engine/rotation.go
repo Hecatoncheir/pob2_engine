@@ -112,6 +112,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	openingDisables(m, &r, events)
 	plan.fight.expression.setup(m, &r)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
+	plan.prepareGains(m, &r)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
 	if err != nil {
 		return r, err
@@ -191,6 +192,10 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 	part, ok, err := c.evaluateGroup(ctx, m, r, target, index)
 	if err != nil || !ok || g.ExcludeFromDPS {
 		return err
+	}
+	if _, ok := part.damage.Stats["HeraldHits"]; ok {
+		p.groups = append(p.groups, &part)
+		return nil
 	}
 	if part.id == arcticID {
 		p.prepareBarrier(m, r, &part)
@@ -307,6 +312,12 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		appendSkillIssues(r, skill, index)
 	}
 	g := damageGroup{index: index, id: m.Groups[index-1].Gems[0].ID, damage: native.SkillDamage{Target: target, Stats: skill.Stats, Mods: skill.Modifiers}}
+	if hits, ok := skill.Stats["HeraldHits"]; ok {
+		g.automatic = true
+		g.strikes, g.weight, g.uses = hits, hits, hits
+		g.damage.Target.HitsPerUse = 1
+		return g, spiritAvailable(r, index), nil
+	}
 	if _, attack, linked := clientmeta.LinkedAttack(g.id); linked {
 		ok := g.prepareLinked(r, m, attack)
 		return g, ok, nil
@@ -468,6 +479,7 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	if g.vampiricWeight > 0 && g.weight > 0 {
 		d = vampiricDamage(d, g.vampiricWeight/g.weight)
 	}
+	d = g.support.procs.mean(d, g.strikes)
 	d = withChaos(d, g.conduitWeight/g.strikes)
 	if g.stanceBonus > 0 {
 		d.Stats = maps.Clone(d.Stats)

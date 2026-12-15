@@ -22,8 +22,11 @@ func configured(m build.Model, name string, fallback float64) float64 {
 	return fallback
 }
 
-func leveledSummon(gems []build.Gem) build.Gem {
+func leveledSummon(gems []build.Gem, mods modifier.List) build.Gem {
 	g := gems[0]
+	if _, ok := clientmeta.Summon(g.ID); ok {
+		g.Level = min(40, g.Level+int(mods.Resolve("MinionGemLevel", nil).Base))
+	}
 	for _, support := range gems[1:] {
 		rule, known := clientmeta.SupportFor(support.ID)
 		if !support.Enabled || !known || rule.Costs[support.Level] <= 0 || rule.Effects["minionLevel"] == 0 || !rule.Matches(g.ID) {
@@ -135,7 +138,7 @@ func summonCount(m build.Model, index int, id string) float64 {
 // Резерв каждого скелета округляется самостоятельно. Копии используют
 // камни одной группы, а первые бесплатные существа не оплачиваются.
 func reserveSummons(m build.Model, r *calculation.Result, index int, gems []build.Gem) {
-	g := leveledSummon(gems)
+	g := leveledSummon(gems, r.Modifiers)
 	count := int(summonCount(m, index, g.ID))
 	rule := resource.Skill(g.ID)
 	if !rule.Has("CreatesSkeletonMinion") {

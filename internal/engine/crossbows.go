@@ -54,6 +54,8 @@ func boltRate(r *calculation.Result, firing float64) float64 {
 		assumption(r, "rotation.ammo", "Экономия боеприпасов распределена равномерно по выстрелам. Короткая серия может отличаться.")
 	}
 	base := s["WeaponSpeed"] * (1 + s["BoltAttackModifier"]/100)
+	// Скорость выстрела этой поддержки не ускоряет зарядку магазина.
+	base *= 1 + r.Modifiers.Resolve("ShotSpeedOnly", nil).Base/100
 	if base <= 0 || firing <= 0 || s["BoltReloadModifier"] <= -100 {
 		warn(r, "rotation.reload", "Невозможно определить время зарядки самострела.")
 		return 0

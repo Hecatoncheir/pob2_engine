@@ -25,6 +25,7 @@ func damageGains(mods modifier.List) gains {
 	g["PhysicalAsChaos"] = mods.Resolve("PhysicalAsExtraChaos", nil).Base
 	for _, name := range []string{"Fire", "Lightning", "Cold"} {
 		g["PhysicalAs"+name] = mods.Resolve("PhysicalAsExtra"+name, nil).Base
+		g[name+"AsChaos"] = mods.Resolve(name+"AsExtraChaos", nil).Base
 		g["ElementalAs"+name] = mods.Resolve("ElementalAsExtra"+name, nil).Base
 	}
 	random := mods.Resolve("GainRandom", nil).Base / 3
@@ -47,6 +48,12 @@ func (g gains) extra(name string, total, physical, lightning, cold float64) floa
 	return v / 100
 }
 
+// В расчёт входят только диапазоны до прибавок. Несколько поддержек
+// работают одновременно, не превращая добавленный урон в новый источник.
+func (g gains) chaosFromElements(fire, cold, lightning float64) float64 {
+	return (fire*g["FireAsChaos"] + cold*g["ColdAsChaos"] + lightning*g["LightningAsChaos"]) / 100
+}
+
 func hasGemRange(s map[string]float64) bool {
 	for _, name := range damageElements {
 		if _, ok := s["base."+strings.ToLower(name)+".min"]; ok {
@@ -60,6 +67,9 @@ func applyGains(r *calculation.Result) {
 	g := damageGains(r.Modifiers)
 	g["Chaos"] += r.Stats["QualityGainChaos"]
 	physical, lightning, cold, total := gainBases(r)
+	fire := modifier.Scope{"fire": true}
+	chaosMin := g.chaosFromElements(r.Modifiers.Resolve("DamageMin", fire).Base, cold.Min, lightning.Min)
+	chaosMax := g.chaosFromElements(r.Modifiers.Resolve("DamageMax", fire).Base, cold.Max, lightning.Max)
 	elemental := weaponStats{}
 	if g["ElementalAsFire"]+g["ElementalAsCold"]+g["ElementalAsLightning"] > 0 {
 		elemental = elementalBases(r)
@@ -68,6 +78,10 @@ func applyGains(r *calculation.Result) {
 	for _, name := range damageElements {
 		lo := g.extra(name, total.Min, physical.Min, lightning.Min, cold.Min)
 		hi := g.extra(name, total.Max, physical.Max, lightning.Max, cold.Max)
+		if name == "Chaos" {
+			lo += chaosMin
+			hi += chaosMax
+		}
 		lo += elemental.Min * g["ElementalAs"+name] / 100
 		hi += elemental.Max * g["ElementalAs"+name] / 100
 		if hi > 0 {

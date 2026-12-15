@@ -7,6 +7,8 @@ import (
 )
 
 type useEffects struct {
+	volleyChains, volleyUses, cullDashes float64
+	procs                                hitProcs
 	supportSequence
 	more, spent, charged, denied, combo, ignored, blocks, areaPeak float64
 	spared, landed                                                 remainder
@@ -17,7 +19,7 @@ func (u *useEffects) report(s map[string]float64, prefix string) {
 		s[prefix+"Culls"] = 1
 	}
 	for k, v := range map[string]float64{
-		"ArcaneSurges": u.surges, "ChargedShots": u.chargedShots, "ChargedLightning": u.extraLightning,
+		"ChargedVolleys": u.volleyUses, "VolleyChains": u.volleyChains, "CullDashes": u.cullDashes, "ArcaneSurges": u.surges, "ChargedShots": u.chargedShots, "ChargedLightning": u.extraLightning,
 		"CascadeAreas": u.extraAreas, "CascadeOverlaps": u.overlaps,
 		"ESLost": u.shieldLoss, "FreezeConsumed": u.freezeConsumed, "CullLife": u.cullLife, "CullMana": u.cullMana, "RallyLife": u.rally, "AdditionalCombo": u.extra, "EnragedUses": u.charged, "RageSpent": u.spent, "BlockedUses": u.denied, "ComboSpent": u.combo, "BlocksSpent": u.blocks, "ComboPeakAreaPct": u.areaPeak} {
 		if v > 0 {

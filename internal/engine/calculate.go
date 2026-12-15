@@ -172,6 +172,12 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	conditionalEvents(m, &r)
 	eventStats(&r)
 	applyTiming(&r)
+	if pct := r.Modifiers.Resolve("PactCostPct", nil).Base; pct > 0 {
+		pact(supportAction{m, &r, "support.pact"}, pct, r.Modifiers.Resolve("PactMore", nil).Base)
+	}
+	if s := r.Stats; s["RechargeBypassSeconds"] > 0 && m.Config["secondsSinceStun"].Value != "" && configured(m, "secondsSinceStun", 0) < s["RechargeBypassSeconds"] {
+		s["EnergyShieldRechargeDelay"] = 0
+	}
 	if valid && kind != "" {
 		finishLinked(&r, encounter, m)
 	}
@@ -578,7 +584,7 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	}
 	skill = c.supportedLevel(group, r)
 	if _, ok := clientmeta.Summon(skill.ID); ok {
-		skill = leveledSummon(group.Gems)
+		skill = leveledSummon(group.Gems, r.Modifiers)
 	} else {
 		applySkillStats(r, skill, source, m.Config["piercedEnemy"].Value == "true")
 		if bonus := r.Stats["MoreAgainstChilled"]; bonus > 0 && m.Config["enemyChilled"].Value == "true" {
@@ -594,6 +600,9 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 	if v, ok := clientmeta.Summon(skill.ID); ok {
 		addMinionBase(r, skill, v, source)
 		return ""
+	}
+	if a, ok := heraldHit(skill.ID); ok {
+		return c.addHerald(m, r, skill, a, source)
 	}
 	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
 		return c.addAttack(m, r, source, skill, attacks)

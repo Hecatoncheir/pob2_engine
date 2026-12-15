@@ -28,8 +28,13 @@ def report(client, doc):
     return data["stats"], sorted(issues)
 
 
-def verify(client, xml, case):
+def verify(client, xml, case, skills):
     doc = ET.parse(xml).getroot()
+    if "skill" in case:
+        # Для переноса берём исходный камень и всё снаряжение выбранного умения.
+        support = doc.findall(".//Gem")[-1]
+        doc = ET.parse(skills[case["skill"]]).getroot()
+        doc.find(".//Skill").append(support)
     with_conditions(doc, case["inputs"])
     gem = doc.findall(".//Gem")[-1]
     if not gem.get("gemId").endswith("/SupportGem" + case["gem"]):
@@ -53,15 +58,20 @@ def run(engine, folder):
     fixture = Path(__file__).resolve().parents[2] / "testdata/native/support-conditions.json"
     cases = json.loads(fixture.read_text(encoding="utf-8"))
     with (folder / "gems.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
         files = {
             row["ID"].split("/SupportGem")[-1]: folder / "xml" / row["XML"]
-            for row in csv.DictReader(stream)
+            for row in rows
             if "/SupportGem" in row["ID"]
         }
+    skills = {
+        row["ID"].split("/SkillGem")[-1]: folder / "xml" / row["XML"]
+        for row in rows if "/SkillGem" in row["ID"]
+    }
     client = Client(str(engine.resolve()))
     try:
         for case in cases:
-            verify(client, files[case["gem"]], case)
+            verify(client, files[case["gem"]], case, skills)
     finally:
         client.p.stdin.close()
         client.p.wait(15)

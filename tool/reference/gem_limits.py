@@ -25,6 +25,13 @@ def reason(row, actions):
 
 
 def settings(gem):
+    if gem in {"SupportGemIceBite", "SupportGemIceBiteTwo"}:
+        return {"freezeThreshold": 100}
+    if gem in {
+        "SupportGemPracticalMagic", "SupportGemPracticalMagicTwo",
+        "SupportGemDevastate", "SupportGemOverpoweringFury",
+    }:
+        return {"enemyHeavyStunThreshold": 100}
     if gem == "SkillGemAscendancyDartTraps":
         return {"ascendancyTrials": 1}
     if gem == "SupportGemAccelerationTwo":

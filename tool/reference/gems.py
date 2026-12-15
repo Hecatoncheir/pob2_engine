@@ -126,6 +126,10 @@ def build(main, profile, support=None, level=10):
     weapon = profile.get("weapon")
     if "ThrowsTrap" in tags or key == "AscendancyDartTraps":
         weapon = "trap"
+    if key in {"HeraldOfIce", "UniqueHeraldOfIce", "HeraldOfThunder", "UniqueHeraldOfThunder"}:
+        weapon = "bow"
+        for name, count in (("heraldShatters", 2), ("heraldShockedKills", 2), ("heraldFollowUps", 3)):
+            ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(count))
     if key == "PlayerDefault2HMace":
         weapon = "two_hand_mace"
     equip(doc, weapon)

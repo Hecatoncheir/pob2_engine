@@ -275,6 +275,10 @@ func (c clientScenario) projectiles() {
 	if c.flags["lightningSkill"] && (c.input("baseChains") > 0 || c.has("LightningChainChance")) {
 		s["ExpectedChains"] = c.input("baseChains") + c.chance("LightningChainChance")
 	}
+	if c.has("ChainCount") || c.has("InitialChain") {
+		base := max(c.input("baseChains"), s["ExpectedChains"]) + s["AdditionalChains"]
+		s["ExpectedChains"] = max(c.base("InitialChain"), c.apply("ChainCount", base))
+	}
 	if c.flags["fragmentSkill"] || c.flags["hasFragmentSource"] {
 		s["ExpectedFragmentProjectiles"] = configured(c.m, "baseProjectileCount", 1) + c.base("FragmentProjectiles")
 		c.scale("FragmentDetonationTime", "fuseSeconds", "FragmentDetonationSeconds")

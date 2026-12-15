@@ -69,6 +69,9 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	}
 	if g.dot != nil {
 		g.dot.apply(f.now, g.damage.Stats["Duration"], f.seconds)
+		ms := g.damage.Stats["Duration"] * 1000
+		f.gains.hinder.start(f.now, f.seconds, ms, g.bonus("HinderingDot"))
+		f.gains.chaosFreeze.start(f.now, f.seconds, ms, g.bonus("FreezeDot"))
 	}
 	if g.strikes == 0 {
 		g.firstHit = f.now
@@ -88,7 +91,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	g.applyConduit(f.mana.current, factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
 	g.damage = g.empoweredCritical(g.damage, factor)
-	g.damage = g.lightningShot(g.damage)
+	g.damage = f.grantHit(g, g.lightningShot(g.damage))
 	f.strikeImpale(g)
 	boost := f.vampiricBoost(g, factor)
 	f.exposure.apply(g, f.now)
@@ -116,9 +119,11 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	f.remnantHit(g.damage.Stats)
 	f.drainBoosted(g, g.damage, boost)
 	if g.automatic {
-		if f.frost.hit(g.damage, f.now, f.seconds) {
+		frozen := f.frost.hit(g.damage, f.now, f.seconds)
+		if frozen {
 			f.charges.frozen(f.now)
 		}
+		f.hitWindows(g, prior, frozen)
 	} else {
 		f.direct(g, prior)
 	}
@@ -134,6 +139,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.charges.onHit(f.now, g)
 	f.supportHit(g)
 	f.directControl(g)
+	f.hitWindows(g, prior, frozen)
 	f.openExposure(g, prior, frozen)
 	if v := g.bonus("RageOnMeleeHit"); v > 0 && f.now+timeEpsilon >= f.rageReady {
 		if chance := min(1, g.damage.ExpectedHits()); chance > 0 {

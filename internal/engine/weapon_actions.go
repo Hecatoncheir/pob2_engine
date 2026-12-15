@@ -13,6 +13,9 @@ import (
 
 func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id string) {
 	switch id {
+	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer":
+		chargeStrike(m, r, g, source, id)
+		return
 	case "StormWavePlayer", "WhirlingAssaultPlayer", "RakePlayer", "TempestFlurryPlayer", "GaleStrikePlayer":
 	default:
 		return
@@ -99,4 +102,65 @@ func (a *attackSeries) tempestShock(d native.SkillDamage, rate, strikes float64)
 	extra := final.Calculate(rate*a.finalHits/strikes, nil).Shock
 	limit := final.Mods.Resolve("ShockMagnitude", nil).Apply(clientmeta.Ailments().ShockPct, modifier.Exact)
 	return max(ordinary, extra+ordinary*(1-min(1, extra/math.Max(.01, limit))))
+}
+
+// Повторы и расход зарядов проводит общая очередь. Снаряды кругового
+// залпа не умножают урон одиночной цели на число направлений.
+func chargeStrike(m build.Model, r *calculation.Result, g build.Gem, source, id string) {
+	a := clientmeta.Actions(g.ID)[0].Root
+	p := a.Parts[0]
+	quality := func(key string) float64 { return a.QualityBonus(g.Quality, key) }
+	switch id {
+	case "FlickerStrikePlayer":
+		r.Modifiers.Add("CritChance", modifier.More, quality("active_skill_critical_strike_chance_+%_final"), source)
+		r.Stats["RepeatsPerPowerCharge"] = p.Stats["flicker_strike_additional_flickers_from_power_charges"]
+		r.Stats["RepeatAttackSpeedMorePct"] = p.Stats["flicker_strike_repeat_attack_speed_+%_final"]
+	case "SpiralVolleyPlayer":
+		r.Modifiers.Add("VolleyChains", modifier.Base, p.Stats["spiral_volley_X_chains_per_frenzy_charge_consumed"], source)
+		r.Stats["VolleyProjectiles"] = p.Stats["base_number_of_projectiles"] + quality("base_number_of_projectiles") + r.Modifiers.Resolve("AdditionalProjectiles", nil).Base
+		assumption(r, source, "Рассчитано одно попадание залпа по цели. Число переходов между другими врагами показано отдельно.")
+	default:
+		addCullStrike(m, r, a, g, source)
+	}
+}
+
+func addCullStrike(m build.Model, r *calculation.Result, a clientmeta.Action, g build.Gem, source string) {
+	p := a.Parts[0]
+	chargeType := power
+	kind := "power"
+	if a.ID == "CullTheWeakPlayer" {
+		chargeType = frenzy
+		kind = "frenzy"
+	}
+	rank := "normal_and_magic_monsters"
+	if m.Config["enemyUnique"].Value == "true" {
+		rank = "unique_monsters"
+	} else if m.Config["enemyRare"].Value == "true" {
+		rank = "rare_monsters"
+	}
+	add := func(key string, v float64) { r.Modifiers.Add(key, modifier.Base, v, source) }
+	add("Cull", 1)
+	add("AlwaysHit", 1)
+	add("CullStrike"+chargeNames[chargeType], p.Stats["skill_grant_X_"+kind+"_charges_against_"+rank])
+	add("CullExtraTargets", min(max(0, configured(m, "cullableNearby", 0)), max(0, p.Value(g.Level, "skill_maximum_culling_dashes")-1)))
+	add("RecoverManaCull", a.QualityBonus(g.Quality, "recover_%_maximum_mana_on_cull"))
+	add("ExtraFrenzyCharge", a.QualityBonus(g.Quality, "chance_to_gain_1_more_charge_%"))
+	r.Stats["DashRangeMetres"] = p.Stats["base_melee_dash_range"] / 10
+	prepareCull(m, r)
+	assumption(r, source, "Для дополнительных рывков заданы обычные цели в пределах досягаемости. Каждая даёт один заряд. Их урон не прибавляется к DPS по основной цели.")
+}
+func (f *fight) cullDashes(g *damageGroup) {
+	kind, n := power, g.bonus("CullStrikePower")
+	if n == 0 {
+		kind, n = frenzy, g.bonus("CullStrikeFrenzy")
+	}
+	if n <= 0 {
+		return
+	}
+	f.charges.grant(f.now, g, kind, n)
+	g.support.cullDashes = 1
+	for range int(g.bonus("CullExtraTargets")) {
+		f.charges.grant(f.now, g, kind, 1)
+		g.support.cullDashes++
+	}
 }

@@ -9,6 +9,7 @@ import (
 // Для отдельных мастерств совместимость с действием проверяет фильтр GGG.
 // Число соседей Утреда считаем после исключения повторов и выключенных камней.
 var levelKeys = map[string]int{
+	"supported_lightning_skill_gem_level_+":                    -1,
 	"supported_fire_skill_gem_level_+":                         -1,
 	"supported_cold_skill_gem_level_+":                         -1,
 	"supported_physical_skill_gem_level_+":                     -1,
@@ -33,7 +34,7 @@ func (c *Calculator) supportLevels(gems []build.Gem) (level, quality int) {
 		}
 		used[c.family(g.ID)] = true
 		level += int(rule.Effects["lightningLevel"])
-		if p, ok := supportPart(g.ID); ok && mappedSupport(g.ID) {
+		if p, ok := supportPart(g.ID); ok && rule.Effects["lightningLevel"] == 0 && mappedSupport(g.ID) {
 			parts = append(parts, p)
 		}
 	}

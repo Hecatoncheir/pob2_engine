@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	gains                                  combatGains
 	control                                combatControl
 	cry                                    seismicCry
 	coldExposure, lightningExposure        supportExposure
@@ -222,6 +223,10 @@ func (f *fight) report(s map[string]float64) {
 	f.hazards.report(s)
 	f.cry.report(s)
 	f.control.report(s)
+	f.gains.report(s)
+	if f.gains.opened {
+		s["CriticalWeaknessAfterOpening"] = f.passive.effects.weakness
+	}
 	f.remnants.report(s, f.life.current+1)
 	if f.parry.uses > 0 {
 		s["ParryAttacks"] = f.parry.uses

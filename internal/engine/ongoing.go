@@ -47,6 +47,11 @@ func estimateOngoing(r *calculation.Result, skill build.Gem) {
 	if skill.ID == flameWallID {
 		scope = modifier.Scope{"fire": true, "elemental": true, "dot": true, "area": true}
 	}
+	if duration := r.Stats["Duration"]; duration > 0 && duration <= 1 {
+		if pct := r.Modifiers.Resolve("ShortDot", nil).Base; pct > 0 {
+			r.Modifiers.Add("Damage.dot", modifier.More, pct, "support.shortDot")
+		}
+	}
 	amount := r.Modifiers.Resolve("Damage", scope)
 	r.Stats["DotDPS"] = max(0, amount.Apply(r.Stats["BaseDotDPS"], modifier.Exact))
 }

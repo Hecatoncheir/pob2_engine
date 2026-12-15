@@ -34,6 +34,8 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
+	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer":
+		return true
 	case "StormWavePlayer", "WhirlingAssaultPlayer", "GaleStrikePlayer", "TempestFlurryPlayer", "RakePlayer":
 		return true
 	case bloodiedBlade, "Melee1HAxePlayer", "FallingThunderPlayer", "LightningRodPlayer", "PerforatePlayer":

@@ -38,6 +38,10 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		active := group.Gems[0]
+		if _, ok := heraldHit(active.ID); ok {
+			c.heraldBonuses(m, r, i+1, group)
+			continue
+		}
 		if active.ID == arcticID {
 			aux := calculation.Result{Stats: map[string]float64{}}
 			c.addSupports(m, &aux, i+1, group.Gems)

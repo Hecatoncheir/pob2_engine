@@ -10,6 +10,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
 )
 
+var flatRegen = regexp.MustCompile("^([0-9]+(?:[.,][0-9]+)?) life regeneration per second$")
 var lifeRegen = regexp.MustCompile("^(?:regenerate ([0-9]+(?:[.,][0-9]+)?)% of maximum life per second|регенерация ([0-9]+(?:[.,][0-9]+)?)% здоровья в секунду)$")
 
 var percentage = regexp.MustCompile(`^(?:на )?([0-9]+(?:[.,][0-9]+)?)% (increased|reduced|more|less|увеличение|повышение|снижение|больше|меньше) (.+)$`)
@@ -64,6 +65,9 @@ func parseProperty(line, source string, custom bool) modifier.List {
 	}
 	if mods := modifier.Additional(line, source); len(mods) > 0 {
 		return mods
+	}
+	if p := flatRegen.FindStringSubmatch(line); p != nil {
+		return flatProperty("LifeRegenRate", p[1], source)
 	}
 	if p := lifeRegen.FindStringSubmatch(line); p != nil {
 		return flatProperty("LifeRegenPct", p[1]+p[2], source)

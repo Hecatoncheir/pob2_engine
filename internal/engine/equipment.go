@@ -17,6 +17,7 @@ import (
 
 var slots = []string{"Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap", "Weapon 1 Third", "Weapon 2 Third", "Helmet", "Body Armour", "Gloves", "Boots", "Ring 1", "Ring 2", "Ring 3", "Amulet", "Belt", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3"}
 var effects = map[string]string{
+	"to level of all trap skills": "TrapLevel", "to level of all minion skills": "MinionGemLevel",
 	"to strength and dexterity": "Str Dex", "к силе и ловкости": "Str Dex",
 	"to strength and intelligence": "Str Int", "к силе и интеллекту": "Str Int",
 	"to dexterity and intelligence": "Dex Int", "к ловкости и интеллекту": "Dex Int",
@@ -24,7 +25,7 @@ var effects = map[string]string{
 	"to maximum life": "LifeBonus", "к максимуму здоровья": "LifeBonus", "to maximum mana": "ManaBonus", "к максимуму маны": "ManaBonus",
 	"to all attributes": "All", "ко всем характеристикам": "All", "to spirit": "SpiritBonus", "к духу": "SpiritBonus",
 }
-var defences = map[string]string{"armour": "Armour", "броня": "Armour", "evasion rating": "Evasion", "уклонение": "Evasion", "energy shield": "EnergyShield", "энергетический щит": "EnergyShield"}
+var defences = map[string]string{"armour": "Armour", "броня": "Armour", "evasion": "Evasion", "evasion rating": "Evasion", "уклонение": "Evasion", "energy shield": "EnergyShield", "энергетический щит": "EnergyShield"}
 var bonus = regexp.MustCompile("^([+-][0-9]+)(%? .+)$")
 var spiritHeader = regexp.MustCompile(`^(?:spirit|дух): \+?([0-9]+)(?: \((?:augmented|увеличено|повышено)\))?$`)
 var defence = regexp.MustCompile("^([^:]+): ([0-9]+)(?: \\((?:augmented|увеличено|повышено)\\))?$")
@@ -84,13 +85,15 @@ func (e *equipment) metadata(line string) bool {
 	case "base id", "код базы":
 		e.baseID = strings.TrimSpace(value)
 	case "quality", "качество":
-		if p := qualityLine.FindStringSubmatch(strings.TrimSpace(value)); p != nil {
+		if n, ok := parseNumber(strings.TrimSpace(value)); ok && n >= 0 && n <= 100 {
+			e.quality = n
+		} else if p := qualityLine.FindStringSubmatch(strings.TrimSpace(value)); p != nil {
 			e.quality, _ = parseNumber(p[1])
 		}
 	case "str", "strength", "сила", "dex", "dexterity", "ловкость", "int", "intelligence", "интеллект":
 		i := attributeNames[prefix]
 		e.attributes[i] = max(e.attributes[i], requiredAmount(value))
-	case "level", "уровень":
+	case "level", "levelreq", "уровень":
 		e.level = max(e.level, requiredAmount(value))
 	case "rune sockets", "гнёзда рун":
 		e.runes.readCount(value)
@@ -98,7 +101,7 @@ func (e *equipment) metadata(line string) bool {
 		e.runes.selected = append(e.runes.selected, strings.TrimSpace(line[strings.Index(line, ":")+1:]))
 	case "imported rune effects", "свойства установленных рун":
 		e.runes.locked = true
-	case "item level", "уровень предмета", "requirements", "требования", "sockets", "гнёзда":
+	case "unique id", "implicits", "item level", "уровень предмета", "requirements", "требования", "sockets", "гнёзда":
 	default:
 		return false
 	}
@@ -110,6 +113,9 @@ func (c *Calculator) parseItem(raw string) equipment {
 		return e
 	}
 	e := equipment{rarity: "NORMAL", allowed: slots}
+	// В экспортированном предмете свойства рун уже перечислены отдельно.
+	// Не извлекаем их второй раз из названий гнёзд.
+	e.runes.locked = strings.Contains(raw, "{enchant}{rune}")
 	for i, v := range strings.Split(raw, "\n") {
 		line := strings.TrimSpace(v)
 		if line == "" || strings.Trim(line, "-") == "" {
@@ -117,6 +123,10 @@ func (c *Calculator) parseItem(raw string) equipment {
 		}
 		e.lines = append(e.lines, row{"text": line, "size": 14})
 		normalized := strings.ToLower(line)
+		if e.runes.locked && strings.HasPrefix(normalized, "rune:") {
+			continue
+		}
+		normalized = strings.TrimSpace(strings.TrimPrefix(normalized, "{enchant}{rune}"))
 		wasBase := e.baseRead
 		e.readLine(line, normalized, fmt.Sprintf("line.%d", i+1))
 		if e.name != "" && (e.baseLine == 0 || e.baseRead != wasBase) {

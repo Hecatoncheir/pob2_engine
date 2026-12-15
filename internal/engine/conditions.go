@@ -75,9 +75,13 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 	}
 	attacks := clientmeta.Attacks(primaryGem(m).ID)
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
-	attack := len(attacks) > 0 || linked
+	_, herald := heraldHit(primaryGem(m).ID)
+	attack := len(attacks) > 0 || linked || herald
 	if !validConditions(m, r, attack) {
 		return ""
+	}
+	if herald {
+		return "herald"
 	}
 	if linked {
 		return "attack"
@@ -211,6 +215,13 @@ func limitByCooldown(s map[string]float64, rate float64) float64 {
 }
 
 func recordHitRate(r *calculation.Result, result *native.Damage, attack, valid bool, chance float64, encounter native.Encounter) {
+	if rate, ok := r.Stats["HeraldRate"]; ok {
+		r.Stats["Speed"] = rate
+		r.Stats["UsesPerSecond"] = rate
+		r.Stats["SuccessfulHitsPerSecond"] = rate
+		r.Stats["HitDPS"] = rate * result.Average
+		return
+	}
 	rate := boltRate(r, result.Rate)
 	if rate <= 0 {
 		return
@@ -243,7 +254,7 @@ func prepareHit(r *calculation.Result, kind string, encounter native.Encounter, 
 		}
 	}
 	chance := 100.0
-	attack := kind == "melee" || kind == "projectileAttack"
+	attack := kind == "herald" || kind == "melee" || kind == "projectileAttack"
 	if attack && (valid || encounter.HitChance != nil) {
 		chance = encounter.AttackChance(r.Stats, r.Modifiers)
 		if r.Modifiers.Resolve("AlwaysHit", nil).Known {
@@ -276,6 +287,10 @@ func rollHit(r *calculation.Result, kind, element string) (*native.Damage, error
 	}
 	mean := rules.Number("attack_mean", result.Min, result.Max)
 	lucky := native.LuckyChance(r.Modifiers, element)
+	if element == "lightning" && r.Modifiers.Resolve("ExtremeLightning", nil).Known {
+		// При равновероятных концах диапазона удачный бросок выбирает максимум в 3 случаях из 4.
+		lucky *= 1.5
+	}
 	mean += lucky * (math.Round(result.Max) - math.Round(result.Min)) / 6
 	result.Average = mean * rules.Number("critical_factor", result.CritChance, result.CritBonus)
 	result.DPS = result.Average * result.Rate

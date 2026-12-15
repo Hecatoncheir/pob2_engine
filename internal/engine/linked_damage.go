@@ -13,11 +13,12 @@ import (
 )
 
 type linkedHit struct {
-	sequence                           float64
-	buildup, magnitude                 float64
-	opening, maimed                    bool
-	frozen, detonated, ambush, chilled bool
-	lucky, extraCold, recent           float64
+	extraPhysical, extraLightning, extraFire float64
+	sequence                                 float64
+	buildup, magnitude                       float64
+	opening, maimed                          bool
+	frozen, detonated, ambush, chilled       bool
+	lucky, extraCold, recent                 float64
 }
 
 var damageElements = []string{"Physical", "Cold", "Fire", "Lightning", "Chaos"}
@@ -45,11 +46,16 @@ func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]fl
 	v["Lightning"] -= moved
 	total := v["Physical"] + v["Cold"] + v["Fire"] + v["Lightning"] + v["Chaos"]
 	gains := damageGains(d.Mods)
+	chaos := gains.chaosFromElements(v["Fire"], v["Cold"], v["Lightning"])
 	physical, lightning, cold := v["Physical"], v["Lightning"], v["Cold"]
 	for _, name := range damageElements {
 		v[name] += gains.extra(name, total, physical, lightning, cold)
 	}
+	v["Chaos"] += chaos
 	v["Cold"] += total * h.extraCold / 100
+	v["Fire"] += total * h.extraFire / 100
+	v["Lightning"] += total * h.extraLightning / 100
+	v["Physical"] += total * h.extraPhysical / 100
 	if d.Mods.Resolve("AvatarOfFire", nil).Known {
 		for _, k := range []string{"Physical", "Lightning", "Cold", "Chaos"} {
 			v["Fire"] += .75 * v[k]

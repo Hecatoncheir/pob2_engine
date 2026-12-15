@@ -25,7 +25,7 @@ type weaponProperties struct {
 }
 
 func (p *weaponProperties) readLine(line unsupportedLine) bool {
-	s := strings.ToLower(line.Line)
+	s := strings.TrimSpace(strings.TrimPrefix(strings.ToLower(line.Line), "{enchant}{rune}"))
 	for _, suffix := range []string{" (augmented)", " (увеличено)", " (повышено)", " (implicit)", " (собственное)"} {
 		s = strings.TrimSuffix(s, suffix)
 	}

@@ -13,7 +13,7 @@ import (
 func prepareCull(m build.Model, r *calculation.Result) {
 	b := func(name string) float64 { return r.Modifiers.Resolve(name, nil).Base }
 	empowered := b("EmpoweredCull") > 0 && m.Config["empoweredAttack"].Value == "true"
-	if b("CullRareUnique") == 0 && !empowered && b("RecoverManaCull")+b("RecoverLifeCull") == 0 {
+	if b("CullStrikePower")+b("CullStrikeFrenzy")+b("CullRareUnique") == 0 && !empowered && b("RecoverManaCull")+b("RecoverLifeCull")+b("ThrillMS") == 0 {
 		return
 	}
 	rank := 0

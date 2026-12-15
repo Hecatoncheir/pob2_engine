@@ -242,7 +242,7 @@ func (d *Document) editConfig(edit ConfigEdit) error {
 	}
 	var input *element
 	for _, node := range set.children("Input") {
-		if node.attr("name", "") == edit.Name {
+		if configName(node.attr("name", "")) == configName(edit.Name) {
 			input = node
 			break
 		}

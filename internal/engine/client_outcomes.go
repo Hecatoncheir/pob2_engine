@@ -11,7 +11,7 @@ import (
 
 // В контрольной копии без узла остаётся то же событие с базовой величиной.
 func combatInputs(m build.Model) bool {
-	for _, k := range []string{"incomingDuration", "enemyRegen", "enemyLifeLeech", "enemyRecharge", "enemyCritChance", "pinSeconds", "baseWard", "bloodLossOnKill", "minionHitSize", "incomingDot", "baseGlory", "baseTotemSpeed", "blockStun"} {
+	for _, k := range []string{"baseChains", "incomingDuration", "enemyRegen", "enemyLifeLeech", "enemyRecharge", "enemyCritChance", "pinSeconds", "baseWard", "bloodLossOnKill", "minionHitSize", "incomingDot", "baseGlory", "baseTotemSpeed", "blockStun"} {
 		if m.Config[k].Value != "" {
 			return true
 		}
