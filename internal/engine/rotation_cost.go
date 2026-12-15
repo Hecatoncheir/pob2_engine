@@ -17,6 +17,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	recent      recentEvents
 	apparitions float64
 	sacrifice   spellSacrifice
 	remnants    lifeRemnants

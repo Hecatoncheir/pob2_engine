@@ -30,6 +30,7 @@ func (r *remainder) take(expected float64) float64 {
 }
 
 type chargePool struct {
+	lastSpent                                    float64
 	limit, duration, current, initial, expires   float64
 	gained, spent, expired, kept, wasted, missed float64
 	gainRate, spendRate, incoming, outgoing      float64
@@ -132,6 +133,7 @@ func (p *chargePool) advanceWithSurge(now float64, v *surgeState) {
 			continue
 		}
 		p.spend(1, 0)
+		p.lastSpent = use
 		if v != nil {
 			v.gain(use, 1)
 		}
@@ -155,6 +157,9 @@ func (c *chargeSet) report(s map[string]float64) {
 		s[key+"Initial"] = p.initial
 		s[key+"Gained"] = p.gained
 		s[key+"Spent"] = p.spent
+		if p.spent > 0 {
+			s[key+"LastSpent"] = p.lastSpent
+		}
 		s[key+"Saved"] = p.kept
 		s[key+"Expired"] = p.expired
 		s[key+"Overflow"] = p.wasted
@@ -221,6 +226,9 @@ func (c *chargeSet) consume(g *damageGroup, kind int, limit float64) float64 {
 	}
 	saved := g.effects.keep.take(n * g.bonus("KeepCharge") / 100)
 	p.spend(n, min(n, saved))
+	if n > saved {
+		p.lastSpent = c.now
+	}
 	c.surge.gain(c.now, n)
 	g.chargedUses++
 	return n

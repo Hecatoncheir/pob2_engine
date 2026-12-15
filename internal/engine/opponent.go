@@ -40,6 +40,7 @@ func encounterOptions() []row {
 		}
 	}
 	return []row{
+		{"id": "battleScenario", "name": "Сценарий боя", "type": "list", "choices": scenarioChoices},
 		{"id": "combatMode", "name": "Состояние персонажа", "type": "list", "choices": []row{
 			{"value": "opening", "label": "Начало боя"},
 			{"value": "combat", "label": "В процессе боя"},

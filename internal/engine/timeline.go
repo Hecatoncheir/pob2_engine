@@ -64,6 +64,7 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 		g.firstHit = f.now
 	}
 	g.lastHit = f.now
+	f.recent.strike(g, f.seconds-f.now)
 	g.strikes++
 	g.weight += factor
 	original := g.damage
@@ -362,6 +363,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 		s["ConduitPresenceSeconds"] = p.duration(0, f.seconds)
 	}
 	f.report(s)
+	f.recent.report(s)
 	s["TriggerCooldownMisses"] = f.blocked
 	for _, g := range groups {
 		g.reportTimeline(s, f.seconds)

@@ -18,7 +18,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "39"
+const formulaVersion = "40"
 
 const gemFormat = 2
 
@@ -96,7 +96,7 @@ func sameSource(rev string) bool {
 	if clientmeta.SHA256() != "a01fc9703ee403807d0f86f4c8fcc9d43628ab5874ca09b987351b2b1570bc2b" {
 		return false
 	}
-	for _, number := range []string{"30", "31", "32", "33", "34", "35", "36", "37", "38"} {
+	for _, number := range []string{"30", "31", "32", "33", "34", "35", "36", "37", "38", "39"} {
 		if rev == formulaRevision(number) {
 			return true
 		}

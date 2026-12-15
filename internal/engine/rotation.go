@@ -57,9 +57,10 @@ type damageGroup struct {
 }
 
 func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
+	m = scenarioModel(m, &r)
 	m = prepareOpponent(m, &r)
 	m = withSkillQuality(m, &r)
-	r, err := c.evaluateRotation(ctx, m, r)
+	r, err := c.simulateScenario(ctx, m, r)
 	if err == nil {
 		defenceWindow(m, &r)
 		finishOpponent(m, &r)

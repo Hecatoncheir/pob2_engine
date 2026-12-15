@@ -135,7 +135,7 @@ func spellKind(m build.Model, r *calculation.Result) string {
 }
 
 func addCondition(r *calculation.Result, key, text string) bool {
-	if key == "combatMode" || key == "thresholdMode" {
+	if key == "battleScenario" || key == "combatMode" || key == "thresholdMode" {
 		return true
 	}
 	if key == "enemyProfile" || key == "enemyResistanceSet" || key == "stormOrder" {
