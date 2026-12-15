@@ -152,6 +152,7 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	c.utilitySkills(m, &r)
 	c.persistentSkills(m, &r)
 	applySkillScope(&r, primaryGem(m))
+	swapAilmentChance(&r)
 	applyManaBonuses(&r)
 	conduit(m, &r)
 	shieldThresholds(&r)

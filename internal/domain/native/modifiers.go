@@ -102,24 +102,33 @@ func (r *Result) totals(extra modifier.List) {
 	if ratio := r.Modifiers.Resolve("ArmourFromEvasion", nil); ratio.Known {
 		r.Modifiers.Add("Armour", modifier.Base, value("Evasion")*ratio.Base/100, "defence.Evasion")
 	}
+	armour, evasion := ArmourAndEvasion(r.Modifiers)
 	r.Totals = Base{
 		Attributes:   Attributes{Strength: attribute("Str"), Dexterity: attribute("Dex"), Intelligence: attribute("Int")},
-		Armour:       math.Round(r.armour() + value("ArmourFromShield")*r.Modifiers.Resolve("Armour", nil).MoreFactor),
-		Evasion:      math.Round(value("Evasion") + (value("EvasionFromBody")+value("EvasionFromShield"))*r.Modifiers.Resolve("Evasion", nil).MoreFactor),
+		Armour:       armour,
+		Evasion:      evasion,
 		EnergyShield: math.Round(value("EnergyShield") + (value("ShieldFromSlots")+value("EnergyShieldFromShield"))*r.Modifiers.Resolve("EnergyShield", nil).MoreFactor),
 	}
-	if r.Modifiers.Resolve("ConvertEvasion", nil).Known {
-		r.Totals.Armour += r.Totals.Evasion
-		r.Totals.Evasion = 0
+}
+
+// ArmourAndEvasion учитывает броню от экипировки и усилений до округления.
+// Превращение уклонения в броню применяется к уже округлённым значениям.
+func ArmourAndEvasion(mods modifier.List) (float64, float64) {
+	value := func(stat string) float64 { return mods.Resolve(stat, nil).Apply(0, modifier.Exact) }
+	armour := math.Round(baseArmour(mods) + value("ArmourFromShield")*mods.Resolve("Armour", nil).MoreFactor)
+	evasion := math.Round(value("Evasion") + (value("EvasionFromBody")+value("EvasionFromShield"))*mods.Resolve("Evasion", nil).MoreFactor)
+	if mods.Resolve("ConvertEvasion", nil).Known {
+		return armour + evasion, 0
 	}
+	return armour, evasion
 }
 
 // Прибавка к броне нагрудника складывается с общей, отдельный множитель
 // применяется только к доле нагрудника. Его базовая броня уже входит в сумму.
-func (r *Result) armour() float64 {
-	all := r.Modifiers.Resolve("Armour", nil)
-	body := r.Modifiers.Resolve("BodyArmour", nil)
-	base := r.Modifiers.Resolve("BodyBaseArmour", nil).Base
+func baseArmour(mods modifier.List) float64 {
+	all := mods.Resolve("Armour", nil)
+	body := mods.Resolve("BodyArmour", nil)
+	base := mods.Resolve("BodyBaseArmour", nil).Base
 	other := all.Apply(-base, modifier.Exact)
 	body.Increased += all.Increased
 	return other + body.Apply(base, modifier.Exact)*all.MoreFactor

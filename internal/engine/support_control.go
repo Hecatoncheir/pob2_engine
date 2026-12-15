@@ -69,7 +69,12 @@ func supportControl(m build.Model, r *calculation.Result) {
 	if v := mods.Resolve("PinPhysical", nil); v.Known {
 		s["CanPin"] = 1
 	}
-	if chance := mods.Resolve("SwapAilmentChance", nil); chance.Known {
+}
+
+// Базовый шанс кровотечения может дать само умение после разбора поддержек.
+func swapAilmentChance(r *calculation.Result) {
+	mods := r.Modifiers
+	if mods.Resolve("SwapAilmentChance", nil).Known {
 		bleed := mods.Resolve("BleedChance", nil).Base
 		poison := mods.Resolve("PoisonChance", nil).Base
 		r.Modifiers.Add("PoisonChance", modifier.Base, bleed-poison, "support.swap")

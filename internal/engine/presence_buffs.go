@@ -7,6 +7,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
 func withinPresence(m build.Model, r *calculation.Result) bool {
@@ -83,7 +84,12 @@ func applyBarkskin(m build.Model, r *calculation.Result, duration, pct float64, 
 	armour := min(cap, math.Floor(lost*pct/100))
 	r.Stats["BarkskinWindow"] = duration
 	r.Stats["BarkskinArmour"] = armour
-	r.Modifiers.Add("Armour", modifier.Base, armour, source)
+	if armour > 0 {
+		r.Modifiers.Add("Armour", modifier.Base, armour, source)
+		r.Stats["ArmourBase"] += armour
+		total, _ := native.ArmourAndEvasion(r.Modifiers)
+		addDefence(r, "Armour", total)
+	}
 }
 
 func jaggedEdges(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, mods modifier.List, source string) {

@@ -166,3 +166,33 @@ func TestTempestFlurryCadence(t *testing.T) {
 		}
 	}
 }
+
+func TestBarkskinArmourInDefence(t *testing.T) {
+	w, m := supportModel(t)
+	w.Items[0].ID = "Metadata/Items/Armours/Helmets/FourHelmetStrDex1"
+	m.Items = []build.Item{{ID: 1, Raw: "Brimmed Helm"}, {ID: 2, Raw: "Lazuli Ring\n20% increased Armour"}}
+	w.Items = append(w.Items, baseItem{Name: "Lazuli Ring", Slots: []string{"Ring 1"}})
+	m.Slots = map[string]int{"Helmet": 1, "Ring 1": 2}
+	m.Config = map[string]build.ConfigValue{"campaignSpirit": {Value: "100"}, "barkskinShieldLoss": {Value: "500"}}
+	m.Groups = append(m.Groups, build.Group{Enabled: true, Gems: []build.Gem{{ID: "Metadata/Items/Gem/SkillGemBarkskin", Level: 10, Enabled: true}}})
+	// Предел даёт шлем. Прибавка от кольца применяется ко всей броне один раз.
+	checkValues(t, modelResult(t, w, m), map[string]float64{"BarkskinArmour": 26, "ArmourBase": 52, "Armour": 62, "DefendingArmour": 62})
+	m.Config["barkskinShieldLoss"] = build.ConfigValue{Value: "10"}
+	checkValues(t, modelResult(t, w, m), map[string]float64{"BarkskinArmour": 5, "ArmourBase": 31, "Armour": 37})
+	m.Groups[1].Enabled = false
+	checkValues(t, modelResult(t, w, m), map[string]float64{"ArmourBase": 26, "Armour": 31})
+}
+
+func TestMaladySwapsChanceFromSkill(t *testing.T) {
+	w, m := maceBuild(t)
+	w.Items[0] = baseItem{Name: "Hardwood Spear", Slots: []string{"Weapon 1"}, Item: clientmeta.Item{ID: "Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear1", Weapon: [4]int{5, 9, 625, 500}}}
+	m.Items[0].Raw = "Hardwood Spear"
+	m.Config = map[string]build.ConfigValue{"hitChance": {Value: "100"}}
+	main := build.Gem{ID: "Metadata/Items/Gem/SkillGemRake", Level: 10, Enabled: true}
+	support := build.Gem{ID: "Metadata/Items/Gem/SupportGemMalady", Level: 1, Enabled: true}
+	w.Gems = []gem{{ID: main.ID}, {ID: support.ID, Support: true}}
+	m.Groups[0].Gems = []build.Gem{main, support}
+	checkValues(t, modelResult(t, w, m), map[string]float64{"BleedChancePerAttempt": 0, "PoisonChancePerAttempt": 100})
+	m.Groups[0].Gems[1].Enabled = false
+	checkValues(t, modelResult(t, w, m), map[string]float64{"BleedChancePerAttempt": 100, "PoisonChancePerAttempt": 0})
+}
