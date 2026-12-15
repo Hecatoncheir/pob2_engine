@@ -77,7 +77,7 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 			p.perKill = p.stats["LifeRecoveryOnKill"]
 		}
 	}
-	p.rage = base("RageOnTotem")+base("LifeFlaskRage")+base("HumanRageHeal")+p.killRage > 0
+	p.rage = base("RageWhenHit")+base("RageOnTotem")+base("LifeFlaskRage")+base("HumanRageHeal")+p.killRage > 0
 	if p.rage && f.rage.cap == 0 {
 		f.rage.cap = 30 + base("MaxRageBonus")
 		f.rage.current = min(f.rage.cap, configured(m, "currentRage", 0))

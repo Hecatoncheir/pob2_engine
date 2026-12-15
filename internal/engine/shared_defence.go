@@ -6,6 +6,9 @@ import (
 )
 
 type sharedDefence struct {
+	single, frozen bool
+	recentUntil    float64
+
 	series         defenceSeries
 	stats          map[string]float64
 	next, interval float64
@@ -24,6 +27,15 @@ func (f *fight) startDefence(m build.Model, r *calculation.Result) {
 	p.sorcery = configured(m, "baseWard", 0)
 	p.companion = configured(m, "companionLife", 0)
 	f.defence = &sharedDefence{series: p, stats: s, interval: interval, next: interval}
+	d := f.defence
+	d.single = m.Config["singleAttacker"].Value == "true"
+	d.frozen = m.Config["enemyFrozen"].Value == "true"
+	if m.Config["hitRecently"].Value == "true" {
+		d.recentUntil = 4
+	}
+	if d.single {
+		assumption(r, "defence.attacker", "Удары наносит выбранный противник. Пока он заморожен, его новые атаки пропускаются. Уже выпущенные снаряды не моделируются.")
+	}
 	s["SharedDefence"] = 1
 	s["RotationSeconds"] = f.seconds
 	assumption(r, "defence.series", "Прошедшие удары, затраты и восстановление используют общие запасы. Защита взята на начало боя. При гибели героя новые действия прекращаются. Для уже наложенных эффектов используется исходное окно расчёта.")
@@ -48,13 +60,10 @@ func (f *fight) receiveDefence() {
 	}
 	p, s := &d.series, d.stats
 	p.life, p.mana = f.life.current+1, f.mana.current
+	s["HitRecentlyUptimePct"] += 100 * max(0, min(d.recentUntil, f.now)-p.at) / f.seconds
 	p.recover(f.now, s)
 	if p.life > 0 && f.now+1e-9 >= d.next {
-		d.hits++
-		p.take(s)
-		d.next = float64(d.hits+1) * d.interval
-		s["DefenceHits"] = float64(d.hits)
-		s["IncomingHits"] = float64(d.hits)
+		f.receiveAttack(d)
 	}
 	s["IncomingManaLost"] += max(0, f.mana.current-p.mana)
 	s["IncomingLifeLost"] += max(0, f.life.current+1-p.life)
@@ -82,5 +91,24 @@ func (f *fight) finishDefence(s map[string]float64) {
 	}
 	if p.intercepted > 0 {
 		s["ShadeIntercepted"] = p.intercepted
+	}
+}
+
+func (f *fight) receiveAttack(d *sharedDefence) {
+	d.next += d.interval
+	s := d.stats
+	if d.single && (d.frozen || f.now+timeEpsilon < f.frost.until) {
+		s["FrozenAttacksPrevented"]++
+		return
+	}
+	d.hits++
+	d.series.take(s)
+	d.recentUntil = f.now + 4
+	s["DefenceHits"] = float64(d.hits)
+	s["IncomingHits"] = float64(d.hits)
+	if s["RageWhenHit"] > 0 && d.series.life > 0 {
+		before := f.rage.current
+		f.rage.restore(s["RageWhenHit"])
+		s["RageFromIncomingHits"] += f.rage.current - before
 	}
 }

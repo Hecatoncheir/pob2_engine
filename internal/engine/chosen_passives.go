@@ -24,7 +24,7 @@ func chosenPassives(m build.Model, r *calculation.Result) {
 	if s["Unravelling"] > 0 {
 		assumption(r, "tree.3781", "Случайная смена состояния раз в две секунды оценена по равным долям времени. Вклад хаоса в каждое состояние усреднён.")
 	}
-	if r.Modifiers.Resolve("RageOnKill", nil).Known || r.Modifiers.Resolve("RageOnTotem", nil).Known || r.Modifiers.Resolve("HumanRageHeal", nil).Known || r.Modifiers.Resolve("LifeFlaskRage", nil).Known || s["RageDeferral"] > 0 || s["RageCost"] > 0 || r.Modifiers.Resolve("UsesRage", nil).Known || r.Modifiers.Resolve("RageEffect", nil).Known || r.Modifiers.Resolve("RageKeystone", nil).Known {
+	if s["RageWhenHit"] > 0 || r.Modifiers.Resolve("RageOnKill", nil).Known || r.Modifiers.Resolve("RageOnTotem", nil).Known || r.Modifiers.Resolve("HumanRageHeal", nil).Known || r.Modifiers.Resolve("LifeFlaskRage", nil).Known || s["RageDeferral"] > 0 || s["RageCost"] > 0 || r.Modifiers.Resolve("UsesRage", nil).Known || r.Modifiers.Resolve("RageEffect", nil).Known || r.Modifiers.Resolve("RageKeystone", nil).Known {
 		rageStats(m, r)
 	}
 	if s["FreshDeflect"] > 0 {

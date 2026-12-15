@@ -169,7 +169,7 @@ func finishOpponent(m build.Model, r *calculation.Result) {
 		s["EstimatedKillSeconds"] = rules.Number("kill_time", s["EnemyHitPool"], s["FullDPS"])
 		assumption(r, "target.time", "Время убийства оценено по среднему DPS без фаз и восстановления цели.")
 	}
-	if s["StormTrials"] == 0 && combatMode(m) == "combat" && s["DefenceHits"] == 0 && m.Config["incomingInterval"].Value != "" {
+	if s["StormTrials"] == 0 && combatMode(m) == "combat" && s["SharedDefence"] == 0 && s["DefenceHits"] == 0 && m.Config["incomingInterval"].Value != "" {
 		warn(r, "rotation.incoming", "Серия входящих попаданий не рассчитана. Проверьте начальные ресурсы и параметры удара.")
 	}
 	if status := s["StormTrials"]; status > 0 && s["EnemyHitPool"] > 0 {

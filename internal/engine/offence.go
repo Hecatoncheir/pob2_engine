@@ -32,6 +32,7 @@ var offenceFields = []offenceField{
 	{"enemyEnergyShield", "Энергетический щит цели", "float", 0, 1e12},
 	{"enemyLifeMore", "Больше здоровья у монстров на карте, %", "float", -99, 10000},
 	{"enemyResistanceVariant", "Вариант шаблона сопротивлений GGG (1–4)", "integer", 1, 4},
+	{"singleAttacker", "Удары только от выбранной цели с учётом заморозки", "check", 0, 1},
 	{"incomingInterval", "Интервал входящих попаданий, с", "float", 0.1, 120},
 	{"initialShield", "Энергетический щит в начале боя", "float", 0, 1e9},
 	{"pickupDelay", "Время до подбора сгустка, с", "float", 0, 120},
