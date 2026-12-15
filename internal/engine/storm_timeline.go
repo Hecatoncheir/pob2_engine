@@ -47,9 +47,13 @@ func (p *stormPlan) simulate(ctx context.Context, r *calculation.Result) error {
 			return err
 		}
 		run := stormRun{stormPlan: p, f: p.start, rng: rand.New(rand.NewPCG(27353744, uint64(i+1))), out: map[string]float64{}, ready: map[*stormSkill]float64{}}
+		run.f.skipLog = i != 0
 		if !run.play() {
 			warn(r, "rotation", "Превышен предел числа событий. Сократите длительность боя.")
 			return nil
+		}
+		if i == 0 {
+			run.f.finishLog(r, true)
 		}
 		for k, v := range run.out {
 			total[k] += v / stormTrials

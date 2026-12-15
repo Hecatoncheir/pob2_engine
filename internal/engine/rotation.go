@@ -243,6 +243,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	p.fight.finish(p.groups, r)
 	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
 	rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
+	p.fight.finishLog(r, false)
 	if p.fight.independent {
 		delete(r.Stats, "CycleSeconds")
 		r.Stats["IndependentCooldowns"] = 1
@@ -370,6 +371,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 		s["FullHitDPS"] += hits
 		s["FullDotDPS"] += ongoing
 		s["FullAilmentDPS"] += ailments
+		s[fmt.Sprintf("Group%dImpactDPS", g.index)] += hits
 		recordContribution(s, g, hits+ongoing+ailments)
 	}
 	s["FullDPS"] = rules.Number("FullDPS", s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"])

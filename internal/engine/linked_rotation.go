@@ -230,6 +230,7 @@ func (f *fight) activate(g *damageGroup) {
 
 func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 	state := &f.hazards
+	f.record(g, "trap", weight, 0)
 	state.triggered++
 	state.history = append(state.history, f.now)
 	f.refreshHazards()

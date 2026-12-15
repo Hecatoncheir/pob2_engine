@@ -19,6 +19,8 @@ type GrantedSkill struct {
 }
 
 type Result struct {
+	// Подробная хронология передаётся только в отчёте мастерской. Снимки сессии имеют отдельную схему.
+	CombatLog   *CombatLog         `json:"-"`
 	Granted     []GrantedSkill     `json:"grantedSkills,omitempty"`
 	Status      string             `json:"status"`
 	DataID      string             `json:"data_id"`

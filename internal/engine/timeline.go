@@ -65,6 +65,7 @@ func (f *fight) strikeOnce(g *damageGroup, factor float64) {
 	}
 	g.lastHit = f.now
 	f.recent.strike(g, f.seconds-f.now)
+	f.recordStrike(g, factor)
 	g.strikes++
 	g.weight += factor
 	original := g.damage
@@ -149,6 +150,7 @@ func (f *fight) summon(slot *summonSlot) {
 		}
 	}
 	g.uses++
+	f.record(g, "summon", 0, 0)
 	g.summonedHits(f.now, min(f.seconds-f.now, duration), weight, count, f.seconds)
 }
 

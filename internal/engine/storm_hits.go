@@ -59,6 +59,11 @@ func (b *stormRun) hit(s *stormSkill, power float64, direct bool) {
 }
 
 func (b *stormRun) addDamage(s *stormSkill, damage float64, direct bool) {
+	kind := "trigger"
+	if direct {
+		kind = "hit"
+	}
+	b.f.record(s.damageGroup, kind, 0, damage)
 	b.trackDamage(damage)
 	dps := damage / b.f.seconds
 	b.out[s.prefix+"Hits"]++

@@ -1,6 +1,9 @@
 package engine
 
-import "github.com/Hecatoncheir/pob2_engine/internal/build"
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+)
 
 // У здоровья оставляем одну единицу. Восстановление сверх доступного
 // максимума пропадает, а зарезервированный ресурс не оплачивает умения.
@@ -17,6 +20,8 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	log         calculation.CombatLog
+	skipLog     bool
 	recent      recentEvents
 	apparitions float64
 	sacrifice   spellSacrifice
@@ -69,6 +74,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	s := g.damage.Stats
 	mana, life := s["ManaCost"], s["LifeCost"]
 	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life {
+		f.record(g, "skip", 0, 0)
 		f.missed++
 		if g.automatic {
 			f.missedTrigger++
@@ -77,6 +83,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	}
 	f.mana.spend(mana)
 	f.life.spend(life)
+	f.record(g, "use", 0, 0)
 	return true
 }
 
