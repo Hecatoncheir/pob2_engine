@@ -14,6 +14,7 @@ import (
 
 const (
 	leagueReview   = "pob_league_review"
+	coverageBuild  = "pob_coverage_build"
 	coverageList   = "pob_coverage_list"
 	leagueCoverage = "pob_league_coverage"
 	leagueVersion  = "pob_league_version"
@@ -27,7 +28,7 @@ func leagueTool(name string) bool {
 		return true
 	}
 	switch name {
-	case "pob_audit", coverageList, leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
+	case "pob_audit", coverageBuild, coverageList, leagueReview, leagueCoverage, leagueVersion, leagueList, leagueSnapshot, leagueCompare:
 		return true
 	}
 	return false
@@ -83,6 +84,11 @@ func addLeagueTools(server *mcp.Server, endpoint string) {
 		func(ctx context.Context, _ *mcp.CallToolRequest, in leagueReviewInput) (*mcp.CallToolResult, engine.LeagueReport, error) {
 			result, err := reviewLeague(ctx, archive, in)
 			return nil, result, err
+		})
+	mcp.AddTool(server, &mcp.Tool{Name: coverageBuild, Description: "Проверить активный вариант переданного XML без изменения сессии. Вернуть показатели и сообщения по источникам. Отсутствие пропусков не подтверждает точность.", Annotations: read},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in engine.CoverageBuildInput) (*mcp.CallToolResult, engine.BuildCoverage, error) {
+			report, err := engine.CheckCoverage(ctx, in)
+			return nil, report, err
 		})
 	mcp.AddTool(server, &mcp.Tool{Name: coverageList, Description: "Найти узлы дерева по тексту, номеру и полноте разбора. Без фильтров возвращает узлы с пропусками, по 25 на страницу.", Annotations: read},
 		func(_ context.Context, _ *mcp.CallToolRequest, in native.CoverageQuery) (*mcp.CallToolResult, native.CoveragePage, error) {

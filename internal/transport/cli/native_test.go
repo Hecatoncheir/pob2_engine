@@ -131,3 +131,31 @@ func TestCoverageCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCoverageBuild(t *testing.T) {
+	file := "../../../testdata/native/sessions/unparsed-custom-modifier.xml"
+	xml, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, stdin bytes.Buffer
+	if err = Run(t.Context(), []string{"coverage", "build", "--file", file}, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if err = Run(t.Context(), []string{"coverage", "build"}, io.NopCloser(bytes.NewReader(xml)), &stdin, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var report struct {
+		Schema           int
+		ByCode, BySource map[string]int
+	}
+	if err = json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(out.Bytes(), stdin.Bytes()) || report.Schema != 1 || report.ByCode["unsupported"] != 1 || report.BySource["config"] == 0 {
+		t.Fatal(report)
+	}
+	if err = Run(t.Context(), []string{"coverage", "build"}, io.NopCloser(strings.NewReader("<")), io.Discard, io.Discard); err == nil {
+		t.Fatal("Повреждённый XML принят")
+	}
+}

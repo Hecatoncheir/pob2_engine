@@ -44,6 +44,7 @@ const usage = `pob2_engine — сервис сессий Path of Exile 2
   audit                     Сверить XML с эталонными показателями из JSON
   rules                     Формулы YAML, тесты, объяснение и сравнение
   coverage                  Распознавание свойств дерева и данных каталога
+  coverage build            Проверить XML и сгруппировать сообщения по источникам
   coverage list             Поиск узлов и условий, параметры в coverage --help
   league                    Снимок лиги, сравнение выпусков и перенос копии XML
   native                    Автономный расчёт Go по плану JSON без PoB и сети
@@ -131,7 +132,7 @@ func (r runner) run(ctx context.Context, args []string) error {
 	case "rules":
 		return r.rules(args[1:])
 	case "coverage":
-		return r.coverage(args[1:])
+		return r.coverage(ctx, args[1:])
 	case "league":
 		return r.league(ctx, args[1:])
 	case "native":
