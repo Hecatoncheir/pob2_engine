@@ -82,7 +82,7 @@ func (f *fight) loadBolt(g *damageGroup) bool {
 	}
 	end := f.now + s["BoltReloadSeconds"]
 	f.until(min(end, f.seconds))
-	if end > f.seconds+1e-9 {
+	if f.dead || end > f.seconds+1e-9 {
 		return false
 	}
 	f.magazine = magazine{group: g.index, left: int(s["BoltCount"])}

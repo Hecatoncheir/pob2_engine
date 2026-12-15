@@ -11,6 +11,7 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
+	shared                                                bool
 	reserved                                              []delayedDamage
 	adaptedAt                                             []float64
 	companion                                             float64
@@ -44,12 +45,14 @@ func (p *defenceSeries) restore(at float64, s map[string]float64) {
 	elapsed := at - p.at
 	p.ward = min(s["MaxRunicWard"], p.ward+elapsed*s["RunicWardRegen"])
 	p.restoreRecoup(s, at)
-	life := p.life + elapsed*s["LifeRegenPerSecond"]
-	if s["OverflowRegen"] > 0 {
-		p.shield = min(s["EnergyShield"], p.shield+max(0, life-s["LifeUnreserved"]))
+	if !p.shared {
+		life := p.life + elapsed*s["LifeRegenPerSecond"]
+		if s["OverflowRegen"] > 0 {
+			p.shield = min(s["EnergyShield"], p.shield+max(0, life-s["LifeUnreserved"]))
+		}
+		p.life = min(s["LifeUnreserved"], life)
+		p.mana = max(0, min(s["ManaUnreserved"], p.mana+elapsed*(s["ManaRegenPerSecond"]-s["ManaLossPerSecond"])))
 	}
-	p.life = min(s["LifeUnreserved"], life)
-	p.mana = max(0, min(s["ManaUnreserved"], p.mana+elapsed*(s["ManaRegenPerSecond"]-s["ManaLossPerSecond"])))
 	charge := max(0, at-max(p.recharge, p.at))
 	p.life = min(s["LifeUnreserved"], p.life+charge*s["LifeRechargePerSecond"])
 	p.shield = min(s["EnergyShield"], p.shield+charge*s["EnergyShieldRechargePerSecond"])
@@ -137,7 +140,7 @@ func defenceWindow(m build.Model, r *calculation.Result) {
 	interval := configured(m, "incomingInterval", 0)
 	seconds := configured(m, "rotationSeconds", 10)
 	_, known := s["EstimatedHitTaken"]
-	if !known || interval < 0.1 || interval > 120 || seconds < 1 || seconds > 120 || s["LifeUnreserved"] <= 0 || s["StormTrials"] > 0 {
+	if s["SharedDefence"] > 0 || !known || interval < 0.1 || interval > 120 || seconds < 1 || seconds > 120 || s["LifeUnreserved"] <= 0 || s["StormTrials"] > 0 {
 		return
 	}
 	if s["ReferencePhysicalHit"] > 0 {

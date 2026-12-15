@@ -68,8 +68,9 @@ VALUES = {
     "campaignSpirit": 100,
     "enemyLevel": 70,
     "rotationSeconds": 10,
-    "physicalHit": 120,
-    "fireHit": 50,
+    # Для проверки длительных эффектов герой должен пережить десять попаданий.
+    "physicalHit": 20,
+    "fireHit": 10,
     "enemyMaxLife": 6000,
     "enemyRegen": 5,
     "incomingInterval": 1,

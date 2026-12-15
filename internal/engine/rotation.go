@@ -120,6 +120,10 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		return r, err
 	}
 	plan.preparePresence(m, &r)
+	if len(plan.groups) > 0 {
+		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
+		plan.fight.startDefence(m, &r)
+	}
 	plan.calculate(&r)
 	if rate := r.Stats["RotationHeavyStunPerSecond"]; rate > 0 {
 		if v := configured(m, "enemyHeavyStunThreshold", 0); v > 0 {

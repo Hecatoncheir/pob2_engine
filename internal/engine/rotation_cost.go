@@ -29,6 +29,8 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	defence                                *sharedDefence
+	dead                                   bool
 	passive                                passiveFight
 	chargeFlask, chargesSpent, flaskMisses float64
 	chaosShieldLoss                        float64
@@ -207,8 +209,8 @@ func (f *fight) report(s map[string]float64) {
 // Между попаданиями энергия и ресурсы прибывают непрерывно.
 // После каждого срабатывания заново учитываем остаток и возврат энергии.
 func (f *fight) until(next float64) {
-	for f.now < next && f.steps < eventLimit {
-		limit := f.nextPulse(next)
+	for !f.dead && f.now < next && f.steps < eventLimit {
+		limit := f.nextPulse(f.defenceBoundary(next))
 		limit = f.grenadeBoundary(limit)
 		limit = f.hazards.trapBoundary(limit)
 		if len(f.hazards.delayed) > 0 {
@@ -233,6 +235,10 @@ func (f *fight) until(next float64) {
 			}
 		}
 		f.advance(min(next, f.now+dt))
+		f.receiveDefence()
+		if f.dead {
+			return
+		}
 		for _, b := range f.banks {
 			if b.external > 0 || b.nextInvocation > 0 {
 				f.charge(b, b.external*dt)

@@ -151,6 +151,9 @@ func (f *fight) summon(slot *summonSlot) {
 	paid := f.pay(g)
 	charged := paid && slot.boosted && f.charges.consume(g, power, 1) > 0
 	f.until(min(f.seconds, f.now+cast))
+	if f.dead {
+		return
+	}
 	slot.ready = f.now
 	if !paid {
 		for _, other := range slot.companions {
@@ -185,7 +188,7 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 	}
 	paid := g.spendUse(f)
 	f.until(min(f.seconds, end))
-	if paid {
+	if paid && !f.dead {
 		g.uses++
 		f.place(g)
 	}
@@ -269,7 +272,7 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 	for i := 0; i <= plan.repeats && f.steps < eventLimit; i++ {
 		end := f.now + cast
 		f.until(min(f.seconds, end))
-		if end > f.seconds+1e-9 {
+		if f.dead || end > f.seconds+1e-9 {
 			break
 		}
 		if i == 0 {
@@ -380,7 +383,7 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 	if len(manual) > 0 {
 		nextCycle = 0
 	}
-	for f.now+1e-9 < f.seconds && f.steps < eventLimit {
+	for !f.dead && f.now+1e-9 < f.seconds && f.steps < eventLimit {
 		f.steps++
 		g := earliest(slots)
 		if g != nil && g.ready <= f.now+1e-9 {
@@ -421,7 +424,7 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 
 func (f *fight) cycle(manual []*damageGroup) {
 	for _, g := range manual {
-		if f.now+1e-9 >= f.seconds || f.steps >= eventLimit {
+		if f.dead || f.now+1e-9 >= f.seconds || f.steps >= eventLimit {
 			return
 		}
 		f.steps++
@@ -470,6 +473,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	}
 	f.cascade.report(r)
 	f.report(s)
+	f.finishDefence(s)
 	f.recent.report(s)
 	if r.Modifiers.Resolve("ShareLeech", nil).Known {
 		s["CompanionLifeLeechGenerated"] = f.life.generated

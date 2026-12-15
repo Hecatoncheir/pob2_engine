@@ -100,6 +100,11 @@ func (c clientScenario) defence() {
 	if c.has("EnemyLeechImmune") {
 		s["EnemyLifeLeeched"] = 0
 	}
+	c.thorns()
+}
+
+func (c clientScenario) beforeIncoming() {
+	s := c.s
 	if c.has("UniversalWard") {
 		eligible := s["EstimatedPhysicalHitTaken"] + s["EstimatedChaosHitTaken"]
 		s["WardExtraAbsorption"] = min(c.input("baseWard"), eligible)
@@ -111,7 +116,7 @@ func (c clientScenario) defence() {
 		prevented := max(0, c.input("physicalHit")-s["EstimatedPhysicalHitTaken"])
 		s["ShieldRecoupPerHit"] = .05 * prevented * configured(c.m, "enemyPower", 1)
 	}
-	c.thorns()
+
 }
 
 func (c clientScenario) thorns() {

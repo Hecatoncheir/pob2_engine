@@ -75,6 +75,9 @@ func (f *fight) command(a *specialAttack) {
 	}
 	f.mana.spend(a.cost)
 	f.until(min(complete, f.seconds))
+	if f.dead {
+		return
+	}
 	a.start = f.now
 	a.count++
 	if f.passive.stats != nil {

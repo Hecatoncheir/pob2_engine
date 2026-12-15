@@ -196,7 +196,7 @@ func (f *fight) payBladeStep(g *damageGroup) bool {
 	}
 	paid := b.free || f.pay(g)
 	f.until(min(end, f.seconds))
-	if !paid {
+	if f.dead || !paid {
 		return false
 	}
 	return true
