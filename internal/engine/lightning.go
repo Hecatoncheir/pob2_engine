@@ -17,7 +17,6 @@ const (
 	stormID    = "Metadata/Items/Gem/SkillGemAscendancyElementalStorm"
 	boltID     = "Metadata/Items/Gem/SkillGemUniqueBreachLightningBolt"
 	remnantsID = "Metadata/Items/Gem/SkillGemManaRemnants"
-	blinkID    = "Metadata/Items/Gem/SkillGemBlink"
 )
 
 func effectiveGem(g build.Gem, r *calculation.Result, bonus int) build.Gem {
@@ -44,14 +43,6 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 			c.addSupports(m, &aux, i+1, group.Gems)
 			if pct := aux.Modifiers.Resolve("Clarity", nil).Base; pct > 0 {
 				r.Modifiers.Add("ManaRegenRate", modifier.Increase, pct, fmt.Sprintf("gem.%d.clarity", i+1))
-			}
-			continue
-		}
-		if active.ID == blinkID {
-			speed := r.Modifiers.Resolve("CooldownRecovery", nil)
-			speed.Increased += float64(active.Quality) * .5
-			if rate := speed.Apply(1, modifier.Exact); rate > 0 {
-				r.Stats["BlinkCooldown"] = clientmeta.BlinkCooldown(active.Level) / rate
 			}
 			continue
 		}

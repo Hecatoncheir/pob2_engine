@@ -216,6 +216,7 @@ func recordHitRate(r *calculation.Result, result *native.Damage, attack, valid b
 		return
 	}
 	r.Stats["Speed"] = rate
+	actionProtection(r, rate)
 	rate = limitByCooldown(r.Stats, rate)
 	if rate <= 0 {
 		return

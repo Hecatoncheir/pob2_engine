@@ -173,13 +173,19 @@ func noElements(a supportAction, _ float64) {
 	}
 }
 func perAilment(a supportAction, v float64) {
+	more("Damage.melee")(a, elementalAilments(a)*v)
+}
+func attackPerAilment(a supportAction, v float64) {
+	more("Damage.attack")(a, elementalAilments(a)*v)
+}
+func elementalAilments(a supportAction) float64 {
 	n := 0
 	for _, key := range []string{"enemyChilled", "enemyFrozen", "enemyShocked", "enemyIgnited", "enemyElectrocuted"} {
 		if a.m.Config[key].Value == "true" {
 			n++
 		}
 	}
-	more("Damage.melee")(a, float64(n)*v)
+	return float64(n)
 }
 func pierced(a supportAction, v float64) {
 	if a.m.Config["piercedEnemy"].Value == "true" || a.input("piercedTargets") > 0 {

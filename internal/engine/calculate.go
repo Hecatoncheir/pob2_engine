@@ -598,7 +598,7 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		return c.addAttack(m, r, source, skill, attacks)
 	}
 	switch skill.ID {
-	case blinkID, remnantsID:
+	case remnantsID:
 		return ""
 	case stormID:
 		v := clientmeta.StormHit(skill.Level)

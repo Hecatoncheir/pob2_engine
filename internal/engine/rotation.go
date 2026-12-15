@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	support                         useEffects
 	nextAncestor                    float64
 	zenith                          bool
 	reserve                         *useStock

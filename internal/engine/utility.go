@@ -20,11 +20,11 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return clientmeta.Chain{}, false
 	}
 	a := chains[0]
-	if knownCurse(a.Root) || auraFields[a.Root.ID] != nil {
+	if knownCurse(a.Root) || auraFields[a.Root.ID] != nil || passiveBuff(a) {
 		return a, true
 	}
 	switch a.Root.ID {
-	case "ArchmagePlayer":
+	case "ArchmagePlayer", "BlinkReservationPlayer":
 		return a, true
 	case "GhostDancePlayer", "ShroudPlayer", "LifeRemnantsPlayer":
 		return a, true
@@ -53,7 +53,7 @@ func (c *Calculator) utilitySkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		seen[g.ID] = true
-		mods := c.utilitySupports(r, group.Gems, i+1, chain.Root.ID)
+		mods := c.utilitySupports(m, r, group.Gems, i+1, chain.Root.ID)
 		applyUtility(m, r, g, chain, mods, source)
 	}
 }
@@ -73,6 +73,10 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 	a := chain.Root
 	p := a.Parts[0]
 	s := r.Stats
+	if passiveBuff(chain) {
+		applyPassiveBuff(m, r, g, a, mods, source)
+		return
+	}
 	if fields := auraFields[a.ID]; fields != nil {
 		applyAura(r, g, a, source, fields)
 		return
@@ -82,6 +86,13 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 		return
 	}
 	switch a.ID {
+	case "BlinkReservationPlayer":
+		speed := append(utilityModifiers(r), mods...).Resolve("CooldownRecovery", nil)
+		s["BlinkCooldownRecoveryPct"] = float64(g.Quality) * .5
+		speed.Increased += s["BlinkCooldownRecoveryPct"]
+		if rate := speed.Apply(1, modifier.Exact); rate > 0 {
+			s["BlinkCooldown"] = clientmeta.BlinkCooldown(g.Level) / rate
+		}
 	case "ArchmagePlayer":
 		applyArchmage(m, r, g, a, source)
 	case "LifeRemnantsPlayer":
@@ -190,7 +201,7 @@ var utilityStats = map[string][2]string{
 	"support_cooldown_reduction_cooldown_recovery_+%":      {"CooldownRecovery", modifier.Increase},
 }
 
-func (c *Calculator) utilitySupports(r *calculation.Result, gems []build.Gem, index int, action string) modifier.List {
+func (c *Calculator) utilitySupports(m build.Model, r *calculation.Result, gems []build.Gem, index int, action string) modifier.List {
 	used := map[string]bool{}
 	var mods modifier.List
 	for j, g := range gems[1:] {
@@ -208,7 +219,7 @@ func (c *Calculator) utilitySupports(r *calculation.Result, gems []build.Gem, in
 			mods.Add("ManaCost", modifier.More, float64(rule.Costs[g.Level])-100, source)
 		}
 		supportQuality(r, g, source)
-		if !applyUtilitySupport(r, &mods, g.ID, action, source) {
+		if !reservationSupport(m, r, g.ID, source) && !applyUtilitySupport(r, &mods, g.ID, action, source) {
 			warn(r, source, "Не учтено действие поддержки "+g.ID)
 		}
 	}
@@ -237,6 +248,9 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 	}
 	for k := range p.Stats {
 		key := utilityStats[k][0]
+		if key == "CooldownRecovery" && (action == "BlinkReservationPlayer" || action == "TimeOfNeedPlayer") {
+			continue
+		}
 		if key == "" || (!globalUtility(key) && action != "ShroudPlayer" && action != "ScapegoatPlayer") {
 			return false
 		}

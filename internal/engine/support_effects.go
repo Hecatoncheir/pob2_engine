@@ -79,6 +79,7 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 		}
 		applySupport(r, source, g, rule, m.Config["enemyBleeding"].Value == "true")
 	}
+	countEffects(r, m)
 	if known {
 		mana = r.Modifiers.Resolve("SkillCost", nil).Apply(mana, modifier.Exact)
 		life := mana * r.Modifiers.Resolve("LifeInstead", nil).Base / 100

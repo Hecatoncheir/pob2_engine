@@ -29,6 +29,8 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	pulse                                  buffPulse
+	meleeHits, lastMovement                float64
 	rageReady                              float64
 	defence                                *sharedDefence
 	dead                                   bool
@@ -77,11 +79,13 @@ func budget(m build.Model, s map[string]float64) *fight {
 	mana := s["ManaUnreserved"]
 	life := max(0, s["LifeUnreserved"]-1)
 	return &fight{
-		rageCost:    s["RageCost"],
-		rage:        poolBudget{cap: s["MaximumRage"], current: s["InitialRage"], regen: s["RageRegenPerSecond"]},
-		cascade:     slamCascade{overlap: int(min(3, max(0, configured(m, "cascadeOverlap", 0)))), specified: m.Config["cascadeOverlap"].Value != ""},
-		independent: m.Config["independentCooldowns"].Value == "true",
-		hazards:     newHazards(m), frost: newFrost(m),
+		lastMovement: -1,
+		pulse:        newBuffPulse(s),
+		rageCost:     s["RageCost"],
+		rage:         poolBudget{cap: s["MaximumRage"], current: s["InitialRage"], regen: s["RageRegenPerSecond"]},
+		cascade:      slamCascade{overlap: int(min(3, max(0, configured(m, "cascadeOverlap", 0)))), specified: m.Config["cascadeOverlap"].Value != ""},
+		independent:  m.Config["independentCooldowns"].Value == "true",
+		hazards:      newHazards(m), frost: newFrost(m),
 		seconds: configured(m, "rotationSeconds", 10),
 		mana:    poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"], loss: s["ManaLossPerSecond"]},
 		life:    poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
@@ -94,13 +98,16 @@ func (f *fight) advance(now float64) {
 		f.rage.refill(f.now, now)
 	}
 	f.mana.refill(f.now, now)
-	f.life.refill(f.now, now)
+	f.advanceBuffs(now)
 	f.sacrifice.advance(f.now, now)
 	f.passiveAdvance(now)
 	f.now = now
 }
 
 func (f *fight) pay(g *damageGroup) bool {
+	if !f.supportReady(g) {
+		return false
+	}
 	s := g.damage.Stats
 	mana, life := s["ManaCost"], s["LifeCost"]
 	flask := g.bonus("GrenadeFlask") > 0 && g.grenade != nil
@@ -157,6 +164,10 @@ func (f *fight) pay(g *damageGroup) bool {
 
 func (f *fight) report(s map[string]float64) {
 	s["RotationSeconds"] = f.seconds
+	f.pulse.report(s)
+	if f.pulse.loss > 0 {
+		s["BerserkLifeLost"] = f.life.lost
+	}
 	if f.chargesSpent > 0 || f.flaskMisses > 0 {
 		s["ManaFlaskChargesSpent"] = f.chargesSpent
 		s["ManaFlaskChargesRemaining"] = f.chargeFlask

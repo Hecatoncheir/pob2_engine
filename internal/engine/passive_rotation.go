@@ -79,7 +79,7 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 	}
 	p.rage = base("RageWhenHit")+base("RageOnTotem")+base("LifeFlaskRage")+base("HumanRageHeal")+p.killRage > 0
 	for _, g := range groups {
-		if g.bonus("RageOnMeleeHit") > 0 {
+		if g.bonus("RageOnMeleeHit") > 0 || g.bonus("UsesRage") > 0 {
 			p.rage = true
 			break
 		}

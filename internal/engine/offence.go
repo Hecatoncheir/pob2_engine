@@ -19,6 +19,21 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"playerLifePct", "Здоровье персонажа для сравнения с целью, %", "float", 0, 100},
+	{"targetPoisonStacks", "Действующих ядов на цели", "integer", 0, 1000},
+	{"supportBlocks", "Заблокированных ударов до начала ротации", "integer", 0, 1000},
+	{"boltsReloadedFour", "Перезаряжено болтов за 4 с", "integer", 0, 1000},
+	{"boltsReloadedEight", "Перезаряжено болтов за 8 с", "integer", 0, 1000},
+	{"elementsUsedEight", "Разных стихийных умений применено за 8 с", "integer", 0, 100},
+	{"enemyIsolated", "Цель изолирована", "check", 0, 1},
+	{"actionTravel", "Путь за время применения, м", "float", 0, 1000},
+	{"stoicismSeconds", "Секунд с последнего кувырка или смещения", "float", 0, 1000},
+	{"supportChannelSeconds", "Время поддержания усиленного умения, с", "float", 0, 1000},
+	{"presenceSeconds", "Время в области действия Истощения, с", "float", 0, 3600},
+	{"confluxElement", "Стихийное слияние, 0 — среднее, 1 — огонь, 2 — холод, 3 — молния", "integer", 0, 3},
+	{"losingRage", "Ярость убывает", "check", 0, 1},
+	{"critWaitSeconds", "Время накопления критического удара, с", "float", 0, 1000},
+	{"flukeHighPct", "Доля усиленных применений при случайном исходе, %", "float", 0, 100},
 	{"projectileChained", "Снаряд уже отскочил по цепи", "check", 0, 1},
 	{"projectileForked", "Попадание после развилки снаряда", "check", 0, 1},
 	{"piercedTargets", "Сколько целей снаряд уже пронзил", "integer", 0, 100},
@@ -176,6 +191,9 @@ func damageTarget(m build.Model, r *calculation.Result) (native.Target, bool) {
 		Chance: map[string]float64{}, Threshold: v["enemyAilmentThreshold"], Withered: v["witheredStacks"], HitsPerUse: max(1, v["hitsPerUse"]),
 		Moving: v["enemyMoving"] == 1, Aggravated: v["aggravatedBleeding"] == 1, Shocked: v["enemyShocked"] == 1,
 	}
+	if m.Config["witheredStacks"].Value == "" {
+		t.Withered = r.Stats["WitheringPresenceStacks"]
+	}
 	presenceExposure(m, r, &t)
 	if !targetArmour(m, r, &t) {
 		valid = false
@@ -230,9 +248,6 @@ func applySkillStats(r *calculation.Result, g build.Gem, source string, pierced 
 	case rainID:
 		r.Stats["DrenchedShockMore"] = 50 * (1 + float64(g.Quality)/100)
 		r.Stats["BaseDuration"] = 12
-		return
-	case blinkID:
-		r.Stats["BlinkCooldownRecoveryPct"] = float64(g.Quality) * .5
 		return
 	case remnantsID:
 		return

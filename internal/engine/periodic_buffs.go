@@ -1,0 +1,169 @@
+package engine
+
+import (
+	"math"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+)
+
+func passiveBuff(c clientmeta.Chain) bool {
+	if c.Unused || len(c.Linked) > 0 || len(c.Root.Parts) != 1 {
+		return false
+	}
+	switch c.Root.ID {
+	case "WitheringPresencePlayer", "BerserkPlayer", "ElementalConfluxPlayer", "TimeOfNeedPlayer", "AlchemistsBoonPlayer":
+		return true
+	}
+	return false
+}
+
+func applyPassiveBuff(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, local modifier.List, source string) {
+	value := func(key string) float64 { return a.Parts[0].Value(g.Level, key) + a.QualityBonus(g.Quality, key) }
+	s := r.Stats
+	mods := append(utilityModifiers(r), local...)
+	duration := mods.Resolve("SkillDuration", nil).Apply(value("base_skill_effect_duration")/1000, modifier.Exact)
+	switch a.ID {
+	case "WitheringPresencePlayer":
+		interval := value("skill_withering_presence_frequency_ms") / 1000
+		witherPresence(m, r, duration, interval, source)
+	case "BerserkPlayer":
+		r.Modifiers.Add("RageEffect", modifier.Increase, value("skill_base_rage_effect_+%_to_apply"), source)
+		if m.Config["losingRage"].Value != "true" {
+			s["BerserkLossPerRage"] = s["Life"] * value("skill_base_life_loss_%_per_minute_per_rage_while_not_losing_rage_to_apply") / 6000
+		}
+	case "ElementalConfluxPlayer":
+		s["ConfluxPeriod"] = duration
+		conflux(m, r, source, value("skill_elemental_conflux_active_element_damage_+%_final"))
+	case "AlchemistsBoonPlayer":
+		s["BoonChargesPerSecond"] = value("skill_alchemists_boon_generate_x_charges_for_any_flask_per_minute") / 60
+		s["AllyFlaskRecoveryPct"] = value("recovery_from_flasks_applies_to_allies_in_presence_%")
+	case "TimeOfNeedPlayer":
+		rate := mods.Resolve("CooldownRecovery", nil).Apply(1, modifier.Exact)
+		if rate > 0 {
+			s["TimeOfNeedInterval"] = value("base_cooldown_modifiable_repeat_interval_ms") / 1000 / rate
+			s["TimeOfNeedHeal"] = value("skill_time_of_need_gain_x_life")
+		}
+		warn(r, source, "Периодическое лечение учтено. Снятие проклятий и стихийных состояний не моделируется.")
+	}
+}
+
+func conflux(m build.Model, r *calculation.Result, source string, more float64) {
+	index := int(configured(m, "confluxElement", 0))
+	if index == 0 {
+		more /= 3
+		assumption(r, source, "Для стихийного слияния приняты равные вероятности стихий. В условиях можно выбрать конкретную стихию.")
+	}
+	for i, element := range []string{"fire", "cold", "lightning"} {
+		if index == 0 || index == i+1 {
+			r.Modifiers.Add("Damage."+element, modifier.More, more, source)
+		}
+	}
+	r.Stats["ConfluxMorePct"] = more
+}
+
+func witherPresence(m build.Model, r *calculation.Result, duration, interval float64, source string) {
+	s := r.Stats
+	s["WitheringPresenceInterval"], s["WitheringPresenceDuration"] = interval, duration
+	if interval <= 0 || duration <= 0 {
+		warn(r, source, "Неизвестны период или длительность Истощения.")
+		return
+	}
+	radius := clientmeta.Hazards().Presence * math.Sqrt(max(0, r.Modifiers.Resolve("PresenceArea", nil).Apply(1, modifier.Exact)))
+	if configured(m, "presenceDistance", configured(m, "enemyDistance", 0)) > radius {
+		return
+	}
+	if m.Config["presenceSeconds"].Value == "" && m.Config["witheredStacks"].Value == "" {
+		assumption(r, source, "Истощение оценено для цели, которая остаётся в области до конца ротации.")
+	}
+	elapsed := configured(m, "presenceSeconds", configured(m, "rotationSeconds", 10))
+	pulses := func(t float64) float64 { return math.Floor(max(0, t)/interval + timeEpsilon) }
+	s["WitheringPresenceStacks"] = min(clientmeta.Ailments().WitherLimit, pulses(elapsed)-pulses(elapsed-duration))
+}
+
+type buffPulse struct {
+	period, next, heal, count, restored, loss, flaskRate, capacity, generated float64
+}
+
+func newBuffPulse(s map[string]float64) buffPulse {
+	period := s["TimeOfNeedInterval"]
+	return buffPulse{period: period, next: period, heal: s["TimeOfNeedHeal"], loss: s["BerserkLossPerRage"], flaskRate: s["BoonChargesPerSecond"], capacity: s["ManaFlaskCapacity"]}
+}
+
+func (f *fight) advanceBuffs(now float64) {
+	b := &f.pulse
+	from := f.now
+	if b.loss > 0 {
+		f.life.loss = b.loss * math.Floor(f.rage.current)
+	}
+	if b.flaskRate > 0 {
+		gain := math.Floor(now*b.flaskRate+timeEpsilon) - math.Floor(from*b.flaskRate+timeEpsilon)
+		gain = min(gain, max(0, b.capacity-f.chargeFlask))
+		f.chargeFlask += gain
+		b.generated += gain
+	}
+	for b.period > timeEpsilon && b.next <= now+timeEpsilon {
+		f.life.refill(from, b.next)
+		if f.passive.canRecover {
+			before := f.life.current
+			f.life.restore(b.heal)
+			b.restored += f.life.current - before
+		}
+		b.count++
+		from = b.next
+		b.next += b.period
+	}
+	f.life.refill(from, now)
+}
+
+func (b buffPulse) report(s map[string]float64) {
+	if b.period > 0 {
+		s["TimeOfNeedPulses"], s["TimeOfNeedRestored"] = b.count, b.restored
+	}
+	if b.flaskRate > 0 {
+		s["BoonManaChargesGained"] = b.generated
+	}
+}
+
+// Эти поддержки резервируют дух у постоянного умения, а их эффект
+// распространяется на персонажа, в том числе на другие группы.
+func reservationSupport(m build.Model, r *calculation.Result, id, source string) bool {
+	p, ok := supportPart(id)
+	if !ok || len(p.Stats) != 1 || len(p.Flags) != 0 {
+		return false
+	}
+	for key, v := range p.Stats {
+		switch key {
+		case "support_attack_damage_spirit_cost_attack_damage_+%_on_low_life":
+			if m.Config["lowLife"].Value == "true" {
+				r.Modifiers.Add("Damage.attack", modifier.Increase, v, source)
+			}
+		case "support_minion_damage_spirit_cost_minion_damage_+%_while_missing_mana":
+			mana := r.Stats["Mana"]
+			if configured(m, "initialMana", r.Stats["ManaUnreserved"]) < mana {
+				r.Modifiers.Add("MinionDamage", modifier.Increase, v, source)
+			}
+		case "support_ignite_protection_spirit_cost_ignite_duration_on_self_+%_final":
+			incomingDuration(m, r, "Ignite", v, source)
+		case "support_shock_protection_spirit_cost_shock_duration_on_self_+%_final":
+			incomingDuration(m, r, "Shock", v, source)
+		case "support_freeze_protection_spirit_cost_freeze_duration_on_self_+%_final":
+			incomingDuration(m, r, "Freeze", v, source)
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func incomingDuration(m build.Model, r *calculation.Result, name string, v float64, source string) {
+	key := "Incoming" + name + "Duration"
+	r.Modifiers.Add(key, modifier.More, v, source)
+	duration := r.Modifiers.Resolve(key, nil)
+	r.Stats[key+"Multiplier"] = duration.Apply(1, modifier.Exact)
+	if seconds := configured(m, "incomingDuration", 0); seconds > 0 {
+		r.Stats["Incoming"+name+"Seconds"] = duration.Apply(seconds, modifier.Exact)
+	}
+}

@@ -54,6 +54,7 @@ func (g *damageGroup) spendReserve(now float64) {
 }
 
 func (f *fight) paidSupport(g *damageGroup) {
+	f.useSupport(g)
 	s := g.damage.Stats
 	if v := s["LifeSacrifice"]; v > 0 {
 		f.life.spend(v)
@@ -64,10 +65,11 @@ func (f *fight) paidSupport(g *damageGroup) {
 }
 
 func (g *damageGroup) supportFactor() float64 {
+	factor := 1 + g.support.more/100
 	if g.zenith {
-		return 1 + g.bonus("ZenithDamage")/100
+		factor *= 1 + g.bonus("ZenithDamage")/100
 	}
-	return 1
+	return factor
 }
 
 func (g *damageGroup) periodicBoost(now float64) bool {

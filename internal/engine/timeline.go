@@ -124,6 +124,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	}
 	f.expression.trigger(f.now, g)
 	f.charges.onHit(f.now, g)
+	f.supportHit(g)
 	if v := g.bonus("RageOnMeleeHit"); v > 0 && f.now+timeEpsilon >= f.rageReady {
 		if chance := min(1, g.damage.ExpectedHits()); chance > 0 {
 			f.rage.restore(v * chance)
@@ -326,7 +327,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 
 // Повторяется попадание, без оплаты, смены шага серии или повторного применения умения.
 func (f *fight) aftershocks(g *damageGroup, factor float64) {
-	chance := g.bonus("AftershockChance") + math.Floor(g.attackTime()*4)*g.bonus("AftershockPerQuarter")
+	chance := g.bonus("AftershockChance") + g.bonus("TremorExpectedPct") + math.Floor(g.attackTime()*4)*g.bonus("AftershockPerQuarter")
 	if chance <= 0 || g.automatic || g.minion || factor <= 0 {
 		return
 	}
@@ -519,6 +520,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	reportBolts(s, g.damage.Stats, prefix)
+	g.support.report(s, prefix)
 	if g.vampiricHits > 0 {
 		s[prefix+"VampiricHits"] = g.vampiricHits
 	}
