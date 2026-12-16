@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	seals                           *sealBank
 	extraParts, exposureParts       native.HitParts
 	support                         useEffects
 	nextAncestor                    float64
@@ -35,7 +36,7 @@ type damageGroup struct {
 	presence                        *presenceTimeline
 	grenade                         *useStock
 	detonations                     float64
-	conduitWeight                   float64
+	conduitWeight, markWeight       float64
 	exposureHitBonus                float64
 	ignitions                       []native.FireAttempt
 	unfinished                      float64
@@ -100,6 +101,9 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 			return r, err
 		}
 	}
+	if m.Config["enemyParried"].Value == "true" {
+		plan.fight.parriedChance = 1
+	}
 	plan.fight.parry = parryState{melee: m.Config["parriedMelee"].Value == "true", projectile: m.Config["parriedProjectile"].Value == "true"}
 	plan.fight.sacrifice = newSacrifice(m, &r)
 	plan.fight.remnants = remnantsFrom(r.Stats)
@@ -132,6 +136,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
 		plan.fight.startDefence(m, &r)
 	}
+	plan.fight.checkIncomingEnergy(&r)
 	plan.calculate(&r)
 	if rate := r.Stats["RotationHeavyStunPerSecond"]; rate > 0 {
 		if v := configured(m, "enemyHeavyStunThreshold", 0); v > 0 {
@@ -206,7 +211,8 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 		return nil
 	}
 	part.prepareUses()
-	if part.reserve != nil || part.grenade != nil || part.drill != nil || part.bonus("SurgeOnCrit")+part.bonus("BoostedOnslaught")+part.bonus("AxeOnslaught")+part.bonus("TotemOnslaughtDelay") > 0 {
+	part.prepareSeals()
+	if part.damage.Stats["TotemPlacementSeconds"] > 0 || part.reserve != nil || part.grenade != nil || part.drill != nil || part.bonus("SurgeOnCrit")+part.bonus("BoostedOnslaught")+part.bonus("AxeOnslaught")+part.bonus("TotemOnslaughtDelay") > 0 {
 		p.fight.independent = true
 	}
 	part.prepareDot(m, r)
@@ -286,6 +292,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 		warn(r, "rotation", "Превышен предел числа событий. Сократите длительность боя.")
 		return
 	}
+	p.finishFollowups(r)
 	p.fight.finish(p.groups, r)
 	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
 	p.fight.expression.report(r, p.groups, p.fight.seconds)
@@ -341,6 +348,7 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 	g.prepareGrenade()
 	g.prepareSeries(m, r)
 	g.prepareSpellEvents(m, r)
+	g.prepareEffigy()
 	warnThreshold(r, skill.Stats, target)
 	if index == m.MainGroup {
 		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
@@ -491,6 +499,7 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	}
 	d = g.support.procs.mean(d, g.strikes)
 	d = withChaos(d, g.conduitWeight/g.strikes)
+	d = withMark(d, g.markWeight/g.strikes)
 	if g.stanceBonus > 0 {
 		d.Stats = maps.Clone(d.Stats)
 		d.AddFixedPhysical(g.stanceBonus / g.strikes)

@@ -13,14 +13,15 @@ import (
 )
 
 type triggerBank struct {
-	nextInvocation                        float64
-	index                                 int
-	profile                               clientmeta.Trigger
-	spells                                []*damageGroup
-	capacity, gain, refund, energy, power float64
-	external                              float64
-	override                              bool
-	generated, fired                      float64
+	cost, period, cooldown, ready, invocations float64
+	nextInvocation                             float64
+	index                                      int
+	profile                                    clientmeta.Trigger
+	spells                                     []*damageGroup
+	capacity, gain, refund, energy, power      float64
+	external                                   float64
+	override                                   bool
+	generated, fired                           float64
 }
 
 func (b *triggerBank) setup(m build.Model, gem build.Gem, mods modifier.List, r *calculation.Result) {
@@ -29,10 +30,15 @@ func (b *triggerBank) setup(m build.Model, gem build.Gem, mods modifier.List, r 
 	b.power = configured(m, "enemyPower", 1)
 	b.gain = mods.Resolve("EnergyGain", nil).Apply(100, modifier.Exact)/100 + (t.Gain[gem.Level]+t.Quality["energy"]*quality)/100
 	b.refund = mods.Resolve("RefundHalf", nil).Base / 200
-	b.capacity = mods.Resolve("EnergyCapacity", nil).Apply(b.capacity, modifier.Exact)
+	if t.Cap == 0 {
+		b.capacity = mods.Resolve("EnergyCapacity", nil).Apply(b.capacity, modifier.Exact)
+	}
 	b.override = m.Config["triggerEnergyRate"].Value != ""
 	b.external = configured(m, "triggerEnergyRate", b.externalRate(m))
 	source := fmt.Sprintf("gem.%d.trigger", b.index)
+	if t.Cap > 0 {
+		b.invocation(m, gem, mods, r, source)
+	}
 	if len(t.Quality) == 0 {
 		warnQuality(r, gem, source)
 	}
@@ -40,6 +46,7 @@ func (b *triggerBank) setup(m build.Model, gem build.Gem, mods modifier.List, r 
 		return
 	}
 	b.checkSource(m, r, source)
+	b.checkEvents(m, r, source)
 }
 
 func (b *triggerBank) checkSource(m build.Model, r *calculation.Result, source string) {
@@ -61,7 +68,7 @@ func (b *triggerBank) checkSource(m build.Model, r *calculation.Result, source s
 func (b *triggerBank) externalRate(m build.Model) float64 {
 	t := b.profile
 	channel := configured(m, "channelUptime", 0) / 100
-	return t.Freeze*b.power*configured(m, "freezeRate", 0) + t.Block*configured(m, "blockRate", 0) + max(0, t.Channel*channel-t.Loss*(1-channel))
+	return b.eventRate(m) + t.Freeze*b.power*configured(m, "freezeRate", 0) + t.Block*configured(m, "blockRate", 0) + max(0, t.Channel*channel-t.Loss*(1-channel))
 }
 
 // Энергию попаданий начисляем только вручную применённым умениям.
@@ -109,7 +116,7 @@ func splitTrigger(gems []build.Gem, r *calculation.Result, index int) (meta, spe
 func (c *Calculator) triggerSpells(ctx context.Context, m build.Model, r *calculation.Result, target native.Target, b *triggerBank) error {
 	index := b.index
 	meta, spells, supports := splitTrigger(m.Groups[index-1].Gems, r, index)
-	if _, ok := b.profile.Gain[meta[0].Level]; !ok {
+	if _, ok := b.profile.Gain[meta[0].Level]; !ok && len(b.profile.Gain) > 0 {
 		warn(r, gemSource(index, 1, meta[0]), "Для этого уровня метакамня нет параметров срабатывания.")
 		return nil
 	}
@@ -117,6 +124,10 @@ func (c *Calculator) triggerSpells(ctx context.Context, m build.Model, r *calcul
 	c.addSupports(m, &aux, index, meta)
 	appendSkillIssues(r, aux, index)
 	for _, spell := range spells {
+		if tag := b.profile.Element; tag != "" && !clientmeta.HasTag(spell.ID, tag) {
+			warn(r, gemSource(index, 1, spell), "Стихия вложенного умения не соответствует условию срабатывания.")
+			continue
+		}
 		g, err := c.triggerSpell(ctx, m, b, spell, supports, target, r)
 		if err != nil {
 			return err
@@ -154,6 +165,12 @@ func (c *Calculator) triggerSpell(ctx context.Context, m build.Model, b *trigger
 	if invocation {
 		skill.Modifiers.Add("Damage.spell", modifier.Increase, r.Modifiers.Resolve("InvokedSpellDamage", nil).Increased, "tree.invocation")
 		skill.Modifiers.Add("CritBonus", modifier.Increase, r.Modifiers.Resolve("InvocationCritBonus", nil).Increased, "tree.invocation")
+	}
+	if b.profile.Increase != 0 {
+		skill.Modifiers.Add("Damage", modifier.Increase, b.profile.Increase, "trigger.spell")
+	}
+	if b.profile.Free {
+		skill.Modifiers.Add("NoManaCost", modifier.Base, 1, "trigger.spell")
 	}
 	skill.Modifiers.Add("Triggered", modifier.Base, 1, "trigger.spell")
 	skill.Modifiers.Add("Damage", modifier.More, b.profile.Damage, fmt.Sprintf("gem.%d.trigger", b.index))

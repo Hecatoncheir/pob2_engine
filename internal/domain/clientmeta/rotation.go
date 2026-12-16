@@ -16,14 +16,24 @@ type SummonRules struct {
 }
 
 type Trigger struct {
-	MSPerEnergy, Damage, Critical, Ignite, Shock, Freeze, Block, Channel, Loss float64
-	Gain                                                                       map[int]float64
-	Quality                                                                    map[string]float64
+	Kill, Stun, Heavy, Melee, Metre, Stunned, Hit, Charm, ShieldCost, MinionCost, CastMS, ManaCost float64
+	Element                                                                                        string
+	Increase, Cap                                                                                  float64
+	Free                                                                                           bool
+	MSPerEnergy, Damage, Critical, Ignite, Shock, Freeze, Block, Channel, Loss                     float64
+	Gain                                                                                           map[int]float64
+	Quality                                                                                        map[string]float64
 }
 
-func Summons() SummonRules                { return data.SummonRules }
-func Summon(id string) (Minion, bool)     { v, ok := data.Minions[id]; return v, ok }
-func Automatic(id string) (Trigger, bool) { v, ok := data.Triggers[id]; return v, ok }
+func Summons() SummonRules            { return data.SummonRules }
+func Summon(id string) (Minion, bool) { v, ok := data.Minions[id]; return v, ok }
+func Automatic(id string) (Trigger, bool) {
+	v, ok := data.Triggers[id]
+	if ok {
+		return v, true
+	}
+	return actionTrigger(id)
+}
 func TriggerableSpell(id string) bool {
 	tags := data.Tags[id]
 	return slices.Contains(tags, "Triggerable") && slices.Contains(tags, "Spell") && !slices.Contains(tags, "Meta")

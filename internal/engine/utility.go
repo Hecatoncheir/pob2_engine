@@ -24,7 +24,7 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return a, true
 	}
 	switch a.Root.ID {
-	case "ArchmagePlayer", "BlinkReservationPlayer":
+	case "ArchmagePlayer", "BlinkReservationPlayer", "HeartOfIcePlayer", "FreezingMarkPlayer":
 		return a, true
 	case "GhostDancePlayer", "ShroudPlayer", "LifeRemnantsPlayer":
 		return a, true
@@ -86,6 +86,11 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 		return
 	}
 	switch a.ID {
+	case "FreezingMarkPlayer":
+		prepareFreezingMark(r, g, a, mods, source)
+	case "HeartOfIcePlayer":
+		r.Modifiers.Add("HeartOfIceLevel", modifier.Base, float64(g.Level), source)
+		s["HeartOfIceChillMorePct"] = a.QualityBonus(g.Quality, "active_skill_chill_effect_+%_final")
 	case "BlinkReservationPlayer":
 		speed := append(utilityModifiers(r), mods...).Resolve("CooldownRecovery", nil)
 		s["BlinkCooldownRecoveryPct"] = float64(g.Quality) * .5

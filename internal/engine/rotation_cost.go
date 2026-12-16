@@ -66,6 +66,8 @@ type fight struct {
 	waitForMana                            bool
 	stance                                 brokenStance
 	walls                                  []wallEvent
+	attacks                                []scheduledAttack
+	parriedChance                          float64
 	spikeGroups                            []*damageGroup
 	manaWait                               float64
 	hazards                                hazardState
@@ -86,6 +88,7 @@ func budget(m build.Model, s map[string]float64) *fight {
 	mana := s["ManaUnreserved"]
 	life := max(0, s["LifeUnreserved"]-1)
 	frost := newFrost(m)
+	frost.mark = newFreezingMark(s, configured(m, "freezeRate", 0))
 	if p := s["EnemyAilmentThresholdMultiplier"]; p > 0 {
 		frost.threshold *= p
 	}
@@ -234,6 +237,10 @@ func (f *fight) report(s map[string]float64) {
 	}
 	f.frost.report(s, f.seconds)
 	for _, b := range f.banks {
+		if b.cost > 0 {
+			s["InvocationEnergyCost"] += b.cost
+			s["Invocations"] += b.invocations
+		}
 		s["TriggerEnergyGained"] += b.generated
 		s["TriggerEnergyRemaining"] += b.energy
 		s["TriggerActivations"] += b.fired
@@ -257,17 +264,14 @@ func (f *fight) until(next float64) {
 		if len(f.walls) > 0 {
 			limit = min(limit, f.walls[0].at)
 		}
+		if len(f.attacks) > 0 {
+			limit = min(limit, f.attacks[0].at)
+		}
 		limit = f.ice.boundary(limit)
 		limit = f.hazards.boundary(limit)
 		dt := limit - f.now
 		for _, b := range f.banks {
-			if b.nextInvocation > 0 {
-				dt = min(dt, max(0, b.nextInvocation-f.now))
-				continue
-			}
-			if speed := b.external * b.gain; speed > 0 {
-				dt = min(dt, max(0, b.capacity-b.energy)/speed)
-			}
+			dt = b.boundary(f.now, dt)
 		}
 		f.advance(min(next, f.now+dt))
 		f.receiveDefence()
@@ -275,7 +279,7 @@ func (f *fight) until(next float64) {
 			return
 		}
 		for _, b := range f.banks {
-			if b.external > 0 || b.nextInvocation > 0 {
+			if b.external > 0 || b.nextInvocation > 0 || b.cost > 0 {
 				f.charge(b, b.external*dt)
 			}
 		}
@@ -286,6 +290,7 @@ func (f *fight) until(next float64) {
 		}
 		f.ice.tick(f)
 		f.expireWalls()
+		f.releaseAttacks(false)
 		f.checkTraps(false)
 		f.processDelayed()
 		f.processPulses()

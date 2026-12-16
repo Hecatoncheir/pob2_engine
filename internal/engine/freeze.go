@@ -10,6 +10,7 @@ import (
 // Порог относится к одной цели. Точный порог нужно ввести отдельно,
 // он не равен автоматически порогу поджога или шока.
 type frostMeter struct {
+	mark                                    freezingMark
 	threshold, amount, until, uptime, count float64
 }
 
@@ -28,7 +29,7 @@ func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
 	if !ok {
 		mult = d.Mods.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
 	}
-	gain := d.ColdBuildup() * mult
+	gain := d.ColdBuildup() * mult * f.mark.multiplier(now)
 	if pct := d.Stats["FreezeReadyPct"]; pct > 0 && gain > 0 && f.amount >= f.threshold*pct/100 {
 		f.amount = f.threshold
 	}
@@ -36,6 +37,7 @@ func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
 	if f.amount+1e-9 < f.threshold {
 		return false
 	}
+	f.mark.consume(now)
 	f.count++
 	f.amount = 0
 	f.until = now + clientmeta.Ailments().FreezeSeconds*(1+d.Mods.Resolve("FreezeDuration", nil).Increased/100)
@@ -44,6 +46,7 @@ func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
 }
 
 func (f frostMeter) report(stats map[string]float64, seconds float64) {
+	f.mark.report(stats, seconds)
 	if f.threshold <= 0 {
 		return
 	}

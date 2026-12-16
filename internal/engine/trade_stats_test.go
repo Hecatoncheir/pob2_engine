@@ -54,3 +54,42 @@ func TestTradeCatalogAndSearch(t *testing.T) {
 		}
 	}
 }
+
+func TestTradeItemStats(t *testing.T) {
+	w := newSession(t)
+	input := "Rarity: RARE\nЗимний сумрак\nПлащ пройдохи\n+86 to maximum Life\n+27% to Fire Resistance\n+27% to Lightning Resistance\n53% increased Evasion Rating and Energy Shield"
+	page, err := w.trade("getTradeCatalog", row{"slot": "Body Armour", "itemText": input, "limit": 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	filters := page["itemFilters"].([]row)
+	if len(filters) != 4 || len(page["unmatched"].([]string)) > 0 {
+		t.Fatal(filters, page["unmatched"])
+	}
+	for i, id := range []string{"3299347043", "3372524247", "1671376347", "1999113824"} {
+		if filters[i]["id"] != "explicit.stat_"+id || filters[i]["min"] != []float64{86, 27, 27, 53}[i] {
+			t.Fatal(filters)
+		}
+	}
+	index, _ := tradeStats()
+	data := index.suggest("Редкость: Редкий\n+86 к максимуму здоровья\n+27% к сопротивлению огню\n+27% к сопротивлению молнии\n53% повышение уклонения и энергетического щита\n+32 неизвестное свойство")
+	if len(data.filters) != 4 || len(data.unmatched) != 1 {
+		t.Fatal(data.filters, data.unmatched)
+	}
+	for i, v := range data.filters {
+		if v["id"] != filters[i]["id"] || v["min"] != filters[i]["min"] {
+			t.Fatal(v, filters[i])
+		}
+	}
+}
+
+func TestTradeItemRejectsAmbiguousStats(t *testing.T) {
+	index := tradeIndex{numeric: map[string]bool{"implicit.life": true}, patterns: map[string]string{}}
+	index.addPattern("explicit.one", "# to maximum Life")
+	index.addPattern("explicit.two", "# to maximum Life")
+	index.addPattern("implicit.life", "# to maximum Life")
+	data := index.suggest("Implicits: 1\n{range:0.1}+9 to maximum Life\n+80 to maximum Life\n+30 to maximum Life (implicit)")
+	if len(data.filters) != 1 || data.filters[0]["id"] != "implicit.life" || data.filters[0]["min"] != 9.0 || len(data.unmatched) != 2 {
+		t.Fatal(data.filters, data.unmatched)
+	}
+}

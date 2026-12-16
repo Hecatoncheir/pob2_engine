@@ -16,6 +16,14 @@ func (w *Workbench) tradeCatalog(slot string, args row) (row, error) {
 	if num(args, "offset") > 0 {
 		return catalog, nil
 	}
+	if text := str(args, "itemText"); text != "" {
+		index, err := tradeStats()
+		if err != nil {
+			return nil, err
+		}
+		match := index.suggest(text)
+		catalog["itemFilters"], catalog["unmatched"] = match.filters, match.unmatched
+	}
 	names := []string{}
 	for _, it := range w.Items {
 		if slices.Contains(it.Slots, slot) {

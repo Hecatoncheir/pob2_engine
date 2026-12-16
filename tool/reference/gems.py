@@ -87,11 +87,17 @@ TRIGGERS = {
     "CastOnCritical",
     "CastWhileChannelling",
     "CastOnBlock",
+    "CastOnMeleeKill", "CastOnMeleeStun", "CastWhenStunned", "CastWhenDamageTaken",
+    "CastOnDodge", "CastOnCharmUse", "CastOnMinionDeath", "ElementalInvocation",
+    "ReapersInvocation", "BarrierInvocation", "AscendancyFireSpellOnHit",
+    "LightningSpellOnHit", "Spellslinger", "ManaforgedInvocation",
 }
 
 
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
+    if key=="DarkEffigy":
+        c["effigyChaosDebuffs"] = 1
     if "IceCrystal" in tags:
         c["iceCrystalDelay"] = 1
     if "ThrowsTrap" in tags:
@@ -120,9 +126,14 @@ def build(main, profile, support=None, level=10):
     tags = profile.get("tags", [])
     add(skill, main, level)
     if key in TRIGGERS:
-        add(skill, {"id": "Metadata/Items/Gem/SkillGemFireball", "levels": [10]})
+        spell = "Metadata/Items/Gem/SkillGemFireball"
+        if key == "LightningSpellOnHit":
+            spell = "Metadata/Items/Gems/SkillGemArc"
+        add(skill, {"id": spell, "levels": [10]})
     if support:
         add(skill, support)
+        if support["id"].endswith("SupportGemTulsAvalanche"):
+            ET.SubElement(doc.find(".//ConfigSet"),"Input",name="blockRate",number="2")
     weapon = profile.get("weapon")
     if "ThrowsTrap" in tags or key == "AscendancyDartTraps":
         weapon = "trap"
@@ -132,6 +143,8 @@ def build(main, profile, support=None, level=10):
             ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(count))
     if key == "PlayerDefault2HMace":
         weapon = "two_hand_mace"
+    if key=="FlameEffigy":
+        ET.SubElement(doc.find(".//ConfigSet"),"Input",name="enemyIgnited",boolean="true")
     equip(doc, weapon)
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
@@ -171,6 +184,7 @@ def run(args, entries):
 
 # Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
 PAIRS = {
+    "Capacitor": "ElementalInvocation",
     "CrescendoThree": "Perforate",
     "OpenWound": "Perforate",
     "OpenWoundTwo": "Perforate",

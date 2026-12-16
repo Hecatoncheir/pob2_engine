@@ -54,9 +54,6 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 			continue
 		}
 		used[c.family(g.ID)] = true
-		if rule.Effects["seals"] > 0 && gems[0].ID != orbID {
-			warn(r, source, "Печати Высвобождения пока учитываются только у Сферы бурь.")
-		}
 		percent, ok := rule.Costs[g.Level]
 		if !ok || percent <= 0 {
 			known = false
@@ -69,6 +66,9 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 			continue
 		}
 		if r.Stats["LinkedLevel"] > 0 && linkedSupport(r, g, source) {
+			continue
+		}
+		if sealSupport(m, r, g, source) {
 			continue
 		}
 		if attackSupport(r, g, source, gems[0].ID) {

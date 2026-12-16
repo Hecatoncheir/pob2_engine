@@ -19,8 +19,9 @@ type tradeStat struct {
 }
 
 type tradeIndex struct {
-	entries []tradeStat
-	numeric map[string]bool
+	patterns map[string]string
+	entries  []tradeStat
+	numeric  map[string]bool
 }
 
 var tradeStats = sync.OnceValues(func() (*tradeIndex, error) {
@@ -33,10 +34,12 @@ var tradeStats = sync.OnceValues(func() (*tradeIndex, error) {
 	if err = json.NewDecoder(stream).Decode(&values); err != nil {
 		return nil, err
 	}
-	index := &tradeIndex{numeric: make(map[string]bool, len(values))}
+	index := &tradeIndex{patterns: map[string]string{}, numeric: make(map[string]bool, len(values))}
 	for _, v := range values {
 		numeric := strings.Contains(v[1], "#")
 		index.numeric[v[0]] = numeric
+		index.addPattern(v[0], v[1])
+		index.addPattern(v[0], v[2])
 		index.entries = append(index.entries, tradeStat{v[0], v[1], v[2], numeric})
 	}
 	return index, nil

@@ -601,6 +601,9 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		addMinionBase(r, skill, v, source)
 		return ""
 	}
+	if skill.ID == darkEffigy || skill.ID == flameEffigy {
+		return addEffigy(m, r, skill, source)
+	}
 	if a, ok := heraldHit(skill.ID); ok {
 		return c.addHerald(m, r, skill, a, source)
 	}

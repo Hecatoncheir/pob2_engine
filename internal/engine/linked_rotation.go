@@ -332,7 +332,7 @@ func (f *fight) linkedStrike(g *damageGroup, h linkedHit, index int, weight floa
 
 func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, index int, weight float64) {
 	a := g.link
-	h.extraCold = max(h.extraCold, f.gains.cold.at(f.now))
+	h.extraCold = max(h.extraCold, f.gains.cold.at(f.now)) + f.frost.mark.cold(f.now)
 	h.extraPhysical = f.gains.physical.at(f.now)
 	h.extraLightning = f.gains.lightning.at(f.now) + f.gains.thrill.at(f.now)
 	h.extraFire = f.gains.fire.at(f.now)

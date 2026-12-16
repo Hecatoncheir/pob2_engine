@@ -1,0 +1,71 @@
+"""Проверка событий боя через MCP на документах аудита gems.py."""
+
+import argparse
+import csv
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+from gems import Client
+from support_scenarios import report, with_conditions
+
+
+def compare(client, files, name, stat, low, high, *, extra=None, automatic=False):
+    doc = ET.parse(files[name]).getroot()
+    if extra:
+        doc.find(".//SkillSet").append(ET.parse(files[extra]).find(".//Skill"))
+    if automatic:
+        config = doc.find(".//ConfigSet")
+        config.remove(config.find("Input[@name='triggerEnergyRate']"))
+    values = []
+    for inputs in (low, high):
+        with_conditions(doc, inputs)
+        stats, issues = report(client, doc)
+        if issues:
+            raise ValueError((name, inputs, issues))
+        values.append(stats.get(stat, 0))
+    if not values[1] > values[0]:
+        raise ValueError((name, stat, values))
+    print(name, stat, *values)
+
+
+def run(engine, folder):
+    with (folder / "gems.csv").open(encoding="utf-8", newline="") as stream:
+        files = {row["ID"].split("/")[-1]: folder / "xml" / row["XML"]
+                 for row in csv.DictReader(stream)}
+    client = Client(str(engine.resolve()))
+    try:
+        for name, key, rate in [
+            ("CastOnDodge", "dodgeMetresPerSecond", 3),
+            ("CastOnMeleeKill", "meleeKillsPerSecond", 10),
+            ("CastOnMeleeStun", "meleeHeavyStunsPerSecond", 4),
+            ("CastWhenStunned", "playerStunsPerSecond", 30),
+            ("CastOnCharmUse", "charmChargesPerSecond", 20),
+            ("CastOnMinionDeath", "minionDefenceLostPerSecond", 100),
+        ]:
+            compare(client, files, "SkillGem" + name, "TriggeredCasts",
+                    {key: 0}, {key: rate}, automatic=True)
+        for name, key, low, high in [
+            ("DarkEffigy", "effigyChaosDebuffs", 1, 2),
+            ("FlameEffigy", "enemyIgnited", False, True),
+            ("FangsOfFrost", "enemyParried", False, True),
+        ]:
+            compare(client, files, "SkillGem" + name, "FullDPS", {key: low}, {key: high})
+        compare(client, files, "SkillGemIceNova", "FullDPS",
+                {"freezeThreshold": 100000}, {"freezeThreshold": 1},
+                extra="SkillGemFreezingMark")
+        compare(client, files, "SkillGemIceNova", "HeartOfIceActive",
+                {"presenceDistance": 30}, {"presenceDistance": 1},
+                extra="SkillGemHeartOfIce")
+        compare(client, files, "SupportGemTulsAvalanche", "Group1BrokenSeals",
+                {"blockRate": 0}, {"blockRate": 2})
+    finally:
+        client.p.stdin.close()
+        client.p.wait(15)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("engine", type=Path)
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    run(args.engine, args.folder)

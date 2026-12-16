@@ -257,6 +257,11 @@ type ailment struct {
 
 func (d SkillDamage) effect(name string, average, duration, step float64) ailment {
 	a := ailment{name: name, limit: 1}
+	if name == "Shock" {
+		if factor := d.Mods.Resolve("ShockAsDamage", nil); factor.Known {
+			average = factor.Apply(average, modifier.Exact)
+		}
+	}
 	if average <= 0 || d.Mods.Resolve("Cannot"+name, nil).Known {
 		return a
 	}

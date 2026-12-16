@@ -32,18 +32,21 @@ func (f *fight) stack(g *damageGroup) float64 {
 }
 
 func (f *fight) charge(b *triggerBank, base float64) {
-	if b.nextInvocation > 0 {
-		if f.now+timeEpsilon < b.nextInvocation {
-			return
-		}
-		b.nextInvocation += 2
-	}
 	b.generated += base * b.gain
 	b.energy += base * b.gain
+	if b.cost > 0 {
+		b.energy = min(b.energy, b.capacity)
+		f.invoke(b)
+		return
+	}
 	if b.energy+1e-9 < b.capacity {
 		return
 	}
 	b.energy = b.capacity * b.refund
+	f.fireBank(b)
+}
+
+func (f *fight) fireBank(b *triggerBank) {
 	b.fired++
 	for _, spell := range b.spells {
 		if f.now+1e-9 < spell.ready {
@@ -89,6 +92,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	g.weight += factor
 	original := g.damage
 	g.applyConduit(f.mana.current, factor)
+	g.applyMark(f.frost.mark.cold(f.now), factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
 	g.damage = g.empoweredCritical(g.damage, factor)
 	g.damage = f.grantHit(g, g.lightningShot(g.damage))
@@ -115,6 +119,10 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
 	}
 	f.remnantHit(g.damage.Stats)
+	if g.pulses != nil && g.pulses.effigy != nil {
+		g.damage = original
+		return
+	}
 	f.drainBoosted(g, g.damage, boost)
 	if g.automatic {
 		frozen := f.frost.hit(g.damage, f.now, f.seconds)
@@ -156,7 +164,11 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	}
 	e := g.damage.Events(prior)
 	for _, b := range f.banks {
-		f.charge(b, b.fromHit(e, frozen))
+		gain := b.fromHit(e, frozen)
+		if !b.override && b.profile.Melee > 0 && clientmeta.HasTag(g.id, "Melee") && clientmeta.HasTag(g.id, "Attack") {
+			gain += b.power * b.profile.Melee * g.damage.ExpectedHits()
+		}
+		f.charge(b, gain)
 	}
 }
 
@@ -301,13 +313,19 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 		if f.dead || end > f.seconds+1e-9 {
 			break
 		}
+		rapid := 0
 		if i == 0 {
+			rapid = g.openSeals(f.now, &plan)
 			plan.factor = f.ancestor(g, plan.factor)
 			g.uses++
+			f.fromCast(g)
 		}
 		f.finishStrike(g, plan, surge && i == 0, apparition && i == 0)
 		if i == 0 {
 			f.cascadeStrike(g, plan.factor)
+			for range rapid {
+				f.strike(g, plan.factor*(1+g.bonus("RepeatDamage")/100))
+			}
 		}
 		cast = rules.Number("repeat_period", g.damage.Stats["Speed"], g.charge.RepeatSpeed)
 	}
@@ -318,6 +336,9 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 		f.detonate()
 	} else if len(f.hazards.clouds) > 0 && clientmeta.HasTag(g.id, "Detonator") {
 		f.explodeClouds()
+	}
+	if len(f.attacks) > 0 && (g.series == nil || g.series.id != "ExplosiveSpearPlayer") && clientmeta.HasTag(g.id, "Detonator") {
+		f.releaseAttacks(true)
 	}
 	f.breakObjects(g)
 	f.strike(g, plan.factor)
@@ -540,6 +561,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	reportBolts(s, g.damage.Stats, prefix)
 	g.support.report(s, prefix)
+	g.reportSeals(s, prefix)
 	if g.vampiricHits > 0 {
 		s[prefix+"VampiricHits"] = g.vampiricHits
 	}

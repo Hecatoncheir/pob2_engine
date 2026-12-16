@@ -16,6 +16,7 @@ import (
 const bloodiedBlade = "ChannelledBloodiedBladePlayer"
 
 type attackSeries struct {
+	follow                                            *followup
 	final                                             clientmeta.Part
 	finalHits                                         float64
 	blood                                             *native.BleedSeries
@@ -34,6 +35,8 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
+	case "EarthquakePlayer", "StormcallerArrowPlayer", "ExplosiveSpearPlayer", "EngagePlayer", "DisengagePlayer", "FangsOfFrostPlayer", "EscapeShotPlayer", "LightningSpearPlayer":
+		return true
 	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer":
 		return true
 	case "StormWavePlayer", "WhirlingAssaultPlayer", "GaleStrikePlayer", "TempestFlurryPlayer", "RakePlayer":
@@ -109,6 +112,7 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 		assumption(r, "attack.thunder", "По основной цели учитывается удар. Снаряды от потраченных зарядов рассчитаны отдельно по соседним противникам, по одному на цель.")
 	}
 	a.configure(g, r)
+	a.setupFollowup(g, r, gem, clientmeta.Actions(g.id)[0].Root)
 }
 
 func (a *attackSeries) configure(g *damageGroup, r *calculation.Result) {
@@ -127,6 +131,9 @@ func (a *attackSeries) configure(g *damageGroup, r *calculation.Result) {
 	case "LightningArrowPlayer":
 		targets := int(a.part.Values[a.level]["lightning_arrow_maximum_number_of_extra_targets"])
 		a.spread = min(a.nearby, targets*(1+int(a.other.Stats["number_of_chains"])))
+	case "EscapeShotPlayer", "FangsOfFrostPlayer":
+		s["FreezeMultiplier"] = 1 + s["ColdHitFreezePct"]/100
+		jumpSpeed(s, a.part.Stats["skill_minimum_use_time_ms"])
 	case "VaultingImpactPlayer":
 		limit := 1000 / a.part.Stats["skill_minimum_use_time_ms"]
 		s["Speed"] = min(s["Speed"], limit)
@@ -178,7 +185,7 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 	}
 	d := g.damage
 	element := "Cold"
-	if a.id == "LightningArrowPlayer" || a.id == "FallingThunderPlayer" {
+	if a.id == "LightningArrowPlayer" || a.id == "FallingThunderPlayer" || a.id == "LightningSpearPlayer" {
 		element = "Lightning"
 	}
 	s := d.Stats
@@ -197,6 +204,9 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 }
 
 func (g *damageGroup) attackTime() float64 {
+	if seconds := g.damage.Stats["TotemPlacementSeconds"]; seconds > 0 {
+		return seconds
+	}
 	if g.drill != nil {
 		return g.drill.period(g)
 	}
@@ -278,11 +288,16 @@ func (f *fight) strike(g *damageGroup, factor float64) {
 		if a.charged > 0 {
 			a.projectile(g, factor*a.charged)
 		}
+	case "LightningSpearPlayer":
+		a.spear(f, g, factor)
 	case "IceShotPlayer", "LightningArrowPlayer":
 		a.projectile(g, factor)
 	}
 	f.strikeOnce(g, factor)
 	a.after(f, g, factor)
+	if a.follow != nil {
+		f.scheduleAttack(g, factor)
+	}
 }
 
 func (a *attackSeries) after(f *fight, g *damageGroup, factor float64) {
@@ -366,7 +381,7 @@ func freezeRank(m build.Model) int {
 }
 
 func (p *rotationPlan) prepareCold(m build.Model, r *calculation.Result, t native.Target) {
-	enabled := p.fight.ice.group != nil
+	enabled := p.fight.ice.group != nil || p.fight.frost.mark.expires > 0
 	for _, g := range p.manual {
 		if g.damage.Stats["ChaosAverage"] > 0 && (g.bonus("ChaosFreeze") > 0 || g.bonus("Unravelling") > 0) {
 			enabled = true
@@ -376,6 +391,9 @@ func (p *rotationPlan) prepareCold(m build.Model, r *calculation.Result, t nativ
 		}
 		enabled = true
 		g.damage.Stats["FreezeMultiplier"] *= g.damage.Mods.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
+		if b := g.series.follow; b != nil {
+			b.normal.damage.Stats["FreezeMultiplier"] = g.damage.Stats["FreezeMultiplier"]
+		}
 		if g.series.id == "WaveOfFrostPlayer" {
 			g.damage.Stats["FreezeReadyPct"] = clientmeta.Hazards().PrimedFreeze[freezeRank(m)]
 		}

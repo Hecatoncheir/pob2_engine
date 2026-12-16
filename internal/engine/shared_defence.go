@@ -63,12 +63,16 @@ func (f *fight) receiveDefence() {
 	p.life, p.mana = f.life.current+1, f.mana.current
 	s["HitRecentlyUptimePct"] += 100 * max(0, min(d.recentUntil, f.now)-p.at) / f.seconds
 	p.recover(f.now, s)
+	shield, hits := p.shield, d.hits
 	if p.life > 0 && f.now+1e-9 >= d.next {
 		f.receiveAttack(d)
 	}
 	s["IncomingManaLost"] += max(0, f.mana.current-p.mana)
 	s["IncomingLifeLost"] += max(0, f.life.current+1-p.life)
 	f.mana.current, f.life.current = p.mana, max(0, p.life-1)
+	if p.life > 0 && d.hits > hits {
+		f.fromIncoming(max(0, shield-p.shield))
+	}
 	if p.life <= 0 {
 		f.dead = true
 		s["DefenceDeathSeconds"] = f.now

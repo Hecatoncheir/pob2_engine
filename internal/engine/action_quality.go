@@ -32,6 +32,9 @@ var eventQuality = map[string]string{
 // Для простых прибавок берём масштаб качества непосредственно из действия
 // GGG. Радиус выводится в единицах клиента без подмены его площади.
 func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
+	if g.ID == darkEffigy || g.ID == flameEffigy {
+		return true
+	}
 	if _, ok := heraldHit(g.ID); ok {
 		return true
 	}
@@ -54,6 +57,8 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 	}
 	a := chains[0].Root
 	switch a.ID {
+	case "EarthquakePlayer", "StormcallerArrowPlayer", "FangsOfFrostPlayer", "DisengagePlayer", "EscapeShotPlayer", "LightningSpearPlayer":
+		return true
 	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer", "StormWavePlayer", "GaleStrikePlayer", "WhirlingAssaultPlayer", "TempestFlurryPlayer", "RakePlayer", "SeismicCryPlayer":
 		return true
 	}
@@ -61,6 +66,9 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		value := a.QualityBonus(g.Quality, key)
 		if key == "active_skill_base_area_of_effect_radius" && len(a.Parts) > 0 {
 			base := a.Parts[0].Stats[key]
+			if (a.ID == "ExplosiveSpearPlayer" || a.ID == "EngagePlayer") && len(a.Parts) > 1 {
+				base = a.Parts[1].Stats[key]
+			}
 			if base <= 0 {
 				return false
 			}

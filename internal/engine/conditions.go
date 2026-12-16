@@ -125,7 +125,7 @@ func spellKind(m build.Model, r *calculation.Result) string {
 	switch m.Config["projectileSpell"].Value {
 	case "":
 		gem := primaryGem(m)
-		if spellFlag(gem.ID, gem.StatSet, "base_is_projectile") {
+		if gem.ID == darkEffigy || gem.ID == flameEffigy || spellFlag(gem.ID, gem.StatSet, "base_is_projectile") {
 			return "projectileSpell"
 		}
 		return "spell"

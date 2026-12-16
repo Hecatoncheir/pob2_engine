@@ -13,6 +13,7 @@ import (
 
 func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id string) {
 	switch id {
+	case "EngagePlayer", "DisengagePlayer", "FangsOfFrostPlayer", "EscapeShotPlayer", "StormcallerArrowPlayer", "LightningSpearPlayer":
 	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer":
 		chargeStrike(m, r, g, source, id)
 		return
@@ -31,6 +32,15 @@ func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id 
 		r.Modifiers.Add("StunBuildup", modifier.More, v, source)
 	}
 	switch id {
+	case "EscapeShotPlayer", "FangsOfFrostPlayer":
+		s["ColdHitFreezePct"] = value("active_skill_hit_damage_freeze_multiplier_+%_final")
+		r.Modifiers.Add("ChillMagnitude", modifier.More, value("active_skill_chill_effect_+%_final"), source)
+	case "StormcallerArrowPlayer":
+		r.Modifiers.Add("ShockDuration", modifier.Increase, value("shock_duration_+%"), source)
+	case "LightningSpearPlayer":
+		s["SpearShards"] = a.Parts[1].Value(g.Level, "base_number_of_projectiles") + math.Floor(value("base_number_of_projectiles"))
+		r.Modifiers.Add("ShockChance", modifier.More, value("active_skill_shock_chance_+%_final"), source)
+		assumption(r, source, "Копья и осколки поражают разные соседние цели с той же защитой, по одному попаданию на противника. Их урон показан отдельно.")
 	case "StormWavePlayer":
 		r.Modifiers.Add("ShockChance", modifier.More, value("active_skill_shock_chance_+%_final"), source)
 	case "RakePlayer":
@@ -111,6 +121,7 @@ func chargeStrike(m build.Model, r *calculation.Result, g build.Gem, source, id 
 	p := a.Parts[0]
 	quality := func(key string) float64 { return a.QualityBonus(g.Quality, key) }
 	switch id {
+	case "EngagePlayer", "DisengagePlayer", "FangsOfFrostPlayer", "EscapeShotPlayer", "StormcallerArrowPlayer", "LightningSpearPlayer":
 	case "FlickerStrikePlayer":
 		r.Modifiers.Add("CritChance", modifier.More, quality("active_skill_critical_strike_chance_+%_final"), source)
 		r.Stats["RepeatsPerPowerCharge"] = p.Stats["flicker_strike_additional_flickers_from_power_charges"]

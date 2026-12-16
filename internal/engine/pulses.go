@@ -8,10 +8,13 @@ import (
 )
 
 type pulsePlan struct {
+	effigy                    *effigyPlan
 	interval, delay, duration float64
 	limit                     int
 }
 type pulseStream struct {
+	start           float64
+	volley          int
 	drill           bool
 	count           int
 	group           *damageGroup
@@ -52,6 +55,15 @@ func (f *fight) beginPulses(g *damageGroup, factor float64) {
 		return
 	}
 	start := f.now + p.delay
+	if p.effigy != nil {
+		g.ready = f.now + p.duration
+		f.replaceStreams(g, f.now)
+		stream := pulseStream{group: g, start: f.now, at: start, end: g.ready, factor: factor}
+		if stream.pending(f.seconds) {
+			f.pulses = append(f.pulses, stream)
+		}
+		return
+	}
 	f.replaceStreams(g, start)
 	stream := pulseStream{group: g, at: start, end: start + p.duration, factor: factor}
 	if p.delay == 0 {
@@ -104,7 +116,11 @@ func (f *fight) processPulses() {
 			if p.count > 0 {
 				continue
 			}
-			p.at += p.group.pulses.interval
+			if e := p.group.pulses.effigy; e != nil {
+				p.nextVolley(e)
+			} else {
+				p.at += p.group.pulses.interval
+			}
 		}
 		if p.pending(f.seconds) {
 			rest = append(rest, p)
@@ -117,6 +133,10 @@ func (f *fight) processPulses() {
 }
 
 func (f *fight) deliver(p pulseStream) {
+	if p.group.pulses != nil && p.group.pulses.effigy != nil {
+		f.volley(p, p.group.pulses.effigy)
+		return
+	}
 	for range max(1, p.count) {
 		if f.steps >= eventLimit {
 			return
