@@ -446,7 +446,7 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 }
 
 func (p *rotationPlan) prepareWithoutTraps(m build.Model, r *calculation.Result) {
-	if r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
+	if p.fight.chainState.kills || r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
 		r.Stats["LifeOnKill"] = math.Floor(r.Stats["Life"] * r.Stats["LifeOnKillPct"] / 100)
 		p.fight.hazards.kills.prepare(m, r, p.manual)
 	}
@@ -503,25 +503,13 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {
+	if g.sequence != nil && g.sequence.gated {
+		return max(g.ready, g.sequence.earliest(f))
+	}
 	if g.bell != nil {
 		return g.bell.nextUse(f.now, g.ready, f.seconds)
 	}
-	if g.grenade != nil {
-		if f.readyFor(g) {
-			return f.now
-		}
-		return g.grenade.next
-	}
-	if g.link != nil {
-		if f.readyFor(g) {
-			return f.now
-		}
-		return max(f.now, g.link.next)
-	}
-	if f.independent && f.readyFor(g) {
-		return f.now
-	}
-	return max(g.ready, f.now)
+	return f.nextGroupUse(g)
 }
 
 func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {
@@ -553,4 +541,23 @@ func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {
 		}
 	}
 
+}
+
+func (f *fight) nextGroupUse(g *damageGroup) float64 {
+	if g.grenade != nil {
+		if f.readyFor(g) {
+			return f.now
+		}
+		return g.grenade.next
+	}
+	if g.link != nil {
+		if f.readyFor(g) {
+			return f.now
+		}
+		return max(f.now, g.link.next)
+	}
+	if f.independent && f.readyFor(g) {
+		return f.now
+	}
+	return max(g.ready, f.now)
 }

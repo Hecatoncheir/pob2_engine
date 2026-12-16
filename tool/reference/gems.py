@@ -11,10 +11,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from audit import Client
+import chain_cases
 
 ROOT = Path(__file__).resolve().parents[2]
 WEAPONS = {
     "trap": "Clay Trap",
+    "talisman": "Changeling Talisman",
     "staff": "Wrapped Quarterstaff",
     "mace": "Wooden Club",
     "two_hand_mace": "Felled Greatclub",
@@ -288,7 +290,8 @@ def build(main, profile, support=None, level=10):
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="perfectTiming", boolean="true")
     if key in GRANTED_CASES:
         granted_trigger(doc, key)
-    prepare_equipment(doc, key, tags, profile.get("weapon"))
+    prepare_equipment(doc, key, tags, chain_cases.WEAPONS.get(key, profile.get("weapon")))
+    chain_cases.prepare(doc, key, extra_skill)
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
     return ET.tostring(doc.getroot(), encoding="unicode")
@@ -299,7 +302,7 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"AscendancyDartTraps", "TempestBell", "ScrapCollector", *GRANTED_CASES}
+    paired = {"AscendancyDartTraps", "TempestBell", "ScrapCollector", *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if r["groups"] != expected or len(groups) != expected:
         raise ValueError(f"Ожидалось групп {expected}, в документе {len(groups)}, в расчёте {r['groups']}")

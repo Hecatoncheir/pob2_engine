@@ -65,6 +65,7 @@ func (k *killEvents) process(f *fight) {
 	}
 	k.next += k.interval
 	f.remnants.kill(f)
+	f.chainKill()
 	f.life.addLeech(f.now, k.bloodLoss*k.leech.Amount*(1-f.resistance/100), k.leech)
 	amount := k.life
 	if k.fullProgress.take(k.fullChance) > 0 {

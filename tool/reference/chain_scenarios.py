@@ -1,0 +1,120 @@
+"""Проверка всех 113 цепочек из отчёта 7.9 и парные проверки через MCP."""
+
+import argparse
+import csv
+import json
+import math
+from collections import Counter
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+from gems import Client, ROOT, check
+from support_scenarios import with_conditions
+
+# Для каждой исполняемой цепочки меняем условие, оставляя тот же камень.
+CASES = {
+    "WolfShred": ("Group1IceFragmentsPlayerStrikes", {"enemyFrozen": False}),
+    "GravenStakes": ("Group1GravenStakesExplosionPlayerStrikes", {"rotationSeconds": 2}),
+    "ShockwaveTotem": ("Group1ShockwaveTotemJaggedQuakePlayerStrikes", {"onJaggedGround": False}),
+    "ArtilleryBallista": ("Group1SiegeBallistaProjectileExplodePlayerStrikes", {"ballistaExplosionSeconds": 10}),
+    "RipwireBallista": ("Group1DPS", {"chainProjectiles": 3}),
+    "Stormhunt": ("Group1StormshroudPlayerStrikes", {"perfectTiming": False}),
+    "SiegeOfSands": ("Group1CloneSiegeOfSandsDashPlayerStrikes", {"sandStages": 0}),
+    "SiegeOfTime": ("Group1SandSpent", {"timeInfusedSand": 29}),
+    "VoltaicBarrier": ("Group1VoltaicBarrierTriggeredChainLightningPlayerStrikes", {"throughVoltaicBarrier": False}),
+    "RainOfBlades": ("Group1Strikes", {"hitChance": 0}),
+    "ChargedStaff": ("Group1Strikes", {"powerCharges": 0}),
+    "SlicingWinds": ("Group1Strikes", {"frenzyCharges": 0}),
+    "ShockAndAwe": ("Group1Strikes", {"initialGlory": 0}),
+    "LingeringIllusion": ("Group1RemnantsCollected", {"remnantPickupSeconds": 6}),
+    "TrailOfCaltrops": ("Group1Strikes", {"dodgeRollsPerSecond": 0}),
+    "GrimFeast": ("Group1MinionsRevived", {"grimRemnants": 0}),
+    "StoneWard": ("ChainGuardAbsorbed", {"preventedPhysicalDamage": 0}),
+    "Convalescence": ("Group1Recharges", {"initialShield": 200, "incomingInterval": 20}),
+    "InfernalCry": ("Group1Strikes", {"trapKillsPerSecond": 0}),
+    "Intimidate": ("Group1Strikes", {"warcryPower": 0}),
+    "FortifyingCry": ("Group1GuardGranted", {"warcryPower": 0}),
+}
+for name in ("WarBanner", "DefianceBanner", "DreadBanner"):
+    CASES[name] = ("Group1BannerSeconds", {"initialGlory": 0, "enemyPower": 0})
+for name in ("ShadowIllusion", "AscendancyVoidIllusion"):
+    CASES[name] = ("Group1Strikes", {"shadeLifetime": 2})
+for name in ("FragmentsOfThePast", "AscendancyFragmentsOfThePast"):
+    CASES[name] = ("Group1" + name + "FragmentPlayerStrikes", {"rotationSeconds": 3})
+
+
+def records():
+    with (ROOT / "tool/reference/gems-7.9.csv").open() as source:
+        for row in csv.DictReader(source):
+            if row["Сообщения"].startswith("Не рассчитана последовательность"):
+                yield row
+
+
+def verify_pair(client, xml, key, stats):
+    metric, changes = CASES[key]
+    doc = ET.fromstring(xml)
+    with_conditions(doc, changes)
+    control, issues = check(client, ET.tostring(doc, encoding="unicode"))
+    old, new = control.get(metric, 0), stats.get(metric, 0)
+    if issues or new <= 0 or old != 0:
+        if key != "RipwireBallista" or issues or old <= new or new <= 0:
+            raise ValueError(f"{key} — {metric}, контроль {old}, опыт {new}, {issues}")
+    return metric, old, new
+
+
+def verify_command(client, xml, stats):
+    doc = ET.fromstring(xml)
+    with_conditions(doc, {"minionSpecial": True, "minionCount": 1})
+    result, issues = check(client, ET.tostring(doc, encoding="unicode"))
+    cost = stats["MinionCommandManaCost"]
+    if result.get("MinionCommands") != 1 or not math.isclose(result.get("MinionCommandMana", 0), cost):
+        raise ValueError(f"Неверное списание маны за команду {cost}, {issues}")
+    if not issues:
+        raise ValueError("Нельзя считать команду полным расчётом приспешника")
+    return "MinionCommands", stats.get("MinionCommands", 0), result["MinionCommands"]
+
+
+def examine(client, folder, row, graph):
+    gem = row["ID"]
+    key = gem.split("SkillGem")[-1]
+    xml = (folder / "xml" / row["XML"]).read_text()
+    if ET.fromstring(xml).find(".//Gem").get("gemId") != gem:
+        raise ValueError("Изменился порядок каталога")
+    stats, issues = check(client, xml)
+    children = graph[gem][0]["linked"]
+    if stats.get("LinkedActions") != len(children):
+        raise ValueError(f"Пропущена часть цепочки {key}")
+    if key in CASES:
+        if issues:
+            raise ValueError(f"{key} — {issues}")
+        return "событие", verify_pair(client, xml, key, stats)
+    if "MinionCommandManaCost" in stats:
+        return "только команда", verify_command(client, xml, stats)
+    if not issues:
+        raise ValueError(f"Отсутствует проверка результата {key}")
+    return "частично", ("LinkedActions", "", len(children))
+
+
+def audit(engine, folder):
+    graph = json.loads((ROOT / "internal/domain/clientmeta/actions.json").read_text())["actions"]
+    client = Client(str(engine.resolve()))
+    counts = Counter()
+    try:
+        for row in records():
+            status, details = examine(client, folder, row, graph)
+            counts[status] += 1
+            print(row["ID"], status, *details, sep="\t")
+    finally:
+        client.p.stdin.close()
+        client.p.wait(15)
+    if sum(counts.values()) != 113 or counts["событие"] != len(CASES):
+        raise ValueError(f"Изменилась выборка {counts}")
+    print(dict(counts))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("engine", type=Path)
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    audit(args.engine, args.folder)

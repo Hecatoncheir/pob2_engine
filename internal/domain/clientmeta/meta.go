@@ -149,6 +149,7 @@ func init() {
 	graph = loadActions()
 	activeAttributes = loadAttributes()
 	loadBolts()
+	loadChainTimes()
 	for i, item := range data.Items {
 		data.Items[i].ReloadMS = bolts.ReloadMS[item.ID]
 	}

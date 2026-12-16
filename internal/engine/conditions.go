@@ -76,7 +76,8 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 	attacks := clientmeta.Attacks(primaryGem(m).ID)
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
 	_, herald := heraldHit(primaryGem(m).ID)
-	attack := len(attacks) > 0 || linked || herald
+	_, chain, sequenceAttack := attackSequence(primaryGem(m))
+	attack := len(attacks) > 0 || linked || herald || sequenceAttack
 	if !validConditions(m, r, attack) {
 		return ""
 	}
@@ -87,10 +88,7 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 		return "attack"
 	}
 	if attack {
-		if projectileWeapon(attacks[0].Weapon, primaryGem(m)) {
-			return "projectileAttack"
-		}
-		return "melee"
+		return chain.weaponKind(m, attacks, sequenceAttack)
 	}
 	if clientmeta.ChargeAction(primaryGem(m).ID).Kind == "warcry" {
 		return "secondary"
@@ -322,4 +320,14 @@ func applyTiming(r *calculation.Result) {
 		return
 	}
 	r.Stats["Cooldown"] = base / rate
+}
+
+func (chain sequenceRule) weaponKind(m build.Model, attacks []clientmeta.Attack, sequenceAttack bool) string {
+	if sequenceAttack {
+		return chain.hitKind()
+	}
+	if projectileWeapon(attacks[0].Weapon, primaryGem(m)) {
+		return "projectileAttack"
+	}
+	return "melee"
 }

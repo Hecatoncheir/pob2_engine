@@ -11,6 +11,9 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
+	shieldStart                                           float64
+	uninterrupted                                         float64
+	chainGuard, guardEnd                                  float64
 	shared                                                bool
 	reserved                                              []delayedDamage
 	adaptedAt                                             []float64
@@ -55,7 +58,11 @@ func (p *defenceSeries) restore(at float64, s map[string]float64) {
 	}
 	charge := max(0, at-max(p.recharge, p.at))
 	p.life = min(s["LifeUnreserved"], p.life+charge*s["LifeRechargePerSecond"])
-	p.shield = min(s["EnergyShield"], p.shield+charge*s["EnergyShieldRechargePerSecond"])
+	shieldTime := max(0, at-max(p.shieldStart, p.at))
+	p.shield = min(s["EnergyShield"], p.shield+shieldTime*s["EnergyShieldRechargePerSecond"])
+	if p.shield >= s["EnergyShield"] {
+		p.uninterrupted = 0
+	}
 	p.payDebt(at, s)
 	p.applyDot(at, s)
 	p.at = at
@@ -76,41 +83,9 @@ func (p *defenceSeries) applyDot(at float64, s map[string]float64) {
 
 func (p *defenceSeries) take(s map[string]float64) {
 	hit := p.adaptedHit(s) * s["DefenceRollFactor"]
-	if hit > 0 && p.life > 0 && s["LifeBeforeHitPct"] > 0 {
-		missing := max(0, s["LifeUnreserved"]-p.life)
-		p.life += missing * min(100, s["LifeBeforeHitPct"]) / 100
-	}
-	if s["DebilitateSeconds"] > 0 && p.at > 0 && s["RotationSeconds"] > 0 {
-		step := s["RotationSeconds"] / s["DebilitateSeconds"]
-		if math.Mod(p.at, step) < 1 {
-			hit *= .9
-		}
-	}
-	if pct := s["EnemyCriticalChance"]; pct > 0 {
-		hit *= 1 + pct*s["SeriesEnemyCritBonus"]/10000
-	}
-	if next := s["StyleFirstDeflect"] + s["StyleDeflections"]*s["StyleDeflectPeriod"]; next > 0 && p.at+timeEpsilon >= next {
-		hit *= 1 - s["DeflectedDamagePrevented"]/100
-		s["StyleDeflections"]++
-	}
-	if p.sorcery > 0 {
-		eligible := s["EstimatedFireHitTaken"] + s["EstimatedColdHitTaken"] + s["EstimatedLightningHitTaken"]
-		if _, ok := s["WardExtraAbsorption"]; ok {
-			eligible = s["EstimatedHitTaken"]
-		}
-		used := min(p.sorcery, hit*eligible/max(.0001, s["EstimatedHitTaken"]))
-		p.sorcery -= used
-		hit -= used
-		s["SorceryWardAbsorbed"] += used
-	}
-	hit = p.shareWithShade(s, hit)
-	hit = p.redirectTotem(hit, s)
-	if p.companion > 0 {
-		diverted := min(p.companion, hit*s["CompanionIntercept"]/100)
-		p.companion -= diverted
-		hit -= diverted
-		s["CompanionDamageTaken"] += diverted
-	}
+	hit = p.adjustIncoming(hit, s)
+	hit = p.redirectIncoming(hit, s)
+	hit = p.guardHit(hit, s)
 	hit = p.reserveNightguard(hit, s)
 	if hit <= 0 {
 		return
@@ -137,6 +112,9 @@ func (p *defenceSeries) take(s map[string]float64) {
 	}
 	p.createDecoy(s)
 	p.recharge = p.at + s["EnergyShieldRechargeDelay"]
+	if p.at >= p.uninterrupted {
+		p.shieldStart = p.recharge
+	}
 }
 
 func defenceWindow(m build.Model, r *calculation.Result) {
@@ -206,6 +184,7 @@ func initialDefenceSeries(m build.Model, s map[string]float64) defenceSeries {
 	s["DefenceRollFactor"] = incomingRoll(configured(m, "incomingMinimumPct", 100), s["IncomingUnluckyPct"])
 	if m.Config["hitRecently"].Value == "true" {
 		p.recharge = s["EnergyShieldRechargeDelay"]
+		p.shieldStart = p.recharge
 	}
 	return p
 }
@@ -229,4 +208,57 @@ func (p *defenceSeries) reserveNightguard(hit float64, s map[string]float64) flo
 	p.reserved = append(p.reserved, delayedDamage{p.at + 5, hit})
 	s["NightguardPrevented"] += hit
 	return 0
+}
+
+func (p *defenceSeries) guardHit(hit float64, s map[string]float64) float64 {
+	if p.chainGuard > 0 && p.at < p.guardEnd {
+		blocked := min(p.chainGuard, hit)
+		hit -= blocked
+		p.chainGuard -= blocked
+		s["ChainGuardAbsorbed"] += blocked
+	}
+	return hit
+}
+
+func (p *defenceSeries) adjustIncoming(hit float64, s map[string]float64) float64 {
+	if hit > 0 && p.life > 0 && s["LifeBeforeHitPct"] > 0 {
+		missing := max(0, s["LifeUnreserved"]-p.life)
+		p.life += missing * min(100, s["LifeBeforeHitPct"]) / 100
+	}
+	if s["DebilitateSeconds"] > 0 && p.at > 0 && s["RotationSeconds"] > 0 {
+		step := s["RotationSeconds"] / s["DebilitateSeconds"]
+		if math.Mod(p.at, step) < 1 {
+			hit *= .9
+		}
+	}
+	if pct := s["EnemyCriticalChance"]; pct > 0 {
+		hit *= 1 + pct*s["SeriesEnemyCritBonus"]/10000
+	}
+	if next := s["StyleFirstDeflect"] + s["StyleDeflections"]*s["StyleDeflectPeriod"]; next > 0 && p.at+timeEpsilon >= next {
+		hit *= 1 - s["DeflectedDamagePrevented"]/100
+		s["StyleDeflections"]++
+	}
+	return hit
+}
+
+func (p *defenceSeries) redirectIncoming(hit float64, s map[string]float64) float64 {
+	if p.sorcery > 0 {
+		eligible := s["EstimatedFireHitTaken"] + s["EstimatedColdHitTaken"] + s["EstimatedLightningHitTaken"]
+		if _, ok := s["WardExtraAbsorption"]; ok {
+			eligible = s["EstimatedHitTaken"]
+		}
+		used := min(p.sorcery, hit*eligible/max(.0001, s["EstimatedHitTaken"]))
+		p.sorcery -= used
+		hit -= used
+		s["SorceryWardAbsorbed"] += used
+	}
+	hit = p.shareWithShade(s, hit)
+	hit = p.redirectTotem(hit, s)
+	if p.companion > 0 {
+		diverted := min(p.companion, hit*s["CompanionIntercept"]/100)
+		p.companion -= diverted
+		hit -= diverted
+		s["CompanionDamageTaken"] += diverted
+	}
+	return hit
 }

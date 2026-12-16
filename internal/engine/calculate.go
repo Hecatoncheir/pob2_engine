@@ -143,6 +143,10 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
 	applyCombatTiming(m, &r)
+	if r.Stats["ChainAttack"] > 0 {
+		prepareHit(&r, kind, encounter, valid)
+		finishSequence(m, &r)
+	}
 	if valid && kind != "" {
 		finishLinked(&r, encounter, m)
 	}
@@ -589,58 +593,10 @@ func (c *Calculator) addMainSkill(m build.Model, r *calculation.Result) string {
 		warn(r, source, "Основного камня нет в локальном каталоге.")
 		return ""
 	}
-	if _, ok := clientmeta.Automatic(skill.ID); ok || clientmeta.ChargeAction(skill.ID).Kind == "freeze" {
+	if separateSkill(skill) {
 		return ""
 	}
-	if _, _, ok := clientmeta.LinkedAttack(skill.ID); ok {
-		return ""
-	}
-	if _, ok := utilityAction(skill.ID); ok {
-		return ""
-	}
-	skill = c.supportedLevel(group, r)
-	if _, ok := clientmeta.Summon(skill.ID); ok {
-		skill = leveledSummon(group.Gems, r.Modifiers)
-	} else {
-		applySkillStats(r, skill, source, m.Config["piercedEnemy"].Value == "true")
-		if bonus := r.Stats["MoreAgainstChilled"]; bonus > 0 && m.Config["enemyChilled"].Value == "true" {
-			r.Modifiers.Add("Damage.hit", modifier.More, bonus, source+".quality")
-		}
-	}
-	addSkillCosts(r, skill, source)
-	c.addSupports(m, r, m.MainGroup, group.Gems)
-	applyProximity(m, r)
-	if v := clientmeta.ChargeAction(skill.ID); v.Kind == "warcry" {
-		return addWarcry(r, skill, v, source)
-	}
-	if v, ok := clientmeta.Summon(skill.ID); ok {
-		addMinionBase(r, skill, v, source)
-		return ""
-	}
-	if skill.ID == darkEffigy || skill.ID == flameEffigy {
-		return addEffigy(m, r, skill, source)
-	}
-	if a, ok := heraldHit(skill.ID); ok {
-		return c.addHerald(m, r, skill, a, source)
-	}
-	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
-		return c.addAttack(m, r, source, skill, attacks)
-	}
-	switch skill.ID {
-	case remnantsID:
-		return ""
-	case stormID:
-		v := clientmeta.StormHit(skill.Level)
-		if v[1] == 0 {
-			warn(r, source, "Нет данных о стихийной буре для этого уровня.")
-			return ""
-		}
-		r.Modifiers.Add("CannotCrit", modifier.Base, 1, source)
-		r.Modifiers.Add("Seconds", modifier.Base, 0.25, source)
-		r.Stats["BaseDuration"] = 5
-		return addGemDamage(r, []any{"lightning", v[0], v[1]}, source)
-	}
-	return addSpell(r, skill, source, c.Gems[i].Damage[skill.Level])
+	return c.supportedMain(m, r, group, source, i)
 }
 
 const flameWallID = "Metadata/Items/Gems/SkillGemFlameWall"
@@ -658,14 +614,7 @@ func addSpell(r *calculation.Result, skill build.Gem, source string, damage []an
 		warn(r, source, "Для выбранного варианта рассчитано одно попадание за применение. Условия срабатывания и повторы не учтены.")
 	}
 	if len(damage) != 3 {
-		if ongoing {
-			if _, ok := r.Stats["BaseDotDPS"]; ok {
-				addCastTime(r, skill.ID, source)
-			}
-			return ""
-		}
-		warn(r, source, actionLimit(skill.ID))
-		return ""
+		return missingSpellDamage(r, skill, source, ongoing)
 	}
 	if spellFlag(skill.ID, skill.StatSet, "is_area_damage") {
 		r.Modifiers.Add("AreaSpell", modifier.Base, 1, source)
@@ -727,4 +676,84 @@ func (c *Calculator) resolveGroup(ctx context.Context, d *build.Document, e buil
 func (c *Calculator) NormalizeProgression(ctx context.Context, d *build.Document) (*build.Document, error) {
 	_, err := c.Calculate(ctx, d)
 	return d, err
+}
+
+func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill build.Gem, source string, i int) string {
+	if c.prepareSequence(m, r, skill, source) {
+		return ""
+	}
+	if v := clientmeta.ChargeAction(skill.ID); v.Kind == "warcry" {
+		return addWarcry(r, skill, v, source)
+	}
+	if v, ok := clientmeta.Summon(skill.ID); ok {
+		addMinionBase(r, skill, v, source)
+		return ""
+	}
+	if skill.ID == darkEffigy || skill.ID == flameEffigy {
+		return addEffigy(m, r, skill, source)
+	}
+	if a, ok := heraldHit(skill.ID); ok {
+		return c.addHerald(m, r, skill, a, source)
+	}
+	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
+		return c.addAttack(m, r, source, skill, attacks)
+	}
+	switch skill.ID {
+	case remnantsID:
+		return ""
+	case stormID:
+		v := clientmeta.StormHit(skill.Level)
+		if v[1] == 0 {
+			warn(r, source, "Нет данных о стихийной буре для этого уровня.")
+			return ""
+		}
+		r.Modifiers.Add("CannotCrit", modifier.Base, 1, source)
+		r.Modifiers.Add("Seconds", modifier.Base, 0.25, source)
+		r.Stats["BaseDuration"] = 5
+		return addGemDamage(r, []any{"lightning", v[0], v[1]}, source)
+	}
+	return addSpell(r, skill, source, c.Gems[i].Damage[skill.Level])
+}
+
+func missingSpellDamage(r *calculation.Result, skill build.Gem, source string, ongoing bool) string {
+	if ongoing {
+		if _, ok := r.Stats["BaseDotDPS"]; ok {
+			addCastTime(r, skill.ID, source)
+		}
+		return ""
+	}
+	if describePending(r, skill, source) {
+		return ""
+	}
+	warn(r, source, actionLimit(skill.ID))
+	return ""
+}
+
+func (c *Calculator) supportedMain(m build.Model, r *calculation.Result, group build.Group, source string, i int) string {
+	skill := c.supportedLevel(group, r)
+	if _, ok := clientmeta.Summon(skill.ID); ok {
+		skill = leveledSummon(group.Gems, r.Modifiers)
+	} else {
+		applySkillStats(r, skill, source, m.Config["piercedEnemy"].Value == "true")
+		if bonus := r.Stats["MoreAgainstChilled"]; bonus > 0 && m.Config["enemyChilled"].Value == "true" {
+			r.Modifiers.Add("Damage.hit", modifier.More, bonus, source+".quality")
+		}
+	}
+	addSkillCosts(r, skill, source)
+	c.addSupports(m, r, m.MainGroup, group.Gems)
+	applyProximity(m, r)
+	return c.mainDamage(m, r, skill, source, i)
+}
+
+func separateSkill(skill build.Gem) bool {
+	if _, ok := clientmeta.Automatic(skill.ID); ok || clientmeta.ChargeAction(skill.ID).Kind == "freeze" {
+		return true
+	}
+	if _, _, ok := clientmeta.LinkedAttack(skill.ID); ok {
+		return true
+	}
+	if _, ok := utilityAction(skill.ID); ok {
+		return true
+	}
+	return false
 }

@@ -81,4 +81,7 @@ func (p *defenceSeries) payPhased(amount float64, s map[string]float64) {
 	p.mana -= mana
 	p.life = max(0, p.life-(amount-mana))
 	p.recharge = p.at + s["EnergyShieldRechargeDelay"]
+	if p.at >= p.uninterrupted {
+		p.shieldStart = p.recharge
+	}
 }

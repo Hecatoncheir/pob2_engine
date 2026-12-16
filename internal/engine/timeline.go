@@ -89,6 +89,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
 	g.damage = g.empoweredCritical(g.damage, factor)
 	g.damage = f.grantHit(g, g.lightningShot(g.damage))
+	f.applyChainBuffs(g, factor)
 	f.strikeImpale(g)
 	boost := f.vampiricBoost(g, factor)
 	f.exposure.apply(g, f.now)
@@ -138,6 +139,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.bellContact(g)
 	f.barbedHit(g)
 	f.directControl(g)
+	f.triggerSequences(g, prior)
 	f.voltaicHit(g)
 	f.hitWindows(g, prior, frozen)
 	f.openExposure(g, prior, frozen)
@@ -224,7 +226,10 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 }
 
 func (f *fight) castTime(g *damageGroup) float64 {
-	cast := f.passivePeriod(g, g.attackTime())
+	cast := f.passivePeriod(g, g.attackTime()) / f.bannerSpeed(g)
+	if g.sequence != nil && g.sequence.kind == "wolf" {
+		cast /= g.sequence.clawSpeed()
+	}
 	s := g.damage.Stats
 	bonus := s["FullManaCastSpeedPct"]
 	if bonus == 0 || !clientmeta.IsSpell(g.id) {
@@ -247,30 +252,11 @@ func (f *fight) act(g *damageGroup) {
 	if !f.beginStrike(g, cast) {
 		return
 	}
-	surge := f.charges.surge.use(g, f.now)
-	plan := f.charges.plan(g)
-	if g.basic != nil && g.basic.throw && f.charges.pools[frenzy].current >= 1 {
-		g.basic.charged = f.charges.consume(g, frenzy, 1) > 0
+	if g.sequence != nil {
+		f.completeSequence(g, cast)
+		return
 	}
-	if g.rageFactor > 0 && clientmeta.HasTag(g.id, "Attack") {
-		plan.factor *= g.rageFactor
-	}
-	apparition := f.apparition(g)
-	plan.factor *= f.parry.consume(g.damage.Stats)
-	plan.factor *= f.sacrifice.cast(g, f.now)
-	if repeats := int(g.bonus("SpellEchoes")); repeats > 0 {
-		plan.repeats += repeats
-	} else if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {
-		plan.repeats++
-	}
-	if g.extraRepeat.take(extraRepeatChance(g)/100) > 0 {
-		plan.repeats++
-	}
-	if g.charge.Kind == "repeat" {
-		f.charges.pools[power].paused = true
-		defer func() { f.charges.pools[power].paused = false }()
-	}
-	f.repeatStrikes(g, plan, cast/(1+g.support.faster/100), surge, apparition)
+	f.planStrikes(g, cast)
 }
 
 func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
@@ -317,14 +303,11 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 			plan.factor = f.ancestor(g, plan.factor)
 			g.uses++
 			f.fromCast(g)
+			f.travelChains(g)
 		}
+
 		f.finishStrike(g, plan, surge && i == 0, apparition && i == 0)
-		if i == 0 {
-			f.cascadeStrike(g, plan.factor)
-			for range rapid {
-				f.strike(g, plan.factor*(1+g.bonus("RepeatDamage")/100))
-			}
-		}
+		f.strikeRepeats(g, plan, i, rapid)
 		cast = rules.Number("repeat_period", g.damage.Stats["Speed"], g.charge.RepeatSpeed)
 	}
 }
@@ -480,6 +463,9 @@ func (f *fight) cycle(manual []*damageGroup) {
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
+	if g.sequence != nil && g.sequence.earliest(f) > f.now+timeEpsilon {
+		return false
+	}
 	if g.grenade != nil {
 		return f.stockReady(g.grenade, g.damage.Stats)
 	}
@@ -489,13 +475,7 @@ func (f *fight) readyFor(g *damageGroup) bool {
 	if !f.hazards.active && !f.independent {
 		return true
 	}
-	if g.charge.Kind == "warcry" && f.independent && g.bonus("CryRageCost") > 0 {
-		return f.now+timeEpsilon >= g.ready || f.rage.current >= g.bonus("CryRageCost")+f.rageCost
-	}
-	if g.charge.Kind == "warcry" && f.independent && f.charges.pools[endurance].current >= 1 && g.bonus("NoChargeSpend") == 0 {
-		return true
-	}
-	return g.ready <= f.now+1e-9
+	return f.readyWithCharges(g)
 }
 
 func earliest(groups []*summonSlot) *summonSlot {
@@ -520,6 +500,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	f.perfection.report(s)
 	f.report(s)
 	f.finishDefence(s)
+	f.reportSequences(s)
 	f.recent.report(s)
 	if r.Modifiers.Resolve("ShareLeech", nil).Known {
 		s["CompanionLifeLeechGenerated"] = f.life.generated
@@ -590,7 +571,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	if g.chargedUses > 0 {
 		s["ChargedUses"] += g.chargedUses
 	}
-	if g.strikes > g.uses {
+	if g.strikes > g.uses && g.damage.Stats["SequencePart"] == 0 {
 		s["RepeatedStrikes"] += g.strikes - g.uses
 	}
 	g.finishEvents(s, prefix, seconds)
@@ -680,6 +661,7 @@ func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.lastHit = f.now
 	f.recent.strike(g, f.seconds-f.now)
 	factor *= f.perfection.factor(f.now)
+	factor *= 1 + g.damage.Stats["StakesPerImpalePct"]*float64(len(f.hazards.impales.stored))/100
 	factor = f.passiveHit(g, factor*g.supportFactor()*f.consumeFreezeForDamage(g))
 	if g.flask.bleed > 0 {
 		bleedMore += g.flask.bleed * (1 + bleedMore/100)
@@ -719,4 +701,50 @@ func (f *fight) activateDetonators(g *damageGroup) {
 	if len(f.attacks) > 0 && (g.series == nil || g.series.id != "ExplosiveSpearPlayer") && detonator {
 		f.releaseAttacks(true)
 	}
+}
+
+func (f *fight) readyWithCharges(g *damageGroup) bool {
+	if g.charge.Kind == "warcry" && f.independent && g.bonus("CryRageCost") > 0 {
+		return f.now+timeEpsilon >= g.ready || f.rage.current >= g.bonus("CryRageCost")+f.rageCost
+	}
+	if g.charge.Kind == "warcry" && f.independent && f.charges.pools[endurance].current >= 1 && g.bonus("NoChargeSpend") == 0 {
+		return true
+	}
+	return g.ready <= f.now+1e-9
+}
+
+func (f *fight) strikeRepeats(g *damageGroup, plan strikePlan, i, rapid int) {
+	if i == 0 {
+		f.cascadeStrike(g, plan.factor)
+		for range rapid {
+			f.strike(g, plan.factor*(1+g.bonus("RepeatDamage")/100))
+		}
+	}
+}
+
+func (f *fight) planStrikes(g *damageGroup, cast float64) {
+	surge := f.charges.surge.use(g, f.now)
+	plan := f.charges.plan(g)
+	if g.basic != nil && g.basic.throw && f.charges.pools[frenzy].current >= 1 {
+		g.basic.charged = f.charges.consume(g, frenzy, 1) > 0
+	}
+	if g.rageFactor > 0 && clientmeta.HasTag(g.id, "Attack") {
+		plan.factor *= g.rageFactor
+	}
+	apparition := f.apparition(g)
+	plan.factor *= f.parry.consume(g.damage.Stats)
+	plan.factor *= f.sacrifice.cast(g, f.now)
+	if repeats := int(g.bonus("SpellEchoes")); repeats > 0 {
+		plan.repeats += repeats
+	} else if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {
+		plan.repeats++
+	}
+	if g.extraRepeat.take(extraRepeatChance(g)/100) > 0 {
+		plan.repeats++
+	}
+	if g.charge.Kind == "repeat" {
+		f.charges.pools[power].paused = true
+		defer func() { f.charges.pools[power].paused = false }()
+	}
+	f.repeatStrikes(g, plan, cast/(1+g.support.faster/100), surge, apparition)
 }

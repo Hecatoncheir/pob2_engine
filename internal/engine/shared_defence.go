@@ -101,6 +101,9 @@ func (f *fight) finishDefence(s map[string]float64) {
 
 func (f *fight) receiveAttack(d *sharedDefence) {
 	d.next += d.interval
+	if d.single && f.now < f.chainState.frozenUntil {
+		return
+	}
 	s := d.stats
 	if d.single && (d.frozen || f.now+timeEpsilon < f.frost.until) {
 		s["FrozenAttacksPrevented"]++
@@ -108,6 +111,7 @@ func (f *fight) receiveAttack(d *sharedDefence) {
 	}
 	d.hits++
 	d.series.take(s)
+	f.storeDamage(d)
 	d.recentUntil = f.now + 4
 	s["DefenceHits"] = float64(d.hits)
 	s["IncomingHits"] = float64(d.hits)

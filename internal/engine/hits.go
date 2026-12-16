@@ -202,6 +202,8 @@ func (e equipment) matchesWeapon(kind string) bool {
 	}
 	id := e.definition.ID
 	switch kind {
+	case "talisman":
+		return strings.Contains(id, "/Talismans/")
 	case "spear":
 		return strings.Contains(id, "/OneHandSpears/")
 	case "axe":

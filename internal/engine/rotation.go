@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	sequence                        *actionSeries
 	shot                            *boltShot
 	rivenBonus                      float64
 	cluster                         *childAttack
@@ -250,6 +251,10 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 	if err != nil || !ok || g.ExcludeFromDPS {
 		return err
 	}
+	if part.damage.Stats["SequenceReady"] > 0 {
+		p.addSequence(m, r, &part)
+		return nil
+	}
 	if _, ok := part.damage.Stats["HeraldHits"]; ok {
 		p.groups = append(p.groups, &part)
 		return nil
@@ -261,22 +266,7 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 		}
 		return nil
 	}
-	if err := c.prepareSpecialBolt(ctx, m, &part); err != nil {
-		return err
-	}
-	if err := c.prepareCluster(ctx, m, &part); err != nil {
-		return err
-	}
-	part.support.dazzle = part.bonus("ConsumeDaze") > 0
-	part.prepareUses()
-	part.prepareSeals()
-	p.setIndependent(&part)
-	part.prepareDot(m, r)
-	if part.series != nil && part.series.id == "EarthshatterPlayer" {
-		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)
-	}
-	p.groups = append(p.groups, &part)
-	return p.scheduleGroup(&part, r, index)
+	return p.scheduleDamage(ctx, c, m, r, index, part)
 }
 
 func (p *rotationPlan) setIndependent(part *damageGroup) {
@@ -391,42 +381,16 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		appendSkillIssues(r, skill, index)
 	}
 	g := damageGroup{index: index, id: m.Groups[index-1].Gems[0].ID, damage: native.SkillDamage{Target: target, Stats: skill.Stats, Mods: skill.Modifiers}}
+	if skill.Stats["SequenceReady"] > 0 {
+		return g, true, nil
+	}
 	if hits, ok := skill.Stats["HeraldHits"]; ok {
 		g.automatic = true
 		g.strikes, g.weight, g.uses = hits, hits, hits
 		g.damage.Target.HitsPerUse = 1
 		return g, spiritAvailable(r, index), nil
 	}
-	if _, attack, linked := clientmeta.LinkedAttack(g.id); linked {
-		ok := g.prepareLinked(r, m, attack)
-		return g, ok, nil
-	}
-	if g.id == arcticID {
-		return g, g.damage.Stats["ArcticStageLimit"] > 0, nil
-	}
-	g.charge = clientmeta.ChargeAction(g.id)
-	g.variant = m.Groups[index-1].Gems[0].StatSet
-	if g.charge.Kind == "shock" && target.Shocked {
-		warn(r, fmt.Sprintf("gem.%d.charge", index), "Предполагается повторное наложение шока перед каждым вытягивающим ударом.")
-	}
-	if v, ok := clientmeta.Summon(g.id); ok {
-		ok = g.summon(m, r, v)
-		return g, ok, nil
-	}
-	if !g.prepare() {
-		return g, false, nil
-	}
-	g.prepareGrenade()
-	g.prepareSeries(m, r)
-	g.prepareTiming(m, r)
-	g.prepareSpellEvents(m, r)
-	g.prepareEffigy()
-	warnThreshold(r, skill.Stats, target)
-	if index == m.MainGroup {
-		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
-		g.selectedDPS(r)
-	}
-	return g, true, nil
+	return c.prepareDamageGroup(m, r, target, index, skill, g)
 }
 
 func (c *Calculator) secondary(ctx context.Context, m build.Model, index int) (calculation.Result, error) {
@@ -725,4 +689,56 @@ func (g *damageGroup) filterAilments(p *native.Contribution, d native.SkillDamag
 	if d.Mods.Resolve("WitherHitsOnly", nil).Known {
 		p.Bleed, p.Poison, p.Ignite, p.Dot = 0, 0, 0, 0
 	}
+}
+
+func (p *rotationPlan) scheduleDamage(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, index int, part damageGroup) error {
+	if err := c.prepareSpecialBolt(ctx, m, &part); err != nil {
+		return err
+	}
+	if err := c.prepareCluster(ctx, m, &part); err != nil {
+		return err
+	}
+	part.support.dazzle = part.bonus("ConsumeDaze") > 0
+	part.prepareUses()
+	part.prepareSeals()
+	p.setIndependent(&part)
+	part.prepareDot(m, r)
+	if part.series != nil && part.series.id == "EarthshatterPlayer" {
+		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)
+	}
+	p.groups = append(p.groups, &part)
+	return p.scheduleGroup(&part, r, index)
+}
+
+func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, target native.Target, index int, skill calculation.Result, g damageGroup) (damageGroup, bool, error) {
+	if _, attack, linked := clientmeta.LinkedAttack(g.id); linked {
+		ok := g.prepareLinked(r, m, attack)
+		return g, ok, nil
+	}
+	if g.id == arcticID {
+		return g, g.damage.Stats["ArcticStageLimit"] > 0, nil
+	}
+	g.charge = clientmeta.ChargeAction(g.id)
+	g.variant = m.Groups[index-1].Gems[0].StatSet
+	if g.charge.Kind == "shock" && target.Shocked {
+		warn(r, fmt.Sprintf("gem.%d.charge", index), "Предполагается повторное наложение шока перед каждым вытягивающим ударом.")
+	}
+	if v, ok := clientmeta.Summon(g.id); ok {
+		ok = g.summon(m, r, v)
+		return g, ok, nil
+	}
+	if !g.prepare() {
+		return g, false, nil
+	}
+	g.prepareGrenade()
+	g.prepareSeries(m, r)
+	g.prepareTiming(m, r)
+	g.prepareSpellEvents(m, r)
+	g.prepareEffigy()
+	warnThreshold(r, skill.Stats, target)
+	if index == m.MainGroup {
+		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
+		g.selectedDPS(r)
+	}
+	return g, true, nil
 }

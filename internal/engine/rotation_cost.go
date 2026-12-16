@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	chainState                             sequenceState
 	oil                                    oilPatch
 	bolts                                  boltEffects
 	scrap                                  scrapStock
@@ -159,6 +160,9 @@ func (f *fight) pay(g *damageGroup) bool {
 		}
 		return false
 	}
+	if !f.spendSequenceWard(s["WardCost"]) {
+		return false
+	}
 	f.spendRage(g, s)
 	g.zenith = g.bonus("ZenithDamage") > 0 && f.mana.current > 0.9*s["Mana"]
 	f.mana.spend(mana)
@@ -284,6 +288,7 @@ func (f *fight) until(next float64) {
 		if len(f.attacks) > 0 {
 			limit = min(limit, f.attacks[0].at)
 		}
+		limit = f.chainBoundary(limit)
 		limit = f.spectralBoundary(limit)
 		limit = f.ice.boundary(limit)
 		limit = f.hazards.boundary(limit)
@@ -293,6 +298,7 @@ func (f *fight) until(next float64) {
 		}
 		f.advance(min(next, f.now+dt))
 		f.receiveDefence()
+		f.chainEvents()
 		if f.dead {
 			return
 		}
