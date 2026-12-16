@@ -160,7 +160,7 @@ def counts(rows):
     states = Counter(r["Выбор"] for r in rows)
     changes = Counter(k for r in rows for k in r["Различия"].split())
     matched = [r for r in rows if r["Выбор"] == "действие выбрано"]
-    shared = {k: sum(r["Go " + v] != "" and r["PoB " + k] != "" for r in matched)
+    shared = {k: sum(r["Go " + v] not in ("", None) and r["PoB " + k] not in ("", None) for r in matched)
               for k, v in METRICS.items()}
     return {"выбор": states, "сопоставлено показателей": shared, "различия показателей": changes}
 

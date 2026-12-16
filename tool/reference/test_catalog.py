@@ -1,7 +1,7 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from catalog import assign_skeletons, compare_numbers, expected, selection
+from catalog import assign_skeletons, compare_numbers, counts, METRICS, expected, selection
 from compare import adapt
 from changes import compare
 
@@ -26,6 +26,16 @@ class CatalogTests(unittest.TestCase):
         rows = list(compare(before, after))
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][3:5], ["0", "10"])
+
+    def test_null_is_not_a_comparison(self):
+        row = {"Выбор": "действие выбрано", "Различия": ""}
+        for key, field in METRICS.items():
+            row["Go " + field] = 0
+            row["PoB " + key] = None
+        row["PoB ManaCost"] = 0
+        result = counts([row])["сопоставлено показателей"]
+        self.assertEqual(result["FullDPS"], 0)
+        self.assertEqual(result["ManaCost"], 1)
 
     def test_roundtrip(self):
         self.assertEqual(selection(self.case, self.result), "действие выбрано")
