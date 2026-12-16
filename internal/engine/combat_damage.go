@@ -34,6 +34,10 @@ func (p *damageProfile) addHits(g *damageGroup, c native.Contribution, hit, woun
 	if c.BreakBonus <= 0 {
 		return
 	}
+	if g.armour.bonusParts.Total() > 0 {
+		p.direct.AddScaled(scaledParts(g.armour.bonusParts, c.BreakBonus), 1)
+		return
+	}
 	var affected native.HitParts
 	for element, amount := range c.Parts.ByType {
 		if element == "Physical" || g.damage.Target.ArmourBreakAll || element == "Fire" && g.damage.Target.ArmourBreakFire {

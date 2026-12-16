@@ -235,7 +235,9 @@ func (b *bladeSeries) shadowStep(f *fight, g *damageGroup, hands []native.SkillD
 		return
 	}
 	b.finals++
+	g.armour.final = true
 	b.hit(f, g, hands, factor*g.series.ratio)
+	g.armour.final = false
 	b.spawn(f.now)
 	hands = shadeHands(hands)
 	for range b.expiry {

@@ -308,7 +308,11 @@ func (f *fight) seriesStrike(g *damageGroup, a *attackSeries, factor float64) {
 	case "IceShotPlayer", "LightningArrowPlayer":
 		a.projectile(g, factor)
 	}
-	f.strikeOnce(g, factor)
+	if a.id == "IceStrikePlayer" && int(g.uses)%3 == 0 {
+		f.finalStrike(g, factor)
+	} else {
+		f.strikeOnce(g, factor)
+	}
 	a.after(f, g, factor)
 	if a.follow != nil {
 		f.scheduleAttack(g, factor)

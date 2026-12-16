@@ -90,7 +90,7 @@ func (f *fight) tempestStrike(g *damageGroup, factor float64) {
 		g.damage.Mods.Add("ShockChance", modifier.More, a.final.Stats["active_skill_shock_chance_+%_final"], "attack.final")
 		g.damage.Mods.Add("ShockMagnitude", modifier.Increase, a.final.Stats["shock_effect_+%"], "attack.final")
 		ratio := a.final.Damage[a.level] / a.part.Damage[a.level]
-		f.strikeOnce(g, ratio*factor)
+		f.finalStrike(g, ratio*factor)
 		a.finalHits++
 		g.damage = before
 	default:

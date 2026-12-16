@@ -107,6 +107,9 @@ func (g *damageGroup) hasHitProc() bool {
 
 func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 	f.logHitEffects(g.damage, prior, frozen)
+	if frozen {
+		f.immobiliseBreak(g, true)
+	}
 	f.retort(g, g.damage.ExpectedHits())
 	if g.minion {
 		return
@@ -115,9 +118,12 @@ func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 	if f.gains.threshold > 0 {
 		f.buildStun(g)
 	}
-	if !g.support.procs.enabled {
-		return
+	if g.support.procs.enabled {
+		f.hitProcs(g, prior, frozen)
 	}
+}
+
+func (f *fight) hitProcs(g *damageGroup, prior float64, frozen bool) {
 	d := g.damage
 	u := &g.support.procs
 	hits := d.ExpectedHits()
@@ -189,9 +195,8 @@ func (f *fight) buildStun(g *damageGroup) {
 	f.reloadOnStun(g)
 	w.physical.start(f.now, f.seconds, g.bonus("FuryMS"), g.bonus("FuryDamage"))
 	w.spell.start(f.now, f.seconds, g.bonus("PracticalMS"), g.bonus("PracticalDamage"))
-	if a := f.armour; a != nil && !g.armour.implode && g.bonus("StunBreak") > 0 && a.apply(f.now, a.base, g.armour.duration) {
-		f.breakDaze(g)
-		f.childArmour(g, onArmourBroken)
+	if a := f.armour; a != nil && !g.armour.implode && g.bonus("StunBreak") > 0 {
+		f.applyBreak(g, a.base)
 		a.record(f.now)
 	}
 }

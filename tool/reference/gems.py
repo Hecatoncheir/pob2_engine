@@ -178,6 +178,27 @@ def prepare_equipment(doc, key, tags, weapon):
     equip(doc, weapon, key)
 
 
+ARMOUR_CASES = {
+    "UruksSmelting": ("ArmourBreaker", {"enemyArmour": 430}),
+    "RendingApex": ("Perforate", {"enemyArmour": 266}),
+    "Tumult": ("Perforate", {"enemyArmour": 35, "frenzyCharges": 3}),
+    "Corrosion": ("Perforate", {"enemyArmour": 35, "poisonChance": 100}),
+    "BrittleArmour": ("IceStrike", {"enemyArmour": 12, "freezeThreshold": 1}),
+    "BreachlordsRift": ("IceStrike", {"enemyArmour": 120, "freezeThreshold": 1}),
+    "StyrnsFerocity": ("ShieldWall", {"enemyArmour": 35}),
+}
+
+
+def support_conditions(doc, key):
+    params = {}
+    if key in ARMOUR_CASES:
+        params = {"hitChance": 100, **ARMOUR_CASES[key][1]}
+    if key == "TulsAvalanche":
+        params["blockRate"] = 2
+    for name, val in params.items():
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
+
+
 def build(main, profile, support=None, level=10):
     doc = ET.parse(BASE)
     doc.find("Build").set("level", "90")
@@ -194,8 +215,7 @@ def build(main, profile, support=None, level=10):
         add(skill, {"id": spell, "levels": [10]})
     if support:
         add(skill, support)
-        if support["id"].endswith("SupportGemTulsAvalanche"):
-            ET.SubElement(doc.find(".//ConfigSet"),"Input",name="blockRate",number="2")
+        support_conditions(doc, support["id"].split("SupportGem")[-1])
     prepare_equipment(doc, key, tags, profile.get("weapon"))
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
@@ -240,6 +260,7 @@ def run(args, entries):
 
 # Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
 PAIRS = {
+    **{key: skill for key, (skill, _) in ARMOUR_CASES.items()},
     "Ambrosia": "Spark",
     "AmbrosiaTwo": "Spark",
     "Concoct": "AscendancyBleedingConcoction",

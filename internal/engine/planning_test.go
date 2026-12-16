@@ -66,7 +66,7 @@ func TestCastingSupportsAndPreview(t *testing.T) {
 	} {
 		w, m := supportModel(t)
 		before := 65.8
-		v, err := w.variant(t.Context(), m, &before, tc.id)
+		v, err := w.variant(t.Context(), m, &before, tc.id, compareArmourRotation(m))
 		if err != nil || v.Error != nil || v.After == nil {
 			t.Fatal(tc.id, err, v.Error)
 		}
@@ -82,7 +82,7 @@ func TestCastingSupportsAndPreview(t *testing.T) {
 func TestSupportExclusions(t *testing.T) {
 	w, m := supportModel(t)
 	before := 65.8
-	v, err := w.variant(t.Context(), m, &before, martialID)
+	v, err := w.variant(t.Context(), m, &before, martialID, compareArmourRotation(m))
 	if err != nil || v.After != nil || v.Error == nil {
 		t.Fatal("поддержка атак применена к чарам")
 	}

@@ -187,11 +187,11 @@ func TestSupportedZeroPreview(t *testing.T) {
 	}
 	m.Groups[0].Gems = m.Groups[0].Gems[:1]
 	w.rules["zero"] = clientmeta.Support{Effects: map[string]float64{"cast": 0}, Costs: map[int]int{1: 100}}
-	before, err := w.hitDPS(t.Context(), m)
+	before, err := w.hitDPS(t.Context(), m, compareArmourRotation(m))
 	if err != nil || before == nil {
 		t.Fatal(err)
 	}
-	preview, err := w.variant(t.Context(), m, before, "zero")
+	preview, err := w.variant(t.Context(), m, before, "zero", compareArmourRotation(m))
 	if err != nil || preview.Error != nil || preview.Delta == nil || *preview.Delta != 0 {
 		t.Fatalf("потерян известный нулевой эффект: %+v, %v", preview, err)
 	}

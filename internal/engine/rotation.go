@@ -477,11 +477,12 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 		if parts[i].BreakBonus > 0 {
 			s["FullPhysicalBonusDPS"] += parts[i].BreakBonus
 		}
-		ongoing := best["dot."+g.id].forGroup(i) * dot
+		ongoing := best["dot."+g.id].forGroup(i) * g.dotTaken(s, dot)
 		bleed, poison, ignite := best["Bleed"].forGroup(i), best["Poison"].forGroup(i), best["Ignite"].forGroup(i)
 		poison += g.meanPoison(s["RotationSeconds"])
 		ailments := (bleed + poison + ignite) * dot
-		ailments += bleed * wound
+		bleedBonus := wound + s["SmeltingMeanTakenPct"]/100
+		ailments += bleed * bleedBonus
 		gas := best["gas"].forGroup(i) * dot
 		if g.special != nil {
 			ailments += gas
@@ -493,7 +494,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 		profile.totalDPS += hits + ongoing + ailments
 		profile.impactDPS += hits
 		profile.addHits(g, parts[i], hit, woundHits, parts[i].ChaosHitsOnly*witherTaken/100)
-		profile.addEffects(g, ongoing, bleed*(dot+wound), poison*dot+gas, ignite*dot)
+		profile.addEffects(g, ongoing, bleed*(dot+bleedBonus), poison*dot+gas, ignite*dot)
 		profiles[key] = profile
 		g.reportControl(s, parts[i].Hits*hit+parts[i].BreakBonus+parts[i].ChaosHitsOnly*witherTaken/100)
 		s["FullHitDPS"] += hits

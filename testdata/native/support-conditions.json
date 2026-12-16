@@ -129,5 +129,12 @@
   {"gem":"Concoct","inputs":{},"stat":"FullDPS","expected":269.95054446965486},
   {"gem":"ConcoctTwo","inputs":{},"stat":"FullDPS","expected":284.61276846965484},
   {"gem":"Ambrosia","inputs":{},"stat":"FullDPS","expected":54.12781439587807},
-  {"gem":"AmbrosiaTwo","inputs":{},"stat":"FullDPS","expected":51.50579576032878}
+  {"gem":"AmbrosiaTwo","inputs":{},"stat":"FullDPS","expected":51.50579576032878},
+  {"gem":"UruksSmelting","inputs":{},"stat":"SmeltingPhysicalTakenPct","expected":5},
+  {"gem":"RendingApex","inputs":{},"stat":"FinalStrikeArmourBreak","expected":665},
+  {"gem":"Tumult","inputs":{},"stat":"FrenzyArmourBreak","expected":24.042956057892873},
+  {"gem":"Corrosion","inputs":{},"stat":"PoisonArmourBreak","expected":78.50825581395345},
+  {"gem":"BrittleArmour","inputs":{},"stat":"FrozenArmourBreak","expected":40.710734031720676},
+  {"gem":"BreachlordsRift","inputs":{},"stat":"FullDPS","expected":23.864241677512993},
+  {"gem":"StyrnsFerocity","inputs":{},"stat":"CrushedArmourBreak","expected":59.982559093743966}
 ]

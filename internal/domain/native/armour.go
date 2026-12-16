@@ -2,9 +2,20 @@ package native
 
 import "github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 
+// ArmourEffects запоминает свойства источника полного разрушения.
+// Эффект плавки сохраняется и при восстановлении брони.
+type ArmourEffects struct {
+	Cold, Lightning, Crushed bool
+	SmeltingPct              float64
+}
+
 // Увеличение получаемого урона складывается с шоком. Оно не меняет
 // величину удара, по которой считаются броня, яд и кровотечение.
 func (t Target) PhysicalTakenPct() float64 {
+	return t.fullBreakPct() + t.BreakEffects.SmeltingPct
+}
+
+func (t Target) fullBreakPct() float64 {
 	if !t.BrokenArmour {
 		return 0
 	}
@@ -31,6 +42,15 @@ func (d SkillDamage) ExpectedHits() float64 {
 }
 
 func (t Target) physicalAfterReduction(hit float64) float64 {
+	value := t.reducedPhysical(hit)
+	if t.BreakEffects.Crushed {
+		// KeywordPopups, Crushed. Уменьшение может стать отрицательным.
+		value += hit * .15
+	}
+	return value
+}
+
+func (t Target) reducedPhysical(hit float64) float64 {
 	if pct, ok := t.Resist["Physical"]; ok {
 		return hit * (1 - pct/100)
 	}
@@ -80,22 +100,31 @@ func (d SkillDamage) PhysicalLoss(uses float64) float64 {
 }
 
 func (t Target) BreakTakenPct(element string) float64 {
-	if element == "Physical" || t.ArmourBreakAll || element == "Fire" && t.ArmourBreakFire {
+	if element == "Physical" {
 		return t.PhysicalTakenPct()
+	}
+	if t.ArmourBreakAll || element == "Fire" && t.ArmourBreakFire ||
+		element == "Cold" && t.BreakEffects.Cold || element == "Lightning" && t.BreakEffects.Lightning {
+		return t.fullBreakPct()
 	}
 	return 0
 }
 
+// BreakParts разделяет добавку по типам урона в момент попадания.
+// Перенос эффекта на стихии зависит от того, кто разрушил броню.
+func (d SkillDamage) BreakParts() HitParts {
+	var bonus HitParts
+	if !d.Target.BrokenArmour && d.Target.BreakEffects.SmeltingPct == 0 {
+		return bonus
+	}
+	for element, amount := range d.hitParts().ByType {
+		bonus.Add(element, amount*d.Target.BreakTakenPct(element)/100)
+	}
+	return bonus
+}
+
 func (d SkillDamage) breakBonus() float64 {
-	t := d.Target
-	if !t.BrokenArmour {
-		return 0
-	}
-	if t.ArmourBreakAll {
-		return d.hits(1) * t.PhysicalTakenPct() / 100
-	}
-	fire := d.Stats["FireAverage"] * d.mitigation("Fire", true)
-	return (d.physicalHit()*t.PhysicalTakenPct() + fire*t.BreakTakenPct("Fire")) / 100
+	return d.BreakParts().Total()
 }
 
 // DirectHits даёт ожидаемый урон прямых попаданий одного применения

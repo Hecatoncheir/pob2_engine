@@ -120,15 +120,15 @@ func TestSpellPreview(t *testing.T) {
 	w.Gems = []gem{{ID: "spell", Damage: map[int][]any{1: {"cold", 10.0, 30.0}}}}
 	w.rules["speed"] = clientmeta.Support{Effects: map[string]float64{"cast": 15}, Costs: map[int]int{1: 100}}
 	m := build.Model{Class: w.classes[0].Name, MainGroup: 1, Groups: []build.Group{{Enabled: true, Gems: []build.Gem{{ID: "spell", Enabled: true, Level: 1}}}}, Config: map[string]build.ConfigValue{"castSeconds": {Value: "1"}}}
-	before, err := w.hitDPS(t.Context(), m)
+	before, err := w.hitDPS(t.Context(), m, compareArmourRotation(m))
 	if err != nil || before == nil || *before != 20 {
 		t.Fatal("базовый урон", before, err)
 	}
-	result, err := w.variant(t.Context(), m, before, "speed")
+	result, err := w.variant(t.Context(), m, before, "speed", compareArmourRotation(m))
 	if err != nil || result.Delta == nil || math.Abs(*result.Delta-3) > 1e-8 {
 		t.Fatal("поддержка скорости", result, err)
 	}
-	missing, err := w.variant(t.Context(), m, before, "unknown")
+	missing, err := w.variant(t.Context(), m, before, "unknown", compareArmourRotation(m))
 	if err != nil || missing.Error == nil || missing.After != nil || len(m.Groups[0].Gems) != 1 {
 		t.Fatal("вариант изменил исходную группу или выдал фиктивный урон")
 	}

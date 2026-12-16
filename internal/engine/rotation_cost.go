@@ -147,6 +147,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	f.life.spend(life)
 	f.paidSupport(g)
 	f.spendFlasks(g, required)
+	f.spendForBreak(g)
 	if pct := g.bonus("ChaosLoss"); pct > 0 {
 		if g.bonus("LockLife") == 0 {
 			f.life.spend(min(f.life.current, s["Life"]*pct/100))

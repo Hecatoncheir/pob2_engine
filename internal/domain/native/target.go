@@ -12,6 +12,8 @@ import (
 // Target описывает одну цель. Без порога или заданного шанса поджог
 // и шок не выводятся из величины попадания.
 type Target struct {
+	// Эти свойства появляются в ходе боя и не задаются в профиле.
+	BreakEffects         ArmourEffects      `json:"-"`
 	ExposurePct          float64            `json:"exposurePct,omitempty"`
 	ArmourBreakFire      bool               `json:"armourBreakFire,omitempty"`
 	ArmourBreakAll       bool               `json:"armourBreakAll,omitempty"`

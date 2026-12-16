@@ -10,6 +10,7 @@ import (
 // Приспешники не дают герою зарядов и не меняют его ротацию. Сначала
 // запоминаем только смены защиты цели, затем считаем атаки приспешников.
 type armourFrame struct {
+	effects          native.ArmourEffects
 	at, left         float64
 	broken, sundered bool
 }
@@ -20,14 +21,14 @@ func (a *armourEvents) record(at float64) {
 	if !a.trackMinions {
 		return
 	}
-	frame := armourFrame{at, a.left, a.broken, a.sundered}
+	frame := armourFrame{a.effects, at, a.left, a.broken, a.sundered}
 	if n := len(a.history); n > 0 {
 		last := a.history[n-1]
 		if last.at == at {
 			a.history[n-1] = frame
 			return
 		}
-		if last.left == a.left && last.broken == a.broken && last.sundered == a.sundered {
+		if last.effects == a.effects && last.left == a.left && last.broken == a.broken && last.sundered == a.sundered {
 			return
 		}
 	}
@@ -47,6 +48,7 @@ func (g *damageGroup) targetAt(at float64) native.Target {
 	if i := h.next(at); i > 0 {
 		v := h[i-1]
 		t.Armour, t.BrokenArmour, t.SunderedArmour = v.left, v.broken, v.sundered
+		t.BreakEffects = v.effects
 	}
 	return t
 }
@@ -63,6 +65,7 @@ func (g *damageGroup) intervals(start, end float64, visit func(native.Target, fl
 			visit(t, start, v.at)
 			start = v.at
 			t.Armour, t.BrokenArmour, t.SunderedArmour = v.left, v.broken, v.sundered
+			t.BreakEffects = v.effects
 		}
 	}
 	visit(t, start, end)

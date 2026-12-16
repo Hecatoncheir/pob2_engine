@@ -167,7 +167,9 @@ func (f *fight) perforateBleed(g *damageGroup, factor, chance, more float64) {
 func (f *fight) drillContact(g *damageGroup, factor float64) {
 	p := g.drill
 	p.contacts++
+	g.armour.final = true
 	f.resolveStrike(g, factor, p.chance, p.more)
+	g.armour.final = false
 }
 
 func (f *fight) coatedStrike(g *damageGroup, factor float64) {

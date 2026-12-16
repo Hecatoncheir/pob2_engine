@@ -120,11 +120,11 @@ func TestManualBreakTimer(t *testing.T) {
 func TestArmourSupportComparison(t *testing.T) {
 	w, m := breakerBuild(t)
 	m.Config["enemyArmour"] = build.ConfigValue{Value: "350"}
-	before, err := w.hitDPS(t.Context(), m)
+	before, err := w.hitDPS(t.Context(), m, compareArmourRotation(m))
 	if err != nil || before == nil {
 		t.Fatal(err)
 	}
-	v, err := w.variant(t.Context(), m, before, rotationGem("SupportGemDemolisher", 1).ID)
+	v, err := w.variant(t.Context(), m, before, rotationGem("SupportGemDemolisher", 1).ID, compareArmourRotation(m))
 	if err != nil || v.Error != nil || v.Delta == nil || *v.Delta <= 0 {
 		t.Fatal("Разрушение на первом ударе должно улучшать DPS ротации", err, v)
 	}

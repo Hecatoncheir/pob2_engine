@@ -355,7 +355,7 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 	}
 	f.impale(g, &d, act.Parts[index], h)
 	electricUses := 1 + f.hazards.rareUses + int(d.Mods.Resolve("ExtraElectrocuteUses", nil).Base)
-	f.electricHit(d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
+	f.electricHit(g, d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
 	a.addStrike(d, weight)
 	ignited := f.burnBeforeHit(g)
 	if f.armour != nil {

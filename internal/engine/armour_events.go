@@ -15,6 +15,7 @@ import (
 // На всех участников ротации приходится одна цель. Удары с одинаковой
 // отметкой времени обрабатываются в порядке событий, без шага симуляции.
 type armourEvents struct {
+	armourDebuffs
 	overbreak                                 bool
 	trackMinions                              bool
 	history                                   armourHistory
@@ -27,9 +28,20 @@ type armourEvents struct {
 func (a *armourEvents) restore() {
 	a.left, a.until = a.base, 0
 	a.broken, a.sundered = false, false
+	a.effects.Cold, a.effects.Lightning = false, false
 }
 
 func (a *armourEvents) advance(now float64) {
+	if a.effects.Crushed && now+timeEpsilon >= a.crushUntil {
+		a.advanceBreak(a.crushUntil)
+		a.effects.Crushed = false
+		a.record(a.crushUntil)
+	}
+	a.advanceBreak(now)
+}
+
+func (a *armourEvents) advanceBreak(now float64) {
+	a.smeltingSeconds += max(0, now-a.last) * a.effects.SmeltingPct
 	if a.broken {
 		interval := max(0, min(now, a.until)-a.last)
 		a.brokenTime += interval
@@ -71,6 +83,10 @@ func (a *armourEvents) apply(now, amount, duration float64) bool {
 
 func (a *armourEvents) report(s map[string]float64, seconds float64) {
 	a.advance(seconds)
+	a.reportBreakSupport(s)
+	if a.smeltingSeconds > 0 && seconds > 0 {
+		s["SmeltingMeanTakenPct"] = a.smeltingSeconds / seconds
+	}
 	s["FinalEnemyArmour"] = a.left
 	s["ArmourBreakCount"] = a.breaks
 	if a.breaks > 0 {
@@ -84,6 +100,8 @@ func (a *armourEvents) report(s map[string]float64, seconds float64) {
 }
 
 type armourStrike struct {
+	breakSupport
+	bonusParts                                                        native.HitParts
 	implode                                                           bool
 	parts                                                             native.HitParts
 	alternate                                                         native.SkillDamage
@@ -142,7 +160,7 @@ func (g *damageGroup) breakRule(mult float64) bool {
 	b.fromChaos = mult * g.bonus("ChaosBreak") / 100
 	b.fromHit = mult * g.bonus("ArmourBreakFromHit") / 100
 	b.charge = g.bonus("ArmourBreakCharge") / 100
-	return g.bonus("StunBreak") > 0 || b.fromChaos > 0 || b.flat > 0 || b.fromHit > 0 || b.fromPhysical > 0
+	return g.prepareBreakSupport(mult) || g.bonus("StunBreak") > 0 || b.fromChaos > 0 || b.flat > 0 || b.fromHit > 0 || b.fromPhysical > 0
 }
 
 func (p *rotationPlan) prepareBreak(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, t native.Target) error {
@@ -169,6 +187,7 @@ func (p *rotationPlan) prepareBreak(ctx context.Context, c *Calculator, m build.
 	}
 	p.fight.armour = a
 	assumption(r, "target.armourEvents", "В ротации учитывается броня перед каждым ударом. Шанс попадания накапливается до целого успеха. Для частичного разрушения принято то же время, что для полного, с обновлением при новом разрушении. DPS отдельного умения показан для начала боя.")
+	p.breakAssumptions(r)
 	return p.prepareArmourVariants(ctx, c, m, r, t.BrokenArmour)
 }
 
@@ -210,6 +229,7 @@ func (f *fight) againstArmour(g *damageGroup) native.SkillDamage {
 		d = g.armour.alternate
 	}
 	d.Target.Armour, d.Target.BrokenArmour, d.Target.SunderedArmour = a.left, a.broken, a.sundered
+	d.Target.BreakEffects = a.effects
 	return d
 }
 
@@ -225,16 +245,21 @@ func (b *armourStrike) record(d native.SkillDamage, seconds float64) {
 	b.hits += part.Hits
 	b.parts.AddScaled(part.Parts, 1)
 	b.bonus += part.BreakBonus
+
 	b.seconds = seconds
 }
 
-func (b *armourStrike) amount(d native.SkillDamage) float64 {
+func (f *fight) breakAmount(b *armourStrike, d native.SkillDamage, n float64) float64 {
 	physical := d.PhysicalHits(1) / max(1e-9, d.ExpectedHits())
-	return b.flat + b.fromChaos*d.ChaosOnHit() + b.fromHit*d.DamageOnHit() + b.fromPhysical*physical
+	base := b.flat + b.fromChaos*d.ChaosOnHit() + b.fromHit*d.DamageOnHit() + b.fromPhysical*physical
+	return n * (base + f.supportBreak(b, d, n, physical)) * f.frost.mark.breakFactor(f.now)
 }
 
 func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) {
 	b, a := &g.armour, f.armour
+	if d.Target.BrokenArmour || d.Target.BreakEffects.SmeltingPct > 0 {
+		b.bonusParts.AddScaled(d.BreakParts(), d.ExpectedHits()*weight)
+	}
 	if g.link == nil {
 		b.record(d, f.seconds)
 	}
@@ -254,10 +279,8 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 	case b.consume > 0 && a.broken:
 		a.consumed++
 		a.restore()
-	case a.apply(f.now, n*b.amount(d)*f.frost.mark.breakFactor(f.now), b.duration):
-		f.breakDaze(g)
-		f.childArmour(g, onArmourBroken)
-		f.charges.grant(f.now, g, endurance, b.earned.take(f.charges.enemyPower*b.charge))
+	default:
+		f.applyBreak(g, f.breakAmount(b, d, n))
 	}
 	a.record(f.now)
 }

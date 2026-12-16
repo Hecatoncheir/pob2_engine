@@ -59,12 +59,13 @@ func (c *Calculator) compareDraft(ctx context.Context, d *build.Document, group,
 	}
 	m.MainGroup = group
 	result.EffectID = m.Groups[group-1].Gems[0].ID
-	result.Before, err = c.hitDPS(ctx, m)
+	rotation := compareArmourRotation(m) || usesEventSupport(m, ids)
+	result.Before, err = c.hitDPS(ctx, m, rotation)
 	if err != nil {
 		return result, err
 	}
 	for _, id := range ids {
-		variant, err := c.variant(ctx, m, result.Before, id)
+		variant, err := c.variant(ctx, m, result.Before, id, rotation)
 		if err != nil {
 			return result, err
 		}
@@ -80,7 +81,35 @@ func compareArmourRotation(m build.Model) bool {
 		configured(m, "enemyArmourBreak", 0) > 0
 }
 
-func (c *Calculator) hitDPS(ctx context.Context, m build.Model) (*float64, error) {
+// Если хотя бы один вариант зависит от событий, общая точка отсчёта
+// тоже должна учитывать всю ротацию, включая исходную группу без поддержки.
+func usesEventSupport(m build.Model, ids []string) bool {
+	if slices.ContainsFunc(ids, eventSupport) {
+		return true
+	}
+	for _, group := range m.Groups {
+		for _, gem := range group.Gems {
+			if gem.Enabled && eventSupport(gem.ID) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func eventSupport(id string) bool {
+	p, ok := supportPart(id)
+	if !ok {
+		return false
+	}
+	switch p.ID {
+	case "SupportUruksSmeltingPlayer", "SupportTumultPlayer", "SupportRendingApexPlayer", "SupportCorrosionPlayer", "SupportStyrnsFerocity", "SupportBrittleArmourPlayer", "SupportBreachlordsRift":
+		return true
+	}
+	return p.Stats["consume_%_of_maximum_mana_flask_charges_on_skill_use"] > 0 || p.Stats["consume_%_of_maximum_life_flask_charges_on_skill_use"] > 0
+}
+
+func (c *Calculator) hitDPS(ctx context.Context, m build.Model, rotation bool) (*float64, error) {
 	r, err := c.calculateModel(ctx, m, calculation.Result{Stats: map[string]float64{}})
 	if err != nil {
 		return nil, err
@@ -89,7 +118,7 @@ func (c *Calculator) hitDPS(ctx context.Context, m build.Model) (*float64, error
 	if !ok {
 		return nil, nil
 	}
-	if compareArmourRotation(m) {
+	if rotation {
 		if total, exists := r.Stats["FullDPS"]; exists {
 			return &total, nil
 		}
@@ -98,10 +127,10 @@ func (c *Calculator) hitDPS(ctx context.Context, m build.Model) (*float64, error
 	return &v, nil
 }
 
-func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64, id string) (build.SupportComparisonResult, error) {
+func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64, id string, rotation bool) (build.SupportComparisonResult, error) {
 	r := build.SupportComparisonResult{SupportID: id, Warnings: []string{supportScope}}
-	if compareArmourRotation(m) {
-		r.Warnings = append(r.Warnings, "При разрушении брони сравнивается DPS всей ротации за выбранное время боя.")
+	if rotation {
+		r.Warnings = append(r.Warnings, "Сравнивается DPS всей ротации за выбранное время боя с учётом состояний цели и расходов.")
 	}
 	index := m.MainGroup - 1
 	gems := m.Groups[index].Gems
@@ -120,7 +149,7 @@ func (c *Calculator) variant(ctx context.Context, m build.Model, before *float64
 	}
 	m.Groups = slices.Clone(m.Groups)
 	m.Groups[index].Gems = append(slices.Clone(gems), build.Gem{ID: id, Enabled: true, Level: 1})
-	after, err := c.hitDPS(ctx, m)
+	after, err := c.hitDPS(ctx, m, rotation)
 	if err != nil || after == nil {
 		return r, err
 	}

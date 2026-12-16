@@ -50,12 +50,13 @@ func (f *fight) logHitEffects(d native.SkillDamage, prior float64, frozen bool) 
 	}
 }
 
-func (f *fight) electricHit(d native.SkillDamage, multiplier float64, uses int) {
+func (f *fight) electricHit(g *damageGroup, d native.SkillDamage, multiplier float64, uses int) {
 	v := &f.hazards.electric
 	before := v.count
 	v.hit(f.now, d, multiplier, uses)
 	if v.count > before {
 		f.effectWindow("electrocute", f.now, v.expires, 1)
+		f.immobiliseBreak(g, false)
 	}
 }
 

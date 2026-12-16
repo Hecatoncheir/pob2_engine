@@ -107,7 +107,7 @@ func (f *fight) directControl(g *damageGroup) {
 	f.cullingHit(g)
 	f.tryDaze(g)
 	if v := g.damage.Stats["ElectrocuteMultiplier"]; v > 0 && g.link == nil {
-		f.electricHit(g.damage, v, 1+f.hazards.rareUses+int(g.bonus("ExtraElectrocuteUses")))
+		f.electricHit(g, g.damage, v, 1+f.hazards.rareUses+int(g.bonus("ExtraElectrocuteUses")))
 	}
 	if n := g.bonus("PerfectEndurance"); n > 0 {
 		f.charges.grant(f.now, g, endurance, g.support.perfectCharges.take(n*min(1, g.damage.ExpectedHits())/100))
