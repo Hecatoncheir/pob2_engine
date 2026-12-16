@@ -4,7 +4,19 @@ package clientmeta
 // щита, срабатывания и других способов нанесения урона нужны свои правила.
 var weaponTab = map[int]string{2: "bow", 3: "sword", 4: "dagger", 6: "mace", 8: "spear", 10: "staff"}
 
+// Бросок смеси использует собственные скорость и диапазон урона.
+func (a Action) FlaskThrow() bool {
+	if len(a.Parts) == 0 {
+		return false
+	}
+	p := a.Parts[0]
+	return a.Kind == "attack" && p.Stats["flask_throw_base_charges_used"] > 0 && p.Stats["main_hand_base_weapon_attack_duration_ms"] > 0 && p.Has("replace_main_hand_unarmed_attack_stats_with_nothing_type")
+}
+
 func directWeapon(c Chain) string {
+	if !c.Unused && c.Root.FlaskThrow() {
+		return "concoction"
+	}
 	a := c.Root
 	if c.Unused || a.Kind != "attack" || len(c.Categories) != 1 || len(a.Parts) == 0 {
 		return ""

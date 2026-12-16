@@ -1,0 +1,15 @@
+{
+  "client": "27398086",
+  "tree": "1.0.0",
+  "level": 10,
+  "quality": 20,
+  "conditions": {"rotationSeconds":"4", "enemyArmour":"0", "useEnemyArmour":"false", "hitChance":"100", "targetPoisonStacks":"2", "nearbyIgnitedEnemies":"6"},
+  "perThrow": {"AttackSeconds":0.714, "FlaskThrowCost":5, "Group1Uses":4, "ManaFlaskChargesSpent":25},
+  "skills": {
+    "Explosive": {"AttackDamagePct":205, "FlaskSecondaryProjectiles":6, "FlaskSecondaryAttackPct":164, "Group1SmallFlaskHits":24},
+    "Fulminating": {"AttackDamagePct":172, "ShockDuration":8},
+    "Shattering": {"AttackDamagePct":172, "FreezeDurationPct":20},
+    "Bleeding": {"AttackDamagePct":134, "BleedChancePerAttempt":100},
+    "Poisonous": {"AttackDamagePct":172, "AcidCloudAttackPct":329, "AcidExplosionAttackPct":370, "Group1AcidClouds":4, "PoisonsConverted":2}
+  }
+}

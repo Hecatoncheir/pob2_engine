@@ -54,7 +54,21 @@ def read_catalog(path):
     return rows, profiles
 
 
-def equip(doc, weapon):
+def flask_gear(gear, key):
+    # Контрольный инвентарь одинаков для пары с поддержкой и без неё.
+    if key.endswith("Concoction") or key == "Spark":
+        gear["Flask 2"] = (
+            "Item Class: Mana Flasks\nRarity: NORMAL\nUltimate Mana Flask\n"
+            "--------\nConsumes 10 of 75 Charges on use"
+        )
+    if key == "AscendancyBleedingConcoction":
+        gear["Flask 1"] = (
+            "Item Class: Life Flasks\nRarity: NORMAL\nUltimate Life Flask\n"
+            "--------\nConsumes 10 of 40 Charges on use"
+        )
+
+
+def equip(doc, weapon, key=""):
     items = doc.find("Items")
     gear = {
         "Helmet": "Rarity: RARE\nTest\nShabby Hood\n--------\n+150 to Strength\n+150 to Dexterity\n+150 to Intelligence\n+150 to maximum Mana"
@@ -74,6 +88,7 @@ def equip(doc, weapon):
         }[kind]
     if weapon == "shield":
         gear.update({"Weapon 1": "Wooden Club", "Weapon 2": "Splintered Tower Shield"})
+    flask_gear(gear, key)
     for i, (slot, raw) in enumerate(gear.items(), 1):
         ET.SubElement(items, "Item", id=str(i)).text = raw
         ET.SubElement(items.find("ItemSet"), "Slot", name=slot, itemId=str(i))
@@ -112,6 +127,8 @@ TRIGGERS = {
 
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
+    if key == "AscendancyPoisonousConcoction":
+        c["targetPoisonStacks"] = 2
     if key=="DarkEffigy":
         c["effigyChaosDebuffs"] = 1
     if "IceCrystal" in tags:
@@ -132,6 +149,35 @@ def conditions(key, tags):
     return c
 
 
+def dart_trigger(doc):
+    doc.find("Build").attrib.update(className="Shadow", ascendClassName="Infiltrator")
+    doc.find("Tree/Spec").attrib.update(
+        classId="4", ascendClassId="2", nodes="44683,45406,56451,38263"
+    )
+    group = ET.SubElement(
+        doc.find(".//SkillSet"), "Skill", enabled="true", mainActiveSkill="1",
+        includeInFullDPS="true",
+    )
+    add(group, {"id": "Metadata/Items/Gems/SkillGemConcussiveTrap", "levels": [10]})
+    ET.SubElement(doc.find(".//ConfigSet"), "Input", name="ascendancyTrials", number="1")
+
+
+def prepare_equipment(doc, key, tags, weapon):
+    if "ThrowsTrap" in tags or key == "AscendancyDartTraps":
+        weapon = "trap"
+    if key in {"HeraldOfIce", "UniqueHeraldOfIce", "HeraldOfThunder", "UniqueHeraldOfThunder"}:
+        weapon = "bow"
+        for name, count in (("heraldShatters", 2), ("heraldShockedKills", 2), ("heraldFollowUps", 3)):
+            ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(count))
+    if key == "PlayerDefault2HMace":
+        weapon = "two_hand_mace"
+    if key=="FlameEffigy":
+        ET.SubElement(doc.find(".//ConfigSet"),"Input",name="enemyIgnited",boolean="true")
+    if key == "AscendancyDartTraps":
+        dart_trigger(doc)
+    equip(doc, weapon, key)
+
+
 def build(main, profile, support=None, level=10):
     doc = ET.parse(BASE)
     doc.find("Build").set("level", "90")
@@ -150,18 +196,7 @@ def build(main, profile, support=None, level=10):
         add(skill, support)
         if support["id"].endswith("SupportGemTulsAvalanche"):
             ET.SubElement(doc.find(".//ConfigSet"),"Input",name="blockRate",number="2")
-    weapon = profile.get("weapon")
-    if "ThrowsTrap" in tags or key == "AscendancyDartTraps":
-        weapon = "trap"
-    if key in {"HeraldOfIce", "UniqueHeraldOfIce", "HeraldOfThunder", "UniqueHeraldOfThunder"}:
-        weapon = "bow"
-        for name, count in (("heraldShatters", 2), ("heraldShockedKills", 2), ("heraldFollowUps", 3)):
-            ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(count))
-    if key == "PlayerDefault2HMace":
-        weapon = "two_hand_mace"
-    if key=="FlameEffigy":
-        ET.SubElement(doc.find(".//ConfigSet"),"Input",name="enemyIgnited",boolean="true")
-    equip(doc, weapon)
+    prepare_equipment(doc, key, tags, profile.get("weapon"))
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
     return ET.tostring(doc.getroot(), encoding="unicode")
@@ -169,8 +204,13 @@ def build(main, profile, support=None, level=10):
 
 def check(client, xml):
     r = client.check(xml, {})
-    if r["groups"] != 1 or any(not math.isfinite(x) for x in r["stats"].values()):
-        raise ValueError("Ожидалась одна группа с конечными показателями")
+    doc = ET.fromstring(xml)
+    groups = doc.findall(".//Skill")
+    expected = 2 if groups[0].find("Gem").get("gemId").endswith("/SkillGemAscendancyDartTraps") else 1
+    if r["groups"] != expected or len(groups) != expected:
+        raise ValueError(f"Ожидалось групп {expected}, в документе {len(groups)}, в расчёте {r['groups']}")
+    if any(not math.isfinite(x) for x in r["stats"].values()):
+        raise ValueError("Обнаружен бесконечный показатель расчёта или NaN")
     return r["stats"], [i for i in r.get("issues", []) if i["code"] not in IGNORE]
 
 
@@ -200,6 +240,10 @@ def run(args, entries):
 
 # Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
 PAIRS = {
+    "Ambrosia": "Spark",
+    "AmbrosiaTwo": "Spark",
+    "Concoct": "AscendancyBleedingConcoction",
+    "ConcoctTwo": "AscendancyBleedingConcoction",
     "Capacitor": "ElementalInvocation",
     "CrescendoThree": "Perforate",
     "OpenWound": "Perforate",
@@ -350,7 +394,7 @@ def verify(args, rows, profiles, targets, results):
         active = build(rows[main], profiles[main])
         doc = ET.fromstring(active)
         add(doc.find(".//Skill"), g)
-        doc.findall(".//Gem")[-1].set("enabled", "false")
+        doc.find(".//Skill").findall("Gem")[-1].set("enabled", "false")
         cases.append((len(rows) + i, key, ET.tostring(doc, encoding="unicode")))
     controls = run(args, cases)
     changed = Counter()

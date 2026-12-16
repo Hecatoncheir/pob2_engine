@@ -79,7 +79,12 @@ def check_defaults(client, gem, doc):
 def check_scenario(client, gem, files):
     doc = ET.parse(files[gem]).getroot()
     darts = gem == "SkillGemAscendancyDartTraps"
-    if not darts:
+    if darts:
+        # В старых отчётах присутствовали только дротики.
+        skill_set = doc.find(".//SkillSet")
+        if len(skill_set) > 1:
+            skill_set.remove(skill_set[1])
+    else:
         check_defaults(client, gem, doc)
     _, issues = report(client, doc)
     if set(issues) != {"missing"}:

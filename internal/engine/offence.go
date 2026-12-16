@@ -19,6 +19,7 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"nearbyIgnitedEnemies", "Подожжённых врагов рядом с целью", "integer", 0, 1000},
 	{"baseLifeFlaskOnKill", "Базовые заряды флакона здоровья за убийство", "float", 0, 1000},
 	{"baseManaFlaskOnKill", "Базовые заряды флакона маны за убийство", "float", 0, 1000},
 	{"baseCharmOnKill", "Базовые заряды оберега за убийство", "float", 0, 1000},

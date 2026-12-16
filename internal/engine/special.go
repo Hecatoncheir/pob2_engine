@@ -69,6 +69,7 @@ func (f *fight) command(a *specialAttack) {
 	}
 	if f.mana.current+1e-9 < a.cost {
 		f.missed++
+		f.poolMisses++
 		a.ready = complete
 		f.until(min(complete, f.seconds))
 		return

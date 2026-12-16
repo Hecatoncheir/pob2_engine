@@ -96,6 +96,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.recordPhysicalHit(g)
 	prior := f.stack(g)
 	f.recordBurn(g.damage, prior)
+	f.poisonHit(g)
 	if g.pulses != nil && g.damage.IgniteBase() > 0 {
 		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
 	}
@@ -317,14 +318,7 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 }
 
 func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition bool) {
-	if g.detonator {
-		f.detonate()
-	} else if len(f.hazards.clouds) > 0 && clientmeta.HasTag(g.id, "Detonator") {
-		f.explodeClouds()
-	}
-	if len(f.attacks) > 0 && (g.series == nil || g.series.id != "ExplosiveSpearPlayer") && clientmeta.HasTag(g.id, "Detonator") {
-		f.releaseAttacks(true)
-	}
+	f.activateDetonators(g)
 	f.breakObjects(g)
 	f.strike(g, plan.factor)
 	f.aftershocks(g, plan.factor)
@@ -527,6 +521,10 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 			g.special.gasDPS *= 1 + pct
 		}
 	}
+	f.resourceIssues(groups, r)
+}
+
+func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
 	if f.manaWait > 0 {
 		if len(groups) > 0 && groups[0].uses == 0 {
 			diagnostic(r, "resource", "rotation.cost", "За время боя маны не хватило ни на одно завершённое применение.")
@@ -537,7 +535,10 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	if f.rageMisses > 0 {
 		diagnostic(r, "resource", "rotation.rage", "Часть применений пропущена из-за нехватки ярости. Проверьте начальную ярость и её восстановление.")
 	}
-	if f.missed > f.rageMisses {
+	if f.flaskMisses > 0 {
+		diagnostic(r, "resource", "rotation.flask", "Часть применений пропущена из-за нехватки зарядов флакона маны.")
+	}
+	if f.poolMisses > 0 {
 		diagnostic(r, "resource", "rotation.cost", "Часть применений пропущена из-за нехватки маны или здоровья. Увеличьте восстановление или уменьшите затраты.")
 	}
 }
@@ -546,6 +547,8 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	g.reportBolts(s, prefix)
 	g.support.report(s, prefix)
+	g.reportAcid(s)
+	g.reportSmallFlasks(s, prefix, seconds)
 	g.reportSeals(s, prefix)
 	if g.vampiricHits > 0 {
 		s[prefix+"VampiricHits"] = g.vampiricHits
@@ -657,6 +660,12 @@ func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.lastHit = f.now
 	f.recent.strike(g, f.seconds-f.now)
 	factor = f.passiveHit(g, factor*g.supportFactor()*f.consumeFreezeForDamage(g))
+	if g.flask.bleed > 0 {
+		bleedMore += g.flask.bleed * (1 + bleedMore/100)
+	}
+	if g.flask.bleeds != nil {
+		g.flask.bleeds.Add(g.damage.Scaled(factor), f.now, bleedChance, bleedMore)
+	}
 	if g.drill != nil {
 		f.perforateBleed(g, factor, bleedChance, bleedMore)
 	} else if g.series != nil && g.series.blood != nil {
@@ -666,4 +675,19 @@ func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.strikes++
 	g.weight += factor
 	return factor
+}
+
+func (f *fight) activateDetonators(g *damageGroup) {
+	detonator := clientmeta.HasTag(g.id, "Detonator")
+	if g.detonator || detonator {
+		f.detonateAcid()
+	}
+	if g.detonator {
+		f.detonate()
+	} else if len(f.hazards.clouds) > 0 && detonator {
+		f.explodeClouds()
+	}
+	if len(f.attacks) > 0 && (g.series == nil || g.series.id != "ExplosiveSpearPlayer") && detonator {
+		f.releaseAttacks(true)
+	}
 }

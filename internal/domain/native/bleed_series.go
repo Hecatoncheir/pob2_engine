@@ -13,18 +13,23 @@ type BleedSeries struct {
 	active                     []bleedRoll
 	last, total, activeSeconds float64
 }
-type bleedRoll struct{ end, strength, chance float64 }
+type bleedRoll struct{ end, strength, chance, maximum float64 }
 
 func (b *BleedSeries) Add(d SkillDamage, at, guaranteed, more float64) {
 	if d.Mods.Resolve("WitherHitsOnly", nil).Known || d.Mods.Resolve("CannotBleed", nil).Known {
 		return
 	}
 	rules := clientmeta.Ailments()
-	a := d.bleed(d.Stats["PhysicalAverage"], rules.BleedSeconds)
+	base := d.Stats["PhysicalAverage"]
+	if d.Mods.Resolve("ElementalBleed", nil).Known {
+		base += d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
+	}
+	a := d.bleed(base, rules.BleedSeconds)
 	if a.seconds <= 0 {
 		return
 	}
 	b.advance(at)
+	b.aggravate(d.hitProbability() * percent(d.Mods.Resolve("AggravateOnAttack", nil).Base) / 100)
 	strength := a.magnitude * rules.BleedPct / 100 * (1 + more/100)
 	aggravated := percent(d.Mods.Resolve("AggravateOnInflict", nil).Base) / 100
 	if d.Target.Moving || d.Target.Aggravated || d.Mods.Resolve("CrimsonAssault", nil).Known {
@@ -39,10 +44,10 @@ func (b *BleedSeries) Add(d SkillDamage, at, guaranteed, more float64) {
 	end := at + a.seconds
 	high := strength * (1 + rules.MovingBonus/100)
 	b.outcomes([]bleedRoll{
-		{end, a.normal * strength, a.normalChance * (1 - aggravated)},
-		{end, a.normal * high, a.normalChance * aggravated},
-		{end, a.critical * strength, a.criticalChance * (1 - aggravated)},
-		{end, a.critical * high, a.criticalChance * aggravated},
+		{end, a.normal * strength, a.normalChance * (1 - aggravated), a.normal * high},
+		{end, a.normal * high, a.normalChance * aggravated, a.normal * high},
+		{end, a.critical * strength, a.criticalChance * (1 - aggravated), a.critical * high},
+		{end, a.critical * high, a.criticalChance * aggravated, a.critical * high},
 	})
 }
 
@@ -127,4 +132,17 @@ func (d SkillDamage) ExpectedBleeds(chance float64) float64 {
 		return d.ExpectedHits() * min(1, chance/100)
 	}
 	return d.applicationRate(1) * (a.normalChance + a.criticalChance)
+}
+
+// Серия уже продвинута до текущего попадания. Усугубление меняет
+// оставшийся урон старых кровотечений, не продлевая их действие.
+func (b *BleedSeries) aggravate(chance float64) {
+	if chance <= 0 {
+		return
+	}
+	for i := range b.active {
+		v := &b.active[i]
+		v.strength += max(0, v.maximum-v.strength) * chance
+	}
+	slices.SortStableFunc(b.active, stronger)
 }

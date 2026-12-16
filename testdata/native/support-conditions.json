@@ -125,5 +125,9 @@
   {"gem":"SeeRed","skill":"ArmourPiercingRounds","inputs":{},"stat":"BleedDuration"},
   {"gem":"AutoReload","skill":"ArmourPiercingRounds","inputs":{"enemyHeavyStunThreshold":1},"stat":"Group1StunReloads","expected":62},
   {"gem":"CombatReload","skill":"ArmourPiercingRounds","inputs":{"reloadRollSeconds":0.4},"stat":"Group1ReloadRolls","expected":10},
-  {"gem":"AmmoConservationFour","skill":"ArmourPiercingRounds","inputs":{"crossbowKills":20},"stat":"Group1BoltsFromKills","expected":4}
+  {"gem":"AmmoConservationFour","skill":"ArmourPiercingRounds","inputs":{"crossbowKills":20},"stat":"Group1BoltsFromKills","expected":4},
+  {"gem":"Concoct","inputs":{},"stat":"FullDPS","expected":269.95054446965486},
+  {"gem":"ConcoctTwo","inputs":{},"stat":"FullDPS","expected":284.61276846965484},
+  {"gem":"Ambrosia","inputs":{},"stat":"FullDPS","expected":54.12781439587807},
+  {"gem":"AmbrosiaTwo","inputs":{},"stat":"FullDPS","expected":51.50579576032878}
 ]

@@ -80,6 +80,13 @@ func (e *equipment) flaskPair(prefix, first, second, x, y, source string) bool {
 // Доступное восстановление показываем отдельно. Не расходуем заряды без
 // команды игрока и не превращаем срабатывание оберега в постоянный иммунитет.
 func reportFlaskRecovery(r *calculation.Result, prefix string) {
+	gain := r.Modifiers.Resolve(prefix+"Gain", nil)
+	if gain.Known {
+		r.Stats[prefix+"ChargesGainedPct"] = gain.Increased
+	}
+	if regen := r.Modifiers.Resolve(prefix+"Regen", nil); regen.Known {
+		r.Stats[prefix+"ChargesPerSecond"] = gain.Apply(regen.Base, modifier.Exact)
+	}
 	duration := r.Modifiers.Resolve(prefix+"Seconds", nil).Base
 	if duration <= 0 {
 		return
@@ -107,13 +114,6 @@ func reportFlaskRecovery(r *calculation.Result, prefix string) {
 	r.Stats[prefix+"Duration"] = duration
 	r.Stats[prefix+"Amount"] = amount
 	r.Stats[prefix+"PerSecond"] = (amount - instant) / duration
-	gain := r.Modifiers.Resolve(prefix+"Gain", nil)
-	if gain.Known {
-		r.Stats[prefix+"ChargesGainedPct"] = gain.Increased
-	}
-	if regen := r.Modifiers.Resolve(prefix+"Regen", nil); regen.Known {
-		r.Stats[prefix+"ChargesPerSecond"] = gain.Apply(regen.Base, modifier.Exact)
-	}
 }
 
 func reportFlasks(r *calculation.Result) {

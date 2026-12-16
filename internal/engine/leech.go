@@ -125,7 +125,7 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 	f.charges.setup(m, r, groups)
 	f.charges.mana = &f.mana
 	f.charges.maxMana = r.Stats["Mana"]
-	f.chargeFlask = r.Stats["ManaFlaskCapacity"]
+	f.setupFlasks(r, groups)
 	table := clientmeta.Recovery().EstimatedResistance
 	level := min(len(table), max(1, int(r.Stats["EnemyLevel"])))
 	f.resistance = configured(m, "enemyLeechResistance", table[level-1]/100)

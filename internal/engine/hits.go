@@ -98,6 +98,9 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		return ""
 	}
 	action := attacks[index]
+	if action.Weapon == "concoction" {
+		return flaskHit(m, r, source, g, action)
+	}
 	weaponAction(m, r, g, source, action.Effect)
 	if action.Effect == "FallingThunderProjectilePlayer" {
 		warn(r, source, "Оценка одного снаряда при наличии заряда. Использованы шкала основного удара и суммарное преобразование в молнию. Урон самого удара не добавлен.")
@@ -175,7 +178,8 @@ func attackEquipment(m build.Model, main, off equipment, kind, skill string) boo
 }
 
 var weaponNames = map[string]string{
-	"dual_axe": "два одноручных топора", "dual_claw": "два когтя", "dual_mace": "две одноручные булавы",
+	"concoction": "флакон маны",
+	"dual_axe":   "два одноручных топора", "dual_claw": "два когтя", "dual_mace": "две одноручные булавы",
 	"dual_sword": "два одноручных меча", "dual_dagger": "два кинжала", "one_hand_sword": "одноручный меч без щита",
 	"two_hand_sword": "двуручный меч", "sword_shield": "одноручный меч и щит", "off_hand_spear": "копьё во второй руке",
 	"unarmed": "свободная основная рука", "flail": "кистень", "claw": "коготь", "two_hand_axe": "двуручный топор",
@@ -280,7 +284,7 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	if a.Weapon == "crossbow" {
 		return
 	}
-	if clientmeta.BasicAttack(a.Effect) {
+	if clientmeta.BasicAttack(a.Effect) || a.Weapon == "concoction" {
 		return
 	}
 	if attackRule(a.Effect) {

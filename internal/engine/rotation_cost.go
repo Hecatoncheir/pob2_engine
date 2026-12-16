@@ -29,6 +29,9 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	poison                                 *poisonSeries
+	poolMisses                             float64
+	flasks                                 flaskBudget
 	gains                                  combatGains
 	control                                combatControl
 	cry                                    seismicCry
@@ -114,6 +117,7 @@ func (f *fight) advance(now float64) {
 	}
 	f.mana.refill(f.now, now)
 	f.advanceBuffs(now)
+	f.refillFlasks(now)
 	f.sacrifice.advance(f.now, now)
 	f.passiveAdvance(now)
 	f.now = now
@@ -125,15 +129,9 @@ func (f *fight) pay(g *damageGroup) bool {
 	}
 	s := g.damage.Stats
 	mana, life := s["ManaCost"], s["LifeCost"]
-	flask := g.bonus("GrenadeFlask") > 0 && g.grenade != nil
-	rageShort := f.rage.current+1e-9 < f.rageCost
-	if rageShort {
-		f.rageMisses++
-	}
-	if flask && f.chargeFlask < 10 {
-		f.flaskMisses++
-	}
-	if f.mana.current+1e-9 < mana || f.life.current+1e-9 < life+s["LifeSacrifice"] || rageShort || flask && f.chargeFlask < 10 {
+	required := g.requiredCharges()
+	flaskShort := f.chargeFlask+timeEpsilon < required
+	if !f.canPay(mana, life+s["LifeSacrifice"], flaskShort) {
 		f.record(g, "skip", 0, 0)
 		f.missed++
 		if g.automatic {
@@ -141,32 +139,26 @@ func (f *fight) pay(g *damageGroup) bool {
 		}
 		return false
 	}
-	if f.rageCost > 0 || f.passive.rage && g.damage.Stats["AttackDamagePct"] > 0 {
-		// Урон атаки рассчитан при начальной ярости. Для этого применения
-		// заменяем её текущей величиной до оплаты, не начисляя бонус дважды.
-		scale := g.damage.Mods.Resolve("RageEffect", nil).Apply(1, modifier.Exact)
-		if g.bonus("RageKeystone") > 0 {
-			scale = 0
-		}
-		g.rageFactor = (100 + math.Floor(f.rage.current)*scale) / (100 + math.Floor(s["InitialRage"])*scale)
-		f.rage.spend(f.rageCost)
-	}
+	f.spendRage(g, s)
 	g.zenith = g.bonus("ZenithDamage") > 0 && f.mana.current > 0.9*s["Mana"]
 	f.mana.spend(mana)
 	f.manaSurge(g, mana)
 	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
 	f.paidSupport(g)
-	if flask {
-		f.chargeFlask -= 10
-		f.chargesSpent += 10
-	}
+	f.spendFlasks(g, required)
 	if pct := g.bonus("ChaosLoss"); pct > 0 {
 		if g.bonus("LockLife") == 0 {
 			f.life.spend(min(f.life.current, s["Life"]*pct/100))
 		}
 		f.chaosShieldLoss += s["EnergyShield"] * pct / 100
 	}
+	f.warcryRecovery(g, s)
+	f.record(g, "use", 0, 0)
+	return true
+}
+
+func (f *fight) warcryRecovery(g *damageGroup, s map[string]float64) {
 	if g.charge.Kind == "warcry" {
 		pct := g.bonus("WarcryRecovery") / 100
 		if g.bonus("VaalPact")+g.bonus("LockLife") == 0 {
@@ -174,13 +166,13 @@ func (f *fight) pay(g *damageGroup) bool {
 		}
 		f.mana.restore(s["Mana"] * pct)
 	}
-	f.record(g, "use", 0, 0)
-	return true
 }
 
 func (f *fight) report(s map[string]float64) {
 	s["RotationSeconds"] = f.seconds
 	f.pulse.report(s)
+	f.flasks.report(s)
+	f.finishPoison(s)
 	if f.pulse.loss > 0 {
 		s["BerserkLifeLost"] = f.life.lost
 	}
@@ -297,5 +289,33 @@ func (f *fight) until(next float64) {
 		f.processPulses()
 		f.explodeGrenades(false)
 		f.steps++
+	}
+}
+
+func (f *fight) canPay(mana, life float64, flaskShort bool) bool {
+	short := f.mana.current+1e-9 < mana || f.life.current+1e-9 < life
+	rageShort := f.rage.current+1e-9 < f.rageCost
+	if rageShort {
+		f.rageMisses++
+	}
+	if flaskShort {
+		f.flaskMisses++
+	}
+	if short {
+		f.poolMisses++
+	}
+	return !short && !rageShort && !flaskShort
+}
+
+func (f *fight) spendRage(g *damageGroup, s map[string]float64) {
+	if f.rageCost > 0 || f.passive.rage && g.damage.Stats["AttackDamagePct"] > 0 {
+		// Урон атаки рассчитан при начальной ярости. Для этого применения
+		// заменяем её текущей величиной до оплаты, не начисляя бонус дважды.
+		scale := g.damage.Mods.Resolve("RageEffect", nil).Apply(1, modifier.Exact)
+		if g.bonus("RageKeystone") > 0 {
+			scale = 0
+		}
+		g.rageFactor = (100 + math.Floor(f.rage.current)*scale) / (100 + math.Floor(s["InitialRage"])*scale)
+		f.rage.spend(f.rageCost)
 	}
 }

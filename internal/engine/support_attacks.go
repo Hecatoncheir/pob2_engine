@@ -103,10 +103,14 @@ func (g *damageGroup) prepareChargedShot(f *fight) {
 }
 
 func (g *damageGroup) lightningShot(d native.SkillDamage) native.SkillDamage {
-	if !g.support.shot {
+	pct := g.flask.lightning
+	if g.support.shot {
+		pct += g.bonus("ChargedLightning")
+	}
+	if pct == 0 {
 		return d
 	}
-	v := g.bonus("ChargedLightning") * d.Stats["AverageDamage"] / 100
+	v := pct * d.Stats["AverageDamage"] / 100
 	d.Stats = maps.Clone(d.Stats)
 	d.Stats["LightningAverage"] += v
 	d.Stats["AverageDamage"] += v

@@ -54,6 +54,10 @@ func when(keys string, op supportOp) supportOp {
 func (a supportAction) input(key string) float64 { return configured(a.m, key, 0) }
 
 var supportActions = map[string]supportOp{
+	"consume_%_of_maximum_mana_flask_charges_on_skill_use":                        flat("ConsumeManaFlaskPct"),
+	"consume_%_of_maximum_life_flask_charges_on_skill_use":                        flat("ConsumeLifeFlaskPct"),
+	"gain_%_damage_as_lighting_per_mana_flask_charge_consumed":                    flat("LightningPerFlaskCharge"),
+	"support_concoct_bleed_effect_+%_final_per_life_flask_charge_consumed":        flat("BleedPerFlaskCharge"),
 	"base_cooldown_speed_+%_final":                                                more("CooldownRecovery"),
 	"support_double_number_of_cooldown_uses":                                      flat("DoubleCooldownUses"),
 	"restore_%_life_on_skill_use_per_1000_ms_cooldown":                            flat("RecoverPerCooldown"),

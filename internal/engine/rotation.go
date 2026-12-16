@@ -17,6 +17,10 @@ import (
 )
 
 type damageGroup struct {
+	acid                            *acidFlask
+	timedPoison                     bool
+	poisonDamage                    float64
+	flask                           flaskUse
 	basic                           *basicSeries
 	children                        []*childAttack
 	grantedAttack                   bool
@@ -130,6 +134,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		return r, err
 	}
 	plan.prepareChildren(m, &r, false)
+	plan.fight.preparePoison(m, plan.groups)
 	plan.preparePresence(m, &r)
 	if len(plan.groups) > 0 {
 		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
@@ -474,6 +479,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 		}
 		ongoing := best["dot."+g.id].forGroup(i) * dot
 		bleed, poison, ignite := best["Bleed"].forGroup(i), best["Poison"].forGroup(i), best["Ignite"].forGroup(i)
+		poison += g.meanPoison(s["RotationSeconds"])
 		ailments := (bleed + poison + ignite) * dot
 		ailments += bleed * wound
 		gas := best["gas"].forGroup(i) * dot
@@ -533,7 +539,9 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	if g.support.critUses != 0 || g.support.extraLightning > 0 || g.support.extraHits > 0 {
 		d.Stats = maps.Clone(d.Stats)
 		d.Stats["CritChance"] += g.support.critUses / g.strikes
-		d.Stats["HitChance"] += 100 * g.support.extraHits / g.strikes / max(1, d.Target.HitsPerUse)
+		if g.support.extraHits > 0 {
+			d.Stats["HitChance"] += 100 * g.support.extraHits / g.strikes / max(1, d.Target.HitsPerUse)
+		}
 		d.Stats["LightningAverage"] += g.support.extraLightning / g.strikes
 		d.Stats["AverageDamage"] += g.support.extraLightning / g.strikes
 	}
@@ -563,55 +571,19 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	if g.series != nil && g.series.finalHits > 0 {
 		p.Shock = g.series.tempestShock(g.damage, g.rate, g.strikes)
 	}
-	if len(g.ignitions) > 0 {
-		var active float64
-		p.Ignite, active = d.PulseIgnite(g.ignitions, s["RotationSeconds"])
-		s[fmt.Sprintf("Group%dIgniteSeconds", g.index)] += active
-	}
-	if g.link != nil {
-		p.Hits = g.link.total / g.link.seconds
-		p.Parts = scaledParts(g.link.parts, p.Hits)
-		if g.link.hit.ID == "PoisonTrapPlayer" {
-			p.Poison = g.link.cloud.damage / g.link.seconds
-		}
-		p.BreakBonus = g.link.breakBonus / g.link.seconds
-	}
-	// Удары серии проходят проверку брони по отдельности.
-	if g.armour.seconds > 0 {
-		p.Hits = g.armour.hits / g.armour.seconds
-		p.Parts = scaledParts(g.armour.parts, p.Hits)
-		p.BreakBonus = g.armour.bonus / g.armour.seconds
-	} else if g.blades != nil && g.strikes > 0 {
-		p.Hits = g.blades.total * g.rate / g.strikes
-		p.Parts = scaledParts(g.blades.parts, p.Hits)
-		p.BreakBonus = g.blades.bonus * g.rate / g.strikes
-	} else if g.armourLoss > 0 && g.strikes > 0 {
-		loss := g.armourLoss * g.rate / g.strikes
-		delta := d.PhysicalLoss(g.rate) - loss
-		p.Hits += delta
-		p.Parts.Add("Physical", delta)
-	}
-	if g.exposureHitBonus > 0 && g.strikes > 0 && g.armour.seconds == 0 {
-		p.Hits += g.exposureHitBonus * g.rate / g.strikes
-		p.Parts.AddScaled(g.exposureParts, g.rate/g.strikes)
-	}
+	g.applyPulseIgnite(&p, d, s)
+	g.applyLinkedDamage(&p)
+	g.applyArmourToHits(&p, d)
 	if v := g.secondaryExplosion() * g.rate; v > 0 {
 		p.Hits += v
 		p.Parts.Add("Fire", v)
 		s["IgnitedExplosionDPS"] += v
 	}
-	if g.drill != nil {
-		p.Bleed = g.drill.report(s, g.index)
-	} else if g.series != nil && g.series.blood != nil {
-		p.Bleed = g.series.blood.Mean(s["RotationSeconds"])
-		s[fmt.Sprintf("Group%dBleedDPS", g.index)] = p.Bleed
-	}
+	g.applyBleeding(&p, s)
 	if g.dot != nil {
 		p.Dot = g.dotDPS(s)
 	}
-	if d.Mods.Resolve("WitherHitsOnly", nil).Known {
-		p.Bleed, p.Poison, p.Ignite, p.Dot = 0, 0, 0, 0
-	}
+	g.filterAilments(&p, d)
 	return p
 }
 
@@ -649,4 +621,69 @@ func (g *damageGroup) reportControl(s map[string]float64, hits float64) {
 	rate := g.controlRate(s, fmt.Sprintf("Group%d", g.index), hits, d.HeavyStun(hits, melee, projectile))
 	s["RotationHeavyStunPerSecond"] += rate
 	s[fmt.Sprintf("Group%dHeavyStunPerSecond", g.index)] += rate
+}
+
+func (g *damageGroup) applyBleeding(p *native.Contribution, s map[string]float64) {
+	switch {
+	case g.drill != nil:
+		p.Bleed = g.drill.report(s, g.index)
+		return
+	case g.series != nil && g.series.blood != nil:
+		p.Bleed = g.series.blood.Mean(s["RotationSeconds"])
+	case g.flask.bleeds != nil:
+		p.Bleed = g.flask.bleeds.Mean(s["RotationSeconds"])
+	default:
+		return
+	}
+	s[fmt.Sprintf("Group%dBleedDPS", g.index)] = p.Bleed
+}
+
+func (g *damageGroup) applyArmourToHits(p *native.Contribution, d native.SkillDamage) {
+	// Удары серии проходят проверку брони по отдельности.
+	if g.armour.seconds > 0 {
+		p.Hits = g.armour.hits / g.armour.seconds
+		p.Parts = scaledParts(g.armour.parts, p.Hits)
+		p.BreakBonus = g.armour.bonus / g.armour.seconds
+	} else if g.blades != nil && g.strikes > 0 {
+		p.Hits = g.blades.total * g.rate / g.strikes
+		p.Parts = scaledParts(g.blades.parts, p.Hits)
+		p.BreakBonus = g.blades.bonus * g.rate / g.strikes
+	} else if g.armourLoss > 0 && g.strikes > 0 {
+		loss := g.armourLoss * g.rate / g.strikes
+		delta := d.PhysicalLoss(g.rate) - loss
+		p.Hits += delta
+		p.Parts.Add("Physical", delta)
+	}
+	if g.exposureHitBonus > 0 && g.strikes > 0 && g.armour.seconds == 0 {
+		p.Hits += g.exposureHitBonus * g.rate / g.strikes
+		p.Parts.AddScaled(g.exposureParts, g.rate/g.strikes)
+	}
+}
+
+func (g *damageGroup) applyLinkedDamage(p *native.Contribution) {
+	if g.link != nil {
+		p.Hits = g.link.total / g.link.seconds
+		p.Parts = scaledParts(g.link.parts, p.Hits)
+		if g.link.hit.ID == "PoisonTrapPlayer" {
+			p.Poison = g.link.cloud.damage / g.link.seconds
+		}
+		p.BreakBonus = g.link.breakBonus / g.link.seconds
+	}
+}
+
+func (g *damageGroup) applyPulseIgnite(p *native.Contribution, d native.SkillDamage, s map[string]float64) {
+	if len(g.ignitions) > 0 {
+		var active float64
+		p.Ignite, active = d.PulseIgnite(g.ignitions, s["RotationSeconds"])
+		s[fmt.Sprintf("Group%dIgniteSeconds", g.index)] += active
+	}
+}
+
+func (g *damageGroup) filterAilments(p *native.Contribution, d native.SkillDamage) {
+	if g.timedPoison {
+		p.Poison = 0
+	}
+	if d.Mods.Resolve("WitherHitsOnly", nil).Known {
+		p.Bleed, p.Poison, p.Ignite, p.Dot = 0, 0, 0, 0
+	}
 }
