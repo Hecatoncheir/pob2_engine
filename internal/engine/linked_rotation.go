@@ -68,6 +68,7 @@ func (f *fight) externalFreeze() {
 }
 
 type hazardState struct {
+	trackIgnition               bool
 	clouds                      []gasCloud
 	exposures                   []burnWindow
 	kills                       killEvents
@@ -347,10 +348,16 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 		g.weight += weight
 		return
 	}
+	if g.support.dazzle && f.now < f.control.dazedUntil {
+		f.consumeDaze()
+		g.support.guarantee(d)
+		d = guaranteedHit(d)
+	}
 	f.impale(g, &d, act.Parts[index], h)
 	electricUses := 1 + f.hazards.rareUses + int(d.Mods.Resolve("ExtraElectrocuteUses", nil).Base)
 	f.electricHit(d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
 	a.addStrike(d, weight)
+	ignited := f.burnBeforeHit(g)
 	if f.armour != nil {
 		f.hitArmour(g, d, weight)
 	}
@@ -363,6 +370,7 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 	f.igniteExposure(d, prior)
 	f.drain(g, d)
 	f.direct(g, prior)
+	f.childHits(g, ignited, 0)
 	if f.frost.count > before {
 		f.onFreeze(d)
 	}
@@ -407,28 +415,10 @@ func (a *linkedAction) report(s map[string]float64, index int, seconds float64) 
 }
 
 func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, target native.Target) {
-	hasFreeze := false
-	for _, g := range p.groups {
-		if g.link == nil {
-			continue
-		}
-		g.link.seconds = p.fight.seconds
-		if !g.automatic {
-			p.fight.hazards.active = true
-		}
-		if g.damage.Stats["SecondaryCount"] > 0 {
-			hasFreeze = true
-		}
-	}
-	p.prepareElectric(m, r, target)
+	hasFreeze := p.setupHazards()
+	p.prepareElectric(m, r)
 	if !p.fight.hazards.active {
-		if r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
-			r.Stats["LifeOnKill"] = math.Floor(r.Stats["Life"] * r.Stats["LifeOnKillPct"] / 100)
-			p.fight.hazards.kills.prepare(m, r, p.manual)
-		}
-		if p.fight.hazards.darts.skill != nil {
-			missing(r, "hazard", "Для запуска дротиков включите в итоговый DPS хотя бы одну ловушку.")
-		}
+		p.prepareWithoutTraps(m, r)
 		return
 	}
 	p.prepareDetonators(r)
@@ -450,26 +440,52 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 		assumption(r, "config.hitsPerUse", "У ловушек число попаданий определяется отдельными срабатываниями. Общий множитель попаданий не применяется.")
 	}
 	assumption(r, "rotation.traps", "Оценка для одной цели рядом с ловушкой. Задержка, время жизни и повторная активация задаются в условиях. Без задержки и детонатора ловушка срабатывает после броска.")
-	if hasFreeze && p.fight.frost.threshold == 0 && m.Config["freezeRate"].Value == "" {
-		if estimateEnabled(m) && target.Threshold > 0 {
-			p.fight.frost.threshold = target.Threshold
-			assumption(r, "config.freezeThreshold", "Для заморозки приближённо использован порог состояний цели. Точный порог можно задать отдельно.")
-		} else if !p.fight.hazards.frozen {
-			missing(r, "freezeThreshold", "Для накопления заморозки задайте порог цели.")
+	if hasFreeze {
+		p.orderFreezingTraps(m, r)
+	}
+}
+
+func (p *rotationPlan) prepareWithoutTraps(m build.Model, r *calculation.Result) {
+	if r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
+		r.Stats["LifeOnKill"] = math.Floor(r.Stats["Life"] * r.Stats["LifeOnKillPct"] / 100)
+		p.fight.hazards.kills.prepare(m, r, p.manual)
+	}
+	if p.fight.hazards.darts.skill != nil {
+		missing(r, "hazard", "Для запуска дротиков включите в итоговый DPS хотя бы одну ловушку.")
+	}
+}
+
+func (p *rotationPlan) setupHazards() bool {
+	hasFreeze := false
+	for _, g := range p.groups {
+		if g.link == nil {
+			continue
+		}
+		g.link.seconds = p.fight.seconds
+		if !g.automatic {
+			p.fight.hazards.active = true
+		}
+		if g.damage.Stats["SecondaryCount"] > 0 {
+			hasFreeze = true
 		}
 	}
-	if hasFreeze {
-		slices.SortStableFunc(p.manual, func(a, b *damageGroup) int {
-			first := func(g *damageGroup) bool { return g.link != nil && g.damage.Stats["SecondaryCount"] > 0 }
-			if first(a) == first(b) {
-				return 0
-			}
-			if first(a) {
-				return -1
-			}
-			return 1
-		})
+	return hasFreeze
+}
+
+func (p *rotationPlan) orderFreezingTraps(m build.Model, r *calculation.Result) {
+	if p.fight.frost.threshold == 0 && m.Config["freezeRate"].Value == "" && !p.fight.hazards.frozen {
+		missing(r, "freezeThreshold", "Для накопления заморозки задайте порог цели.")
 	}
+	first := func(g *damageGroup) bool { return g.link != nil && g.damage.Stats["SecondaryCount"] > 0 }
+	slices.SortStableFunc(p.manual, func(a, b *damageGroup) int {
+		if first(a) == first(b) {
+			return 0
+		}
+		if first(a) {
+			return -1
+		}
+		return 1
+	})
 }
 
 func (f *fight) nextUse(groups []*damageGroup) float64 {
@@ -500,7 +516,7 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 	return next
 }
 
-func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result, target native.Target) {
+func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {
 	h := &p.fight.hazards
 	if m.Config["enemyRare"].Value == "true" {
 		h.rareUses = clientmeta.Hazards().AdditionalUses[0]
@@ -516,7 +532,7 @@ func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result, tar
 	}
 	for _, g := range p.groups {
 		if g.damage.Stats["ElectrocuteMultiplier"] > 0 {
-			h.electric.prepare(m, r, target)
+			h.electric.prepare(m, r)
 			r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + g.bonus("ExtraElectrocuteUses")
 			break
 		}

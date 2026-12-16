@@ -10,6 +10,7 @@ from client_catalog import ROOT, Table, checked
 
 OUTPUT = ROOT.parent / "internal/domain/resource/client.json"
 SHA256 = {
+    "mods.datc64": "fc4c9abf2df2ba5b9ae8e5d152a58af4987c7d74a492091463febbdcae5d2744",
     "monstervarieties.datc64": "0091c4fad43425484501972b03aff9b04204d23d22a09afcd16fa6bccab9438c",
     "miniongemlevelscaling.datc64": "8cc93b694637f6ca9249b869f71508b0eb1b5dccc42ff6e8d0bd1a49675feb10",
     "playerminionintrinsicstats.datc64": "cffd18b6e601f92998f6fb90f5dd8b8cd4d50642685e542b8d0ce8793e21f528",

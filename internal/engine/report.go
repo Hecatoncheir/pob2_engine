@@ -37,8 +37,9 @@ func (c *Calculator) ReadBuildReport(ctx context.Context, d *build.Document, nam
 		config[k] = configValue(v)
 	}
 	return json.Marshal(row{
-		"coverageReport": summarizeCoverage(auditResult(m, r)),
-		"equipmentNeeds": c.equipmentNeeds(connected, r), "combatLog": r.CombatLog, "rulePackage": rules.Active().Status(), "formulaDetails": formulaDetails(r.Stats), "source": source, "clientBuild": clientmeta.ClientBuild(), "dataLeague": clientmeta.League(), "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "coverage": coverage(r.Issues), "opponent": opponentReport(m, r.Stats), "warnings": messages(r.Issues), "groups": groups, "grantedSkills": r.Granted, "items": items, "slots": equipment,
+		"coverageReport":     summarizeCoverage(auditResult(m, r)),
+		"configPlaceholders": encounterDefaults(m, r.Stats),
+		"equipmentNeeds":     c.equipmentNeeds(connected, r), "combatLog": r.CombatLog, "rulePackage": rules.Active().Status(), "formulaDetails": formulaDetails(r.Stats), "source": source, "clientBuild": clientmeta.ClientBuild(), "dataLeague": clientmeta.League(), "status": r.Status, "stats": r.Stats, "modifiers": r.Modifiers, "issues": r.Issues, "coverage": coverage(r.Issues), "opponent": opponentReport(m, r.Stats), "warnings": messages(r.Issues), "groups": groups, "grantedSkills": r.Granted, "items": items, "slots": equipment,
 		"pointDisplay": pointDisplay(m, r.Stats), "pointCounts": pointCounts(connected, r.Stats), "disconnectedNodes": detached, "allocatedNodes": m.Nodes,
 		"ascendancyId": m.AscendancyID, "weaponSet": m.WeaponSet, "activeSets": m.ActiveSets, "sets": row{"tree": d.TreeTitles()}, "conditionDefinitions": conditions(), "config": config, "notes": d.NotesText(),
 		"snapshot": row{"buildInfo": info, "treeVersion": m.TreeVersion}, "client": len(c.Gems) > 0})

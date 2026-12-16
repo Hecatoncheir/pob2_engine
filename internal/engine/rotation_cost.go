@@ -59,6 +59,7 @@ type fight struct {
 	grenades                               []pendingGrenade
 	exposure                               bombWindow
 	magazine                               magazine
+	ammo                                   ammoEvents
 	pulses                                 []pulseStream
 	armour                                 *armourEvents
 	ice                                    barrier

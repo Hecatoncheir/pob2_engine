@@ -79,7 +79,7 @@ func (f *fight) volley(p pulseStream, e *effigyPlan) {
 	stage := min(e.splits, p.volley/max(1, e.actions))
 	count := (1 << stage) * int(s["TotemProjectilesPerVolley"])
 	factor := p.factor * math.Pow(1+e.damage/100, float64(stage))
-	s["TotemFinalAreaPct"] = 100 * math.Pow(1+e.area/100, float64(stage))
+	s["TotemFinalAreaPct"] = (100 + s["TotemAreaIncreasePct"]) * math.Pow(1+e.area/100, float64(stage))
 	s["TotemVolleys"]++
 	for range count {
 		if f.steps >= eventLimit {

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -18,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "53"
+const formulaVersion = "54"
 
 const gemFormat = 2
 
@@ -55,7 +56,11 @@ func formulaRevision(number string) string {
 		// До добавления диапазонов здоровья и маны для Каменных кулаков.
 		data = "5f69588e56bb6644b29b20605174c92f1f84539c92d18e16f5c0c91f7396bde4"
 	}
-	return league.Hash([]string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data})
+	hashes := []string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data}
+	if edition, _ := strconv.Atoi(number); edition >= 54 {
+		hashes = append(hashes, clientmeta.PoiseSHA256())
+	}
+	return league.Hash(hashes)
 }
 func revisionForMeta(number, meta string) string {
 	return league.Hash([]string{number, native.TreeDigest(), clientHash, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
@@ -125,7 +130,7 @@ func previousSnapshot(rev string) bool {
 	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
 		return false
 	}
-	return rev == formulaRevision("52") || rev == formulaRevision("51") || rev == formulaRevision("50") || previousInputs[rev]
+	return rev == formulaRevision("53") || rev == formulaRevision("52") || rev == formulaRevision("51") || rev == formulaRevision("50") || previousInputs[rev]
 }
 
 // Отпечатки формул 8–49 рассчитаны версией 6.0.0 на исходных таблицах 27353744.
@@ -411,7 +416,7 @@ func leagueRules() league.Entries {
 		"combat":         {Name: "Критический урон и уклонение", Effects: league.Hash([]float64{crit, evasion}), Details: []string{fmt.Sprintf("Бонус критического удара %g%%, базовое уклонение %g", crit, evasion)}},
 		"trials":         {Name: "Очки восхождения", Effects: league.Hash([]int{trials, perTrial}), Details: []string{fmt.Sprintf("Испытаний %d, очков за испытание %d", trials, perTrial)}},
 		"hazards":        {Name: "Параметры ловушек и состояний", Effects: league.Hash(clientmeta.Hazards())},
-		"encounters":     {Name: "Противники и опорные значения порогов", Effects: clientmeta.EncounterSHA256()},
+		"encounters":     {Name: "Противники и опорные значения порогов", Effects: league.Hash([]string{clientmeta.EncounterSHA256(), clientmeta.PoiseSHA256()})},
 		"formulas":       {Name: "Формулы движка", Effects: formulaVersion, Details: []string{"Версия " + formulaVersion}},
 	}
 	addRuleEntries(entries, rules.Active())

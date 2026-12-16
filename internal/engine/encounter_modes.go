@@ -1,11 +1,8 @@
 package engine
 
 import (
-	"fmt"
 	"maps"
-	"math"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -204,63 +201,6 @@ func activeSkillConditions(m build.Model, e native.Encounter) {
 
 func estimateEnabled(m build.Model) bool {
 	return m.Config["thresholdMode"].Value == "" || m.Config["thresholdMode"].Value == "estimate"
-}
-
-// Выбор ряда — допущение модели для сравнения сборок. В таблице GGG
-// нет расшифровки этих колонок как порогов конкретного монстра.
-func referenceColumn(m build.Model, kind string) string {
-	if kind == "default" {
-		if m.Config["enemyUnique"].Value == "true" {
-			return "52"
-		}
-		if m.Config["enemyRare"].Value == "true" {
-			return "48"
-		}
-	}
-	switch kind {
-	case "unique", "mapBoss", "pinnacle":
-		return "52"
-	case "magic", "rare":
-		return "48"
-	default:
-		return "20"
-	}
-}
-
-func estimateAilments(m *build.Model, r *calculation.Result, level int, kind string) {
-	if !estimateEnabled(*m) || m.Config["enemyAilmentThreshold"].Value != "" || kind == "" {
-		return
-	}
-	data := clientmeta.Opponents()
-	column := referenceColumn(*m, kind)
-	base := data.ReferenceCurves[column][level-1]
-	source := fmt.Sprintf("ориентир по уровню %d из DefaultMonsterStats, ряд %s", level, column)
-	if life := r.Stats["EnemyLife"]; life > 0 {
-		base = life
-		source = "ориентир по итоговому здоровью цели"
-	}
-	if kind == "mapBoss" || kind == "pinnacle" {
-		base *= 1 + data.BossThresholdPct[level]/100
-	}
-	value := math.Round(base)
-	if value < 1 || value > 1e12 {
-		return
-	}
-	m.Config["enemyAilmentThreshold"] = build.ConfigValue{Type: "number", Value: strconv.FormatFloat(value, 'f', 0, 64)}
-	r.Stats["EstimatedAilmentThreshold"] = value
-	assumption(r, "target.ailments", fmt.Sprintf("Порог состояний ≈ %.0f. Использован %s. Это оценка для сравнения сборок, точное значение для этой цели неизвестно.", value, source))
-}
-
-func (p *stormPlan) estimateElectrocution(m build.Model, r *calculation.Result) {
-	if !p.electrocution || !estimateEnabled(m) || m.Config["electrocutionThreshold"].Value != "" || p.target.Threshold <= 0 {
-		return
-	}
-	scale := clientmeta.Opponents().Electrocution["ElectrocuteDamageScale"]
-	value := math.Max(1, math.Ceil(p.target.Threshold/scale))
-	p.electrocutionThreshold = value
-	r.Stats["EstimatedElectrocutionThreshold"] = value
-	r.Stats["TargetElectrocutionThreshold"] = value
-	assumption(r, "target.electrocution", fmt.Sprintf("Урон до электризации ≈ %.0f. Модель делит порог состояний на коэффициент клиента %g. Изменения порога после срабатывания не моделируются.", value, scale))
 }
 
 // Уклонение до первого удара и после успешного попадания — разные состояния.

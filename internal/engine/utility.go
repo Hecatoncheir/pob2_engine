@@ -192,6 +192,7 @@ func utilityShade(r *calculation.Result, g build.Gem, c clientmeta.Chain, local 
 
 // Локальные прибавки конкретной тени не должны усиливать каждую атаку игрока.
 var utilityStats = map[string][2]string{
+	"marked_enemy_armour_break_taken_+%":                     {"MarkedArmourBreak", modifier.Increase},
 	"support_vitality_life_regeneration_rate_per_minute_%":   {"LifeRegenPct", modifier.Base},
 	"support_enter_shadow_gain_darkness_on_entering_stealth": {"DarknessOnStealth", modifier.Base},
 	"blind_effect_+%": {"BlindEffect", modifier.Increase},
@@ -248,15 +249,30 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 		local.Add("CooldownRecovery", modifier.More, p.Stats["base_cooldown_speed_+%_final"], source)
 		return true
 	}
+	return addUtilityStats(r, local, p, action, source)
+}
+
+func acceptsUtilityStat(action, key string) bool {
+	switch {
+	case key == "":
+		return false
+	case key == "MarkedArmourBreak":
+		return action == "FreezingMarkPlayer"
+	case action == "FreezingMarkPlayer" && key == "SkillDuration":
+		return true
+	case key == "CooldownRecovery" && (action == "BlinkReservationPlayer" || action == "TimeOfNeedPlayer"):
+		return true
+	default:
+		return globalUtility(key) || action == "ShroudPlayer" || action == "ScapegoatPlayer"
+	}
+}
+
+func addUtilityStats(r *calculation.Result, local *modifier.List, p clientmeta.Part, action, source string) bool {
 	if len(p.Stats) == 0 || len(p.Flags) > 0 {
 		return false
 	}
 	for k := range p.Stats {
-		key := utilityStats[k][0]
-		if key == "CooldownRecovery" && (action == "BlinkReservationPlayer" || action == "TimeOfNeedPlayer") {
-			continue
-		}
-		if key == "" || (!globalUtility(key) && action != "ShroudPlayer" && action != "ScapegoatPlayer") {
+		if !acceptsUtilityStat(action, utilityStats[k][0]) {
 			return false
 		}
 	}

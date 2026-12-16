@@ -50,6 +50,19 @@ def run(engine, folder):
             ("FangsOfFrost", "enemyParried", False, True),
         ]:
             compare(client, files, "SkillGem" + name, "FullDPS", {key: low}, {key: high})
+        basic = "SkillGemPlayerDefault"
+        ready = {"usedReadied": True}
+        for name in ("SwordSword", "1HSword", "2HSword", "SwordShield"):
+            compare(client, files, basic + name, "Group1ReadiedWaves", {}, ready)
+        compare(client, files, basic + "2HSword", "Group1ReadiedDiskHits",
+                {**ready, "onSandStance": True, "sandDiskContactSeconds": 0.3},
+                {**ready, "onSandStance": True, "sandDiskContactSeconds": 1.4})
+        compare(client, files, basic + "SwordShield", "FullDPS",
+                ready, {**ready, "onBloodStance": True})
+        compare(client, files, basic + "DaggerDagger", "Group1Strikes",
+                {"inStealth": False}, {"inStealth": True})
+        compare(client, files, basic + "SpearThrow", "Group1SpearExplosions",
+                {"frenzyCharges": 0}, {"frenzyCharges": 1})
         compare(client, files, "SkillGemIceNova", "FullDPS",
                 {"freezeThreshold": 100000}, {"freezeThreshold": 1},
                 extra="SkillGemFreezingMark")

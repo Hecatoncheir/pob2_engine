@@ -98,6 +98,7 @@ func prepareOpponent(m build.Model, r *calculation.Result) build.Model {
 		m.Config = map[string]build.ConfigValue{}
 	}
 	// Параметры цели нужны до расчёта навыков, в том числе для сборок без активного умения.
+	basicConditions(&m, r)
 	validateEncounterValues(m, r)
 	prepareShield(&m, r)
 	if !estimateEnabled(m) && m.Config["thresholdMode"].Value != "manual" {

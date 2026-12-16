@@ -40,12 +40,29 @@ func loadBolts() {
 		}
 		root := chains[0].Root
 		switch {
+		case root.ID == "MeleeCrossbowPlayer":
+			registerBasicBolt(id, chains[0])
 		case root.Has("CrossbowAmmoSkill"):
 			registerBolt(id, chains[0])
 		case root.Has("Grenade") && root.Has("DetonatesAfterTime"):
 			registerGrenade(id, root)
 		}
 	}
+}
+
+// Для обычного болта выстрел находится в корне, а связанное
+// действие возвращает стандартный магазин после смены боеприпаса.
+func registerBasicBolt(id string, c Chain) {
+	if c.Unused || len(c.Root.Parts) != 1 || len(c.Linked) != 1 || len(c.Linked[0].Parts) != 1 {
+		return
+	}
+	load := c.Linked[0].Parts[0]
+	a := Ammunition{Load: load, Shot: c.Root}
+	if !load.Has("crossbow_ammo_skill_binds_default_attack") || !load.Has("base_deal_no_damage") || a.Count(1) <= 0 {
+		return
+	}
+	ammo[id] = a
+	data.Attacks[id] = attackParts(c.Root, "Обычный болт")
 }
 
 // Выбор боеприпаса сам по себе не наносит урона. Скорость и стоимость

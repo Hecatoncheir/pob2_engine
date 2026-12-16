@@ -1,4 +1,19 @@
 [
+  {"gem":"Greatwood","inputs":{"nearbyAlliedTotems":8,"effigyChaosDebuffs":2},"stat":"TotemDamageMorePct","expected":50},
+  {"gem":"GreatwoodTwo","inputs":{"nearbyAlliedTotems":8,"baseTotemLife":1200},"stat":"TotemLifeRegenPerSecond","expected":78},
+  {"gem":"Retort","inputs":{"enemyParried":true},"stat":"FrenzyChargesGained","expected":1},
+  {"gem":"Dazzle","inputs":{"enemyDazed":true,"hitChance":0},"stat":"ExpectedAttackHits","expected":1},
+  {"gem":"SingleOut","inputs":{},"stat":"MarkedArmourBreakTakenPct","expected":30},
+  {"gem":"SingleOutTwo","inputs":{},"stat":"MarkedArmourBreakTakenPct","expected":40},
+  {"gem":"ImpalingBlade","inputs":{},"stat":"Group1TriggeredImpalingBladePlayerAverage","expected":44.31},
+  {"gem":"ImpalingBladeTwo","inputs":{},"stat":"ImpalesExtracted","expected":2},
+  {"gem":"ImpalingBladeThree","inputs":{},"stat":"ImpalesExtracted","expected":6},
+  {"gem":"Gouge","inputs":{},"stat":"Group1TriggeredSupportGougePlayerStrikes","expected":4},
+  {"gem":"VolcanicEruption","inputs":{"enemyIgnited":true},"stat":"Group1TriggeredVolcanicEruptionPlayerTriggers","expected":16},
+  {"gem":"FanTheFlames","inputs":{"enemyIgnited":true},"stat":"Group1TriggeredFanTheFlamesPlayerAverage","expected":84.55},
+  {"gem":"FanTheFlamesTwo","inputs":{"enemyIgnited":true},"stat":"Group1TriggeredFanTheFlamesPlayerTwoStrikes","expected":8},
+  {"gem":"ArmourExplosion","skill":"ArmourBreaker","inputs":{"enemyArmour":10},"stat":"Group1TriggeredArmourExplosionPlayerTriggers","expected":1},
+  {"gem":"ArmourImplosion","inputs":{"enemyArmour":200,"enemyBrokenArmour":true,"enemyUnique":true},"stat":"Group1TriggeredArmourImplosionPlayerAverage","expected":87.255},
   {"gem":"ArcaneTempoThree","inputs":{"spellsEight":3},"stat":"FullDPS"},
   {"gem":"Rageforged","inputs":{"currentRage":20},"stat":"Group1EnragedUses","expected":2},
   {"gem":"RageforgedTwo","inputs":{"currentRage":30},"stat":"Group1RageSpent","expected":30},
@@ -13,7 +28,7 @@
   {"gem":"FlukeTwo","inputs":{"flukeHighPct":100},"stat":"FullDPS"},
   {"gem":"Burgeon","inputs":{"supportChannelSeconds":1.5},"stat":"ChannelDamageMorePct","expected":10},
   {"gem":"BurgeonTwo","inputs":{"supportChannelSeconds":3},"stat":"ChannelDamageMorePct","expected":40},
-  {"gem":"InevitableCritical","inputs":{},"stat":"ManaCost","issues":["missing"]},
+  {"gem":"InevitableCritical","inputs":{},"stat":"ManaCost"},
   {"gem":"InevitableCriticalTwo","inputs":{"critWaitSeconds":8},"stat":"CritBonus","expected":50},
   {"gem":"SteadfastTwo","inputs":{"channelling":true},"stat":"AilmentThresholdDuringAction"},
   {"gem":"Clash","inputs":{"enemyLifePct":90,"playerLifePct":60},"stat":"AverageDamage"},
@@ -107,5 +122,8 @@
   {"gem":"BlazingCritical","skill":"LightningArrow","inputs":{"rotationSeconds":60},"stat":"BlazingCriticalMagnitude","expected":15},
   {"gem":"Overextend","skill":"ArmourPiercingRounds","inputs":{},"stat":"FullDPS"},
   {"gem":"UulNetolsEmbrace","skill":"ArmourPiercingRounds","inputs":{},"stat":"ChaosAverage"},
-  {"gem":"SeeRed","skill":"ArmourPiercingRounds","inputs":{},"stat":"BleedDuration"}
+  {"gem":"SeeRed","skill":"ArmourPiercingRounds","inputs":{},"stat":"BleedDuration"},
+  {"gem":"AutoReload","skill":"ArmourPiercingRounds","inputs":{"enemyHeavyStunThreshold":1},"stat":"Group1StunReloads","expected":62},
+  {"gem":"CombatReload","skill":"ArmourPiercingRounds","inputs":{"reloadRollSeconds":0.4},"stat":"Group1ReloadRolls","expected":10},
+  {"gem":"AmmoConservationFour","skill":"ArmourPiercingRounds","inputs":{"crossbowKills":20},"stat":"Group1BoltsFromKills","expected":4}
 ]

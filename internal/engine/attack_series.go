@@ -20,13 +20,12 @@ type attackSeries struct {
 	final                                             clientmeta.Part
 	finalHits                                         float64
 	blood                                             *native.BleedSeries
-	parried                                           bool
 	charged                                           float64
 	id                                                string
 	part, other                                       clientmeta.Part
 	level                                             int
 	ratio, finalSpeed, secondaryHits, secondaryDamage float64
-	primed, stunned, unique, dazed                    bool
+	primed, stunned, unique                           bool
 	nearby, spread, spikeEvery                        int
 	spikes                                            []float64
 	wallDelay, segments                               float64
@@ -53,10 +52,15 @@ func attackRule(effect string) bool {
 	return false
 }
 
+func usesSeries(choice clientmeta.Attack) bool {
+	b := basicLoadouts[choice.Weapon]
+	return attackRule(choice.Effect) || b.paired() || choice.Weapon == "sword_shield" || choice.Weapon == "one_hand_sword" || choice.Weapon == "two_hand_sword" || choice.Effect == "SpearThrowPlayer"
+}
+
 func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 	choices := clientmeta.Attacks(g.id)
 	index := max(1, g.variant) - 1
-	if index >= len(choices) || !attackRule(choices[index].Effect) {
+	if index >= len(choices) || !usesSeries(choices[index]) {
 		return
 	}
 	gem := m.Groups[g.index-1].Gems[0]
@@ -66,9 +70,25 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 	parts := clientmeta.Actions(g.id)[0].Root.Parts
 	enabled := func(k string) bool { return m.Config[k].Value == "true" }
 	a := &attackSeries{id: choices[index].Effect, level: gem.Level, primed: enabled("enemyPrimedForStun"),
-		stunned: enabled("enemyHeavyStunned"), unique: enabled("enemyUnique"), dazed: enabled("enemyDazed"),
+		stunned: enabled("enemyHeavyStunned"), unique: enabled("enemyUnique"),
 		nearby: int(configured(m, "nearbyEnemies", 0)), spikeEvery: int(configured(m, "spikeDetonateEvery", 0)),
 		segments: configured(m, "wallSegments", 1), slam: enabled("wallSlam")}
+	a.selectPart(parts)
+	if a.part.Damage[gem.Level] <= 0 {
+		warn(r, "attack.parts", "Для выбранной части атаки нет параметров этого уровня.")
+		return
+	}
+	if clientmeta.BasicAttack(a.id) && a.id != "Melee1HAxePlayer" {
+		g.prepareBasic(m, r, a, parts)
+		return
+	}
+	if !a.prepareCombo(r, parts) {
+		return
+	}
+	g.setupSeries(m, r, gem, choices[index], a, parts)
+}
+
+func (a *attackSeries) selectPart(parts []clientmeta.Part) {
 	for i, p := range parts {
 		if p.ID != a.id {
 			continue
@@ -78,27 +98,29 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 			a.other = parts[i+1]
 		}
 	}
-	if a.part.Damage[gem.Level] <= 0 {
-		warn(r, "attack.parts", "Для выбранной части атаки нет параметров этого уровня.")
-		return
-	}
+}
+
+func (a *attackSeries) prepareCombo(r *calculation.Result, parts []clientmeta.Part) bool {
 	if a.id == "TempestFlurryPlayer" {
 		if len(parts) != 3 || parts[1].Damage[a.level] <= 0 || parts[2].Damage[a.level] <= 0 {
 			warn(r, "attack.parts", "Для третьего или завершающего удара нет данных этого уровня.")
-			return
+			return false
 		}
 		a.final = parts[2]
 		assumption(r, "attack.combo", "Принята непрерывная серия из четырёх применений. Третье даёт три попадания. Для шока расчёт учитывает отдельную силу завершающего удара. Урон стихий усреднён по серии.")
 	}
+	return true
+}
+
+func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem build.Gem, choice clientmeta.Attack, a *attackSeries, parts []clientmeta.Part) {
 	a.ratio = a.other.Damage[gem.Level] / a.part.Damage[gem.Level]
 	a.wallDelay = configured(m, "wallBreakDelay", a.part.Stats["base_skill_effect_duration"]/1000)
-	if choices[index].Weapon == "dagger" {
+	if choice.Weapon == "dagger" {
 		g.prepareBlades(m, r, a)
 	}
 	g.series = a
 	if a.id == bloodiedBlade {
 		a.blood = &native.BleedSeries{}
-		a.parried = enabled("enemyParried")
 		assumption(r, "attack.bloodied", "Оба взмаха направлены на одну цель. Взрыв рассчитывается при затрате заряда ярости или при парировании цели, с одним взрывом за применение.")
 	}
 	if a.id == "PerforatePlayer" {
@@ -204,6 +226,9 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 }
 
 func (g *damageGroup) attackTime() float64 {
+	if g.basic != nil && g.basic.otherHand(g.uses) {
+		return 1 / g.basic.off.Stats["Speed"]
+	}
 	if seconds := g.damage.Stats["TotemPlacementSeconds"]; seconds > 0 {
 		return seconds
 	}
@@ -227,6 +252,10 @@ func (g *damageGroup) attackTime() float64 {
 }
 
 func (f *fight) strike(g *damageGroup, factor float64) {
+	if g.basic != nil {
+		f.basicStrike(g, factor)
+		return
+	}
 	if g.grenade != nil {
 		f.launch(g, factor)
 		return
@@ -247,6 +276,10 @@ func (f *fight) strike(g *damageGroup, factor float64) {
 		f.strikeOnce(g, factor)
 		return
 	}
+	f.seriesStrike(g, a, factor)
+}
+
+func (f *fight) seriesStrike(g *damageGroup, a *attackSeries, factor float64) {
 	if a.id == "LightningRodPlayer" {
 		bursts := a.spread + int(g.proc.take(g.damage.Stats["RodExtraBurstChance"]/100))
 		for range bursts {
@@ -261,6 +294,29 @@ func (f *fight) strike(g *damageGroup, factor float64) {
 	case bloodiedBlade:
 		f.bloodiedStrike(g, factor)
 		return
+	case "IceStrikePlayer", "RollingSlamFirstSlamPlayer", "RollingSlamSecondSlamPlayer", "BoneshatterShockwavePlayer":
+		factor = f.seriesFactor(g, a, factor)
+	case "ShieldWallPlayer":
+		f.placeWall(g, factor)
+		return
+	case "FallingThunderPlayer":
+		if a.charged > 0 {
+			a.projectile(g, factor*a.charged)
+		}
+	case "LightningSpearPlayer":
+		a.spear(f, g, factor)
+	case "IceShotPlayer", "LightningArrowPlayer":
+		a.projectile(g, factor)
+	}
+	f.strikeOnce(g, factor)
+	a.after(f, g, factor)
+	if a.follow != nil {
+		f.scheduleAttack(g, factor)
+	}
+}
+
+func (f *fight) seriesFactor(g *damageGroup, a *attackSeries, factor float64) float64 {
+	switch a.id {
 	case "IceStrikePlayer":
 		if int(g.uses)%3 == 0 {
 			factor *= a.ratio
@@ -281,23 +337,8 @@ func (f *fight) strike(g *damageGroup, factor float64) {
 		if a.unique {
 			factor *= 1 + a.part.Stats["boneshatter_damage_+%_final_if_created_from_unique"]/100
 		}
-	case "ShieldWallPlayer":
-		f.placeWall(g, factor)
-		return
-	case "FallingThunderPlayer":
-		if a.charged > 0 {
-			a.projectile(g, factor*a.charged)
-		}
-	case "LightningSpearPlayer":
-		a.spear(f, g, factor)
-	case "IceShotPlayer", "LightningArrowPlayer":
-		a.projectile(g, factor)
 	}
-	f.strikeOnce(g, factor)
-	a.after(f, g, factor)
-	if a.follow != nil {
-		f.scheduleAttack(g, factor)
-	}
+	return factor
 }
 
 func (a *attackSeries) after(f *fight, g *damageGroup, factor float64) {
@@ -316,12 +357,10 @@ func (a *attackSeries) after(f *fight, g *damageGroup, factor float64) {
 		// Волна не даёт второй комплект зарядов за то же оглушение.
 		f.extraStrike(g, factor*a.ratio*chance)
 	case "VaultingImpactPlayer":
-		if (a.dazed || f.now < f.control.dazedUntil) && f.now >= f.stance.until && g.damage.Stats["HitChance"] > 0 {
+		if f.now < f.control.dazedUntil && f.now >= f.stance.until && g.damage.Stats["HitChance"] > 0 {
 			s := a.other.Stats
 			f.stance = brokenStance{until: f.now + clientmeta.Hazards().DazeSeconds, remaining: int(s["broken_stance_hit_limit"]), amount: g.damage.Stats["PhysicalAverage"] * factor * s["exploit_debuff_attack_damage_to_convert_to_magnitude_%"] / 100}
-			a.dazed = false
-			f.control.dazeTime -= max(0, f.control.dazedUntil-f.now)
-			f.control.dazedUntil = f.now
+			f.consumeDaze()
 		}
 	}
 }
@@ -364,7 +403,7 @@ func (a *attackSeries) report(s map[string]float64, g *damageGroup, seconds floa
 	s["FollowupHits"] += a.secondaryHits
 	s["NearbyTargetDPS"] += a.secondaryDamage / seconds
 	s["AttackAttempts"] += g.strikes * g.damage.Target.HitsPerUse
-	s["ExpectedAttackHits"] += g.strikes * g.damage.Target.HitsPerUse * g.damage.Stats["HitChance"] / 100
+	s["ExpectedAttackHits"] += g.support.extraHits + g.strikes*g.damage.Target.HitsPerUse*g.damage.Stats["HitChance"]/100
 }
 
 func freezeRank(m build.Model) int {
@@ -380,33 +419,31 @@ func freezeRank(m build.Model) int {
 	}
 }
 
-func (p *rotationPlan) prepareCold(m build.Model, r *calculation.Result, t native.Target) {
+func (p *rotationPlan) prepareCold(m build.Model, r *calculation.Result) {
 	enabled := p.fight.ice.group != nil || p.fight.frost.mark.expires > 0
 	for _, g := range p.manual {
-		if g.damage.Stats["ChaosAverage"] > 0 && (g.bonus("ChaosFreeze") > 0 || g.bonus("Unravelling") > 0) {
+		if g.setupFreeze(m) {
 			enabled = true
-		}
-		if g.series == nil || g.damage.Stats["FreezeMultiplier"] == 0 {
-			continue
-		}
-		enabled = true
-		g.damage.Stats["FreezeMultiplier"] *= g.damage.Mods.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
-		if b := g.series.follow; b != nil {
-			b.normal.damage.Stats["FreezeMultiplier"] = g.damage.Stats["FreezeMultiplier"]
-		}
-		if g.series.id == "WaveOfFrostPlayer" {
-			g.damage.Stats["FreezeReadyPct"] = clientmeta.Hazards().PrimedFreeze[freezeRank(m)]
 		}
 	}
 	if !enabled || p.fight.frost.threshold > 0 || m.Config["freezeRate"].Value != "" {
 		return
 	}
-	if !estimateEnabled(m) || t.Threshold <= 0 {
-		missing(r, "freezeThreshold", "Для накопления заморозки укажите порог цели или включите оценку.")
-		return
+	missing(r, "freezeThreshold", "Для накопления заморозки укажите порог цели или включите оценку.")
+}
+
+func (g *damageGroup) setupFreeze(m build.Model) bool {
+	if g.series == nil || g.damage.Stats["FreezeMultiplier"] == 0 {
+		return g.damage.Stats["ChaosAverage"] > 0 && (g.bonus("ChaosFreeze") > 0 || g.bonus("Unravelling") > 0)
 	}
-	p.fight.frost.threshold = t.Threshold
-	assumption(r, "attack.freeze", "Для накопления заморозки принят оценочный порог состояний. Можно задать точный порог заморозки.")
+	g.damage.Stats["FreezeMultiplier"] *= g.damage.Mods.Resolve("FreezeBuildup", nil).Apply(1, modifier.Exact)
+	if b := g.series.follow; b != nil {
+		b.normal.damage.Stats["FreezeMultiplier"] = g.damage.Stats["FreezeMultiplier"]
+	}
+	if g.series.id == "WaveOfFrostPlayer" {
+		g.damage.Stats["FreezeReadyPct"] = clientmeta.Hazards().PrimedFreeze[freezeRank(m)]
+	}
+	return true
 }
 
 func (f *fight) bloodiedStrike(g *damageGroup, factor float64) {
@@ -415,10 +452,10 @@ func (f *fight) bloodiedStrike(g *damageGroup, factor float64) {
 	f.strikeOnce(g, factor)
 	f.strikeOnce(g, factor)
 	a.secondaryHits++
-	if !charged && !a.parried {
+	if !charged && f.parriedChance <= 0 {
 		return
 	}
-	a.parried = false
+	f.parriedChance = 0
 	f.resolveStrike(g, factor*a.ratio, 100, 0)
 	a.secondaryHits++
 }

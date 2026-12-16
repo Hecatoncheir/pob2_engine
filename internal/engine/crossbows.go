@@ -61,6 +61,9 @@ func boltRate(r *calculation.Result, firing float64) float64 {
 		return 0
 	}
 	s["BoltFiringRate"] = firing
+	if s["NoManualReload"] > 0 {
+		return rollRate(r, firing)
+	}
 	s["BoltReloadSpeed"] = firing / base
 	s["BoltReloadSeconds"] = rules.Number("bolt_reload", s["BoltReloadBase"], s["BoltReloadSpeed"], s["BoltReloadModifier"])
 	if instant := r.Modifiers.Resolve("InstantReloadChance", nil).Base; instant > 0 {
@@ -82,14 +85,12 @@ func (f *fight) loadBolt(g *damageGroup) bool {
 	if s["BoltCount"] == 0 || f.magazine.group == g.index && f.magazine.left > 0 {
 		return true
 	}
-	end := f.now + s["BoltReloadSeconds"]
-	f.until(min(end, f.seconds))
-	if f.dead || end > f.seconds+1e-9 {
-		return false
+	if g.stock.free > 0 {
+		f.magazine = magazine{group: g.index, left: g.stock.free}
+		g.stock.free = 0
+		return true
 	}
-	f.magazine = magazine{group: g.index, left: int(s["BoltCount"])}
-	s["BoltReloads"]++
-	return f.now+1e-9 < f.seconds
+	return f.fillMagazine(g)
 }
 
 // В длительном цикле один тип болтов расходует полный магазин.
@@ -115,12 +116,25 @@ func cycleWithReloads(groups []*damageGroup, period float64) float64 {
 	return max(period, cast+reload)
 }
 
-func reportBolts(out, s map[string]float64, prefix string) {
+func (g *damageGroup) reportBolts(out map[string]float64, prefix string) {
+	s := g.damage.Stats
 	if s["BoltCount"] == 0 {
 		return
 	}
 	for _, key := range []string{"BoltCount", "ShotsPerLoad", "AmmoSaveChance", "SavedBolts", "BoltReloadSeconds", "BoltReloads", "BoltFiringRate"} {
 		out[prefix+key] = s[key]
+	}
+	if g.stock.onKill > 0 {
+		out[prefix+"BoltsFromKills"] = float64(g.stock.onKill)
+	}
+	if g.stock.reloads > 0 {
+		out[prefix+"BoltsFromStuns"] = float64(g.stock.onStun)
+		out[prefix+"StunReloads"] = float64(g.stock.reloads)
+	}
+	for _, key := range []string{"ReloadRolls", "BoltsOnRoll"} {
+		if s[key] > 0 {
+			out[prefix+key] = s[key]
+		}
 	}
 }
 

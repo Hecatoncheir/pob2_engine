@@ -187,7 +187,7 @@ func itemRows(report, item map[string]any) []imageRow {
 
 func configurationRows(report map[string]any) []imageRow {
 	rows := mappingRows("Установленные параметры расчёта", object(report["config"]))
-	rows = append(rows, mappingRows("Подсказки PoB", object(report["configPlaceholders"]))...)
+	rows = append(rows, mappingRows("Базовые условия боя", object(report["configPlaceholders"]))...)
 	for _, block := range objects(report["customMods"]) {
 		rows = append(rows, imageRow{display(block["title"]), "heading"}, imageRow{display(block["text"]), ""})
 	}

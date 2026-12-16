@@ -84,6 +84,7 @@ func (a *armourEvents) report(s map[string]float64, seconds float64) {
 }
 
 type armourStrike struct {
+	implode                                                           bool
 	parts                                                             native.HitParts
 	alternate                                                         native.SkillDamage
 	flat, fromHit, fromPhysical, fromChaos, duration, consume, charge float64
@@ -124,6 +125,10 @@ func usesArmourBreak(m build.Model) bool {
 func (g *damageGroup) breakRule(mult float64) bool {
 	b := &g.armour
 	b.duration = g.damage.Mods.Resolve("ArmourBreakDuration", nil).Apply(clientmeta.Hazards().ArmourBreakSeconds, modifier.Exact)
+	if g.bonus("ImplodeArmour") > 0 {
+		b.implode = true
+		return true
+	}
 	b.sunder = g.series != nil && g.series.id == "SunderPlayer"
 	b.consume = g.bonus("ConsumeBreak")
 	if b.sunder || b.consume > 0 {
@@ -215,20 +220,33 @@ func (b *armourStrike) empower(d native.SkillDamage) native.SkillDamage {
 	return d
 }
 
+func (b *armourStrike) record(d native.SkillDamage, seconds float64) {
+	part := d.Calculate(1, nil)
+	b.hits += part.Hits
+	b.parts.AddScaled(part.Parts, 1)
+	b.bonus += part.BreakBonus
+	b.seconds = seconds
+}
+
+func (b *armourStrike) amount(d native.SkillDamage) float64 {
+	physical := d.PhysicalHits(1) / max(1e-9, d.ExpectedHits())
+	return b.flat + b.fromChaos*d.ChaosOnHit() + b.fromHit*d.DamageOnHit() + b.fromPhysical*physical
+}
+
 func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) {
 	b, a := &g.armour, f.armour
 	if g.link == nil {
-		part := d.Calculate(1, nil)
-		b.hits += part.Hits
-		b.parts.AddScaled(part.Parts, 1)
-		b.bonus += part.BreakBonus
-		b.seconds = f.seconds
+		b.record(d, f.seconds)
 	}
 	n := b.landed.take(d.ExpectedHits() * weight)
 	if n <= 0 || d.Stats["AverageDamage"] <= 0 {
 		return
 	}
 	switch {
+	case b.implode && a.broken:
+		a.consumed++
+		a.restore()
+		f.childArmour(g, onArmourConsumed)
 	case b.sunder && a.broken:
 		a.sundered = true
 		a.sunders++
@@ -236,8 +254,9 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 	case b.consume > 0 && a.broken:
 		a.consumed++
 		a.restore()
-	case a.apply(f.now, n*(b.flat+b.fromChaos*d.ChaosOnHit()+b.fromHit*d.DamageOnHit()+b.fromPhysical*d.PhysicalHits(1)/max(1e-9, d.ExpectedHits())), b.duration):
+	case a.apply(f.now, n*b.amount(d)*f.frost.mark.breakFactor(f.now), b.duration):
 		f.breakDaze(g)
+		f.childArmour(g, onArmourBroken)
 		f.charges.grant(f.now, g, endurance, b.earned.take(f.charges.enemyPower*b.charge))
 	}
 	a.record(f.now)

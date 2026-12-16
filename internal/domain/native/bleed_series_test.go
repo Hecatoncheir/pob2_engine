@@ -3,6 +3,8 @@ package native
 import (
 	"math"
 	"testing"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
 func TestBleedOutcomesAndExpiry(t *testing.T) {
@@ -23,5 +25,23 @@ func TestBleedMissAndOverlap(t *testing.T) {
 	b.outcomes([]bleedRoll{{4, 10, .5}})
 	if got := b.Mean(4); got != 7.5 {
 		t.Fatal(got)
+	}
+}
+
+func TestBleedEventsRequirePhysicalHit(t *testing.T) {
+	d := SkillDamage{Stats: map[string]float64{"HitChance": 50, "FireAverage": 25}, Target: Target{HitsPerUse: 3, Chance: map[string]float64{"Bleed": 40}}}
+	if d.ExpectedBleeds(100) != 0 {
+		t.Fatal("Удар без физического урона наложил кровотечение")
+	}
+	d.Mods.Add("ElementalBleed", modifier.Base, 1, "test")
+	if got := d.ExpectedBleeds(0); math.Abs(got-.6) > 1e-8 {
+		t.Fatal(got)
+	}
+	if got := d.ExpectedBleeds(100); got != 1.5 {
+		t.Fatal(got)
+	}
+	d.Mods.Add("CannotBleed", modifier.Base, 1, "test")
+	if d.ExpectedBleeds(100) != 0 {
+		t.Fatal("Запрет кровотечения не сработал")
 	}
 }

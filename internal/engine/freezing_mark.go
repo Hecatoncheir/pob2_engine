@@ -12,9 +12,9 @@ import (
 
 // На общей цели метка расходуется один раз, независимо от числа групп.
 type freezingMark struct {
-	expires, duration, buildup, extra float64
-	activated                         bool
-	start                             float64
+	expires, duration, buildup, extra, armourBreak float64
+	activated                                      bool
+	start                                          float64
 }
 
 func prepareFreezingMark(r *calculation.Result, g build.Gem, a clientmeta.Action, mods modifier.List, source string) {
@@ -23,6 +23,9 @@ func prepareFreezingMark(r *calculation.Result, g build.Gem, a clientmeta.Action
 	s := r.Stats
 	s["FreezingMarkSeconds"] = duration.Apply(p.Value(g.Level, "base_skill_effect_duration")/1000, modifier.Exact)
 	s["FreezingMarkBuffSeconds"] = duration.Apply(p.Value(g.Level, "base_secondary_skill_effect_duration")/1000, modifier.Exact)
+	if bonus := mods.Resolve("MarkedArmourBreak", nil); bonus.Known {
+		s["MarkedArmourBreakTakenPct"] = bonus.Increased
+	}
 	s["FreezingMarkColdPct"] = p.Value(g.Level, "freezing_mark_damage_buff_damage_%_to_gain_as_cold")
 	const k = "freezing_mark_hit_damage_freeze_multiplier_+%_final"
 	s["FreezingMarkBuildupPct"] = p.Value(g.Level, k) + a.QualityBonus(g.Quality, k)
@@ -30,7 +33,7 @@ func prepareFreezingMark(r *calculation.Result, g build.Gem, a clientmeta.Action
 }
 
 func newFreezingMark(s map[string]float64, rate float64) freezingMark {
-	m := freezingMark{expires: s["FreezingMarkSeconds"], duration: s["FreezingMarkBuffSeconds"], buildup: s["FreezingMarkBuildupPct"], extra: s["FreezingMarkColdPct"]}
+	m := freezingMark{armourBreak: s["MarkedArmourBreakTakenPct"], expires: s["FreezingMarkSeconds"], duration: s["FreezingMarkBuffSeconds"], buildup: s["FreezingMarkBuildupPct"], extra: s["FreezingMarkColdPct"]}
 	if rate > 0 {
 		m.consume(1 / rate)
 	}
@@ -44,11 +47,22 @@ func (m *freezingMark) consume(now float64) {
 	}
 }
 
+func (m freezingMark) active(now float64) bool {
+	return now < m.expires && (!m.activated || now < m.start)
+}
+
 func (m freezingMark) multiplier(now float64) float64 {
-	if now >= m.expires || (m.activated && now >= m.start) {
-		return 1
+	if m.active(now) {
+		return 1 + m.buildup/100
 	}
-	return 1 + m.buildup/100
+	return 1
+}
+
+func (m freezingMark) breakFactor(now float64) float64 {
+	if m.active(now) {
+		return 1 + m.armourBreak/100
+	}
+	return 1
 }
 
 func (m freezingMark) cold(now float64) float64 {

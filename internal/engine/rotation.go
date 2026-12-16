@@ -17,6 +17,9 @@ import (
 )
 
 type damageGroup struct {
+	basic                           *basicSeries
+	children                        []*childAttack
+	grantedAttack                   bool
 	seals                           *sealBank
 	extraParts, exposureParts       native.HitParts
 	support                         useEffects
@@ -33,6 +36,7 @@ type damageGroup struct {
 	extraRepeat                     remainder
 	proc                            remainder
 	ammoCredit                      float64
+	stock                           boltStock
 	presence                        *presenceTimeline
 	grenade                         *useStock
 	detonations                     float64
@@ -51,7 +55,7 @@ type damageGroup struct {
 	minions                         *armourEvents
 	waves                           []summonWindow
 	summoned                        minionDamage
-	stanceBonus                     float64
+	stanceBonus, extractedImpale    float64
 	detonator                       bool
 	link                            *linkedAction
 	effects                         chargeEffects
@@ -93,22 +97,14 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan := rotationPlan{fight: budget(m, r.Stats)}
 	plan.fight.cry.eligible = m.Config["enemyHeavyStunned"].Value == "true" || m.Config["enemyPrimedForStun"].Value == "true"
 	plan.fight.cry.power = max(configured(m, "warcryPower", 0), r.Stats["WarcryPower"])
-	for i, g := range m.Groups {
-		if !included(g, i+1 == m.MainGroup) {
-			continue
-		}
-		if err := plan.collect(ctx, c, m, &r, target, i+1); err != nil {
-			return r, err
-		}
+	if err := plan.collectGroups(ctx, c, m, &r, target); err != nil {
+		return r, err
 	}
-	if m.Config["enemyParried"].Value == "true" {
-		plan.fight.parriedChance = 1
-	}
-	plan.fight.parry = parryState{melee: m.Config["parriedMelee"].Value == "true", projectile: m.Config["parriedProjectile"].Value == "true"}
+	plan.fight.openControl(m)
 	plan.fight.sacrifice = newSacrifice(m, &r)
 	plan.fight.remnants = remnantsFrom(r.Stats)
 	plan.bombEstimate(m.MainGroup, &r)
-	plan.prepareCold(m, &r, target)
+	plan.prepareCold(m, &r)
 	plan.windBlades(m, &r, target)
 	plan.prepareLinked(m, &r, target)
 	plan.fight.frost.applyPresence(r.Stats)
@@ -118,11 +114,13 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.expression.setup(m, &r)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
 	plan.prepareGains(m, &r)
+	plan.prepareAmmo(m, &r)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
 	if err != nil {
 		return r, err
 	}
 	if storms != nil {
+		plan.prepareChildren(m, &r, true)
 		err = storms.simulate(ctx, &r)
 		clientScenarios(m, &r, events, nil)
 		return r, err
@@ -131,6 +129,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	if err := plan.prepareBreak(ctx, c, m, &r, target); err != nil {
 		return r, err
 	}
+	plan.prepareChildren(m, &r, false)
 	plan.preparePresence(m, &r)
 	if len(plan.groups) > 0 {
 		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
@@ -138,16 +137,44 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	plan.fight.checkIncomingEnergy(&r)
 	plan.calculate(&r)
-	if rate := r.Stats["RotationHeavyStunPerSecond"]; rate > 0 {
-		if v := configured(m, "enemyHeavyStunThreshold", 0); v > 0 {
-			if p := r.Stats["EnemyStunThresholdMultiplier"]; p > 0 {
-				v *= p
-			}
-			r.Stats["EstimatedFirstHeavyStunSeconds"] = v / rate
-		}
-	}
+	estimateHeavyStun(m, r.Stats)
 	clientScenarios(m, &r, events, plan.groups)
 	return r, nil
+}
+
+func (plan *rotationPlan) collectGroups(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target) error {
+	for i, g := range m.Groups {
+		if !included(g, i+1 == m.MainGroup) {
+			continue
+		}
+		if err := plan.collect(ctx, c, m, r, target, i+1); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (f *fight) openControl(m build.Model) {
+	if m.Config["enemyDazed"].Value == "true" {
+		f.control.dazedUntil = min(f.seconds, clientmeta.Hazards().DazeSeconds)
+		f.control.dazeTime = f.control.dazedUntil
+	}
+	if m.Config["enemyParried"].Value == "true" {
+		f.parriedChance = 1
+	}
+	f.parry = parryState{melee: m.Config["parriedMelee"].Value == "true", projectile: m.Config["parriedProjectile"].Value == "true"}
+}
+
+func estimateHeavyStun(m build.Model, s map[string]float64) {
+	rate := s["RotationHeavyStunPerSecond"]
+	threshold := configured(m, "enemyHeavyStunThreshold", 0)
+	if rate <= 0 || threshold <= 0 {
+		return
+	}
+	if scale := s["EnemyStunThresholdMultiplier"]; scale > 0 {
+		threshold *= scale
+	}
+	s["EstimatedFirstHeavyStunSeconds"] = threshold / rate
 }
 
 type rotationPlan struct {
@@ -210,17 +237,25 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 		}
 		return nil
 	}
+	part.support.dazzle = part.bonus("ConsumeDaze") > 0
 	part.prepareUses()
 	part.prepareSeals()
-	if part.damage.Stats["TotemPlacementSeconds"] > 0 || part.reserve != nil || part.grenade != nil || part.drill != nil || part.bonus("SurgeOnCrit")+part.bonus("BoostedOnslaught")+part.bonus("AxeOnslaught")+part.bonus("TotemOnslaughtDelay") > 0 {
-		p.fight.independent = true
-	}
+	p.setIndependent(&part)
 	part.prepareDot(m, r)
 	if part.series != nil && part.series.id == "EarthshatterPlayer" {
 		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)
 	}
 	p.groups = append(p.groups, &part)
 	return p.scheduleGroup(&part, r, index)
+}
+
+func (p *rotationPlan) setIndependent(part *damageGroup) {
+	if part.basic != nil && part.basic.off.Stats != nil {
+		p.fight.independent = true
+	}
+	if part.damage.Stats["TotemPlacementSeconds"] > 0 || part.reserve != nil || part.grenade != nil || part.drill != nil || part.bonus("SurgeOnCrit")+part.bonus("BoostedOnslaught")+part.bonus("AxeOnslaught")+part.bonus("TotemOnslaughtDelay") > 0 {
+		p.fight.independent = true
+	}
 }
 
 func (p *rotationPlan) scheduleGroup(part *damageGroup, r *calculation.Result, index int) error {
@@ -296,6 +331,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	p.fight.finish(p.groups, r)
 	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
 	p.fight.expression.report(r, p.groups, p.fight.seconds)
+	p.finishChildren(r)
 	profiles := rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
 	p.fight.finishLog(r, false, profiles)
 	if p.fight.independent {
@@ -409,8 +445,8 @@ type strongest struct {
 	value float64
 }
 
-func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map[int]damageProfile {
-	profiles := make(map[int]damageProfile)
+func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map[combatKey]damageProfile {
+	profiles := make(map[combatKey]damageProfile)
 	s := r.Stats
 	s["CycleSeconds"] = seconds
 	assumption(r, "FullDPS", "Оценка на одной цели. Умения применяются по очереди. Учитываются завершённые применения и известные затраты за время боя. Урон состояний и сила событий усредняются.")
@@ -446,10 +482,13 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 			s["MinionSpecialDPS"] += g.special.extra.hits*hit + gas + g.special.extra.bonus
 			s["MinionGasDPS"] += gas
 		}
-		profile := profiles[g.index]
+		key := combatKey{g.index, g.id}
+		profile := profiles[key]
+		profile.totalDPS += hits + ongoing + ailments
+		profile.impactDPS += hits
 		profile.addHits(g, parts[i], hit, woundHits, parts[i].ChaosHitsOnly*witherTaken/100)
 		profile.addEffects(g, ongoing, bleed*(dot+wound), poison*dot+gas, ignite*dot)
-		profiles[g.index] = profile
+		profiles[key] = profile
 		g.reportControl(s, parts[i].Hits*hit+parts[i].BreakBonus+parts[i].ChaosHitsOnly*witherTaken/100)
 		s["FullHitDPS"] += hits
 		s["FullDotDPS"] += ongoing
@@ -473,6 +512,9 @@ func recordContribution(s map[string]float64, g *damageGroup, dps float64) {
 	}
 	if g.automatic {
 		s["TriggeredDPS"] += dps
+		if g.grantedAttack {
+			s[fmt.Sprintf("Group%d%sDPS", g.index, g.id)] += dps
+		}
 	}
 }
 
@@ -488,9 +530,10 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 		return g.damage
 	}
 	d := g.damage.Scaled((g.weight + g.support.critWeight) / g.strikes)
-	if g.support.critUses != 0 || g.support.extraLightning > 0 {
+	if g.support.critUses != 0 || g.support.extraLightning > 0 || g.support.extraHits > 0 {
 		d.Stats = maps.Clone(d.Stats)
 		d.Stats["CritChance"] += g.support.critUses / g.strikes
+		d.Stats["HitChance"] += 100 * g.support.extraHits / g.strikes / max(1, d.Target.HitsPerUse)
 		d.Stats["LightningAverage"] += g.support.extraLightning / g.strikes
 		d.Stats["AverageDamage"] += g.support.extraLightning / g.strikes
 	}
@@ -500,9 +543,9 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	d = g.support.procs.mean(d, g.strikes)
 	d = withChaos(d, g.conduitWeight/g.strikes)
 	d = withMark(d, g.markWeight/g.strikes)
-	if g.stanceBonus > 0 {
+	if extra := g.stanceBonus + g.extractedImpale; extra > 0 {
 		d.Stats = maps.Clone(d.Stats)
-		d.AddFixedPhysical(g.stanceBonus / g.strikes)
+		d.AddFixedPhysical(extra / g.strikes)
 	}
 	return d
 }

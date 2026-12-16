@@ -32,6 +32,10 @@ def settings(gem):
         "SupportGemDevastate", "SupportGemOverpoweringFury",
     }:
         return {"enemyHeavyStunThreshold": 100}
+    if gem == "SupportGemAutoReload":
+        return {"enemyHeavyStunThreshold": 1}
+    if gem == "SupportGemCombatReload":
+        return {"reloadRollSeconds": 0.4}
     if gem == "SkillGemAscendancyDartTraps":
         return {"ascendancyTrials": 1}
     if gem == "SupportGemAccelerationTwo":
@@ -46,16 +50,41 @@ def settings(gem):
         "SkillGemBerserk", "SkillGemEternalRage",
     }:
         return {"currentRage": 30}
-    raise ValueError(f"Не заданы условия для {gem}")
+    return {}
+
+
+def manual_thresholds(config, doc, stats, inputs):
+    ET.SubElement(config, "Input", name="thresholdMode", string="manual")
+    for key, name in (
+        ("enemyAilmentThreshold", "EstimatedAilmentThreshold"),
+        ("electrocutionThreshold", "EstimatedElectrocutionThreshold"),
+        ("freezeThreshold", "EstimatedFreezeThreshold"),
+        ("enemyHeavyStunThreshold", "EstimatedHeavyStunThreshold"),
+    ):
+        if key not in inputs:
+            with_conditions(doc, {key: stats[name]})
+
+
+def check_defaults(client, gem, doc):
+    stats, issues = report(client, doc)
+    if issues:
+        raise ValueError((gem, "базовые условия", issues))
+    config = doc.find(".//ConfigSet")
+    if any(key.endswith("Threshold") for key in settings(gem)):
+        manual_thresholds(config, doc, stats, settings(gem))
+    else:
+        ET.SubElement(config, "Input", name="battleScenario", string="custom")
 
 
 def check_scenario(client, gem, files):
     doc = ET.parse(files[gem]).getroot()
+    darts = gem == "SkillGemAscendancyDartTraps"
+    if not darts:
+        check_defaults(client, gem, doc)
     _, issues = report(client, doc)
     if set(issues) != {"missing"}:
         raise ValueError((gem, issues))
     with_conditions(doc, settings(gem))
-    darts = gem == "SkillGemAscendancyDartTraps"
     if darts:
         trap = ET.parse(files["SkillGemConcussiveTrap"])
         doc.find("Build").attrib.update(className="Shadow", ascendClassName="Infiltrator")
@@ -73,6 +102,15 @@ def check_scenario(client, gem, files):
     print(gem, settings(gem), stats.get("FullDPS", 0))
 
 
+def classify(row, actions, totals):
+    if row["Результат"] != "есть ограничения":
+        return
+    category = reason(row, actions)
+    totals[category] += 1
+    if category == "нужны условия" and not settings(row["ID"].split("/")[-1]):
+        raise ValueError(f"Не заданы условия для {row['ID']}")
+
+
 def run(engine, folder):
     actions = json.loads((ROOT / "internal/domain/clientmeta/actions.json").read_bytes())["actions"]
     with (folder / "gems.csv").open(encoding="utf-8", newline="") as stream:
@@ -84,13 +122,10 @@ def run(engine, folder):
     client = Client(str(engine.resolve()))
     try:
         for row in rows:
-            if row["Результат"] != "есть ограничения":
-                continue
-            category = reason(row, actions)
-            totals[category] += 1
-            if category != "нужны условия":
-                continue
-            check_scenario(client, row["ID"].split("/")[-1], files)
+            gem = row["ID"].split("/")[-1]
+            classify(row, actions, totals)
+            if settings(gem):
+                check_scenario(client, gem, files)
     finally:
         client.p.stdin.close()
         client.p.wait(15)

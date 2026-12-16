@@ -119,7 +119,10 @@ func (p *rotationPlan) setupStorms(ctx context.Context, c *Calculator, m build.M
 			return nil, nil
 		}
 	}
-	plan.estimateElectrocution(m, r)
+	if mult := r.Stats["EnemyAilmentThresholdMultiplier"]; mult > 0 && plan.electrocutionThreshold > 0 {
+		plan.electrocutionThreshold *= mult
+		r.Stats["TargetElectrocutionThreshold"] = plan.electrocutionThreshold
+	}
 	if err := plan.schedule(ctx, c, m, r); err != nil {
 		return nil, err
 	}

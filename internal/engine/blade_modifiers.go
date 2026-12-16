@@ -51,9 +51,8 @@ func setupBlades(m build.Model, r *calculation.Result, main, off equipment, g bu
 	s := r.Stats
 	s["MainHandCrit"] = main.weapon.Crit
 	if off.matchesWeapon("dagger") {
-		w := off.weapon
-		s["OffHandCrit"], s["OffHandSpeed"] = w.Crit, w.Speed
-		s["OffHandPhysicalMin"], s["OffHandPhysicalMax"] = w.Min, w.Max
+		recordOffHand(s, *main.weapon, *off.weapon)
+		basicLocalDamage(r, false)
 	}
 	part := clientmeta.Actions(g.ID)[0].Root.Parts[0]
 	if part.Has("global_poison_on_hit") {

@@ -30,7 +30,12 @@ func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]fl
 		if element == "Physical" {
 			lo += d.Stats["WeaponPhysicalMin"]
 			hi += d.Stats["WeaponPhysicalMax"]
-			hi = d.Mods.Resolve("DamageMax", modifier.Scope{"physical": true}).Apply(hi, modifier.Exact)
+			// Основная атака уже записала диапазон оружия с конверсией в
+			// DamageMax.physical. Здесь берём не преобразованную базу выше
+			// и применяем только множители максимального урона.
+			maximum := d.Mods.Resolve("DamageMax", modifier.Scope{"physical": true})
+			maximum.Base = 0
+			hi = maximum.Apply(hi, modifier.Exact)
 		}
 		v[element] = rules.Number("linked_range", lo, hi, min(1, h.lucky+native.LuckyChance(d.Mods, strings.ToLower(element))))
 	}

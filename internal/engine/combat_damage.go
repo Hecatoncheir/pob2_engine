@@ -6,8 +6,16 @@ import (
 )
 
 // Прямой урон относится к моменту попадания, длительный — к интервалу действия.
+// Одна группа может включать несколько действий с разными типами урона.
+// Их вклад распределяется только между собственными попаданиями.
+type combatKey struct {
+	group int
+	skill string
+}
+
 type damageProfile struct {
-	direct, ongoing native.HitParts
+	totalDPS, impactDPS float64
+	direct, ongoing     native.HitParts
 }
 
 func scaledParts(parts native.HitParts, amount float64) native.HitParts {

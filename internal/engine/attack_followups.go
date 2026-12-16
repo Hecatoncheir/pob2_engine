@@ -24,6 +24,7 @@ type followup struct {
 type scheduledAttack struct {
 	owner, hit *damageGroup
 	at, factor float64
+	disk       bool
 }
 
 // У дочернего попадания собственные конверсия, броня цели и состояния.
@@ -129,7 +130,10 @@ func (f *fight) scheduleAttack(g *damageGroup, factor float64) {
 		return
 	}
 	b.pending++
-	event := scheduledAttack{g, b.normal, f.now + b.delay, factor}
+	f.queueAttack(scheduledAttack{owner: g, hit: b.normal, at: f.now + b.delay, factor: factor})
+}
+
+func (f *fight) queueAttack(event scheduledAttack) {
 	index := len(f.attacks)
 	for index > 0 && f.attacks[index-1].at > event.at {
 		index--
@@ -168,8 +172,16 @@ func (f *fight) followupHit(g, hit *damageGroup, factor float64) {
 func (f *fight) releaseAttacks(detonate bool) {
 	left := f.attacks[:0]
 	for _, e := range f.attacks {
-		if e.at > f.now+timeEpsilon && !(detonate && e.owner.series.id == "ExplosiveSpearPlayer") {
+		if e.at > f.now+timeEpsilon && !(detonate && e.owner != nil && e.owner.series.id == "ExplosiveSpearPlayer") {
 			left = append(left, e)
+			continue
+		}
+		if e.disk {
+			f.diskHit(e.hit, e.factor)
+			continue
+		}
+		if e.owner == nil {
+			f.extraStrike(e.hit, e.factor)
 			continue
 		}
 		e.owner.series.follow.pending--

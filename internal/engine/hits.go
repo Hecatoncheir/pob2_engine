@@ -103,6 +103,9 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		warn(r, source, "Оценка одного снаряда при наличии заряда. Использованы шкала основного удара и суммарное преобразование в молнию. Урон самого удара не добавлен.")
 	}
 	main, off := c.held(m, "Weapon 1"), c.held(m, "Weapon 2")
+	if basic, ok := basicLoadouts[action.Weapon]; ok {
+		return basic.hit(m, r, source, g, action, main, off)
+	}
 	if action.Weapon == "shield" {
 		return shieldHit(r, main, off, source, g, action)
 	}
@@ -113,6 +116,10 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 			return "physical"
 		}
 	}
+	return armedHit(m, r, source, g, action, index, main, off)
+}
+
+func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, action clientmeta.Attack, index int, main, off equipment) string {
 	if !validBasicWeapon(action.Effect, main, off) {
 		warn(r, source, "Для обычной атаки выберите соответствующий тип оружия и число занятых рук.")
 		return ""
@@ -167,7 +174,12 @@ func attackEquipment(m build.Model, main, off equipment, kind, skill string) boo
 	return isMeleeBase(main.definition.ID) || main.matchesWeapon("bow")
 }
 
-var weaponNames = map[string]string{"spear": "копьё", "axe": "топор", "sword": "меч", "crossbow": "самострел", "dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
+var weaponNames = map[string]string{
+	"dual_axe": "два одноручных топора", "dual_claw": "два когтя", "dual_mace": "две одноручные булавы",
+	"dual_sword": "два одноручных меча", "dual_dagger": "два кинжала", "one_hand_sword": "одноручный меч без щита",
+	"two_hand_sword": "двуручный меч", "sword_shield": "одноручный меч и щит", "off_hand_spear": "копьё во второй руке",
+	"unarmed": "свободная основная рука", "flail": "кистень", "claw": "коготь", "two_hand_axe": "двуручный топор",
+	"spear": "копьё", "axe": "топор", "sword": "меч", "crossbow": "самострел", "dagger": "кинжал", "mace": "булава", "staff": "боевой посох", "bow": "лук", "shield": "щит"}
 
 func (e equipment) matchesWeapon(kind string) bool {
 	if e.weapon == nil || e.unverified {

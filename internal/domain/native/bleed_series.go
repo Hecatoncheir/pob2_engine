@@ -108,3 +108,23 @@ func (d SkillDamage) BleedUptime(rate float64) float64 {
 func (d SkillDamage) PhysicalHits(rate float64) float64 {
 	return d.physicalHit() * d.applicationRate(rate) * d.hitProbability()
 }
+
+// ExpectedBleeds считает наложения, включая обновления. Время действия и
+// выбор сильнейшего кровотечения не ограничивают число созданных осколков.
+func (d SkillDamage) ExpectedBleeds(chance float64) float64 {
+	if d.Mods.Resolve("WitherHitsOnly", nil).Known || d.Mods.Resolve("CannotBleed", nil).Known {
+		return 0
+	}
+	base := d.Stats["PhysicalAverage"]
+	if d.Mods.Resolve("ElementalBleed", nil).Known {
+		base += d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
+	}
+	a := d.bleed(base, clientmeta.Ailments().BleedSeconds)
+	if a.seconds <= 0 {
+		return 0
+	}
+	if chance > 0 {
+		return d.ExpectedHits() * min(1, chance/100)
+	}
+	return d.applicationRate(1) * (a.normalChance + a.criticalChance)
+}

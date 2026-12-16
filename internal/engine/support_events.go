@@ -7,14 +7,25 @@ import (
 )
 
 type useEffects struct {
+	dazzle                               bool
+	dazesConsumed, extraHits             float64
 	volleyChains, volleyUses, cullDashes float64
 	procs                                hitProcs
+	parryHits                            remainder
+	parriesConsumed                      float64
 	supportSequence
 	more, spent, charged, denied, combo, ignored, blocks, areaPeak float64
 	spared, landed                                                 remainder
 }
 
 func (u *useEffects) report(s map[string]float64, prefix string) {
+	if u.dazesConsumed > 0 {
+		s[prefix+"DazesConsumed"] = u.dazesConsumed
+		s[prefix+"GuaranteedExtraHits"] = u.extraHits
+	}
+	if u.parriesConsumed > 0 {
+		s[prefix+"ParriesConsumed"] = u.parriesConsumed
+	}
 	if u.culled {
 		s[prefix+"Culls"] = 1
 	}
@@ -100,6 +111,19 @@ func (f *fight) consumeRage(g *damageGroup) float64 {
 	}
 	u.charged++
 	return 1 + g.bonus("EnrageMore")/100
+}
+
+func (f *fight) retort(g *damageGroup, hits float64) {
+	if f.parriedChance <= 0 {
+		return
+	}
+	n := g.bonus("RetortFrenzy")
+	if n <= 0 || g.support.parryHits.take(hits) == 0 {
+		return
+	}
+	g.support.parriesConsumed += f.parriedChance
+	f.charges.grant(f.now, g, frenzy, n*f.parriedChance)
+	f.parriedChance = 0
 }
 
 func (f *fight) supportHit(g *damageGroup) {

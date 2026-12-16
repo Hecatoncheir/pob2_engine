@@ -35,6 +35,9 @@ func attackRange(line unsupportedLine, local bool) modifier.List {
 	if !ok || !valid || low > high {
 		return nil
 	}
+	if local && typ == parts[3] {
+		line.Source += ".weaponLocal"
+	}
 	var list modifier.List
 	list.Add("AddedMin."+stat, modifier.Base, low, line.Source)
 	list.Add("AddedMax."+stat, modifier.Base, high, line.Source)

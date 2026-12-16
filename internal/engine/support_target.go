@@ -58,7 +58,7 @@ func (f *fight) tryDaze(g *damageGroup) {
 }
 
 func (f *fight) breakDaze(g *damageGroup) {
-	if g.bonus("DazeOnBreak") > 0 {
+	if g.bonus("DazeOnBreak") > 0 && g.bonus("CannotDaze") == 0 {
 		f.control.breaks++
 		f.daze(g, g.bonus("DazeBreakMS")/1000)
 	}
@@ -117,6 +117,10 @@ func (f *fight) prepareBounty(mods modifier.List) {
 }
 
 var targetOps = map[string]supportOp{
+	"cannot_daze":                      flat("CannotDaze"),
+	"consume_enemy_daze_to_always_hit": flat("ConsumeDaze"),
+	"consume_parry_debuff_on_hit_to_gain_X_frenzy_charges":                         flat("RetortFrenzy"),
+	"base_cannot_apply_parried":                                                    flat("CannotParry"),
 	"support_vampiric_strikes_empower_after_x_ms":                                  func(a supportAction, v float64) { flat("VampiricInterval")(a, v/1000) },
 	"support_arcane_surge_base_duration_ms":                                        flat("SurgeMS"),
 	"support_arcane_surge_gain_buff_on_%_of_maximum_mana_use_threshold":            flat("SurgeCostPct"),

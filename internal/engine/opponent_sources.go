@@ -74,9 +74,11 @@ func thresholdSource(m build.Model, s map[string]float64, key, stat string) stri
 func opponentSources(m build.Model, s map[string]float64) row {
 	values := profileTemplate(m)
 	src := row{
-		"enemyLife":              lifeSource(m, s),
-		"enemyAilmentThreshold":  thresholdSource(m, s, "enemyAilmentThreshold", "AilmentThreshold"),
-		"electrocutionThreshold": thresholdSource(m, s, "electrocutionThreshold", "ElectrocutionThreshold"),
+		"enemyLife":               lifeSource(m, s),
+		"enemyAilmentThreshold":   thresholdSource(m, s, "enemyAilmentThreshold", "AilmentThreshold"),
+		"electrocutionThreshold":  thresholdSource(m, s, "electrocutionThreshold", "ElectrocutionThreshold"),
+		"freezeThreshold":         thresholdSource(m, s, "freezeThreshold", "FreezeThreshold"),
+		"enemyHeavyStunThreshold": thresholdSource(m, s, "enemyHeavyStunThreshold", "HeavyStunThreshold"),
 	}
 	for _, element := range []string{"Fire", "Cold", "Lightning", "Chaos"} {
 		key := "enemy" + element + "Resist"

@@ -87,6 +87,9 @@ func (f *fight) explodeClouds() {
 func (f *fight) igniteExposure(d native.SkillDamage, prior float64) {
 	ms := d.Mods.Resolve("ExposureOnIgniteMS", nil).Base
 	if ms <= 0 {
+		if f.hazards.trackIgnition {
+			f.recordBurn(d, prior)
+		}
 		return
 	}
 	chance, duration := d.IgniteWindow(prior)

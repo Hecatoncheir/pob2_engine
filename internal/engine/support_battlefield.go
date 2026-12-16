@@ -8,6 +8,13 @@ import (
 // Радиусы клиента указаны в десятых долях метра. Число соседей и факт
 // попадания по ним не увеличивают урон по исходной цели.
 var battlefieldOps = map[string]supportOp{
+	"supported_by_greatwood": flat("Greatwood"),
+	"support_greatwood_maximum_number_of_active_totems_in_radius_for_effects":   flat("GreatwoodLimit"),
+	"support_greatwood_number_of_active_totems_in_base_radius_to_track":         flat("GreatwoodRadius"),
+	"support_greatwood_life_regeneration_rate_per_minute_%_per_totem_in_radius": flat("GreatwoodRegen"),
+	"area_of_effect_+%_per_totem_in_radius_from_support_greatwood":              flat("GreatwoodArea"),
+	"damage_+%_final_per_totem_in_radius_from_support_greatwood":                flat("GreatwoodDamage"),
+	"support_greatwood_maximum_life_+%_final":                                   more("SupportedTotemLife"),
 	"totem_duration_+%": inc("SkillDuration"),
 	"totem_skill_skill_speed_+%_from_totem_current_lifetime_cap":                flat("TotemSpeedCap"),
 	"totem_skill_skill_speed_+%_per_second_of_totem_current_lifetime_up_to_cap": flat("TotemSpeedPerSecond"),
@@ -102,6 +109,24 @@ func battlefieldConditions(a supportAction, b func(string) float64) {
 	guardConditions(a, b)
 }
 
+// Соседние тотемы задаются на момент залпа. Число установок за бой
+// не показывает, сколько тотемов одновременно находится в радиусе.
+func greatwood(a supportAction, b func(string) float64) {
+	s := a.r.Stats
+	n := min(b("GreatwoodLimit"), max(0, math.Floor(a.input("nearbyAlliedTotems"))))
+	s["NearbyAlliedTotems"] = n
+	s["TotemAllyRadiusMetres"] = b("GreatwoodRadius") / 10
+	s["TotemDamageMorePct"] = n * b("GreatwoodDamage")
+	s["TotemAreaIncreasePct"] = n * b("GreatwoodArea")
+	s["TotemLifeRegenPctPerSecond"] = n * b("GreatwoodRegen") / 60
+	life := a.r.Modifiers.Resolve("SupportedTotemLife", nil).Apply(a.input("baseTotemLife"), modifier.Exact)
+	if life > 0 {
+		s["TotemLifeRegenPerSecond"] = life * s["TotemLifeRegenPctPerSecond"] / 100
+	}
+	more("Damage")(a, s["TotemDamageMorePct"])
+	inc("SkillArea")(a, s["TotemAreaIncreasePct"])
+}
+
 func totemConditions(a supportAction, b func(string) float64) {
 	s := a.r.Stats
 	has := func(k string) bool { return a.r.Modifiers.Resolve(k, nil).Known }
@@ -109,6 +134,9 @@ func totemConditions(a supportAction, b func(string) float64) {
 	if has("SupportedTotemLife") {
 		s["TotemLifeMultiplier"] = scale("SupportedTotemLife", 1)
 		s["TotemMaximumLife"] = scale("SupportedTotemLife", a.input("baseTotemLife"))
+	}
+	if has("Greatwood") {
+		greatwood(a, b)
 	}
 	if has("SupportedTotemResist") {
 		cap := min(90, 75+b("SupportedTotemCap"))

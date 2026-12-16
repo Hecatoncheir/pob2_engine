@@ -177,6 +177,7 @@ func TestAuxiliaryEventsDoNotRetagMainSkill(t *testing.T) {
 
 func TestPerforateStunRequiresThresholdAndExcludesBleed(t *testing.T) {
 	w, m := perforateModel(t)
+	m.Config["thresholdMode"] = build.ConfigValue{Value: "manual"}
 	a := modelResult(t, w, m).Stats
 	if _, ok := a["EstimatedFirstHeavyStunSeconds"]; ok {
 		t.Fatal(a["EstimatedFirstHeavyStunSeconds"])

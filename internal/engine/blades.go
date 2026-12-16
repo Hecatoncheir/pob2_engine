@@ -67,8 +67,10 @@ func bladeHands(d native.SkillDamage, ambush bool) []native.SkillDamage {
 func bladeHand(d native.SkillDamage, off, ambush bool) native.SkillDamage {
 	s := d.Stats
 	mods := slices.Clone(d.Mods)
+	added := s["AddedAttackDamage"]
 	if off {
 		const key = "blade.offHand"
+		added = applyHandElements(&mods, s)
 		mods.Add("CritChance", modifier.Base, s["OffHandCrit"]-s["MainHandCrit"], key)
 		mods.Add("Seconds", modifier.Base, 1/s["OffHandSpeed"]-1/s["WeaponSpeed"], key)
 		for _, side := range []string{"Min", "Max"} {
@@ -81,7 +83,7 @@ func bladeHand(d native.SkillDamage, off, ambush bool) native.SkillDamage {
 		mods.Add("Damage", modifier.Increase, mods.Resolve("Damage", modifier.Scope{"ambush": true}).Increased-mods.Resolve("Damage", nil).Increased, "blade.ambush")
 	}
 	r := calculation.Result{Modifiers: mods, Stats: map[string]float64{
-		"AddedAttackDamage": s["AddedAttackDamage"], "HitChance": s["HitChance"],
+		"AddedAttackDamage": added, "HitChance": s["HitChance"],
 		"AttackDamagePct": s["AttackDamagePct"], "QualityGainChaos": s["QualityGainChaos"],
 	}}
 	result, err := combinedHit(&r, "melee", "physical")
@@ -90,8 +92,9 @@ func bladeHand(d native.SkillDamage, off, ambush bool) native.SkillDamage {
 	}
 	r.Stats["AverageDamage"], r.Stats["Speed"] = result.Average, result.Rate
 	r.Stats["CritChance"], r.Stats["CritBonus"] = result.CritChance, result.CritBonus
-	if s["AddedAttackDamage"] == 0 {
-		r.Stats["PhysicalAverage"] = result.Average
+	if off {
+		r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"] = s["OffHandPhysicalMin"], s["OffHandPhysicalMax"]
+		r.Stats["WeaponSpeed"] = s["OffHandSpeed"]
 	}
 	d.Stats, d.Mods = r.Stats, mods
 	return d

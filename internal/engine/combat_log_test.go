@@ -90,11 +90,11 @@ func TestDamageTypesAcrossIntervals(t *testing.T) {
 	}}
 	f := fight{seconds: 2}
 	f.recordStrike(g, 1)
-	var profile damageProfile
+	profile := damageProfile{totalDPS: 40, impactDPS: 30}
 	profile.addHits(g, g.damage.Calculate(1, nil), 1, 0, 0)
 	profile.addEffects(g, 0, 0, 2, 8)
 	r := calculation.Result{Stats: map[string]float64{"FullDPS": 40, "Group1DPS": 40, "Group1ImpactDPS": 30}}
-	f.finishLog(&r, false, map[int]damageProfile{1: profile})
+	f.finishLog(&r, false, map[combatKey]damageProfile{{group: 1}: profile})
 	assertDamageBins(t, r.CombatLog)
 	for i, want := range []map[string]float64{
 		{"Physical": 10, "Cold": 20, "Lightning": 30, "Chaos": 2, "Fire": 8},

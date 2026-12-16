@@ -1,0 +1,34 @@
+{
+  "clientBuild": "27398086",
+  "seconds": 10,
+  "uses": {
+    "Unarmed": 16,
+    "Quarterstaff": 14,
+    "Flail": 14,
+    "1HSword": 15,
+    "SwordShield": 15,
+    "SwordSword": 19,
+    "2HSword": 12,
+    "1HAxe": 14,
+    "AxeAxe": 19,
+    "2HAxe": 12,
+    "1HMace": 14,
+    "MaceMace": 18,
+    "2HMace": 12,
+    "Claw": 16,
+    "ClawClaw": 21,
+    "Dagger": 17,
+    "DaggerDagger": 22,
+    "Spear": 16,
+    "SpearOffHand": 16,
+    "SpearThrow": 11,
+    "Bow": 12,
+    "Crossbow": 13,
+    "GrenadeLauncher": 12
+  },
+  "paired": ["SwordSword", "AxeAxe", "MaceMace", "ClawClaw", "DaggerDagger"],
+  "expected": {
+    "Crossbow": {"Group1BoltReloads": 2, "Group1BoltCount": 7},
+    "GrenadeLauncher": {"Group1GrenadeExplosions": 10, "Group1GrenadesPending": 2, "SkillRadius": 15}
+  }
+}

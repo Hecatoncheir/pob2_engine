@@ -70,26 +70,15 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	if factor <= 0 {
 		return
 	}
-	if g.dot != nil {
-		g.dot.apply(f.now, g.damage.Stats["Duration"], f.seconds)
-		ms := g.damage.Stats["Duration"] * 1000
-		f.gains.hinder.start(f.now, f.seconds, ms, g.bonus("HinderingDot"))
-		f.gains.chaosFreeze.start(f.now, f.seconds, ms, g.bonus("FreezeDot"))
+	if g.support.dazzle && f.now < f.control.dazedUntil {
+		f.dazzlingStrike(g, factor, bleedChance, bleedMore)
+		return
 	}
-	if g.strikes == 0 {
-		g.firstHit = f.now
-	}
-	g.lastHit = f.now
-	f.recent.strike(g, f.seconds-f.now)
-	factor = f.passiveHit(g, factor*g.supportFactor()*f.consumeFreezeForDamage(g))
-	if g.drill != nil {
-		f.perforateBleed(g, factor, bleedChance, bleedMore)
-	} else if g.series != nil && g.series.blood != nil {
-		g.series.blood.Add(g.damage.Scaled(factor), f.now, bleedChance, bleedMore)
-	}
-	f.recordStrike(g, factor)
-	g.strikes++
-	g.weight += factor
+	f.applyStrike(g, factor, bleedChance, bleedMore)
+}
+
+func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float64) {
+	factor = f.startStrike(g, factor, bleedChance, bleedMore)
 	original := g.damage
 	g.applyConduit(f.mana.current, factor)
 	g.applyMark(f.frost.mark.cold(f.now), factor)
@@ -103,18 +92,10 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 		g.applyExposure(f.applyElementalExposure(g.damage))
 	}
 	f.applyStance(g)
-	if f.armour == nil {
-		g.armourLoss += g.damage.PhysicalLoss(1)
-	} else {
-		f.hitArmour(g, g.damage, 1)
-	}
+	ignited := f.burnBeforeHit(g)
+	f.recordPhysicalHit(g)
 	prior := f.stack(g)
-	if f.hazards.active && g.damage.IgniteBase() > 0 {
-		chance, duration := g.damage.IgniteWindow(prior)
-		if chance > 0 && duration > 0 {
-			f.hazards.burns = append(f.hazards.burns, burnWindow{f.now + duration, chance})
-		}
-	}
+	f.recordBurn(g.damage, prior)
 	if g.pulses != nil && g.damage.IgniteBase() > 0 {
 		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
 	}
@@ -132,6 +113,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 		f.hitWindows(g, prior, frozen)
 	} else {
 		f.direct(g, prior)
+		f.childHits(g, ignited, bleedChance)
 	}
 	g.damage = original
 }
@@ -255,6 +237,9 @@ func (f *fight) act(g *damageGroup) {
 	}
 	surge := f.charges.surge.use(g, f.now)
 	plan := f.charges.plan(g)
+	if g.basic != nil && g.basic.throw && f.charges.pools[frenzy].current >= 1 {
+		g.basic.charged = f.charges.consume(g, frenzy, 1) > 0
+	}
 	if g.rageFactor > 0 && clientmeta.HasTag(g.id, "Attack") {
 		plan.factor *= g.rageFactor
 	}
@@ -559,7 +544,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
-	reportBolts(s, g.damage.Stats, prefix)
+	g.reportBolts(s, prefix)
 	g.support.report(s, prefix)
 	g.reportSeals(s, prefix)
 	if g.vampiricHits > 0 {
@@ -569,28 +554,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 		s[prefix+"Aftershocks"] = g.aftershocks
 	}
 	g.reportGrenade(s, prefix, seconds)
-	if g.minion {
-		s[prefix+"MinionCount"] = g.damage.Stats["MinionCount"]
-		s[prefix+"MinionLevel"] = g.damage.Stats["MinionLevel"]
-	}
-	if g.minion && g.damage.Stats["SummonSeconds"] == 0 && g.rate > 0 {
-		s[prefix+"MinionActiveSeconds"] = g.aliveUntil(seconds)
-	}
-	if g.minion && g.damage.Stats["SummonSeconds"] > 0 {
-		s[prefix+"SummonedAttacks"] = g.damage.Stats["SummonedAttacks"]
-	}
-	if g.blades != nil {
-		g.blades.report(s, g, seconds)
-	}
-	if g.series != nil {
-		g.series.report(s, g, seconds)
-	}
-	if g.stanceBonus > 0 {
-		s["BrokenStanceDamage"] += g.stanceBonus
-	}
-	if g.link != nil {
-		g.link.report(s, g.index, seconds)
-	}
+	g.reportActions(s, prefix, seconds)
 	s[prefix+"Uses"] += g.uses
 	if g.unfinished > 0 {
 		s[prefix+"Unfinished"] += g.unfinished
@@ -606,6 +570,38 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	if g.strikes > g.uses {
 		s["RepeatedStrikes"] += g.strikes - g.uses
 	}
+	g.finishEvents(s, prefix, seconds)
+}
+
+func (g *damageGroup) reportActions(s map[string]float64, prefix string, seconds float64) {
+	if g.minion {
+		s[prefix+"MinionCount"] = g.damage.Stats["MinionCount"]
+		s[prefix+"MinionLevel"] = g.damage.Stats["MinionLevel"]
+	}
+	if g.minion && g.damage.Stats["SummonSeconds"] == 0 && g.rate > 0 {
+		s[prefix+"MinionActiveSeconds"] = g.aliveUntil(seconds)
+	}
+	if g.minion && g.damage.Stats["SummonSeconds"] > 0 {
+		s[prefix+"SummonedAttacks"] = g.damage.Stats["SummonedAttacks"]
+	}
+	if g.basic != nil {
+		g.basic.report(s, g.index)
+	}
+	if g.blades != nil {
+		g.blades.report(s, g, seconds)
+	}
+	if g.series != nil {
+		g.series.report(s, g, seconds)
+	}
+	if g.stanceBonus > 0 {
+		s["BrokenStanceDamage"] += g.stanceBonus
+	}
+	if g.link != nil {
+		g.link.report(s, g.index, seconds)
+	}
+}
+
+func (g *damageGroup) finishEvents(s map[string]float64, prefix string, seconds float64) {
 	for _, w := range g.waves {
 		g.countWave(w, seconds)
 	}
@@ -646,4 +642,28 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 		s[prefix+"FirstHitSeconds"] = g.firstHit
 	}
 	s[prefix+"LastHitSeconds"] = max(s[prefix+"LastHitSeconds"], g.lastHit)
+}
+
+func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float64) float64 {
+	if g.dot != nil {
+		g.dot.apply(f.now, g.damage.Stats["Duration"], f.seconds)
+		ms := g.damage.Stats["Duration"] * 1000
+		f.gains.hinder.start(f.now, f.seconds, ms, g.bonus("HinderingDot"))
+		f.gains.chaosFreeze.start(f.now, f.seconds, ms, g.bonus("FreezeDot"))
+	}
+	if g.strikes == 0 {
+		g.firstHit = f.now
+	}
+	g.lastHit = f.now
+	f.recent.strike(g, f.seconds-f.now)
+	factor = f.passiveHit(g, factor*g.supportFactor()*f.consumeFreezeForDamage(g))
+	if g.drill != nil {
+		f.perforateBleed(g, factor, bleedChance, bleedMore)
+	} else if g.series != nil && g.series.blood != nil {
+		g.series.blood.Add(g.damage.Scaled(factor), f.now, bleedChance, bleedMore)
+	}
+	f.recordStrike(g, factor)
+	g.strikes++
+	g.weight += factor
+	return factor
 }

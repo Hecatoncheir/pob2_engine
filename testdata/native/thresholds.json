@@ -1,12 +1,12 @@
 {
   "client": "27398086",
   "tree": "1.0.0",
-  "formula": "53",
+  "formula": "54",
   "level": 82,
   "scenarios": [
-    {"kind": "normal", "ailment": 32956, "electrocution": 19386},
-    {"kind": "rare", "ailment": 71303, "electrocution": 41943},
-    {"kind": "mapBoss", "ailment": 236905, "electrocution": 139356},
-    {"kind": "Metadata/Monsters/Breach/BreachOverseerBoss/ItThatReturned", "ailment": 236905, "electrocution": 139356}
+    {"kind": "normal", "ailment": 71303, "electrocution": 139356, "freeze": 112812, "heavyStun": 408457},
+    {"kind": "rare", "ailment": 71303, "electrocution": 313551, "freeze": 253827, "heavyStun": 919028},
+    {"kind": "mapBoss", "ailment": 71303, "electrocution": 2809415, "freeze": 2274288, "heavyStun": 8234490},
+    {"kind": "Metadata/Monsters/Breach/BreachOverseerBoss/ItThatReturned", "ailment": 71303, "electrocution": 14214300, "freeze": 11506815, "heavyStun": 41662604}
   ]
 }

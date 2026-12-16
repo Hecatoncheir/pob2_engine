@@ -17,8 +17,8 @@ func TestEncounterEstimates(t *testing.T) {
 		Client, Tree, Formula string
 		Level                 int
 		Scenarios             []struct {
-			Kind                   string
-			Ailment, Electrocution float64
+			Kind                                      string
+			Ailment, Electrocution, Freeze, HeavyStun float64
 		}
 	}
 	raw, err := os.ReadFile("../../testdata/native/thresholds.json")
@@ -37,7 +37,7 @@ func TestEncounterEstimates(t *testing.T) {
 	for _, tc := range cases.Scenarios {
 		m.Config["enemyProfile"] = build.ConfigValue{Value: tc.Kind}
 		r := modelResult(t, w, m)
-		checkValues(t, r, map[string]float64{"EstimatedAilmentThreshold": tc.Ailment, "EstimatedElectrocutionThreshold": tc.Electrocution, "TargetElectrocutionThreshold": tc.Electrocution})
+		checkValues(t, r, map[string]float64{"EstimatedAilmentThreshold": tc.Ailment, "EstimatedElectrocutionThreshold": tc.Electrocution, "TargetElectrocutionThreshold": tc.Electrocution, "EstimatedFreezeThreshold": tc.Freeze, "EstimatedHeavyStunThreshold": tc.HeavyStun})
 		if r.Stats["EnemyLife"] != 0 || m.Config["enemyAilmentThreshold"].Value != "" {
 			t.Fatal("Оценка подменила здоровье или исходный документ")
 		}
@@ -55,17 +55,17 @@ func TestThresholdOverridesIndependent(t *testing.T) {
 	m.Config["enemyLife"] = build.ConfigValue{Value: "100000"}
 	m.Config["enemyLifeMore"] = build.ConfigValue{Value: "70"}
 	m.Config["enemyEnergyShield"] = build.ConfigValue{Value: "23000"}
-	checkValues(t, modelResult(t, w, m), map[string]float64{"EstimatedAilmentThreshold": 170000, "EstimatedElectrocutionThreshold": 100000})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"EnemyLife": 170000, "EstimatedAilmentThreshold": 79967, "EstimatedElectrocutionThreshold": 159889})
 	m.Config["enemyAilmentThreshold"] = build.ConfigValue{Value: "34000"}
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"TargetEnemyAilmentThreshold": 34000, "EstimatedElectrocutionThreshold": 20000})
+	checkValues(t, r, map[string]float64{"TargetEnemyAilmentThreshold": 34000, "EstimatedElectrocutionThreshold": 159889})
 	if r.Stats["EstimatedAilmentThreshold"] != 0 {
 		t.Fatal("Ручной порог помечен как оценка")
 	}
 	m.Config["electrocutionThreshold"] = build.ConfigValue{Value: "42000"}
 	delete(m.Config, "enemyAilmentThreshold")
 	r = modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"EstimatedAilmentThreshold": 170000, "TargetElectrocutionThreshold": 42000})
+	checkValues(t, r, map[string]float64{"EnemyLife": 170000, "EstimatedAilmentThreshold": 79967, "TargetElectrocutionThreshold": 42000})
 	if r.Stats["EstimatedElectrocutionThreshold"] != 0 {
 		t.Fatal("Ручной порог помечен как оценка")
 	}
@@ -102,5 +102,31 @@ func TestCombatModesKeepOriginalInputs(t *testing.T) {
 		if m.Config["initialShield"].Value != "100" || m.Config["hitRecently"].Value != "true" {
 			t.Fatal("Изменены сохранённые значения")
 		}
+	}
+}
+
+func TestAutomaticEncounterFields(t *testing.T) {
+	m := build.Model{Level: 82, Config: map[string]build.ConfigValue{
+		"enemyDistance":   {Type: "number", Value: "0"},
+		"freezeThreshold": {Type: "number", Value: "321"},
+	}}
+	r := calculation.Result{Stats: map[string]float64{}}
+	out := prepareOpponent(m, &r)
+	hints := encounterDefaults(m, r.Stats)
+	if len(m.Config) != 2 || out.Config["enemyDistance"].Value != "0" || out.Config["freezeThreshold"].Value != "321" {
+		t.Fatal("Перезаписаны исходные условия", m.Config)
+	}
+	if hints["battleScenario"] != "basic" || hints["currentRage"] != float64(0) || hints["reloadRollSeconds"] != 0.75 || hints["enemyHeavyStunThreshold"] == nil {
+		t.Fatal(hints)
+	}
+	if hints["enemyDistance"] != nil || hints["freezeThreshold"] != nil {
+		t.Fatal("Введённые условия помечены как автоматические", hints)
+	}
+	m.Config["battleScenario"] = build.ConfigValue{Type: "string", Value: "custom"}
+	m.Config["thresholdMode"] = build.ConfigValue{Type: "string", Value: "manual"}
+	r = calculation.Result{Stats: map[string]float64{}}
+	out = prepareOpponent(m, &r)
+	if len(encounterDefaults(m, r.Stats)) != 0 || out.Config["currentRage"].Value != "" || out.Config["enemyHeavyStunThreshold"].Value != "" {
+		t.Fatal("Автоматические поля остались в ручном режиме", out.Config)
 	}
 }

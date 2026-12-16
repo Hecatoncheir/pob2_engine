@@ -48,49 +48,61 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
 		if reason != "" {
 			warn(r, source, g.Name+" ("+g.ID+"). "+reason)
-			if r.Stats["LinkedLevel"] == 0 {
-				known = false
-			}
+			known = known && r.Stats["LinkedLevel"] != 0
 			continue
 		}
 		used[c.family(g.ID)] = true
-		percent, ok := rule.Costs[g.Level]
-		if !ok || percent <= 0 {
+		percent := rule.Costs[g.Level]
+		if percent <= 0 {
 			known = false
 			warn(r, source, "Неизвестен множитель затрат поддержки "+g.ID+".")
 			continue
 		}
 		mana *= float64(percent) / 100
 		r.Modifiers.Add("ManaCost", modifier.More, float64(percent)-100, source)
-		if _, ok := heraldHit(gems[0].ID); ok && heraldGlobal(g.ID) {
-			continue
-		}
-		if r.Stats["LinkedLevel"] > 0 && linkedSupport(r, g, source) {
-			continue
-		}
-		if sealSupport(m, r, g, source) {
-			continue
-		}
-		if attackSupport(r, g, source, gems[0].ID) {
-			continue
-		}
-		if applyLimitSupport(r, gems[0].ID, g, source) {
-			continue
-		}
-		if len(rule.Effects) == 0 && (supportAction{m, r, source}).apply(g.ID) {
-			continue
-		}
-		applySupport(r, source, g, rule, m.Config["enemyBleeding"].Value == "true")
+		a := supportAction{m, r, source}
+		a.attach(gems, i+1, rule)
 	}
 	countEffects(r, m)
 	if known {
-		mana = r.Modifiers.Resolve("SkillCost", nil).Apply(mana, modifier.Exact)
-		life := mana * r.Modifiers.Resolve("LifeInstead", nil).Base / 100
-		r.Stats["ManaCost"] = math.Floor(math.Nextafter(max(0, mana-life), math.Inf(1)))
-		if life > 0 {
-			r.Stats["LifeCost"] = r.Modifiers.Resolve("SkillLifeCost", nil).Apply(life, modifier.Floor)
-		}
+		setSupportedCost(r, mana)
 	}
+}
+
+func setSupportedCost(r *calculation.Result, mana float64) {
+	mana = r.Modifiers.Resolve("SkillCost", nil).Apply(mana, modifier.Exact)
+	life := mana * r.Modifiers.Resolve("LifeInstead", nil).Base / 100
+	r.Stats["ManaCost"] = math.Floor(math.Nextafter(max(0, mana-life), math.Inf(1)))
+	if life > 0 {
+		r.Stats["LifeCost"] = r.Modifiers.Resolve("SkillLifeCost", nil).Apply(life, modifier.Floor)
+	}
+}
+
+func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Support) {
+	m, r, source := a.m, a.r, a.source
+	g := gems[slot]
+	if _, ok := heraldHit(gems[0].ID); ok && heraldGlobal(g.ID) {
+		return
+	}
+	if childSupport(r, gems, slot, source) {
+		return
+	}
+	if r.Stats["LinkedLevel"] > 0 && linkedSupport(r, g, source) {
+		return
+	}
+	if sealSupport(m, r, g, source) {
+		return
+	}
+	if attackSupport(r, g, source, gems[0].ID) {
+		return
+	}
+	if applyLimitSupport(r, gems[0].ID, g, source) {
+		return
+	}
+	if len(rule.Effects) == 0 && a.apply(g.ID) {
+		return
+	}
+	applySupport(r, source, g, rule, m.Config["enemyBleeding"].Value == "true")
 }
 
 func (c *Calculator) supportRule(active, id string, used map[string]bool) (clientmeta.Support, string) {

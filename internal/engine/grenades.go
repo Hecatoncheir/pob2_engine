@@ -33,7 +33,7 @@ func setupRanged(m build.Model, r *calculation.Result, main equipment, g build.G
 	r.Stats["GrenadeFuseSeconds"] = delay/1000 + r.Stats["ChildFuseSeconds"]
 	r.Stats["StoredUses"] = float64(stock)
 	assumption(r, source+".fuse", "Учтён взрыв одной гранаты выбранного типа у цели. В начале боя доступны все применения. Все брошенные гранаты считаются в области взрывного выстрела.")
-	if a.ID != "ExplosiveGrenadePlayer" {
+	if a.ID != "ExplosiveGrenadePlayer" && a.ID != "MeleeGrenadeLauncherPlayer" {
 		warn(r, source+".secondary", "Рассчитано попадание выбранной части. Побочные эффекты гранаты и перекрытие областей не учтены.")
 	}
 	return true
@@ -60,6 +60,11 @@ func boltProperties(r *calculation.Result, a clientmeta.Ammunition, g build.Gem,
 		s["GrenadeDetonator"] = 1
 	}
 	switch a.Shot.ID {
+	case "MeleeCrossbowPlayer":
+		s["BoltRecoilPerShot"] = p.Stats["crossbow_barrage_recoil_per_shot"]
+		s["BoltRecoilLimit"] = p.Stats["crossbow_barrage_total_recoil_buff_count"]
+		s["BoltRecoilSeconds"] = p.Stats["crossbow_barrage_debuff_duration_ms"] / 1000
+		assumption(r, source+".aim", "Выстрел направлен в одну цель. Отклонение прицела от отдачи не меняет заданную вероятность попадания.")
 	case "ExplosiveShotPlayer", "GlacialBoltPlayer", "ArmourPiercingBoltsPlayer":
 	default:
 		warn(r, source+".variant", "Рассчитано попадание выбранной части. Условия её срабатывания, наложение нескольких снарядов и особые эффекты боеприпаса требуют отдельной проверки.")

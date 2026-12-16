@@ -120,19 +120,13 @@ type shockEvents struct {
 	uses                                                        int
 }
 
-func (v *shockEvents) prepare(m build.Model, r *calculation.Result, t native.Target) {
+func (v *shockEvents) prepare(m build.Model, r *calculation.Result) {
 	v.threshold = configured(m, "electrocutionThreshold", 0)
-	if v.threshold == 0 && estimateEnabled(m) && t.Threshold > 0 {
-		scale := clientmeta.Opponents().Electrocution["ElectrocuteDamageScale"]
-		v.threshold = math.Max(1, math.Ceil(t.Threshold/scale))
-		r.Stats["EstimatedElectrocutionThreshold"] = v.threshold
-		assumption(r, "rotation.electrocute", "Для электризации принят ориентировочный порог по коэффициенту клиента.")
-	}
 	if v.threshold <= 0 {
 		missing(r, "electrocutionThreshold", "Для электризации задайте порог или включите оценку.")
 		return
 	}
-	if p := r.Stats["EnemyAilmentThresholdMultiplier"]; p > 0 && configured(m, "electrocutionThreshold", 0) > 0 {
+	if p := r.Stats["EnemyAilmentThresholdMultiplier"]; p > 0 {
 		v.threshold *= p
 	}
 	r.Stats["TargetElectrocutionThreshold"] = v.threshold

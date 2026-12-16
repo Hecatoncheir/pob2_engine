@@ -32,3 +32,23 @@ func hollowPalm(m build.Model, r *calculation.Result, level int) (weaponStats, b
 	v := unarmedPhysical[level-1]
 	return weaponStats{Min: v[0], Max: v[1], Speed: 1000. / 606, Crit: 5 + math.Floor(shield/10)/10}, true
 }
+
+// Снимок 27398086. Characters, строка 672 байта, поля 40/44/48 —
+// период в мс и границы урона. Character.ot задаёт 500 сотых процента.
+func unarmedBase(m build.Model, r *calculation.Result, level int) (weaponStats, bool) {
+	if w, ok := hollowPalm(m, r, level); ok {
+		return w, true
+	}
+	w := weaponStats{Min: 2, Speed: 1000. / 606, Crit: 5}
+	switch m.Class {
+	case "Marauder", "Warrior":
+		w.Max = 8
+	case "Duelist", "Mercenary", "Templar", "Druid":
+		w.Max = 6
+	case "Witch", "Sorceress", "Ranger", "Huntress", "Shadow", "Monk":
+		w.Max = 5
+	default:
+		return weaponStats{}, false
+	}
+	return w, true
+}

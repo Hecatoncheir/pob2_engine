@@ -24,6 +24,11 @@ WEAPONS = {
     "crossbow": "Makeshift Crossbow",
     "dagger": "Skinning Knife",
     "sword": "Vampiric Longsword",
+    "two_hand_sword": "Vampiric Longsword",
+    "two_hand_axe": "Splitting Greataxe",
+    "one_hand_sword": "Shortsword",
+    "flail": "Splintered Flail",
+    "claw": "Crude Claw",
 }
 IGNORE = {"estimate", "info", "calculated"}
 BASE = ROOT / "testdata/native/sessions/fireball.xml"
@@ -56,6 +61,17 @@ def equip(doc, weapon):
     }
     if weapon in WEAPONS:
         gear["Weapon 1"] = WEAPONS[weapon]
+    if weapon == "off_hand_spear":
+        gear["Weapon 2"] = WEAPONS["spear"]
+    if weapon == "sword_shield":
+        gear.update({"Weapon 1": WEAPONS["one_hand_sword"], "Weapon 2": "Splintered Tower Shield"})
+    if weapon and weapon.startswith("dual_"):
+        kind = weapon.removeprefix("dual_")
+        gear["Weapon 1"] = WEAPONS["one_hand_sword" if kind == "sword" else kind]
+        gear["Weapon 2"] = {
+            "sword": "Broadsword", "claw": "Pict Claw", "axe": "Hook Axe",
+            "mace": "Smithing Hammer", "dagger": "Crone Knife",
+        }[kind]
     if weapon == "shield":
         gear.update({"Weapon 1": "Wooden Club", "Weapon 2": "Splintered Tower Shield"})
     for i, (slot, raw) in enumerate(gear.items(), 1):
@@ -234,7 +250,17 @@ def best(options, results, support):
     return min(options, key=rank)
 
 
-def summary(stats, old, issues, support, matched):
+def changed_stats(stats, old):
+    # При переходе от среднего урона к сумме отдельных ударов возможна
+    # погрешность сложения. Пропущенное поле при этом отличается от нуля.
+    return sorted(
+        key for key in stats.keys() | old.keys()
+        if key not in stats or key not in old
+        or not math.isclose(stats[key], old[key], rel_tol=1e-12, abs_tol=1e-10)
+    )
+
+
+def summary(stats, old, issues, support, matched, changed):
     if not matched:
         return "нет подходящей группы"
     if issues:
@@ -243,11 +269,29 @@ def summary(stats, old, issues, support, matched):
         return (
             "есть урон" if stats.get("FullDPS", 0) > 0 else "нет прямой проверки урона"
         )
-    if old.get("FullDPS", 0) != stats.get("FullDPS", 0):
+    if "FullDPS" in changed and (stats.get("FullDPS", 0) or old.get("FullDPS", 0)):
         return "изменился FullDPS"
-    if stats != old:
+    if changed:
         return "изменились другие показатели"
     return "нет изменения"
+
+
+def report_fields(index, key, gem, eligible, entry, old, changed):
+    issues = entry["issues"]
+    return [
+        f"{index:04}.xml",
+        key,
+        gem["ru"] or gem["name"],
+        "поддержка" if gem["support"] else "умение",
+        entry["main"],
+        len(eligible) if gem["support"] else "",
+        entry["state"],
+        old.get("FullDPS", ""),
+        entry["stats"].get("FullDPS", 0),
+        " ".join(changed),
+        " ".join(sorted({x["code"] for x in issues})),
+        " | ".join(x["message"] for x in issues),
+    ]
 
 
 def report(out, rows, profiles, targets, results):
@@ -276,17 +320,11 @@ def report(out, rows, profiles, targets, results):
             stats, issues = results[key]
             old = results[main][0] if g["support"] else {}
             eligible = profiles[key].get("eligible", [])
+            changed = changed_stats(stats, old) if old else []
             state = summary(
-                stats, old, issues, g["support"], not g["support"] or bool(eligible)
+                stats, old, issues, g["support"], not g["support"] or bool(eligible), changed
             )
             counts[state] += 1
-            changed = (
-                sorted(
-                    k for k in stats.keys() | old.keys() if stats.get(k) != old.get(k)
-                )
-                if old
-                else []
-            )
             details[key] = {
                 "main": main,
                 "stats": stats,
@@ -294,20 +332,7 @@ def report(out, rows, profiles, targets, results):
                 "state": state,
             }
             writer.writerow(
-                [
-                    f"{i:04}.xml",
-                    key,
-                    g["ru"] or g["name"],
-                    "поддержка" if g["support"] else "умение",
-                    main,
-                    len(eligible) if g["support"] else "",
-                    state,
-                    old.get("FullDPS", ""),
-                    stats.get("FullDPS", 0),
-                    " ".join(changed),
-                    " ".join(sorted({x["code"] for x in issues})),
-                    " | ".join(x["message"] for x in issues),
-                ]
+                report_fields(i, key, g, eligible, details[key], old, changed)
             )
     (out / "details.json").write_text(
         json.dumps(details, ensure_ascii=False, allow_nan=False), encoding="utf-8"

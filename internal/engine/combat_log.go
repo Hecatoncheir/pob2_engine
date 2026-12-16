@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"fmt"
+	"cmp"
 	"maps"
 	"math"
 	"slices"
@@ -43,9 +43,13 @@ func (f *fight) recordStrike(g *damageGroup, factor float64) {
 	f.record(g, kind, factor, 0)
 }
 
+func compareCombatKey(a, b combatKey) int {
+	return cmp.Or(cmp.Compare(a.group, b.group), cmp.Compare(a.skill, b.skill))
+}
+
 type combatShare struct{ weight, direct, ongoing float64 }
 
-func (f *fight) finishLog(r *calculation.Result, trial bool, profiles map[int]damageProfile) {
+func (f *fight) finishLog(r *calculation.Result, trial bool, profiles map[combatKey]damageProfile) {
 	if f.seconds <= 0 || len(f.log.Events) == 0 {
 		return
 	}
@@ -66,10 +70,10 @@ func (f *fight) finishLog(r *calculation.Result, trial bool, profiles map[int]da
 		diagnostic(r, "info", "events.trial", "Журнал показывает один воспроизводимый бой. Итоговый DPS усреднён по серии боёв.")
 	} else {
 		distributeDamage(log, r.Stats, profiles)
-		assumption(r, "events.chart", "График распределяет средний урон группы между событиями по их весу. Постепенный урон распределён по активным интервалам, при неизвестной длительности — от первого срабатывания до конца боя. Расход ресурсов фиксируется в момент действия.")
+		assumption(r, "events.chart", "График распределяет средний урон каждого действия между событиями по их весу. Постепенный урон распределён по активным интервалам, при неизвестной длительности — от первого срабатывания до конца боя. Расход ресурсов фиксируется в момент действия.")
 	}
 	for _, e := range log.Events {
-		parts := profiles[e.Group].direct
+		parts := profiles[combatKey{e.Group, e.Skill}].direct
 		for element, amount := range e.TrialDamage {
 			parts.Add(element, amount)
 		}
@@ -85,19 +89,20 @@ func binAt(log *calculation.CombatLog, at float64) int {
 
 // Урон группы уже учитывает броню, состояния и взаимоисключающие эффекты.
 // Сумму из расчёта не прибавляем повторно к итоговым показателям.
-func distributeDamage(log *calculation.CombatLog, s map[string]float64, profiles map[int]damageProfile) {
-	shares := map[int]combatShare{}
+func distributeDamage(log *calculation.CombatLog, s map[string]float64, profiles map[combatKey]damageProfile) {
+	shares := map[combatKey]combatShare{}
 	for _, e := range log.Events {
-		part := shares[e.Group]
+		key := combatKey{e.Group, e.Skill}
+		part := shares[key]
 		part.weight += e.Weight
-		shares[e.Group] = part
+		shares[key] = part
 	}
 	remaining := s["FullDPS"] * log.Seconds
-	for _, id := range slices.Sorted(maps.Keys(shares)) {
+	for _, id := range slices.SortedFunc(maps.Keys(shares), compareCombatKey) {
 		part := shares[id]
-		key := fmt.Sprintf("Group%d", id)
-		total := s[key+"DPS"] * log.Seconds
-		part.direct = min(total, s[key+"ImpactDPS"]*log.Seconds)
+		profile := profiles[id]
+		total := profile.totalDPS * log.Seconds
+		part.direct = min(total, profile.impactDPS*log.Seconds)
 		if part.weight <= 0 {
 			part.direct = 0
 		}
@@ -107,24 +112,25 @@ func distributeDamage(log *calculation.CombatLog, s map[string]float64, profiles
 	}
 	for i := range log.Events {
 		e := &log.Events[i]
-		part := shares[e.Group]
+		key := combatKey{e.Group, e.Skill}
+		part := shares[key]
 		if e.Weight > 0 {
 			e.Damage = part.direct * e.Weight / part.weight
 		}
 		if part.ongoing > 0 && (e.Weight > 0 || part.weight == 0) {
-			profile := profiles[e.Group]
+			profile := profiles[key]
 			if part.weight == 0 {
 				profile.ongoing.AddScaled(profile.direct, 1)
 			}
 			spreadEffect(log, e, part.ongoing, profile.ongoing)
 			part.ongoing = 0
-			shares[e.Group] = part
+			shares[key] = part
 		}
 	}
 	if remaining > 1e-8 {
 		var rest native.HitParts
 		rest.Add("Physical", s["WindBladeDPS"])
-		for _, id := range slices.Sorted(maps.Keys(profiles)) {
+		for _, id := range slices.SortedFunc(maps.Keys(profiles), compareCombatKey) {
 			if _, found := shares[id]; !found {
 				rest.AddScaled(profiles[id].direct, 1)
 				rest.AddScaled(profiles[id].ongoing, 1)
@@ -143,7 +149,7 @@ func spreadEffect(log *calculation.CombatLog, first *calculation.CombatEvent, da
 	covered := make([]float64, len(log.Bins))
 	end, total := 0., 0.
 	for _, e := range log.Events {
-		if e.Group != first.Group || e.Duration <= 0 {
+		if e.Group != first.Group || e.Skill != first.Skill || e.Duration <= 0 {
 			continue
 		}
 		start := max(e.At, end)

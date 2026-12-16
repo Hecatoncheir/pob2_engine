@@ -206,6 +206,9 @@ func avoidNear(a supportAction, v float64) {
 		return
 	}
 	if a.input("enemyDistance") < v/10 {
+		if _, automatic := a.r.Stats["DefaultEnemyDistance"]; automatic {
+			assumption(a.r, a.source+".distance", "Цель на базовой дистанции 2 м слишком близко для этих снарядов. Дистанцию можно изменить в условиях боя.")
+		}
 		prohibit("projectile")(a, 0)
 	}
 }

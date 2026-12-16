@@ -14,6 +14,10 @@ import (
 )
 
 var windowOps = map[string]supportOp{
+	"crossbow_reload_on_heavy_stun":                                             flat("ReloadOnStun"),
+	"crossbow_load_x_bolts_on_dodge":                                            metric("BoltsOnRoll"),
+	"active_skill_cannot_manually_reload":                                       rollReload,
+	"chance_to_load_a_bolt_on_killing_an_enemy_%":                               metric("BoltOnKillChance"),
 	"support_innervate_buff_base_duration_ms":                                   flat("InnervateMS"),
 	"support_innervate_buff_grant_%_added_lightning_attack_damage":              flat("InnervateDamage"),
 	"support_innervate_chance_to_shock_+%_final":                                more("ShockChance"),
@@ -78,7 +82,7 @@ func (p *rotationPlan) prepareGains(m build.Model, r *calculation.Result) {
 	w.startingWeakness = configured(m, "criticalWeakness", 0)
 	for _, g := range p.groups {
 		g.support.procs.enabled = g.hasHitProc()
-		if g.bonus("PracticalMS")+g.bonus("FuryMS")+g.bonus("StunBreak") > 0 {
+		if g.bonus("PracticalMS")+g.bonus("FuryMS")+g.bonus("StunBreak")+g.bonus("ReloadOnStun") > 0 {
 			if w.threshold <= 0 {
 				missing(r, "enemyHeavyStunThreshold", "Для срабатывания при тяжёлом оглушении укажите порог оглушения цели.")
 			}
@@ -103,9 +107,11 @@ func (g *damageGroup) hasHitProc() bool {
 
 func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 	f.logHitEffects(g.damage, prior, frozen)
+	f.retort(g, g.damage.ExpectedHits())
 	if g.minion {
 		return
 	}
+	f.loadOnKills(g)
 	if f.gains.threshold > 0 {
 		f.buildStun(g)
 	}
@@ -180,10 +186,12 @@ func (f *fight) buildStun(g *damageGroup) {
 	}
 	w.stun = 0
 	w.stuns++
+	f.reloadOnStun(g)
 	w.physical.start(f.now, f.seconds, g.bonus("FuryMS"), g.bonus("FuryDamage"))
 	w.spell.start(f.now, f.seconds, g.bonus("PracticalMS"), g.bonus("PracticalDamage"))
-	if a := f.armour; a != nil && g.bonus("StunBreak") > 0 && a.apply(f.now, a.base, g.armour.duration) {
+	if a := f.armour; a != nil && !g.armour.implode && g.bonus("StunBreak") > 0 && a.apply(f.now, a.base, g.armour.duration) {
 		f.breakDaze(g)
+		f.childArmour(g, onArmourBroken)
 		a.record(f.now)
 	}
 }

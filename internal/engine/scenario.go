@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-
 	"maps"
 	"slices"
 	"strings"
@@ -12,6 +11,7 @@ import (
 )
 
 var scenarioChoices = []row{
+	{"value": "basic", "label": "Базовые условия"},
 	{"value": "custom", "label": "Пользовательский"},
 	{"value": "first", "label": "Первый удар"},
 	{"value": "clear", "label": "Зачистка карты"},
@@ -22,7 +22,7 @@ var scenarioChoices = []row{
 // Сценарий задаёт только недостающие параметры копии. В XML остаётся выбор игрока.
 func scenarioModel(m build.Model, r *calculation.Result) build.Model {
 	mode := m.Config["battleScenario"].Value
-	if mode == "" || mode == "custom" {
+	if basicScenario(m) || mode == "custom" {
 		return m
 	}
 	if !slices.ContainsFunc(scenarioChoices, func(v row) bool { return v["value"] == mode }) {
