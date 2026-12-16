@@ -137,7 +137,7 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 		attack, spell := g.link != nil || len(clientmeta.Attacks(g.id)) > 0, clientmeta.IsSpell(g.id)
 		g.life = g.damage.LeechSource("Life", configured(m, "lifeLeechPct", 0), attack, spell)
 		g.mana = g.damage.LeechSource("Mana", configured(m, "manaLeechPct", 0), attack, spell)
-		anyLeech = anyLeech || g.bonus("VampiricInterval") > 0 || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
+		anyLeech = anyLeech || g.damage.Stats["FontOfBloodPct"]+g.damage.Stats["FontOfManaPct"] > 0 || g.bonus("VampiricInterval") > 0 || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
 	}
 	if !anyLeech {
 		return
@@ -159,6 +159,10 @@ func (f *fight) drain(g *damageGroup, d native.SkillDamage) {
 
 func (f *fight) drainBoosted(g *damageGroup, d native.SkillDamage, boost bool) {
 	life, mana := g.life, g.mana
+	if !g.minion {
+		life.Physical += f.gains.bloodFont.at(f.now)
+		mana.Physical += f.gains.manaFont.at(f.now)
+	}
 	if mark := f.frost.mark; mark.active(f.now) && !g.minion && d.Stats["AttackDamagePct"] > 0 {
 		life.Physical += mark.life
 		mana.Physical += mark.mana

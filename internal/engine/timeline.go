@@ -61,7 +61,7 @@ func (f *fight) fireBank(b *triggerBank) {
 		}
 		spell.ready = f.now + spell.damage.Stats["Cooldown"]
 		spell.uses++
-		f.strike(spell, f.charges.plan(spell).factor)
+		f.strike(spell, f.charges.plan(spell).factor*(1+spell.mysticMore/100))
 	}
 }
 
@@ -523,6 +523,9 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 }
 
 func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
+	if f.mystic.shortage > 0 {
+		diagnostic(r, "resource", "rotation.mysticism", "Во время Мистицизма энергетического щита не хватило для оплаты чар.")
+	}
 	if f.manaWait > 0 {
 		if len(groups) > 0 && groups[0].uses == 0 {
 			diagnostic(r, "resource", "rotation.cost", "За время боя маны не хватило ни на одно завершённое применение.")
@@ -743,7 +746,7 @@ func (f *fight) planStrikes(g *damageGroup, cast float64) {
 	}
 	apparition := f.apparition(g)
 	plan.factor *= f.parry.consume(g.damage.Stats)
-	plan.factor *= f.sacrifice.cast(g, f.now)
+	plan.factor *= f.sacrificeForSpell(g) * (1 + g.mysticMore/100)
 	if repeats := int(g.bonus("SpellEchoes")); repeats > 0 {
 		plan.repeats += repeats
 	} else if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {

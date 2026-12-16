@@ -62,7 +62,8 @@ func (f *fight) nextCommand() *specialAttack {
 }
 
 func (f *fight) command(a *specialAttack) {
-	complete := f.now + a.rule.CastMS/1000
+	speed := a.group.damage.Mods.Resolve("CommandSpeed", nil).Apply(1, modifier.Exact)
+	complete := f.now + a.rule.CastMS/1000/max(.01, speed)
 	a.ready = f.seconds
 	if complete > a.group.aliveUntil(f.seconds)+1e-9 {
 		return
@@ -75,6 +76,7 @@ func (f *fight) command(a *specialAttack) {
 		return
 	}
 	f.mana.spend(a.cost)
+	f.air.crossing(f.mana.current+a.cost, f.mana.current, f.now)
 	f.until(min(complete, f.seconds))
 	if f.dead {
 		return

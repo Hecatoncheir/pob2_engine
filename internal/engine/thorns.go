@@ -222,6 +222,9 @@ func (list barbSequences) report(s map[string]float64, prefix string) {
 
 // Проверяем действие поддержки и все параметры запуска из одного снимка.
 func supportedLink(c clientmeta.Chain) bool {
+	if c.Root.ID == hardyTotems {
+		return hardyLink(c) && len(c.Root.Parts) == 1 && c.Root.Parts[0].Stats["support_hardy_totems_trigger_splinter_explosion_on_death_chance_%"] == 100
+	}
 	if c.Root.ID != "SupportQuillburstPlayer" {
 		return len(c.Linked) == 0
 	}

@@ -36,6 +36,9 @@ func (f *fight) runSequence(g *damageGroup) {
 	}
 	switch a.kind {
 	case "totem", "volcano", "wall":
+		if a.kind == "totem" {
+			a.expires = f.now + f.totemDuration(g, a.duration)
+		}
 		g.ready = max(g.ready, a.expires)
 		a.deploy(f)
 	case "storm":

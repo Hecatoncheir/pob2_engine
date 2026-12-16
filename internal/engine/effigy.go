@@ -37,7 +37,7 @@ func addEffigy(m build.Model, r *calculation.Result, g build.Gem, source string)
 	s["TotemActiveSeconds"] = r.Modifiers.Resolve("SkillDuration", nil).Apply(root.Stats["base_totem_duration"]/1000, modifier.Exact)
 	s["TotemRangeMetres"] = root.Stats["base_totem_range"] / 10
 	s["TotemBlastRadiusMetres"] = (hit.Stats["active_skill_base_secondary_area_of_effect_radius"] + c.Linked[0].QualityBonus(g.Quality, "active_skill_base_secondary_area_of_effect_radius")) / 10
-	if configured(m, "enemyDistance", 0) > s["TotemRangeMetres"] {
+	if configured(m, "totemTargetDistance", configured(m, "enemyDistance", 0)) > s["TotemRangeMetres"] {
 		targets = 0
 	}
 	s["TotemProjectilesPerVolley"] = targets
@@ -49,7 +49,7 @@ func addEffigy(m build.Model, r *calculation.Result, g build.Gem, source string)
 	r.Modifiers.Add("Speed.spell", modifier.Increase, r.Modifiers.Resolve("SupportedTotemCast", nil).Increased, source)
 	s["CastSeconds"] = 1
 	addCritical(r, hit.Critical[g.Level]/100, source)
-	assumption(r, source, "Тотем устанавливается рядом с героем и заменяется после истечения срока действия. Цель остаётся под заданными эффектами и в зоне попадания снарядов.")
+	assumption(r, source, "По умолчанию тотем устанавливается рядом с героем. После окончания действия ставится новый. Цель остаётся под заданными эффектами и в зоне попадания снарядов.")
 	return addGemDamage(r, []any{kind, low, high}, source)
 }
 

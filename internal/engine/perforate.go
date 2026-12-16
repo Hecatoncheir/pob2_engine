@@ -22,6 +22,10 @@ type perforate struct {
 }
 
 func bloodAreaSupport(local *modifier.List, p clientmeta.Part, source string) bool {
+	if v := p.Stats["support_buffed_heralds_buff_effect_+%_final"]; v > 0 && len(p.Stats) == 1 {
+		local.Add("HeraldBuff", modifier.More, v, source)
+		return true
+	}
 	const key = "base_skill_area_of_effect_+%"
 	value, ok := p.Stats[key]
 	if !ok || len(p.Stats) != 1 || len(p.Flags)+len(p.Values)+len(p.Base) != 0 {
@@ -40,6 +44,7 @@ func applyBloodHerald(g build.Gem, r *calculation.Result, a clientmeta.Action, l
 	r.Stats["HeraldBloodExplosionRadius"] = base * math.Sqrt(max(0, area))
 	r.Stats["HeraldBloodExplosionAreaPct"] = 100 * (area - 1)
 	pct := parts[0].Values[g.Level]["herald_of_blood_bleeding_effect_granted_+%"]
+	pct = local.Resolve("HeraldBuff", nil).Apply(pct, modifier.Floor)
 	r.Modifiers.Add("BleedMagnitude", modifier.Increase, pct, "herald.blood")
 	r.Stats["HeraldBloodMagnitude"] = pct
 	const explosion = "skill_herald_bleeding_enemies_explode_for_%_blood_loss_as_unscalable_physical_damage"

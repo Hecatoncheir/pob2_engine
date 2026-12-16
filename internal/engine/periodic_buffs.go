@@ -7,6 +7,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
 )
 
 func passiveBuff(c clientmeta.Chain) bool {
@@ -142,29 +143,56 @@ func (b buffPulse) report(s map[string]float64) {
 // распространяется на персонажа, в том числе на другие группы.
 func reservationSupport(m build.Model, r *calculation.Result, id, source string) bool {
 	p, ok := supportPart(id)
-	if !ok || len(p.Stats) != 1 || len(p.Flags) != 0 {
+	if !ok {
+		return false
+	}
+	if mysticSupport(p) {
+		mysticismBonus(r, p)
+		return true
+	}
+	if p.ID == healingRunes {
+		return healingSupport(m, r, p, source)
+	}
+	if len(p.Stats) != 1 || len(p.Flags) != 0 {
 		return false
 	}
 	for key, v := range p.Stats {
-		switch key {
-		case "support_attack_damage_spirit_cost_attack_damage_+%_on_low_life":
-			if m.Config["lowLife"].Value == "true" {
-				r.Modifiers.Add("Damage.attack", modifier.Increase, v, source)
-			}
-		case "support_minion_damage_spirit_cost_minion_damage_+%_while_missing_mana":
-			mana := r.Stats["Mana"]
-			if configured(m, "initialMana", r.Stats["ManaUnreserved"]) < mana {
-				r.Modifiers.Add("MinionDamage", modifier.Increase, v, source)
-			}
-		case "support_ignite_protection_spirit_cost_ignite_duration_on_self_+%_final":
-			incomingDuration(m, r, "Ignite", v, source)
-		case "support_shock_protection_spirit_cost_shock_duration_on_self_+%_final":
-			incomingDuration(m, r, "Shock", v, source)
-		case "support_freeze_protection_spirit_cost_freeze_duration_on_self_+%_final":
-			incomingDuration(m, r, "Freeze", v, source)
-		default:
-			return false
+		return applyReservation(m, r, id, source, key, v)
+	}
+	return false
+}
+
+func applyReservation(m build.Model, r *calculation.Result, id, source, key string, v float64) bool {
+	switch key {
+	case "skill_reserves_X_life_permyriad_per_spirit_instead_of_spirit":
+		// Перевод уже выполнен при резервировании группы в addGemCost.
+		return v > 0 && float64(resource.Skill(id).LifePerSpirit) == v
+	case "support_puppet_master_surpassing_chance_%_to_gain_1_puppeteer_stack_when_one_of_your_minions_is_revived":
+		puppetBonus(m, r, v, source)
+	case "support_mothers_declaration_intimidate_enemies_when_they_enter_your_presence_base_duration_ms":
+		declaration(m, r, v/1000, source)
+	case "support_seraphs_heart_enemy_hits_%_chance_to_treat_all_resistances_as_90%":
+		r.Stats["SeraphsHeartChancePct"] = max(r.Stats["SeraphsHeartChancePct"], v)
+	case "support_atmospheric_mana_spells_usable_without_mana_cost_for_X_ms_on_reaching_low_mana":
+		assumption(r, source, "После перехода через порог малого запаса маны чары и срабатывания пропускают оплату маной только при её нехватке. Остальные затраты сохраняются.")
+		r.Stats["AtmosphericManaSeconds"] = max(r.Stats["AtmosphericManaSeconds"], v/1000)
+	case "support_attack_damage_spirit_cost_attack_damage_+%_on_low_life":
+		if m.Config["lowLife"].Value == "true" {
+			r.Modifiers.Add("Damage.attack", modifier.Increase, v, source)
 		}
+	case "support_minion_damage_spirit_cost_minion_damage_+%_while_missing_mana":
+		mana := r.Stats["Mana"]
+		if configured(m, "initialMana", r.Stats["ManaUnreserved"]) < mana {
+			r.Modifiers.Add("MinionDamage", modifier.Increase, v, source)
+		}
+	case "support_ignite_protection_spirit_cost_ignite_duration_on_self_+%_final":
+		incomingDuration(m, r, "Ignite", v, source)
+	case "support_shock_protection_spirit_cost_shock_duration_on_self_+%_final":
+		incomingDuration(m, r, "Shock", v, source)
+	case "support_freeze_protection_spirit_cost_freeze_duration_on_self_+%_final":
+		incomingDuration(m, r, "Freeze", v, source)
+	default:
+		return false
 	}
 	return true
 }

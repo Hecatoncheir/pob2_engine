@@ -182,7 +182,7 @@ func (b *stormRun) kill() {
 func (b *stormRun) sacrifice(g *damageGroup) float64 {
 	v := &b.f.sacrifice
 	if b.snapshots == nil || v.cost == 0 {
-		return v.cast(g, b.f.now)
+		return b.f.sacrificeForSpell(g)
 	}
 	// В бою с входящими ударами источник щита один для защиты и жертвы.
 	v.current = b.shieldNow
@@ -190,7 +190,9 @@ func (b *stormRun) sacrifice(g *damageGroup) float64 {
 	if v.current < b.shieldNow && g.bonus("SacrificeKeepsRecharge") == 0 {
 		b.rechargeAt = b.f.now + b.stats["EnergyShieldRechargeDelay"]
 	}
+	before := b.shieldNow
 	b.shieldNow = v.current
+	b.f.lostFullShield(before)
 	return boost
 }
 

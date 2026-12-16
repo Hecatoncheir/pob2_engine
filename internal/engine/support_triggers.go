@@ -56,6 +56,7 @@ func (w buffWindow) at(now float64) float64 {
 }
 
 type combatGains struct {
+	bloodFont, manaFont, angerFont                              buffWindow
 	rend                                                        buffWindow
 	cold, fire, lightning, physical, spell, thrill, shockChance buffWindow
 	chilled, consecrated, shocked, selfDaze, selfShock          buffWindow
@@ -236,7 +237,7 @@ func (f *fight) grantHit(g *damageGroup, d native.SkillDamage) native.SkillDamag
 		return d
 	}
 	spell := w.spell.at(f.now)
-	gain := [5]float64{w.physical.at(f.now), w.cold.at(f.now), w.fire.at(f.now) + g.temporaryFire, w.lightning.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
+	gain := [5]float64{w.physical.at(f.now), w.cold.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire, w.lightning.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
 	if spell == 0 && gain == [5]float64{} {
 		return d
 	}
@@ -305,6 +306,7 @@ func (u *hitProcs) mean(d native.SkillDamage, strikes float64) native.SkillDamag
 
 func (w *combatGains) report(s map[string]float64) {
 	for name, window := range map[string]buffWindow{
+		"FontOfBlood": w.bloodFont, "FontOfMana": w.manaFont, "FontOfAnger": w.angerFont,
 		"Sulphite": w.sulphite, "FlashBlind": w.blind,
 		"IceBite": w.cold, "WyvernRend": w.rend, "Innervate": w.lightning, "BlazingCritical": w.fire,
 		"OverpoweringFury": w.physical, "PracticalMagic": w.spell, "Thrill": w.thrill,

@@ -82,7 +82,7 @@ func setSupportedCost(r *calculation.Result, mana float64) {
 func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Support) {
 	m, r, source := a.m, a.r, a.source
 	g := gems[slot]
-	if _, ok := heraldHit(gems[0].ID); ok && heraldGlobal(g.ID) {
+	if reservedEffect(r, gems[0].ID, g.ID, source) {
 		return
 	}
 	if childSupport(r, gems, slot, source) {
@@ -120,9 +120,21 @@ func (c *Calculator) supportRule(active, id string, used map[string]bool) (clien
 	}
 }
 
+func supportLimitation(id string) string {
+	switch id {
+	case "Metadata/Items/Gems/SupportGemFontofRage":
+		return "Купель свирепости не рассчитана. В параметрах камня есть радиус, но нет величины восстановления свирепости."
+	case "Metadata/Items/Gem/SupportGemArbitersReach":
+		return "Охват Арбитра не рассчитан. Указана длительность обороны, но неизвестны величина и интервал её получения."
+	case "Metadata/Items/Gem/SupportGemTangmazuLineage", "Metadata/Items/Gem/SupportGemTimerot":
+		return "В описании клиента эта поддержка помечена как неиспользуемая. Эффект пропущен. " + id
+	}
+	return "В оценке урона не учтён эффект поддержки " + id + "."
+}
+
 func applySupport(r *calculation.Result, source string, g build.Gem, rule clientmeta.Support, bleeding bool) {
 	if len(rule.Effects) == 0 {
-		warn(r, source, "В оценке урона не учтён эффект поддержки "+g.ID+".")
+		warn(r, source, supportLimitation(g.ID))
 		return
 	}
 	if rule.Effects["openWound"] > 0 {

@@ -38,7 +38,7 @@ func (b *stormRun) debuff(duration, shock, exposure float64) {
 func (b *stormRun) hit(s *stormSkill, power float64, direct bool) {
 	crit := b.roll(s.crit)
 	shock, exposure := b.effects()
-	impact := b.damage(s, crit, power*(1+shock/100), exposure)
+	impact := b.damage(s, crit, power*(1+shock/100)*(1+s.mysticMore/100), exposure)
 	b.addDamage(s, impact, direct)
 	lightning := impact.lightning
 	if impact.total() > 0 {

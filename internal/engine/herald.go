@@ -73,16 +73,43 @@ func (c *Calculator) addHerald(m build.Model, r *calculation.Result, g build.Gem
 	return kind
 }
 
+// Вспомогательные умения обрабатываются отдельно в utilitySupports.
+func globalReservation(id string) bool {
+	if _, ok := heraldHit(id); ok {
+		return true
+	}
+	if !clientmeta.HasTag(id, "Persistent") {
+		return false
+	}
+	_, utility := utilityAction(id)
+	return !utility
+}
+
+func reservedEffect(r *calculation.Result, active, id, source string) bool {
+	if globalReservation(active) && heraldGlobal(id) {
+		return true
+	}
+	return heraldBuffOnly(r, active, id, source)
+}
+
 // Глобальные поддержки постоянного умения применяются один раз после
 // проверки резерва. Они действуют также на остальные группы персонажа.
 func heraldGlobal(id string) bool {
 	p, ok := supportPart(id)
+	if ok && (p.ID == healingRunes || mysticSupport(p)) {
+		return true
+	}
 	if !ok || len(p.Stats) != 1 || len(p.Flags)+len(p.Values) != 0 {
 		return false
 	}
 	for k := range p.Stats {
 		switch k {
-		case "support_attack_damage_spirit_cost_attack_damage_+%_on_low_life",
+		case "skill_reserves_X_life_permyriad_per_spirit_instead_of_spirit",
+			"support_puppet_master_surpassing_chance_%_to_gain_1_puppeteer_stack_when_one_of_your_minions_is_revived",
+			"support_mothers_declaration_intimidate_enemies_when_they_enter_your_presence_base_duration_ms",
+			"support_seraphs_heart_enemy_hits_%_chance_to_treat_all_resistances_as_90%",
+			"support_atmospheric_mana_spells_usable_without_mana_cost_for_X_ms_on_reaching_low_mana",
+			"support_attack_damage_spirit_cost_attack_damage_+%_on_low_life",
 			"support_minion_damage_spirit_cost_minion_damage_+%_while_missing_mana",
 			"support_ignite_protection_spirit_cost_ignite_duration_on_self_+%_final",
 			"support_shock_protection_spirit_cost_shock_duration_on_self_+%_final",
@@ -109,7 +136,21 @@ func (c *Calculator) heraldBonuses(m build.Model, r *calculation.Result, index i
 		}
 		source := gemSource(index, i+2, g)
 		if !reservationSupport(m, r, g.ID, source) && !applyUtilitySupport(r, &r.Modifiers, g.ID, "", source) {
-			warn(r, source, "Не рассчитана поддержка вестника "+g.ID)
+			warn(r, source, "Не рассчитана поддержка постоянного умения "+g.ID)
 		}
 	}
+}
+
+// У Вестников льда и грома нет числового усиления персонажа.
+// Усиление этого бонуса не меняет урон попадания.
+func heraldBuffOnly(r *calculation.Result, active, id, source string) bool {
+	if _, ok := heraldHit(active); !ok {
+		return false
+	}
+	p, ok := supportPart(id)
+	if !ok || len(p.Stats) != 1 || len(p.Flags)+len(p.Values) > 0 || p.Stats["support_buffed_heralds_buff_effect_+%_final"] <= 0 {
+		return false
+	}
+	diagnostic(r, "info", source, "Поддержка усиливает положительный эффект на персонаже. У этого вестника нет такого числового бонуса. Урон срабатывания не меняется.")
+	return true
 }

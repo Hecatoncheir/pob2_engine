@@ -7,7 +7,7 @@ func (f *fight) waitMana(g *damageGroup) bool {
 		return f.waitBladeMana(g)
 	}
 	p := &f.mana
-	cost := g.damage.Stats["ManaCost"]
+	cost := f.manaPrice(g)
 	if !f.waitForMana || cost > p.cap || p.regen <= p.loss || len(p.effects) > 0 || cost <= p.current+1e-9 {
 		return true
 	}
@@ -22,7 +22,7 @@ func (f *fight) waitMana(g *damageGroup) bool {
 // После его окончания пересчитываем скорость. Накопленная мана не теряется.
 func (f *fight) waitBladeMana(g *damageGroup) bool {
 	p := &f.mana
-	cost := g.damage.Stats["ManaCost"]
+	cost := f.manaPrice(g)
 	if cost > p.cap {
 		return true
 	}

@@ -8,6 +8,13 @@ import (
 // Радиусы клиента указаны в десятых долях метра. Число соседей и факт
 // попадания по ним не увеличивают урон по исходной цели.
 var battlefieldOps = map[string]supportOp{
+	"font_of_blood_radius": fontRadius("Blood"),
+	"font_of_mana_radius":  fontRadius("Mana"),
+	"font_of_anger_radius": fontRadius("Anger"),
+	"allies_in_font_of_blood_radius_leech_%_of_my_physical_damage_as_life":                    metric("FontOfBloodPct"),
+	"allies_in_font_of_mana_radius_leech_%_of_my_physical_damage_as_mana":                     metric("FontOfManaPct"),
+	"allies_in_font_of_anger_radius_non_skill_base_all_damage_%_to_gain_as_fire_with_attacks": metric("FontOfAngerPct"),
+	"support_hardy_totems_trigger_splinter_explosion_on_death_chance_%":                       metric("TotemDeathChancePct"),
 	"supported_by_greatwood": flat("Greatwood"),
 	"support_greatwood_maximum_number_of_active_totems_in_radius_for_effects":   flat("GreatwoodLimit"),
 	"support_greatwood_number_of_active_totems_in_base_radius_to_track":         flat("GreatwoodRadius"),

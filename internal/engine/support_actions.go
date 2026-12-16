@@ -310,6 +310,9 @@ func (a supportAction) apply(id string, rank int) bool {
 	if !ok || !mappedSupport(id) {
 		return false
 	}
+	if p.ID == hardyTotems {
+		a.hardyBlast(clientmeta.Actions(id)[0].Linked[0].Parts[0])
+	}
 	if p.ID == "SupportQuillburstPlayer" {
 		a.quill(clientmeta.Actions(id)[0].Linked[0])
 	}

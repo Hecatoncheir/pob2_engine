@@ -56,7 +56,7 @@ func (f *fight) beginPulses(g *damageGroup, factor float64) {
 	}
 	start := f.now + p.delay
 	if p.effigy != nil {
-		g.ready = f.now + p.duration
+		g.ready = f.now + f.totemDuration(g, p.duration)
 		f.replaceStreams(g, f.now)
 		stream := pulseStream{group: g, start: f.now, at: start, end: g.ready, factor: factor}
 		if stream.pending(f.seconds) {

@@ -29,6 +29,7 @@ func (f *fight) startDefence(m build.Model, r *calculation.Result) {
 	f.defence = &sharedDefence{series: p, stats: s, interval: interval, next: interval}
 	d := f.defence
 	f.logShield = &d.series.shield
+	f.mystic.shared = f.logShield
 	d.single = m.Config["singleAttacker"].Value == "true"
 	d.frozen = m.Config["enemyFrozen"].Value == "true"
 	if m.Config["hitRecently"].Value == "true" {
@@ -67,6 +68,8 @@ func (f *fight) receiveDefence() {
 	if p.life > 0 && f.now+1e-9 >= d.next {
 		f.receiveAttack(d)
 	}
+	f.lostFullShield(shield)
+	f.air.crossing(f.mana.current, p.mana, f.now)
 	s["IncomingManaLost"] += max(0, f.mana.current-p.mana)
 	s["IncomingLifeLost"] += max(0, f.life.current+1-p.life)
 	f.mana.current, f.life.current = p.mana, max(0, p.life-1)

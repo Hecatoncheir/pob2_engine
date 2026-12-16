@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	mysticMore                      float64
+	deaths, deathDamage             float64
 	actor                           *actorHit
 	sequence                        *actionSeries
 	shot                            *boltShot
@@ -122,6 +124,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.forms.marked = m.Config["enemyMarked"].Value == "true"
 	plan.fight.openControl(m)
 	plan.fight.sacrifice = newSacrifice(m, &r)
+	plan.fight.prepareMysticism(m, r.Stats)
 	plan.fight.remnants = remnantsFrom(r.Stats)
 	plan.fight.scrap = scrapFrom(r.Stats)
 	plan.bombEstimate(m.MainGroup, &r)
@@ -499,6 +502,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 		profile.impactDPS += hits
 		profile.addHits(g, parts[i], hit, woundHits, parts[i].ChaosHitsOnly*witherTaken/100)
 		profile.addEffects(g, ongoing, bleed*(dot+bleedBonus), poison*dot+gas, ignite*dot)
+		g.splitExplosion(&profile, profiles, s, hit)
 		profiles[key] = profile
 		g.reportControl(s, parts[i].Hits*hit+parts[i].BreakBonus+parts[i].ChaosHitsOnly*witherTaken/100)
 		s["FullHitDPS"] += hits
@@ -587,6 +591,7 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	g.applyLinkedDamage(&p)
 	g.applyArmourToHits(&p, d)
 	g.barbs.contribute(&p, s["RotationSeconds"])
+	g.addTotemDeaths(&p, s)
 	if v := g.secondaryExplosion() * g.rate; v > 0 {
 		p.Hits += v
 		p.Parts.Add("Fire", v)

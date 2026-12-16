@@ -199,7 +199,7 @@ type spellSacrifice struct {
 
 func newSacrifice(m build.Model, r *calculation.Result) spellSacrifice {
 	s := r.Stats
-	if s["SpellSacrificePct"] == 0 || s["EnergyShield"] <= 0 {
+	if s["SpellSacrificePct"] == 0 && s["MysticismMorePct"] == 0 || s["EnergyShield"] <= 0 {
 		return spellSacrifice{}
 	}
 	es := s["EnergyShield"]
@@ -209,12 +209,15 @@ func newSacrifice(m build.Model, r *calculation.Result) spellSacrifice {
 	if m.Config["hitRecently"].Value == "true" {
 		v.start = s["EnergyShieldRechargeDelay"]
 	}
+	if v.cost == 0 {
+		return v
+	}
 	assumption(r, "tree.sacrifice", "Жертва щита рассчитана при самостоятельном сотворении чар. Неполная жертва не усиливает урон. Входящие попадания рассчитываются отдельно.")
 	return v
 }
 
 func (v *spellSacrifice) advance(from, to float64) {
-	if v.cost > 0 {
+	if v.max > 0 {
 		v.current = min(v.max, v.current+max(0, to-max(from, v.start))*v.recharge)
 	}
 }

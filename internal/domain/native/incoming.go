@@ -4,6 +4,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
+	"maps"
 )
 
 // Все составляющие относятся к одному попаданию. Если удар не задан,
@@ -39,7 +40,7 @@ func (e Encounter) damage(s map[string]float64, mods modifier.List) {
 		s["ChaosImmune"] = 1
 		s["EstimatedChaosHitTaken"] = 0
 	}
-	taken, ok := shifted.mitigate(s, mods)
+	taken, ok := shifted.expectedHit(s, mods)
 	if !ok {
 		return
 	}
@@ -74,6 +75,35 @@ func (h incoming) convert(mods modifier.List) incoming {
 		}
 	}
 	return out
+}
+
+// Сердце серафима меняет сопротивления на одно попадание целиком.
+// Броня и порог уменьшения урона нелинейны, поэтому усредняем два исхода.
+func (h incoming) expectedHit(s map[string]float64, mods modifier.List) (incoming, bool) {
+	chance := percent(s["SeraphsHeartChancePct"]) / 100
+	if chance == 0 {
+		return h.mitigate(s, mods)
+	}
+	other := maps.Clone(s)
+	for _, name := range hitTypes[1:] {
+		other[name+"Resist"] = 90
+	}
+	protected, _ := h.mitigate(other, mods)
+	normal, ok := h.mitigate(s, mods)
+	if !ok {
+		return incoming{}, false
+	}
+	for i, name := range hitTypes {
+		if h[i] == 0 {
+			continue
+		}
+		normal[i] += chance * (protected[i] - normal[i])
+		s["Estimated"+name+"HitTaken"] = normal[i]
+		key := "Estimated" + name + "Reduction"
+		s[key] += chance * (other[key] - s[key])
+	}
+	s["SeraphsHeartProtectedHit"] = protected.total()
+	return normal, true
 }
 
 func (h incoming) mitigate(s map[string]float64, mods modifier.List) (incoming, bool) {

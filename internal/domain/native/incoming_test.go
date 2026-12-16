@@ -2,6 +2,7 @@ package native
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"testing"
 
@@ -118,5 +119,27 @@ func TestConditionalBlockAndResists(t *testing.T) {
 	off := passives(t, Conditions{}, 19546, 18419, 10681)
 	if off.Stats["fireResist"] != 0 || off.Stats["blockChancePct"] != 0 {
 		t.Fatal(off.Stats)
+	}
+}
+
+// Сопротивления меняются до проверки брони. Шанс нельзя заменить
+// средним сопротивлением к огню до применения нелинейной формулы.
+func TestSeraphsHeartUsesTwoHits(t *testing.T) {
+	hit := incoming{physical: 100, fire: 500, chaos: 200}
+	stats := func(resist float64) map[string]float64 {
+		return map[string]float64{"FireResist": resist, "ChaosResist": resist, "FireArmour": 750, "PhysicalReductionMax": 90}
+	}
+	regular, _ := hit.mitigate(stats(0), nil)
+	protected, _ := hit.mitigate(stats(90), nil)
+	s := stats(0)
+	s["SeraphsHeartChancePct"] = 20
+	got, ok := hit.expectedHit(s, nil)
+	if !ok || s["FireResist"] != 0 || s["ChaosResist"] != 0 {
+		t.Fatal(s)
+	}
+	for i := range got {
+		if math.Abs(got[i]-(.8*regular[i]+.2*protected[i])) > 1e-8 {
+			t.Fatal(got, regular, protected)
+		}
 	}
 }

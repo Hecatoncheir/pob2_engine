@@ -61,6 +61,9 @@ func (p *stormPlan) schedule(ctx context.Context, c *Calculator, m build.Model, 
 func (b *stormRun) beginDefence() {
 	b.shieldNow = b.shield
 	b.f.logShield = &b.shieldNow
+	if b.snapshots != nil {
+		b.f.mystic.shared = &b.shieldNow
+	}
 	b.lastHit = math.Inf(-1)
 	if b.recent {
 		b.rechargeAt = b.stats["EnergyShieldRechargeDelay"]
@@ -101,8 +104,10 @@ func (b *stormRun) spendPools(hit float64, s map[string]float64, factor float64)
 	b.rechargeAt = b.f.now + s["EnergyShieldRechargeDelay"]
 	shield := min(b.shieldNow, hit*(1-s["ShieldBypassPct"]/100)*factor)
 	b.shieldNow -= shield
+	b.f.lostFullShield(b.shieldNow + shield)
 	hit -= shield / factor
 	mana := min(b.f.mana.current, hit*s["ManaBeforeLifePct"]/100)
+	b.f.air.crossing(b.f.mana.current, b.f.mana.current-mana, b.f.now)
 	b.f.mana.current -= mana
 	b.out["IncomingManaLost"] += mana
 	life := max(0, hit-mana)

@@ -29,6 +29,10 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	mystic                                 mysticism
+	dyingTotems                            []totemDeath
+	air                                    atmosphericMana
+	runes                                  runePulses
 	forms                                  formState
 	chainState                             sequenceState
 	oil                                    oilPatch
@@ -105,7 +109,8 @@ func budget(m build.Model, s map[string]float64) *fight {
 	if p := s["EnemyAilmentThresholdMultiplier"]; p > 0 {
 		frost.threshold *= p
 	}
-	return &fight{
+	f := &fight{
+		air:          atmosphericMana{threshold: s["Mana"] * .35, duration: s["AtmosphericManaSeconds"]},
 		lastMovement: -1,
 		pulse:        newBuffPulse(s),
 		rageCost:     s["RageCost"],
@@ -117,6 +122,8 @@ func budget(m build.Model, s map[string]float64) *fight {
 		mana:    poolBudget{cap: mana, current: min(mana, configured(m, "initialMana", mana)), regen: s["ManaRegenPerSecond"], loss: s["ManaLossPerSecond"]},
 		life:    poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
 	}
+	f.prepareRunes(s)
+	return f
 }
 
 func (f *fight) advance(now float64) {
@@ -135,7 +142,9 @@ func (f *fight) advanceResources(now float64) {
 	if f.rage.cap > 0 {
 		f.rage.refill(f.now, now)
 	}
+	before := f.mana.current
 	f.mana.refill(f.now, now)
+	f.air.crossing(before, f.mana.current, now)
 	f.advanceBuffs(now)
 	f.refillFlasks(now)
 	f.sacrifice.advance(f.now, now)
@@ -150,10 +159,10 @@ func (f *fight) pay(g *damageGroup) bool {
 		return false
 	}
 	s := g.damage.Stats
-	mana, life := s["ManaCost"], s["LifeCost"]
+	mana, life := f.manaPrice(g), s["LifeCost"]
 	required := g.requiredCharges()
 	flaskShort := f.chargeFlask+timeEpsilon < required
-	if !f.canPay(mana, life+s["LifeSacrifice"], flaskShort) {
+	if !f.canPay(mana, life+s["LifeSacrifice"], flaskShort) || !f.canSpendShield(g) {
 		f.record(g, "skip", 0, 0)
 		f.missed++
 		if g.automatic {
@@ -166,7 +175,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	}
 	f.spendRage(g, s)
 	g.zenith = g.bonus("ZenithDamage") > 0 && f.mana.current > 0.9*s["Mana"]
-	f.mana.spend(mana)
+	f.payMana(g, mana)
 	f.manaSurge(g, mana)
 	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
@@ -249,6 +258,9 @@ func (f *fight) report(s map[string]float64) {
 	f.cry.report(s)
 	f.control.report(s)
 	f.gains.report(s)
+	f.air.report(s)
+	f.reportMysticism(s)
+	f.runes.report(s)
 	f.oil.report(s, f.seconds)
 	if f.gains.opened {
 		s["CriticalWeaknessAfterOpening"] = f.passive.effects.weakness
@@ -270,44 +282,53 @@ func (f *fight) report(s map[string]float64) {
 	}
 }
 
+func (f *fight) nextStep(next float64) float64 {
+	limit := f.nextPulse(f.defenceBoundary(next))
+	limit = f.grenadeBoundary(limit)
+	limit = f.hazards.trapBoundary(limit)
+	if len(f.hazards.delayed) > 0 {
+		limit = min(limit, f.hazards.delayed[0].at)
+	}
+	if len(f.hazards.history) > 0 {
+		limit = min(limit, f.hazards.history[0]+8)
+	}
+	if len(f.walls) > 0 {
+		limit = min(limit, f.walls[0].at)
+	}
+	if len(f.attacks) > 0 {
+		limit = min(limit, f.attacks[0].at)
+	}
+	if f.runes.interval > 0 {
+		limit = min(limit, f.runes.next)
+	}
+	for _, death := range f.dyingTotems {
+		limit = min(limit, death.at)
+	}
+	limit = f.chainBoundary(limit)
+	limit = f.spectralBoundary(limit)
+	limit = f.ice.boundary(limit)
+	limit = f.hazards.boundary(limit)
+	dt := limit - f.now
+	for _, b := range f.banks {
+		dt = b.boundary(f.now, dt)
+	}
+	return dt
+}
+
 // Между попаданиями энергия и ресурсы прибывают непрерывно.
 // После каждого срабатывания заново учитываем остаток и возврат энергии.
 func (f *fight) until(next float64) {
 	for !f.dead && f.now < next && f.steps < eventLimit {
-		limit := f.nextPulse(f.defenceBoundary(next))
-		limit = f.grenadeBoundary(limit)
-		limit = f.hazards.trapBoundary(limit)
-		if len(f.hazards.delayed) > 0 {
-			limit = min(limit, f.hazards.delayed[0].at)
-		}
-		if len(f.hazards.history) > 0 {
-			limit = min(limit, f.hazards.history[0]+8)
-		}
-		if len(f.walls) > 0 {
-			limit = min(limit, f.walls[0].at)
-		}
-		if len(f.attacks) > 0 {
-			limit = min(limit, f.attacks[0].at)
-		}
-		limit = f.chainBoundary(limit)
-		limit = f.spectralBoundary(limit)
-		limit = f.ice.boundary(limit)
-		limit = f.hazards.boundary(limit)
-		dt := limit - f.now
-		for _, b := range f.banks {
-			dt = b.boundary(f.now, dt)
-		}
+		dt := f.nextStep(next)
 		f.advance(min(next, f.now+dt))
 		f.receiveDefence()
 		f.chainEvents()
 		if f.dead {
 			return
 		}
-		for _, b := range f.banks {
-			if b.external > 0 || b.nextInvocation > 0 || b.cost > 0 {
-				f.charge(b, b.external*dt)
-			}
-		}
+		f.rechargeTriggers(dt)
+		f.explodeTotems()
+		f.healAllies()
 		f.hazards.kills.process(f)
 		f.consumeElectric()
 		if f.hazards.active {
@@ -322,6 +343,14 @@ func (f *fight) until(next float64) {
 		f.processPulses()
 		f.explodeGrenades(false)
 		f.steps++
+	}
+}
+
+func (f *fight) rechargeTriggers(dt float64) {
+	for _, b := range f.banks {
+		if b.external > 0 || b.nextInvocation > 0 || b.cost > 0 {
+			f.charge(b, b.external*dt)
+		}
 	}
 }
 
