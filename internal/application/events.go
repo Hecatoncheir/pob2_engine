@@ -20,7 +20,7 @@ type Events interface {
 }
 
 // Subscription читается одним потребителем. История общая для всех подписчиков
-// и ограничена лимитом команд сессии; медленный клиент не задерживает запись.
+// и ограничена последними событиями, медленный клиент не задерживает запись.
 type Subscription struct {
 	session *session
 	cursor  uint64
@@ -59,9 +59,8 @@ func (s *Subscription) Next(ctx context.Context) (Event, error) {
 			return event, nil
 		}
 		s.session.mu.Lock()
-		if s.cursor < uint64(len(s.session.events)) {
-			event := s.session.events[s.cursor]
-			s.cursor++
+		if s.cursor < s.session.snapshot.Revision {
+			event := s.nextLocked()
 			s.session.mu.Unlock()
 			return event, nil
 		}
@@ -73,4 +72,15 @@ func (s *Subscription) Next(ctx context.Context) (Event, error) {
 			return Event{}, ctx.Err()
 		}
 	}
+}
+
+// Если подписчик отстал от окна, он получает актуальный снимок целиком.
+func (s *Subscription) nextLocked() Event {
+	first := s.session.events[0].Snapshot.Revision
+	if s.cursor+1 < first {
+		s.cursor = s.session.snapshot.Revision
+		return Event{Kind: "snapshot", Snapshot: s.session.snapshot}
+	}
+	s.cursor++
+	return s.session.events[s.cursor-first].Event
 }

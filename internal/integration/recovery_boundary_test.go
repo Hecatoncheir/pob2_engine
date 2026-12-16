@@ -64,7 +64,7 @@ func checkCanceledRecovery(t *testing.T, spell recoverySpell, adapter, phase str
 		t.Fatal("перезапуск потерял повторённый расчёт")
 	}
 	s.stop()
-	s.verifyRecords(3)
+	s.verifyRecords(1)
 }
 
 func TestThreeSpellCrashAtCommitBoundary(t *testing.T) {
@@ -101,7 +101,7 @@ func checkCommitBoundary(t *testing.T, spell recoverySpell, phase string) {
 	checkRecoveredCalculation(t, result, spell, 1)
 	s.expectCalculationEvent(result, command.RequestID)
 	s.stop()
-	s.verifyRecords(3)
+	s.verifyRecords(1)
 }
 
 func (s *recoveryScenario) beginCalculation(command application.CalculateBuild, adapter string) (context.CancelFunc, <-chan error) {
@@ -184,7 +184,7 @@ func (s *recoveryScenario) verifyRecords(count uint64) {
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	if verified.Schema != "2" || verified.Records != count {
+	if verified.Schema != "3" || verified.Records != count {
 		s.t.Fatalf("неверный журнал: %+v", verified)
 	}
 }

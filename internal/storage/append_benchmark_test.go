@@ -1,7 +1,6 @@
 package storage
 
 import (
-	"fmt"
 	"path/filepath"
 	"testing"
 
@@ -19,22 +18,22 @@ func BenchmarkPublishedCalculationAppend(b *testing.B) {
 		b.Fatal(err)
 	}
 	b.Cleanup(func() { _ = journal.Close() })
+	if _, err := application.OpenService(b.Context(), journal); err != nil {
+		b.Fatal(err)
+	}
 	var sample application.Change
-	if err := journal.Load(b.Context(), func(change application.Change) error {
-		if change.Calculate != nil {
-			sample = change
+	if err := journal.Load(b.Context(), func(c application.Change) error {
+		if c.Result.CalculationJSON != "" {
+			sample = c
 		}
 		return nil
 	}); err != nil {
 		b.Fatal(err)
 	}
-	if sample.Calculate == nil {
+	if sample.State == nil {
 		b.Fatal("в эталонной базе нет сохранённого расчёта")
 	}
 	for b.Loop() {
-		sample.Calculate.ExpectedRevision = sample.Result.Revision
-		sample.Result.Revision++
-		sample.Calculate.RequestID = fmt.Sprintf("measure-%d", sample.Result.Revision)
 		if err := journal.Append(b.Context(), sample); err != nil {
 			b.Fatal(err)
 		}

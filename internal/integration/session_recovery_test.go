@@ -245,11 +245,11 @@ func TestThreeSpellSessionsSurviveCrashAndBackupRestore(t *testing.T) {
 	}
 	s.verifySessions(saved)
 	s.stop()
-	s.restoreBackup(15)
+	s.restoreBackup(3)
 	s.start()
 	s.verifySessions(saved)
 	s.stop()
-	s.verifyRecords(15)
+	s.verifyRecords(3)
 }
 
 func (s *recoveryScenario) kill() {
@@ -285,7 +285,7 @@ func (s *recoveryScenario) restoreBackup(records uint64) {
 	cli(s.t, s.ctx, 0, "storage", "backup", "--profile", s.profile, "--data-dir", s.dataDir, "--file", backup)
 	data := cli(s.t, s.ctx, 0, "storage", "verify", "--file", backup)
 	verified := decodeCatalogJSON[storage.Verification](s.t, data)
-	if verified.Schema != "2" || verified.Records != records {
+	if verified.Schema != "3" || verified.Records != records {
 		s.t.Fatalf("изменён формат или журнал: %+v", verified)
 	}
 	s.dataDir = s.t.TempDir()

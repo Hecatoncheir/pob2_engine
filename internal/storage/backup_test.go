@@ -37,7 +37,7 @@ func TestBackupRestoreFullBuildAndOriginalRequestResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	verified, err := Verify(t.Context(), backup)
-	if err != nil || verified.Schema != "2" || verified.Records != 3 {
+	if err != nil || verified.Schema != "3" || verified.Records != 1 {
 		t.Fatalf("проверка: %+v %v", verified, err)
 	}
 	base := t.TempDir()

@@ -157,7 +157,7 @@ func (s *Service) restoreCalculation(ctx context.Context, cmd CalculateBuild, st
 	if stored.CalculationJSON == "" {
 		return domain.Snapshot{}, fmt.Errorf("пустой результат расчёта в журнале")
 	}
-	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, "calculated", "calculation", Change{Calculate: &cmd, Result: stored}, int64(len(fp)+len(stored.CalculationJSON)+1024)); err != nil {
+	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, "calculated", "calculation", Change{Calculate: &cmd, Result: stored}); err != nil {
 		return domain.Snapshot{}, err
 	}
 	return stored, nil

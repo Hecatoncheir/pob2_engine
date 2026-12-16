@@ -2,7 +2,6 @@ package application
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"strings"
 	"sync"
@@ -17,7 +16,6 @@ import (
 
 const (
 	maxSessions = 1024
-	maxRequests = 4096
 )
 
 var identifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
@@ -43,25 +41,14 @@ type Commands interface {
 	Rename(context.Context, RenameBuild) (domain.Snapshot, error)
 }
 
-type creation struct {
-	command CreateSession
-	result  domain.Snapshot
-}
-
-type rename struct {
-	command RenameBuild
-	result  domain.Snapshot
-}
-
 type session struct {
 	mu              sync.Mutex
 	snapshot        domain.Snapshot
 	createRequestID string
-	requests        map[string]rename
-	buildRequests   map[string]buildRequest
 	pending         map[string]*pendingCalculation
 	history         sessionHistory
-	events          []Event
+	events          []receipt
+	bytes           int64
 	changed         chan struct{}
 }
 
@@ -69,7 +56,7 @@ type session struct {
 type Service struct {
 	mu         sync.RWMutex
 	sessions   map[string]*session
-	requests   map[string]creation
+	requests   map[string]*session
 	journal    Journal
 	dataOnce   sync.Once
 	data       *gamedata.Dataset
@@ -79,10 +66,11 @@ type Service struct {
 	admission  chan struct{}
 	workers    chan struct{}
 	retained   atomic.Int64
+	legacy     bool
 }
 
 func NewService() *Service {
-	return &Service{sessions: make(map[string]*session), requests: make(map[string]creation), admission: make(chan struct{}, 20), workers: make(chan struct{}, 4)}
+	return &Service{sessions: make(map[string]*session), requests: make(map[string]*session), admission: make(chan struct{}, 20), workers: make(chan struct{}, 4)}
 }
 
 func NewServiceWithCalculator(calculator calculation.Calculator) *Service {
@@ -130,26 +118,31 @@ func (s *Service) create(ctx context.Context, cmd CreateSession, xml, inputHash 
 // Требует блокировку s.mu. Для подготовленного XML сравнивает исходную команду.
 func (s *Service) creationResult(cmd CreateSession, inputHash string) (*domain.Snapshot, error) {
 	if previous, ok := s.requests[cmd.RequestID]; ok {
-		if !sameCreation(previous.command, cmd, inputHash) {
-			return nil, failure(RequestConflict, "request_id уже использован другой командой создания")
+		previous.mu.Lock()
+		defer previous.mu.Unlock()
+		first := previous.events[0]
+		if first.Snapshot.Revision != 1 || first.Snapshot.SessionID != cmd.SessionID || first.Snapshot.BuildName != cmd.BuildName || first.Digest != creationDigest(cmd, inputHash) {
+			return nil, failure(RequestConflict, "Команда создания отличается или её ревизия уже вышла из истории. Получите текущий снимок.")
 		}
-		return &previous.result, nil
+		return &first.Snapshot, nil
 	}
 	if _, ok := s.sessions[cmd.SessionID]; ok {
 		return nil, failure(AlreadyExists, "сессия уже существует")
 	}
-	if len(s.sessions) >= maxSessions || len(s.requests) >= maxRequests {
-		return nil, failure(ResourceExhausted, "достигнут лимит сессий или команд")
+	if len(s.sessions) >= maxSessions {
+		return nil, failure(ResourceExhausted, "достигнут лимит сессий")
 	}
 	return nil, nil
 }
 
-func sameCreation(original, cmd CreateSession, inputHash string) bool {
-	if inputHash == "" {
-		return original == cmd
+func creationDigest(cmd CreateSession, input string) string {
+	if input == "" {
+		input = sourceFingerprint(cmd.XML)
 	}
-	return original.SessionID == cmd.SessionID && original.BuildName == cmd.BuildName &&
-		sourceFingerprint(original.XML) == inputHash
+	if input != "" {
+		return "source:" + input
+	}
+	return digest(cmd.XML)
 }
 
 func (s *Service) commitCreation(ctx context.Context, cmd CreateSession, xml string) (domain.Snapshot, error) {
@@ -157,20 +150,14 @@ func (s *Service) commitCreation(ctx context.Context, cmd CreateSession, xml str
 	if err != nil {
 		return domain.Snapshot{}, err
 	}
-	result := event.Snapshot
-	retainedBytes := int64(1024 + len(cmd.SessionID) + len(cmd.RequestID) + len(cmd.BuildName) + len(cmd.XML) + len(result.BuildXML))
-	if !s.reserve(retainedBytes) {
-		return domain.Snapshot{}, failure(ResourceExhausted, "достигнут лимит истории в памяти")
-	}
-	if err := s.persist(ctx, Change{Create: &cmd, Result: result}); err != nil {
-		s.retained.Add(-retainedBytes)
+	v := &session{createRequestID: cmd.RequestID, pending: make(map[string]*pendingCalculation), changed: make(chan struct{})}
+	change := Change{Create: &cmd, Result: event.Snapshot}
+	if err := s.commitEvent(ctx, v, change, receipt{Event: event, Digest: creationDigest(cmd, "")}); err != nil {
 		return domain.Snapshot{}, err
 	}
-	s.sessions[cmd.SessionID] = &session{snapshot: result, createRequestID: cmd.RequestID, requests: make(map[string]rename),
-		buildRequests: make(map[string]buildRequest), pending: make(map[string]*pendingCalculation),
-		events: []Event{event}, changed: make(chan struct{})}
-	s.requests[cmd.RequestID] = creation{command: cmd, result: result}
-	return result, nil
+	s.sessions[cmd.SessionID] = v
+	s.requests[cmd.RequestID] = v
+	return event.Snapshot, nil
 }
 
 func creationEvent(cmd CreateSession, xml string) (Event, error) {
@@ -234,44 +221,25 @@ func (s *Service) Rename(ctx context.Context, cmd RenameBuild) (domain.Snapshot,
 	if err := ctx.Err(); err != nil {
 		return domain.Snapshot{}, err
 	}
-	if cmd.RequestID == value.createRequestID {
-		return domain.Snapshot{}, failure(RequestConflict, "request_id уже использован для создания сессии")
+	fp, err := fingerprint("rename", cmd)
+	if err != nil {
+		return domain.Snapshot{}, err
 	}
-	if _, ok := value.buildRequests[cmd.RequestID]; ok {
-		return domain.Snapshot{}, failure(RequestConflict, "request_id уже использован другой командой")
+	if replay, ok, err := requestResult(value, cmd.RequestID, fp); ok || err != nil {
+		return replay, err
 	}
 	if _, ok := value.pending[cmd.RequestID]; ok {
 		return domain.Snapshot{}, failure(RequestConflict, "request_id занят расчётом")
 	}
-	if previous, ok := value.requests[cmd.RequestID]; ok {
-		if previous.command != cmd {
-			return domain.Snapshot{}, failure(RequestConflict, "request_id уже использован другой правкой")
-		}
-		return previous.result, nil
-	}
-	if cmd.ExpectedRevision != value.snapshot.Revision {
-		return domain.Snapshot{}, failure(RevisionConflict, fmt.Sprintf("ожидалась ревизия %d, текущая %d", cmd.ExpectedRevision, value.snapshot.Revision))
-	}
-	if len(value.requests)+len(value.buildRequests) >= maxRequests {
-		return domain.Snapshot{}, failure(ResourceExhausted, "достигнут лимит команд сессии")
+	if err := checkRevision(ctx, value, cmd.ExpectedRevision); err != nil {
+		return domain.Snapshot{}, err
 	}
 	result := value.snapshot
 	result.BuildName = cmd.BuildName
 	result.Revision++
-	retainedBytes := int64(1024 + len(cmd.SessionID) + len(cmd.RequestID) + len(cmd.BuildName))
-	if !s.reserve(retainedBytes) {
-		return domain.Snapshot{}, failure(ResourceExhausted, "достигнут лимит истории в памяти")
-	}
-	if err := s.persist(ctx, Change{Rename: &cmd, Result: result}); err != nil {
-		s.retained.Add(-retainedBytes)
+	change := Change{Rename: &cmd, Result: result}
+	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, "renamed", "build_name", change); err != nil {
 		return domain.Snapshot{}, err
 	}
-	previousName := value.snapshot.BuildName
-	value.history.record(value.snapshot, result)
-	value.snapshot = result
-	value.requests[cmd.RequestID] = rename{command: cmd, result: value.snapshot}
-	value.events = append(value.events, Event{Snapshot: result, Kind: "renamed", RequestID: cmd.RequestID, PreviousBuildName: previousName})
-	close(value.changed)
-	value.changed = make(chan struct{})
-	return value.snapshot, nil
+	return result, nil
 }

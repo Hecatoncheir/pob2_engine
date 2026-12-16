@@ -11,6 +11,7 @@ import (
 
 // Change хранит принятую команду и её исходный результат для безопасного повтора.
 type Change struct {
+	State     *Window         `json:"state,omitempty"`
 	Create    *CreateSession  `json:"create,omitempty"`
 	Rename    *RenameBuild    `json:"rename,omitempty"`
 	Apply     *ApplyBuild     `json:"apply,omitempty"`
@@ -31,8 +32,16 @@ func OpenService(ctx context.Context, journal Journal) (*Service, error) {
 
 func OpenServiceWithCalculator(ctx context.Context, journal Journal, calculator calculation.Calculator) (*Service, error) {
 	s := NewServiceWithCalculator(calculator)
+	store, bounded := journal.(windowStore)
+	s.legacy = bounded && store.Legacy()
 	if err := journal.Load(ctx, func(change Change) error { return s.restore(ctx, change) }); err != nil {
 		return nil, fmt.Errorf("не удалось восстановить сессии: %w", err)
+	}
+	if s.legacy {
+		if err := s.finishMigration(ctx, store); err != nil {
+			return nil, err
+		}
+		s.legacy = false
 	}
 	s.journal = journal
 	return s, nil
@@ -61,6 +70,9 @@ func (s *Service) persist(ctx context.Context, change Change) error {
 }
 
 func (s *Service) restore(ctx context.Context, change Change) error {
+	if change.State != nil {
+		return s.loadWindow(change)
+	}
 	if err := validateChange(change); err != nil {
 		return err
 	}
@@ -99,11 +111,8 @@ func (s *Service) restoreCommand(ctx context.Context, change Change) (domain.Sna
 		return s.create(ctx, *change.Create, change.Create.XML, "")
 	case change.Rename != nil:
 		value, exists := s.sessions[change.Rename.SessionID]
-		if !exists {
-			return domain.Snapshot{}, fmt.Errorf("правка неизвестной сессии в журнале")
-		}
-		if _, exists := value.requests[change.Rename.RequestID]; exists {
-			return domain.Snapshot{}, fmt.Errorf("повтор правки в журнале")
+		if !exists || change.Rename.ExpectedRevision != value.snapshot.Revision {
+			return domain.Snapshot{}, fmt.Errorf("неверная ревизия переименования")
 		}
 		return s.Rename(ctx, *change.Rename)
 	case change.Apply != nil:

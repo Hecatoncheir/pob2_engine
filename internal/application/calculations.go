@@ -149,7 +149,7 @@ func (s *Service) Calculate(ctx context.Context, cmd CalculateBuild) (result dom
 	result.CalculationJSON = string(serialized)
 	result.CalculatedFromRevision = result.BuildRevision
 	progress(ctx, "saving")
-	if err = s.commitBuild(ctx, value, cmd.RequestID, fp, "calculated", "calculation", Change{Calculate: &cmd, Result: result}, int64(len(fp)+len(serialized)+1024)); err != nil {
+	if err = s.commitBuild(ctx, value, cmd.RequestID, fp, "calculated", "calculation", Change{Calculate: &cmd, Result: result}); err != nil {
 		return domain.Snapshot{}, err
 	}
 	progress(ctx, "completed")

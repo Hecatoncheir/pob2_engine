@@ -60,7 +60,7 @@ func TestWatchHistorySurvivesRecoveryAndIgnoresRejectedCommands(t *testing.T) {
 	expectCode(t, err, RevisionConflict)
 }
 
-func TestWatchConcurrentSubscriptionHasNoGapsAndDoesNotBlockWriter(t *testing.T) {
+func TestSlowSubscriberResumesFromSnapshotWithoutBlockingWriter(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
 	s := NewService()
@@ -85,13 +85,17 @@ func TestWatchConcurrentSubscriptionHasNoGapsAndDoesNotBlockWriter(t *testing.T)
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
+	checkSubscriptionEnd(t, ctx, sub)
+}
+func checkSubscriptionEnd(t *testing.T, ctx context.Context, sub *Subscription) {
 	event, err := sub.Next(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for revision := event.Snapshot.Revision + 1; revision <= 201; revision++ {
+	for event.Snapshot.Revision < 201 {
+		revision := event.Snapshot.Revision + 1
 		event, err = sub.Next(ctx)
-		if err != nil || event.Snapshot.Revision != revision {
+		if err != nil || (event.Snapshot.Revision != revision && (event.Kind != "snapshot" || event.Snapshot.Revision != 201)) {
 			t.Fatalf("пропуск ревизии %d: %+v %v", revision, event, err)
 		}
 	}

@@ -58,7 +58,7 @@ func (s *Service) commitRestoredApply(ctx context.Context, value *session, cmd A
 		return domain.Snapshot{}, err
 	}
 	change := Change{Apply: &cmd, Result: stored}
-	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, "build_changed", fields, change, int64(len(fp)+len(stored.BuildXML)+1024)); err != nil {
+	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, "build_changed", fields, change); err != nil {
 		return domain.Snapshot{}, err
 	}
 	return stored, nil

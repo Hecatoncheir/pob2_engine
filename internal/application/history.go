@@ -8,7 +8,8 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain"
 )
 
-const historyLimit = 50
+const historyLimit = 2
+const legacyHistoryLimit = 50 // Только для воспроизведения команд формата 2.
 
 type BuildHistory struct {
 	Revision uint64 `json:"revision"`
@@ -46,9 +47,11 @@ func (s *Service) History(ctx context.Context, id string) (BuildHistory, error) 
 }
 
 func saveHistory(states *[]domain.Snapshot, snapshot domain.Snapshot) {
-	if len(*states) == historyLimit {
+	snapshot.CalculationJSON = ""
+	snapshot.CalculatedFromRevision = 0
+	if len(*states) == legacyHistoryLimit {
 		copy(*states, (*states)[1:])
-		(*states)[historyLimit-1] = snapshot
+		(*states)[legacyHistoryLimit-1] = snapshot
 		return
 	}
 	*states = append(*states, snapshot)
@@ -122,7 +125,7 @@ func (s *Service) applyHistory(ctx context.Context, value *session, cmd ApplyBui
 		return domain.Snapshot{}, fmt.Errorf("сохранённый результат истории не соответствует исходной правке")
 	}
 	change := Change{Apply: &cmd, Result: result}
-	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, kind, fields, change, int64(len(fp)+1024)); err != nil {
+	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, kind, fields, change); err != nil {
 		return domain.Snapshot{}, err
 	}
 	return result, nil

@@ -51,10 +51,6 @@ type BuildCommands interface {
 	Export(context.Context, string) (ExportedBuild, error)
 }
 
-type buildRequest struct {
-	fingerprint string
-	result      domain.Snapshot
-}
 type pendingCalculation struct {
 	fingerprint string
 	done        chan struct{}
@@ -88,17 +84,16 @@ func requestResult(value *session, requestID, fp string) (domain.Snapshot, bool,
 	if requestID == value.createRequestID {
 		return domain.Snapshot{}, false, failure(RequestConflict, "request_id использован для создания сессии")
 	}
-	if _, ok := value.requests[requestID]; ok {
-		return domain.Snapshot{}, false, failure(RequestConflict, "request_id использован для переименования")
+	for _, previous := range value.events {
+		if previous.RequestID != requestID {
+			continue
+		}
+		if previous.Digest != digest(fp) {
+			return domain.Snapshot{}, false, failure(RequestConflict, "request_id использован для другой команды")
+		}
+		return previous.Snapshot, true, nil
 	}
-	previous, ok := value.buildRequests[requestID]
-	if !ok {
-		return domain.Snapshot{}, false, nil
-	}
-	if previous.fingerprint != fp {
-		return domain.Snapshot{}, false, failure(RequestConflict, "request_id использован для другой команды")
-	}
-	return previous.result, true, nil
+	return domain.Snapshot{}, false, nil
 }
 
 func checkRevision(ctx context.Context, value *session, expected uint64) error {
@@ -107,9 +102,6 @@ func checkRevision(ctx context.Context, value *session, expected uint64) error {
 	}
 	if value.snapshot.Revision != expected {
 		return failure(RevisionConflict, fmt.Sprintf("ожидалась ревизия %d, текущая %d", expected, value.snapshot.Revision))
-	}
-	if len(value.requests)+len(value.buildRequests) >= maxRequests {
-		return failure(ResourceExhausted, "достигнут лимит команд сессии")
 	}
 	return nil
 }
@@ -128,35 +120,12 @@ func (s *Service) reserve(size int64) bool {
 	}
 }
 
-func (s *Service) commitBuild(ctx context.Context, value *session, requestID, fp, kind, fields string, change Change, newBytes int64) error {
-	if !s.reserve(newBytes) {
-		return failure(ResourceExhausted, "достигнут лимит истории сборок в памяти")
-	}
-	if err := s.persist(ctx, change); err != nil {
-		s.retained.Add(-newBytes)
-		return err
-	}
+func (s *Service) commitBuild(ctx context.Context, value *session, requestID, fp, kind, fields string, change Change) error {
 	event := Event{Snapshot: change.Result, Kind: kind, RequestID: requestID, ChangedFields: fields}
 	if kind == "renamed" {
 		event.PreviousBuildName = value.snapshot.BuildName
 	}
-	if change.Apply != nil {
-		value.confirmHistory(*change.Apply, change.Result)
-	}
-	value.snapshot = change.Result
-	value.buildRequests[requestID] = buildRequest{fingerprint: fp, result: change.Result}
-	value.events = append(value.events, event)
-	close(value.changed)
-	value.changed = make(chan struct{})
-	return nil
-}
-
-func (value *session) confirmHistory(cmd ApplyBuild, result domain.Snapshot) {
-	if cmd.HistoryAction == "" {
-		value.history.record(value.snapshot, result)
-		return
-	}
-	value.history.confirmMove(cmd.HistoryAction, value.snapshot)
+	return s.commitEvent(ctx, value, change, receipt{Event: event, Digest: digest(fp)})
 }
 
 func (s *Service) Apply(ctx context.Context, cmd ApplyBuild) (domain.Snapshot, error) {
@@ -191,7 +160,7 @@ func (s *Service) Apply(ctx context.Context, cmd ApplyBuild) (domain.Snapshot, e
 		return domain.Snapshot{}, prepareErr
 	}
 	change := Change{Apply: &cmd, Result: result}
-	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, "build_changed", fields, change, int64(len(fp)+len(result.BuildXML)+1024)); err != nil {
+	if err := s.commitBuild(ctx, value, cmd.RequestID, fp, "build_changed", fields, change); err != nil {
 		return domain.Snapshot{}, err
 	}
 	return result, nil
