@@ -15,8 +15,8 @@ func TestBoltTables(t *testing.T) {
 			}
 		}
 	}
-	if _, ok := Ammo("Metadata/Items/Gem/SkillGemHailstormRounds"); ok {
-		t.Fatal("Непроверенный тип боеприпаса")
+	if _, ok := Ammo("Metadata/Items/Gem/SkillGemHailstormRounds"); !ok {
+		t.Fatal("Нет пассивного запаса")
 	}
 	if ReloadSeconds("Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow14Endgame") != 0 {
 		t.Fatal("Нулевое время недоступной зарядки")
@@ -30,14 +30,32 @@ func TestRangedLevels(t *testing.T) {
 			t.Errorf("%s, частей %d", id, len(Attacks(id)))
 		}
 	}
+}
+
+func TestAmmoLevels(t *testing.T) {
 	for id, a := range ammo {
-		for level := 1; level <= 40; level++ {
-			if a.Count(level) <= 0 || Level(id, level).Mana < 0 {
-				t.Errorf("%s, уровень %d", id, level)
-				break
+		if a.Shot.ID == "CrossbowRequiemPlayer" {
+			if !a.Load.Has("crossbow_ammo_has_no_ammo") || a.Count(1) != 0 {
+				t.Fatal(id)
 			}
+			continue
 		}
+		checkAmmoLevels(t, id, a)
 	}
+}
+
+func checkAmmoLevels(t *testing.T, id string, a Ammunition) {
+	t.Helper()
+	for level := 1; level <= 40; level++ {
+		if a.Count(level) <= 0 || Level(id, level).Mana < 0 {
+			t.Errorf("%s, уровень %d", id, level)
+			return
+		}
+
+	}
+}
+
+func TestGrenadeLevels(t *testing.T) {
 	for id := range grenades {
 		for _, part := range Attacks(id) {
 			if part.Damage[15] <= 0 || Level(id, 15).Cooldown <= 0 {

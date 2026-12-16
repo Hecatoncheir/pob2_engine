@@ -77,9 +77,10 @@ func registerBolt(id string, chain Chain) {
 	}
 	load := chain.Root.Parts[0]
 	a := Ammunition{Load: load, Shot: shot, QualityBolts: chain.Root.Quality["base_number_of_crossbow_bolts"]}
-	// Град выпускает весь накопленный запас разом. Для Реквиема
-	// нужен отдельный счётчик. Обычный магазин им не подходит.
-	if !load.Has("base_deal_no_damage") || a.Count(1) <= 0 || shot.ID == "HailstormRoundsPlayer" {
+	if !load.Has("base_deal_no_damage") {
+		return
+	}
+	if a.Count(1) <= 0 && !(shot.ID == "CrossbowRequiemPlayer" && load.Has("crossbow_ammo_has_no_ammo")) {
 		return
 	}
 	ammo[id] = a

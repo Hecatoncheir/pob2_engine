@@ -125,11 +125,18 @@ TRIGGERS = {
 }
 
 
+SPECIAL_SHOTS = {
+    "CrossbowRequiem": {"initialAnguish": 100},
+    "HailstormRounds": {"initialHailBolts": 10, "hailMinBolts": 8, "hitsPerUse": 10},
+}
+
+
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
     if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike",
                "GasArrow", "PoisonBurstArrow", "DetonatingArrow"}:
         c["hitChance"] = 100
+    c.update(SPECIAL_SHOTS.get(key, {}))
     if key == "ScrapCollector":
         c["rotationSeconds"] = 20
     if key == "AscendancyPoisonousConcoction":

@@ -194,6 +194,8 @@ func utilityShade(r *calculation.Result, g build.Gem, c clientmeta.Chain, local 
 
 // Локальные прибавки конкретной тени не должны усиливать каждую атаку игрока.
 var utilityStats = map[string][2]string{
+	"marked_enemies_leech_physical_attack_damage_taken_as_mana_to_you_permyriad": {"MarkManaLeech", modifier.Base},
+	"marked_enemies_leech_physical_attack_damage_taken_as_life_to_you_permyriad": {"MarkLifeLeech", modifier.Base},
 	"remnant_pickup_range_+%":                                {"RemnantPickupRange", modifier.Increase},
 	"remnant_effect_+%":                                      {"RemnantEffect", modifier.Increase},
 	"chance_%_to_create_additional_remnant":                  {"RemnantExtraChance", modifier.Base},
@@ -247,6 +249,9 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 	if _, ok := curseFields[action]; ok {
 		return curseSupport(local, p, source)
 	}
+	if action == "FreezingMarkPlayer" && len(p.Flags) > 0 {
+		return markTrigger(local, chains[0], source)
+	}
 	if action == "HeraldOfBloodPlayer" && len(chains[0].Linked) == 0 && !chains[0].Unused {
 		return bloodAreaSupport(local, p, source)
 	}
@@ -264,7 +269,7 @@ func acceptsUtilityStat(action, key string) bool {
 		return false
 	case strings.HasPrefix(key, "Remnant"):
 		return action == "LifeRemnantsPlayer" || action == "ScrapCollectorPlayer"
-	case key == "MarkedArmourBreak":
+	case key == "MarkedArmourBreak" || key == "MarkManaLeech" || key == "MarkLifeLeech":
 		return action == "FreezingMarkPlayer"
 	case action == "FreezingMarkPlayer" && key == "SkillDuration":
 		return true

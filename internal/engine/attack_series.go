@@ -266,6 +266,11 @@ func (f *fight) deliverAttack(g *damageGroup, factor float64) {
 	}
 	if g.damage.Stats["GrenadeDetonator"] > 0 {
 		f.explodeGrenades(true)
+		f.igniteOil()
+	}
+	if g.shot != nil {
+		f.fireBolt(g, factor)
+		return
 	}
 	if g.crystals != nil {
 		f.placeCrystals(g, factor)

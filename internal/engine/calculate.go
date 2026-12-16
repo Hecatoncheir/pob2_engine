@@ -151,6 +151,7 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	estimateOngoing(&r, primaryGem(m))
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
 		estimateHit(&r, kind, element, encounter, valid)
+		prepareFlash(&r, encounter, m)
 	}
 	if needsCombatEvents(m, &r, tree) {
 		return r, encounter.Conditions, ctx.Err()

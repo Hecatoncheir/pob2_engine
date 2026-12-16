@@ -17,8 +17,12 @@ import (
 )
 
 type damageGroup struct {
+	shot                            *boltShot
+	rivenBonus                      float64
 	cluster                         *childAttack
-	voltaicHits                     remainder
+	voltaicHits, flashHits          remainder
+	temporaryFire                   float64
+	oilDamage                       float64
 	spectral                        *spectralVolley
 	ground                          *jaggedSource
 	groundBonus                     float64
@@ -129,6 +133,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.prepareSpecials(m, &r, plan.groups)
 	plan.prepareGains(m, &r)
 	plan.prepareAmmo(m, &r)
+	plan.prepareBoltEffects(m)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
 	if err != nil {
 		return r, err
@@ -256,6 +261,9 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 		}
 		return nil
 	}
+	if err := c.prepareSpecialBolt(ctx, m, &part); err != nil {
+		return err
+	}
 	if err := c.prepareCluster(ctx, m, &part); err != nil {
 		return err
 	}
@@ -274,6 +282,9 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 func (p *rotationPlan) setIndependent(part *damageGroup) {
 	if part.basic != nil && part.basic.off.Stats != nil {
 		p.fight.independent = true
+	}
+	if part.damage.Stats["OilDurationMS"] > 0 {
+		p.fight.hazards.trackIgnition = true
 	}
 	if part.damage.Stats["TotemPlacementSeconds"] > 0 || part.reserve != nil || part.grenade != nil || part.drill != nil || part.bonus("SurgeOnCrit")+part.bonus("BoostedOnslaught")+part.bonus("AxeOnslaught")+part.bonus("TotemOnslaughtDelay") > 0 {
 		p.fight.independent = true
@@ -354,6 +365,8 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
 	p.fight.expression.report(r, p.groups, p.fight.seconds)
 	p.finishChildren(r)
+	p.fight.triggerStorm(0, false)
+	p.reportBoltEffects(r)
 	profiles := rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
 	p.fight.finishLog(r, false, profiles)
 	if p.fight.independent {
@@ -573,7 +586,7 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	d = g.support.procs.mean(d, g.strikes)
 	d = withChaos(d, g.conduitWeight/g.strikes)
 	d = withMark(d, g.markWeight/g.strikes)
-	if extra := g.stanceBonus + g.extractedImpale; extra > 0 {
+	if extra := g.stanceBonus + g.extractedImpale + g.rivenBonus; extra > 0 {
 		d.Stats = maps.Clone(d.Stats)
 		d.AddFixedPhysical(extra / g.strikes)
 	}
@@ -588,7 +601,7 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 		}
 		return p
 	}
-	d := g.meanDamage()
+	d := g.heatedIgnite(g.meanDamage())
 	p := d.Calculate(g.rate, nil)
 	if g.series != nil && g.series.finalHits > 0 {
 		p.Shock = g.series.tempestShock(g.damage, g.rate, g.strikes)
@@ -607,6 +620,9 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 		p.Dot = g.dotDPS(s)
 	}
 	g.filterAilments(&p, d)
+	if g.oilDamage > 0 && s["RotationSeconds"] > 0 {
+		p.Ignite = max(p.Ignite, g.oilDamage/s["RotationSeconds"])
+	}
 	return p
 }
 

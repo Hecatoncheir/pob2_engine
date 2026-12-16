@@ -11,7 +11,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
-func setupBolt(r *calculation.Result, main equipment, g build.Gem, source string, index int) bool {
+func setupBolt(m build.Model, r *calculation.Result, main equipment, g build.Gem, source string, index int) bool {
 	a, ok := clientmeta.Ammo(g.ID)
 	reload := clientmeta.ReloadSeconds(main.definition.ID)
 	if !ok || reload <= 0 {
@@ -30,12 +30,17 @@ func setupBolt(r *calculation.Result, main equipment, g build.Gem, source string
 	if q := a.Shot.Quality["active_skill_ignite_effect_+%_final"]; q > 0 && g.Quality > 0 {
 		r.Modifiers.Add("IgniteMagnitude", modifier.More, q*float64(g.Quality)/1000, source+".quality")
 	}
+	if a.Shot.ID == "CrossbowRequiemPlayer" || a.Shot.ID == "HailstormRoundsPlayer" {
+		passiveBoltStats(m, r, a, g, source)
+		s["SpecialBoltLevel"] = float64(g.Level)
+		return true
+	}
 	if s["BoltCount"] < 1 {
 		warn(r, source, "Неизвестен размер магазина на этом уровне.")
 		return false
 	}
-	boltProperties(r, a, g, part, source)
-	assumption(r, source+".bolt", "Учтено одно попадание выбранной части за выстрел. Магазин в начале боя пуст, смена боеприпаса требует перезарядки.")
+	boltProperties(m, r, a, g, part, source)
+	assumption(r, source+".bolt", "Магазин в начале боя пуст, смена боеприпаса требует перезарядки. При явном выборе второй части учитывается только она.")
 	return true
 }
 
@@ -53,7 +58,8 @@ func boltRate(r *calculation.Result, firing float64) float64 {
 	if s["AmmoSaveChance"] > 0 {
 		assumption(r, "rotation.ammo", "Экономия боеприпасов распределена равномерно по выстрелам. Короткая серия может отличаться.")
 	}
-	base := s["WeaponSpeed"] * (1 + s["BoltAttackModifier"]/100)
+	// Время удержания добавляется только к выстрелу.
+	base := (1 + s["BoltAttackModifier"]/100) / (1/s["WeaponSpeed"] + s["PlasmaChargeSeconds"])
 	// Скорость выстрела этой поддержки не ускоряет зарядку магазина.
 	base *= 1 + r.Modifiers.Resolve("ShotSpeedOnly", nil).Base/100
 	if base <= 0 || firing <= 0 || s["BoltReloadModifier"] <= -100 {
@@ -70,6 +76,10 @@ func boltRate(r *calculation.Result, firing float64) float64 {
 		s["InstantReloadChance"] = min(100, instant)
 		s["BoltReloadSeconds"] *= 1 - s["InstantReloadChance"]/100
 	}
+	if s["HailInterval"] > 0 {
+		s["ShotsPerLoad"] = 1
+		return min(firing, 1/(min(s["BoltCount"], s["HailMinBolts"])*s["BoltReloadSeconds"]))
+	}
 	return rules.Number("bolt_rate", s["ShotsPerLoad"], firing, s["BoltReloadSeconds"])
 }
 
@@ -82,7 +92,7 @@ type magazine struct {
 
 func (f *fight) loadBolt(g *damageGroup) bool {
 	s := g.damage.Stats
-	if s["BoltCount"] == 0 || f.magazine.group == g.index && f.magazine.left > 0 {
+	if s["HailInterval"] > 0 || s["BoltCount"] == 0 || f.magazine.group == g.index && f.magazine.left > 0 {
 		return true
 	}
 	if g.stock.free > 0 {
@@ -101,7 +111,7 @@ func cycleWithReloads(groups []*damageGroup, period float64) float64 {
 	for _, g := range groups {
 		cast += g.attackTime()
 		s := g.damage.Stats
-		if s["BoltCount"] > 0 {
+		if s["BoltCount"] > 0 && s["HailInterval"] == 0 {
 			count++
 			reload += s["BoltReloadSeconds"]
 			average = 1/s["Speed"] - g.attackTime()

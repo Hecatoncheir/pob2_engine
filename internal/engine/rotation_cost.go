@@ -29,6 +29,8 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	oil                                    oilPatch
+	bolts                                  boltEffects
 	scrap                                  scrapStock
 	spectral                               []*damageGroup
 	ground                                 jaggedFloor
@@ -127,6 +129,7 @@ func (f *fight) advance(now float64) {
 
 func (f *fight) advanceResources(now float64) {
 	f.charges.advance(now)
+	f.chargedGround(now)
 	if f.rage.cap > 0 {
 		f.rage.refill(f.now, now)
 	}
@@ -241,6 +244,7 @@ func (f *fight) report(s map[string]float64) {
 	f.cry.report(s)
 	f.control.report(s)
 	f.gains.report(s)
+	f.oil.report(s, f.seconds)
 	if f.gains.opened {
 		s["CriticalWeaknessAfterOpening"] = f.passive.effects.weakness
 	}

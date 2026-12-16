@@ -57,9 +57,7 @@ func (f *fight) applyElementalExposure(d native.SkillDamage) native.SkillDamage 
 }
 func (f *fight) openExposure(g *damageGroup, prior float64, frozen bool) {
 	if ms := g.bonus("ExposureAllMS"); ms > 0 && g.damage.ExpectedHits() > 0 {
-		f.coldExposure.add(f.now, ms, 1, "Cold")
-		f.lightningExposure.add(f.now, ms, 1, "Lightning")
-		f.hazards.exposures = append(f.hazards.exposures, burnWindow{f.now + ms/1000, 1})
+		f.exposeAll(ms)
 	}
 	if frozen {
 		f.coldExposure.add(f.now, g.bonus("ExposureFreezeMS"), 1, "Cold")

@@ -54,6 +54,8 @@ func when(keys string, op supportOp) supportOp {
 func (a supportAction) input(key string) float64 { return configured(a.m, key, 0) }
 
 var supportActions = map[string]supportOp{
+	"base_chance_to_freeze_%":                                   directFreeze,
+	"base_freezing_enemy_chills_enemies_in_radius":              spreadChill,
 	"support_consume_X_endurance_charges_on_use":                flat("JaggedCost"),
 	"support_create_jagged_ground_if_consumed_endurance_charge": flat("JaggedOnCharge"),
 	"support_jagged_ground_base_duration_ms":                    flat("JaggedSlamMS"),
@@ -291,7 +293,19 @@ func mappedSupport(id string) bool {
 	return true
 }
 
-func (a supportAction) apply(id string) bool {
+func (a supportAction) valueLevel(p clientmeta.Part, rank int) int {
+	// Эти шкалы GGG состоят из трёх рангов самой поддержки.
+	switch p.ID {
+	case "SupportChanceToFreezePlayer", "SupportSpreadingFrostPlayer":
+		return rank
+	}
+	if level := int(a.r.Stats["EffectiveGemLevel"]); level > 0 {
+		return level
+	}
+	return primaryGem(a.m).Level
+}
+
+func (a supportAction) apply(id string, rank int) bool {
 	p, ok := supportPart(id)
 	if !ok || !mappedSupport(id) {
 		return false
@@ -300,10 +314,7 @@ func (a supportAction) apply(id string) bool {
 		a.quill(clientmeta.Actions(id)[0].Linked[0])
 	}
 	if len(p.Values) > 0 {
-		level := int(a.r.Stats["EffectiveGemLevel"])
-		if level == 0 {
-			level = primaryGem(a.m).Level
-		}
+		level := a.valueLevel(p, rank)
 		if len(p.Values[level]) == 0 {
 			return false
 		}

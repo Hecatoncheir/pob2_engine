@@ -149,7 +149,7 @@ func (g *damageGroup) breakRule(mult float64) bool {
 	}
 	b.sunder = g.series != nil && g.series.id == "SunderPlayer"
 	b.consume = g.bonus("ConsumeBreak")
-	if b.sunder || b.consume > 0 {
+	if b.sunder || b.consume > 0 || g.shot != nil && g.shot.id == "HighVelocityRoundsPlayer" {
 		return true
 	}
 	normal := g.damage.Mods.Resolve("ArmourBreak", nil).Apply(1, modifier.Exact)
@@ -225,6 +225,9 @@ func (f *fight) againstArmour(g *damageGroup) native.SkillDamage {
 		return d
 	}
 	a.advance(f.now)
+	if !a.broken {
+		f.bolts.riven = 0
+	}
 	if a.broken != d.Target.BrokenArmour && g.armour.alternate.Stats != nil {
 		d = g.armour.alternate
 	}

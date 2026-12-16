@@ -10,11 +10,34 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
-// На общей цели метка расходуется один раз, независимо от числа групп.
+// На общей цели учитываем не более двух срабатываний одной метки.
 type freezingMark struct {
 	expires, duration, buildup, extra, armourBreak float64
-	activated                                      bool
-	start                                          float64
+	life, mana, groundMS                           float64
+	eternal                                        bool
+	starts                                         []float64
+	triggered                                      int
+}
+
+func markTrigger(mods *modifier.List, c clientmeta.Chain, source string) bool {
+	p := c.Root.Parts[0]
+	if len(p.Flags) != 1 || len(p.Stats) != 0 {
+		return false
+	}
+	if p.Has("marks_avoid_consumption_when_first_activated") {
+		mods.Add("EternalMark", modifier.Base, 1, source)
+		return true
+	}
+	if !p.Has("support_trigger_shocked_ground_on_mark_activate") || len(c.Linked) != 1 || len(c.Linked[0].Parts) != 1 {
+		return false
+	}
+	shock := c.Linked[0].Parts[0]
+	ms := shock.Stats["base_skill_effect_duration"]
+	if ms <= 0 || shock.Stats["chance_to_trigger_shocked_ground_on_mark_activated_%"] != 100 {
+		return false
+	}
+	mods.Add("ChargedMarkMS", modifier.Base, ms, source)
+	return true
 }
 
 func prepareFreezingMark(r *calculation.Result, g build.Gem, a clientmeta.Action, mods modifier.List, source string) {
@@ -26,29 +49,56 @@ func prepareFreezingMark(r *calculation.Result, g build.Gem, a clientmeta.Action
 	if bonus := mods.Resolve("MarkedArmourBreak", nil); bonus.Known {
 		s["MarkedArmourBreakTakenPct"] = bonus.Increased
 	}
+	for _, key := range []string{"MarkLifeLeech", "MarkManaLeech"} {
+		if v := mods.Resolve(key, nil); v.Known {
+			s[key+"Pct"] = v.Base / 100
+		}
+	}
+	if mods.Resolve("EternalMark", nil).Known {
+		s["EternalMark"] = 1
+	}
+	if v := mods.Resolve("ChargedMarkMS", nil); v.Known {
+		s["ChargedMarkMS"] = duration.Apply(v.Base, modifier.Exact)
+		assumption(r, source+".ground", "При срабатывании метки цель остаётся на заряженной земле. Шок от земли усреднён по времени и не складывается с более сильным шоком.")
+	}
 	s["FreezingMarkColdPct"] = p.Value(g.Level, "freezing_mark_damage_buff_damage_%_to_gain_as_cold")
 	const k = "freezing_mark_hit_damage_freeze_multiplier_+%_final"
 	s["FreezingMarkBuildupPct"] = p.Value(g.Level, k) + a.QualityBonus(g.Quality, k)
-	assumption(r, source, "Цель отмечена перед началом боя. Первая заморозка до истечения метки дарует герою дополнительный урон от холода для следующих попаданий. Повторное наложение метки не предполагается.")
+	assumption(r, source, "Цель отмечена перед началом боя. Заморозка до истечения метки даёт дополнительный урон от холода следующим попаданиям. Вечная метка позволяет обновить усиление второй заморозкой. Повторное наложение метки не предполагается.")
 }
 
 func newFreezingMark(s map[string]float64, rate float64) freezingMark {
 	m := freezingMark{armourBreak: s["MarkedArmourBreakTakenPct"], expires: s["FreezingMarkSeconds"], duration: s["FreezingMarkBuffSeconds"], buildup: s["FreezingMarkBuildupPct"], extra: s["FreezingMarkColdPct"]}
+	m.life, m.mana = s["MarkLifeLeechPct"], s["MarkManaLeechPct"]
+	m.eternal, m.groundMS = s["EternalMark"] > 0, s["ChargedMarkMS"]
 	if rate > 0 {
 		m.consume(1 / rate)
+		if m.eternal {
+			m.consume(2 / rate)
+		}
 	}
 	return m
 }
 
 func (m *freezingMark) consume(now float64) {
-	if !m.activated && now < m.expires {
-		m.activated = true
-		m.start = now
+	if m.active(now) {
+		m.starts = append(m.starts, now)
 	}
 }
 
 func (m freezingMark) active(now float64) bool {
-	return now < m.expires && (!m.activated || now < m.start)
+	return now < m.expires && (!m.consumed() || now < m.starts[len(m.starts)-1])
+}
+func (m freezingMark) consumed() bool {
+	return len(m.starts) > 1 || !m.eternal && len(m.starts) > 0
+}
+
+func (f *fight) chargedGround(now float64) {
+	m := &f.frost.mark
+	for m.triggered < len(m.starts) && m.starts[m.triggered] <= now {
+		f.gains.shocked.start(m.starts[m.triggered], f.seconds, m.groundMS, 1)
+		m.triggered++
+	}
 }
 
 func (m freezingMark) multiplier(now float64) float64 {
@@ -66,16 +116,28 @@ func (m freezingMark) breakFactor(now float64) float64 {
 }
 
 func (m freezingMark) cold(now float64) float64 {
-	if !m.activated || now < m.start || now >= m.start+m.duration {
-		return 0
+	for _, start := range m.starts {
+		if now >= start && now < start+m.duration {
+			return m.extra
+		}
 	}
-	return m.extra
+	return 0
 }
 
 func (m freezingMark) report(s map[string]float64, end float64) {
-	if m.activated && m.start < end {
-		s["FreezingMarkConsumedAt"] = m.start
-		s["FreezingMarkBuffUptimePct"] = 100 * min(end-m.start, m.duration) / end
+	var buff buffWindow
+	for i, start := range m.starts {
+		if start >= end {
+			break
+		}
+		s["FreezingMarkActivations"] = float64(i + 1)
+		buff.start(start, end, 1000*m.duration, 1)
+		if i == len(m.starts)-1 && m.consumed() {
+			s["FreezingMarkConsumedAt"] = start
+		}
+	}
+	if buff.uptime > 0 {
+		s["FreezingMarkBuffUptimePct"] = 100 * buff.uptime / end
 	}
 }
 

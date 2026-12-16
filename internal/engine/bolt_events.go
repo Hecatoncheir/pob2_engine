@@ -47,7 +47,7 @@ func (p *rotationPlan) trackMagazines() bool {
 	onKill := false
 	for _, g := range p.manual {
 		s := g.damage.Stats
-		if s["BoltCount"] > 0 {
+		if s["BoltCount"] > 0 && s["HailInterval"] == 0 {
 			f.ammo.stocks = append(f.ammo.stocks, g)
 		}
 		if s["BoltOnKillChance"] > 0 {

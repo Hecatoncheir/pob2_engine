@@ -117,6 +117,9 @@ func (f *fight) immobiliseBreak(g *damageGroup, freeze bool) {
 // Обновление длительности не даёт ещё один заряд или прибавку плавки.
 func (f *fight) applyBreak(g *damageGroup, amount float64) {
 	a, b := f.armour, &g.armour
+	if f.bolts.riven > 0 && a.broken {
+		return
+	}
 	if !a.apply(f.now, amount, b.duration) {
 		return
 	}

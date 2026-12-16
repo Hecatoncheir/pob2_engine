@@ -28,6 +28,12 @@ func grenadeEffects(m build.Model, r *calculation.Result, g build.Gem, a clientm
 		return true
 	case "ClusterGrenadePlayer":
 		return clusterStats(m, r, g, a, source)
+	case "OilGrenadePlayer":
+		return oilStats(m, r, g, a, source)
+	case "FlashGrenadePlayer":
+		return flashStats(m, r, a.Parts[0], source)
+	case "SulphiteGrenadePlayer":
+		return sulphiteStats(m, r, g, a.Parts[0], source)
 	case "ShockGrenadePlayer":
 		return electricGrenade(r, g, a.Parts[0], source)
 	}
@@ -36,7 +42,15 @@ func grenadeEffects(m build.Model, r *calculation.Result, g build.Gem, a clientm
 
 func electricGrenade(r *calculation.Result, g build.Gem, p clientmeta.Part, source string) bool {
 	ms := p.Stats["base_secondary_skill_effect_duration"]
-	if !p.Has("base_lightning_damage_can_electrocute") || ms <= 0 {
+	if ms <= 0 || !electricBuildup(r, g, p, source) {
+		return false
+	}
+	r.Stats["VoltaicDurationMS"] = ms
+	return true
+}
+
+func electricBuildup(r *calculation.Result, g build.Gem, p clientmeta.Part, source string) bool {
+	if !p.Has("base_lightning_damage_can_electrocute") {
 		return false
 	}
 	pct := p.Value(g.Level, "active_skill_electrocutes_as_though_dealt_damage_+%_final")
@@ -45,7 +59,6 @@ func electricGrenade(r *calculation.Result, g build.Gem, p clientmeta.Part, sour
 	if !r.Modifiers.Resolve("CannotElectrocute", nil).Known {
 		r.Stats["ElectrocuteMultiplier"] = r.Modifiers.Resolve("ElectrocuteBuildup", nil).Apply(1, modifier.Exact)
 	}
-	r.Stats["VoltaicDurationMS"] = ms
 	return true
 }
 
@@ -65,6 +78,7 @@ func clusterStats(m build.Model, r *calculation.Result, g build.Gem, a clientmet
 	main, mini := a.Parts[0], a.Parts[1]
 	s := r.Stats
 	s["ClusterHeatCost"] = main.Stats["consume_X_heat_on_skill_use"]
+	s["ClusterHeatFirePct"] = main.Stats["active_skill_all_damage_%_as_fire_if_heat_is_consumed"]
 	if m.Config["consumedHeat"].Value == "true" {
 		r.Modifiers.Add("GainFire", modifier.Base, main.Stats["active_skill_all_damage_%_as_fire_if_heat_is_consumed"], source)
 		s["ClusterHeatConsumed"] = s["ClusterHeatCost"]
@@ -76,7 +90,7 @@ func clusterStats(m build.Model, r *calculation.Result, g build.Gem, a clientmet
 	s["ClusterMiniCount"] = mini.Stats["base_number_of_projectiles"]
 	s["MiniFuseSeconds"] = mini.Stats["base_skill_detonation_time"] / 1000
 	s["ClusterMiniHits"] = min(s["ClusterMiniCount"], configured(m, "clusterGrenadeHits", 0))
-	assumption(r, source+".cluster", "Малые гранаты разлетаются кольцом. По умолчанию учитывается только центральный взрыв. Число попаданий малыми гранатами можно задать отдельно. Для дополнительного огненного урона включите расход жара.")
+	assumption(r, source+".cluster", "Малые гранаты разлетаются кольцом. По умолчанию учитывается только центральный взрыв. Число попаданий малыми гранатами можно задать отдельно. Жар расходуется в момент броска. Явное условие расхода жара действует при каждом броске.")
 	return true
 }
 
@@ -86,6 +100,10 @@ func (c *Calculator) prepareCluster(ctx context.Context, m build.Model, g *damag
 	if g.damage.Stats["ClusterMiniHits"] <= 0 {
 		return nil
 	}
+	return c.prepareSecondaryHit(ctx, m, g, &g.cluster, "ClusterGrenadeMiniPlayer", g.damage.Stats["ClusterLevel"])
+}
+
+func (c *Calculator) prepareSecondaryHit(ctx context.Context, m build.Model, g *damageGroup, out **childAttack, id string, level float64) error {
 	m.Groups = slices.Clone(m.Groups)
 	group := &m.Groups[g.index-1]
 	group.Gems = slices.Clone(group.Gems)
@@ -94,11 +112,11 @@ func (c *Calculator) prepareCluster(ctx context.Context, m build.Model, g *damag
 	if err != nil {
 		return err
 	}
-	skill.Stats["SupportLevel"] = g.damage.Stats["ClusterLevel"]
+	skill.Stats["SupportLevel"] = level
 	skill.Stats["Cooldown"] = 0
 	d := native.SkillDamage{Target: singleTarget(g.damage.Target), Stats: skill.Stats, Mods: skill.Modifiers}
-	g.cluster = &childAttack{hit: &damageGroup{id: "ClusterGrenadeMiniPlayer", index: g.index, damage: d, automatic: true, grantedAttack: true, life: g.life, mana: g.mana}}
-	g.children = append(g.children, g.cluster)
+	*out = &childAttack{hit: &damageGroup{id: id, index: g.index, damage: d, automatic: true, grantedAttack: true, life: g.life, mana: g.mana}}
+	g.children = append(g.children, *out)
 	return nil
 }
 

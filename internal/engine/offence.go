@@ -19,6 +19,17 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"initialAnguish", "Муки в начале боя", "integer", 0, 100},
+	{"initialHailBolts", "Болты града в начале боя", "integer", 0, 100},
+	{"hailMinBolts", "Минимальный запас града перед залпом", "integer", 1, 100},
+	{"boltFragments", "Слившихся фрагментов болта в одну цель", "integer", 1, 100},
+	{"iceShardWait", "Время до наступания после взведения осколка, с", "float", 0, 60},
+	{"plasmaWall", "Цель задевает взрыв плазмы у стены", "check", 0, 1},
+	{"siegeExplosionDelay", "Задержка взрыва осадного болта после падения, с", "float", 0, 60},
+	{"oilImpactSeconds", "Контакт масляной гранаты с целью после броска, с", "float", 0, 60},
+	{"oilIgnitedGround", "Горящая земля в области масла", "check", 0, 1},
+	{"outsideSulphite", "Персонаж вне взрыва сульфитовой гранаты", "check", 0, 1},
+	{"initialHeat", "Жар самострела в начале боя", "integer", 0, 100},
 	{"nearbyIgnitedEnemies", "Подожжённых врагов рядом с целью", "integer", 0, 1000},
 	{"baseLifeFlaskOnKill", "Базовые заряды флакона здоровья за убийство", "float", 0, 1000},
 	{"baseManaFlaskOnKill", "Базовые заряды флакона маны за убийство", "float", 0, 1000},
@@ -91,7 +102,8 @@ var offenceFields = []offenceField{
 	{"enduranceSpendRate", "Расход зарядов выносливости на другие умения в секунду", "float", 0, 100},
 	{"enemyDazed", "Цель оцепенела перед первым ударом", "check", 0, 1},
 	{"enemyHeavyStunned", "Цель сильно оглушена", "check", 0, 1},
-	{"nearbyEnemies", "Дополнительные цели для осколков и разрядов", "integer", 0, 100},
+	{"frostSpreadDistance", "Расстояние от замороженной цели до соседей, м", "float", 0, 100},
+	{"nearbyEnemies", "Дополнительные цели рядом с противником", "integer", 0, 100},
 	{"bombPulses", "Импульсов Морозной бомбы по цели до взрыва", "integer", 1, 40},
 	{"rodChains", "Цепных разрядов на один Громоотвод за время его действия", "integer", 0, 8},
 	{"spikeDetonateEvery", "Разломов до внешнего клича для взрыва шипов", "integer", 0, 100},

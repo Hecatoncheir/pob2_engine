@@ -66,7 +66,7 @@ func TestChargedProjectileConditions(t *testing.T) {
 		m := build.Model{Config: map[string]build.ConfigValue{"shotAngle": {Value: tc.angle}, "aimSeconds": {Value: tc.seconds}}}
 		r := calculation.Result{Stats: map[string]float64{}}
 		a := supportAction{m, &r, "test"}
-		if !a.apply("Metadata/Items/Gem/SupportGemAlignment") {
+		if !a.apply("Metadata/Items/Gem/SupportGemAlignment", 1) {
 			t.Fatal("Не найдено действие")
 		}
 		impactConditions(m, &r)

@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "54"
+const formulaVersion = "55"
 
 const gemFormat = 2
 
@@ -130,7 +130,7 @@ func previousSnapshot(rev string) bool {
 	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
 		return false
 	}
-	return rev == formulaRevision("53") || rev == formulaRevision("52") || rev == formulaRevision("51") || rev == formulaRevision("50") || previousInputs[rev]
+	return rev == formulaRevision("54") || rev == formulaRevision("53") || rev == formulaRevision("52") || rev == formulaRevision("51") || rev == formulaRevision("50") || previousInputs[rev]
 }
 
 // Отпечатки формул 8–49 рассчитаны версией 6.0.0 на исходных таблицах 27353744.

@@ -15,6 +15,9 @@ func gemDimensions(r *calculation.Result, g build.Gem) {
 		return
 	}
 	parts := chains[0].Root.Parts
+	if ammo, ok := clientmeta.Ammo(g.ID); ok {
+		parts = ammo.Shot.Parts
+	}
 	index := max(g.StatSet, 1) - 1
 	if index >= len(parts) {
 		return

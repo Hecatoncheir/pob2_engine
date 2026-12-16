@@ -100,7 +100,7 @@ func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Suppor
 	if applyLimitSupport(r, gems[0].ID, g, source) {
 		return
 	}
-	if len(rule.Effects) == 0 && a.apply(g.ID) {
+	if len(rule.Effects) == 0 && a.apply(g.ID, g.Level) {
 		return
 	}
 	applySupport(r, source, g, rule, m.Config["enemyBleeding"].Value == "true")

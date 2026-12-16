@@ -15,7 +15,7 @@ import (
 func setupRanged(m build.Model, r *calculation.Result, main equipment, g build.Gem, source string, index int) bool {
 	a, ok := clientmeta.Grenade(g.ID)
 	if !ok {
-		if !setupBolt(r, main, g, source, index) {
+		if !setupBolt(m, r, main, g, source, index) {
 			return false
 		}
 		setupIgnitedTarget(m, r, g, source)
@@ -39,7 +39,7 @@ func setupRanged(m build.Model, r *calculation.Result, main equipment, g build.G
 	return true
 }
 
-func boltProperties(r *calculation.Result, a clientmeta.Ammunition, g build.Gem, p clientmeta.Part, source string) {
+func boltProperties(m build.Model, r *calculation.Result, a clientmeta.Ammunition, g build.Gem, p clientmeta.Part, source string) {
 	s := r.Stats
 	if n := p.Values[g.Level]["apply_X_armour_break_on_hit"]; n > 0 {
 		s["BaseArmourBreak"] = n
@@ -67,6 +67,9 @@ func boltProperties(r *calculation.Result, a clientmeta.Ammunition, g build.Gem,
 		assumption(r, source+".aim", "Выстрел направлен в одну цель. Отклонение прицела от отдачи не меняет заданную вероятность попадания.")
 	case "ExplosiveShotPlayer", "GlacialBoltPlayer", "ArmourPiercingBoltsPlayer":
 	default:
+		if specialBolt(m, r, a, g, p, source) {
+			return
+		}
 		warn(r, source+".variant", "Рассчитано попадание выбранной части. Условия её срабатывания, наложение нескольких снарядов и особые эффекты боеприпаса требуют отдельной проверки.")
 	}
 }
@@ -99,14 +102,14 @@ func (g *damageGroup) secondaryExplosion() float64 {
 }
 
 type pendingGrenade struct {
-	group                           *damageGroup
-	mini                            bool
-	at, factor, childFuse, launched float64
+	group                                     *damageGroup
+	mini                                      bool
+	at, factor, childFuse, launched, heatFire float64
 }
 
 func (g *damageGroup) prepareGrenade() {
 	s := g.damage.Stats
-	if s["GrenadeFuseSeconds"] > 0 {
+	if s["GrenadeFuseSeconds"] > 0 || s["OilDurationMS"] > 0 {
 		g.grenade = &useStock{stock: int(s["StoredUses"])}
 	}
 }
@@ -114,7 +117,12 @@ func (g *damageGroup) prepareGrenade() {
 func (f *fight) launch(g *damageGroup, factor float64) {
 	s := g.damage.Stats
 	child := s["ChildFuseSeconds"]
-	f.placeGrenade(g, pendingGrenade{group: g, launched: f.now, at: f.now + s["GrenadeFuseSeconds"] - child, factor: factor, childFuse: child})
+	// Стоимость оплачивается один раз при броске, до подрыва и разделения.
+	heat := 0.
+	if f.bolts.spendHeat(s["ClusterHeatCost"]) && s["ClusterHeatConsumed"] == 0 {
+		heat = s["ClusterHeatFirePct"]
+	}
+	f.placeGrenade(g, pendingGrenade{group: g, launched: f.now, at: f.now + s["GrenadeFuseSeconds"] - child, factor: factor, childFuse: child, heatFire: heat})
 }
 
 func (f *fight) grenadeBoundary(limit float64) float64 {
@@ -145,7 +153,9 @@ func (f *fight) explodeGrenade(v pendingGrenade, trigger bool) {
 		g.detonations++
 	}
 	if v.mini {
+		g.cluster.hit.temporaryFire = v.heatFire
 		g.fireCluster(f, v.factor)
+		g.cluster.hit.temporaryFire = 0
 		return
 	}
 	// Досрочный подрыв родителя только запускает запал малой гранаты.
@@ -157,6 +167,8 @@ func (f *fight) explodeGrenade(v pendingGrenade, trigger bool) {
 		return
 	}
 	s := g.damage.Stats
+	g.temporaryFire = v.heatFire
+	defer func() { g.temporaryFire = 0 }()
 	stopped := math.Floor(max(0, f.now-v.launched) * 2)
 	v.factor *= 1 + min(s["StoppedGrenadeCap"], stopped*s["StoppedGrenadePerStep"])/100
 	f.grenadeBlast(g, v.factor)
@@ -168,8 +180,11 @@ func (f *fight) explodeGrenade(v pendingGrenade, trigger bool) {
 func (f *fight) grenadeBlast(g *damageGroup, factor float64) {
 	f.scrap.drop(f.now, 1)
 	f.strikeOnce(g, factor)
+	if g.damage.Stats["OilDurationMS"] > 0 {
+		f.spillOil(g)
+	}
 	if g.cluster != nil {
-		f.grenades = append(f.grenades, pendingGrenade{group: g, at: f.now + g.damage.Stats["MiniFuseSeconds"], launched: f.now, factor: factor, mini: true})
+		f.grenades = append(f.grenades, pendingGrenade{group: g, at: f.now + g.damage.Stats["MiniFuseSeconds"], launched: f.now, factor: factor, mini: true, heatFire: g.temporaryFire})
 	}
 }
 

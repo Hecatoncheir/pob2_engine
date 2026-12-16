@@ -16,7 +16,7 @@ func supportCase(t *testing.T, name string, config map[string]build.ConfigValue)
 	m := build.Model{Config: config}
 	a := supportAction{r: &r, m: m, source: "gem.1.2"}
 	for _, prefix := range []string{"Metadata/Items/Gem/SupportGem", "Metadata/Items/Gems/SupportGem"} {
-		if a.apply(prefix + name) {
+		if a.apply(prefix+name, 1) {
 			countEffects(&r, m)
 			return r
 		}

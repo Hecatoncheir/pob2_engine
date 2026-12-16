@@ -58,7 +58,7 @@ func (w buffWindow) at(now float64) float64 {
 type combatGains struct {
 	cold, fire, lightning, physical, spell, thrill, shockChance buffWindow
 	chilled, consecrated, shocked, selfDaze, selfShock          buffWindow
-	hinder, chaosFreeze                                         buffWindow
+	hinder, chaosFreeze, sulphite, blind                        buffWindow
 	stun, threshold, stuns, incisions                           float64
 	projectileWeakness                                          float64
 	startingWeakness                                            float64
@@ -106,6 +106,7 @@ func (g *damageGroup) hasHitProc() bool {
 }
 
 func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
+	f.bolts.observeShock(g.damage, f.now)
 	f.logHitEffects(g.damage, prior, frozen)
 	if frozen {
 		f.immobiliseBreak(g, true)
@@ -229,7 +230,7 @@ func (f *fight) grantHit(g *damageGroup, d native.SkillDamage) native.SkillDamag
 		return d
 	}
 	spell := w.spell.at(f.now)
-	gain := [5]float64{w.physical.at(f.now), w.cold.at(f.now), w.fire.at(f.now), w.lightning.at(f.now) + w.thrill.at(f.now), 0}
+	gain := [5]float64{w.physical.at(f.now), w.cold.at(f.now), w.fire.at(f.now) + g.temporaryFire, w.lightning.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now), 0}
 	if spell == 0 && gain == [5]float64{} {
 		return d
 	}
@@ -298,6 +299,7 @@ func (u *hitProcs) mean(d native.SkillDamage, strikes float64) native.SkillDamag
 
 func (w *combatGains) report(s map[string]float64) {
 	for name, window := range map[string]buffWindow{
+		"Sulphite": w.sulphite, "FlashBlind": w.blind,
 		"IceBite": w.cold, "Innervate": w.lightning, "BlazingCritical": w.fire,
 		"OverpoweringFury": w.physical, "PracticalMagic": w.spell, "Thrill": w.thrill,
 		"ChilledGround": w.chilled, "ConsecratedGround": w.consecrated, "ShockedGround": w.shocked,

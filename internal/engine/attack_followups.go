@@ -22,9 +22,9 @@ type followup struct {
 }
 
 type scheduledAttack struct {
-	owner, hit *damageGroup
-	at, factor float64
-	disk       bool
+	owner, hit  *damageGroup
+	at, factor  float64
+	disk, siege bool
 }
 
 // У дочернего попадания собственные конверсия, броня цели и состояния.
@@ -169,25 +169,44 @@ func (f *fight) followupHit(g, hit *damageGroup, factor float64) {
 	f.extraStrike(hit, factor)
 }
 
+func (e scheduledAttack) due(now float64, detonate bool) bool {
+	return e.at <= now+timeEpsilon || detonate && e.owner != nil && e.owner.series.id == "ExplosiveSpearPlayer"
+}
 func (f *fight) releaseAttacks(detonate bool) {
-	left := f.attacks[:0]
-	for _, e := range f.attacks {
-		if e.at > f.now+timeEpsilon && !(detonate && e.owner != nil && e.owner.series.id == "ExplosiveSpearPlayer") {
-			left = append(left, e)
+	// Попадание само может поставить в очередь отложенное действие поддержки.
+	// Убираем текущее событие до вызова, чтобы сохранить новые записи.
+	for i := 0; i < len(f.attacks); {
+		e := f.attacks[i]
+		if !e.due(f.now, detonate) {
+			if !detonate {
+				break
+			}
+			i++
 			continue
 		}
-		if e.disk {
-			f.diskHit(e.hit, e.factor)
-			continue
+		if i == 0 {
+			f.attacks = f.attacks[1:]
+		} else {
+			f.attacks = slices.Delete(f.attacks, i, i+1)
 		}
-		if e.owner == nil {
-			f.extraStrike(e.hit, e.factor)
-			continue
-		}
-		e.owner.series.follow.pending--
-		f.followupHit(e.owner, e.hit, e.factor)
+
+		f.resolveAttack(e)
 	}
-	f.attacks = left
+}
+func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.siege {
+		e.factor *= f.siegeFactor(e.hit)
+	}
+	if e.disk {
+		f.diskHit(e.hit, e.factor)
+		return
+	}
+	if e.owner == nil {
+		f.extraStrike(e.hit, e.factor)
+		return
+	}
+	e.owner.series.follow.pending--
+	f.followupHit(e.owner, e.hit, e.factor)
 }
 
 func (p *rotationPlan) finishFollowups(r *calculation.Result) {

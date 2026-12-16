@@ -158,7 +158,11 @@ func (f *fight) drain(g *damageGroup, d native.SkillDamage) {
 }
 
 func (f *fight) drainBoosted(g *damageGroup, d native.SkillDamage, boost bool) {
-	life := g.life
+	life, mana := g.life, g.mana
+	if mark := f.frost.mark; mark.active(f.now) && !g.minion && d.Stats["AttackDamagePct"] > 0 {
+		life.Physical += mark.life
+		mana.Physical += mark.mana
+	}
 	if f.passive.effects.ravenous(f.now) {
 		life.Amount *= 2
 	}
@@ -166,7 +170,7 @@ func (f *fight) drainBoosted(g *damageGroup, d native.SkillDamage, boost bool) {
 		life.Physical += 30
 	}
 	f.life.leech(f.now, d, life, f.resistance)
-	f.mana.leech(f.now, d, g.mana, f.resistance)
+	f.mana.leech(f.now, d, mana, f.resistance)
 }
 
 func (p *poolBudget) reportLeech(s map[string]float64, name string, seconds float64) {

@@ -1,7 +1,7 @@
 {
   "client": "27398086",
   "tree": "1.0.0",
-  "formula": "54",
+  "formula": "55",
   "level": 82,
   "scenarios": [
     {"kind": "normal", "ailment": 71303, "electrocution": 139356, "freeze": 112812, "heavyStun": 408457},

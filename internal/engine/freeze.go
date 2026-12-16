@@ -10,6 +10,9 @@ import (
 // Порог относится к одной цели. Точный порог нужно ввести отдельно,
 // он не равен автоматически порогу поджога или шока.
 type frostMeter struct {
+	chance                                  remainder
+	direct, spread                          float64
+	chill                                   buffWindow
 	mark                                    freezingMark
 	threshold, amount, until, uptime, count float64
 }
@@ -34,10 +37,16 @@ func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
 		f.amount = f.threshold
 	}
 	f.amount += gain
-	if f.amount+1e-9 < f.threshold {
+	if f.chance.take(d.Stats["DirectFreezeChancePct"]*d.ExpectedHits()/100) > 0 {
+		f.direct++
+	} else if f.amount+1e-9 < f.threshold {
 		return false
 	}
 	f.mark.consume(now)
+	if n := d.Stats["FrostSpreadTargets"]; n > 0 {
+		f.spread += n
+		f.chill.start(now, end, d.Mods.Resolve("ChillDuration", nil).Apply(8000, modifier.Exact), n)
+	}
 	f.count++
 	f.amount = 0
 	f.until = now + clientmeta.Ailments().FreezeSeconds*(1+d.Mods.Resolve("FreezeDuration", nil).Increased/100)
@@ -49,6 +58,13 @@ func (f frostMeter) report(stats map[string]float64, seconds float64) {
 	f.mark.report(stats, seconds)
 	if f.threshold <= 0 {
 		return
+	}
+	if f.direct > 0 {
+		stats["ChanceFreezeCount"] = f.direct
+	}
+	if f.spread > 0 {
+		stats["NearbyChillApplications"] = f.spread
+		stats["NearbyChillActiveSeconds"] = f.chill.uptime
 	}
 	stats["FreezeCount"] = f.count
 	stats["FreezeUptimePct"] = 100 * f.uptime / seconds
@@ -63,4 +79,18 @@ func (f *frostMeter) applyPresence(s map[string]float64) {
 	}
 	f.threshold *= max(0, 1+s["PresenceFreezeThresholdPct"]/100)
 	s["EffectiveFreezeThreshold"] = f.threshold
+}
+
+func directFreeze(a supportAction, chance float64) {
+	a.r.Stats["DirectFreezeChancePct"] = min(100, chance)
+	assumption(a.r, a.source+".chance", "Ожидаемые срабатывания заморозки накапливаются вне времени заморозки. Срабатывание замораживает цель без заполнения порога. Заданная частота заморозки имеет приоритет.")
+}
+
+func spreadChill(a supportAction, radius float64) {
+	s := a.r.Stats
+	s["FrostSpreadRadiusMetres"] = radius / 10
+	if a.input("frostSpreadDistance") <= radius/10 {
+		s["FrostSpreadTargets"] = a.input("nearbyEnemies")
+	}
+	assumption(a.r, a.source+".spread", "При заморозке охлаждаются указанные соседние противники в радиусе действия. Охлаждение не даёт дополнительного попадания по основной цели.")
 }

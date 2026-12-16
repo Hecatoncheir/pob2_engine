@@ -70,7 +70,7 @@ func (v *childAttack) cast(f *fight) {
 }
 
 func (f *fight) recordBurn(d native.SkillDamage, prior float64) {
-	if !f.hazards.active && !f.hazards.trackIgnition {
+	if !f.hazards.active && !f.hazards.trackIgnition && f.oil.owner == nil {
 		return
 	}
 	if d.IgniteBase() <= 0 {
@@ -79,5 +79,8 @@ func (f *fight) recordBurn(d native.SkillDamage, prior float64) {
 	chance, duration := d.IgniteWindow(prior)
 	if chance > 0 && duration > 0 {
 		f.hazards.burns = append(f.hazards.burns, burnWindow{f.now + duration, chance})
+		if f.oil.covered(f.now) && f.oil.spark.take(chance) > 0 {
+			f.igniteOil()
+		}
 	}
 }

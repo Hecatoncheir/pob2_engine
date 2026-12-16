@@ -19,6 +19,9 @@ func (f *fight) stack(g *damageGroup) float64 {
 	}
 	prior := max(0, f.currentFire)
 	amount := g.damage.FireStack()
+	if f.oil.covered(f.now) {
+		amount *= 3
+	}
 	if amount <= 0 {
 		return prior
 	}
@@ -80,6 +83,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float64) {
 	factor = f.startStrike(g, factor, bleedChance, bleedMore)
 	original := g.damage
+	f.afterFlash(g)
 	g.applyConduit(f.mana.current, factor)
 	g.applyMark(f.frost.mark.cold(f.now), factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
@@ -92,6 +96,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		g.applyExposure(f.applyElementalExposure(g.damage))
 	}
 	f.applyStance(g)
+	f.applyRiven(g)
 	ignited := f.burnBeforeHit(g)
 	f.recordPhysicalHit(g)
 	prior := f.stack(g)
@@ -110,11 +115,13 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		frozen := f.frost.hit(g.damage, f.now, f.seconds)
 		if frozen {
 			f.charges.frozen(f.now)
+			f.chargedGround(f.now)
 		}
 		f.hitWindows(g, prior, frozen)
 	} else {
 		f.direct(g, prior)
 		f.childHits(g, ignited, bleedChance)
+		f.grenadeBuffs(g)
 	}
 	g.damage = original
 }
@@ -123,6 +130,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	frozen := f.frost.hit(g.damage, f.now, f.seconds)
 	if frozen {
 		f.charges.frozen(f.now)
+		f.chargedGround(f.now)
 	}
 	f.expression.trigger(f.now, g)
 	f.charges.onHit(f.now, g)
@@ -288,6 +296,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
 		g.ready = f.now + g.damage.Stats["Cooldown"]
 		g.spendReserve(f.now)
+		g.spendPassive(f.now, cast)
 	}
 	if f.now+cast > f.seconds+1e-9 {
 		g.unfinished++
@@ -401,7 +410,7 @@ func (f *fight) consumeAmmo(g *damageGroup) {
 		g.grenade.refill(f.now, g.damage.Stats)
 		f.useOrdnance(g.grenade, g.damage.Stats)
 	}
-	if g.damage.Stats["BoltCount"] > 0 {
+	if g.damage.Stats["BoltCount"] > 0 && g.damage.Stats["HailInterval"] == 0 {
 		g.ammoCredit += g.damage.Stats["AmmoSaveChance"]
 		if g.ammoCredit >= 100 {
 			g.ammoCredit -= 100
@@ -696,6 +705,12 @@ func (f *fight) activateDetonators(g *damageGroup) {
 		return
 	}
 	detonator := s["GrenadeDetonator"] > 0 || clientmeta.HasTag(g.id, "Detonator")
+	if detonator {
+		f.igniteOil()
+	}
+	if detonator && len(f.bolts.armed) > 0 {
+		f.triggerStorm(0, true)
+	}
 	if g.detonator {
 		f.detonate()
 	} else if detonator {
