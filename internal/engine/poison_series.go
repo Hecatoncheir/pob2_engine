@@ -18,7 +18,7 @@ type poisonDose struct {
 type poisonSeries struct {
 	doses                []poisonDose
 	now, converted, peak float64
-	clouds               []acidCloud
+	clouds               []gasCloud
 }
 
 func (p *poisonSeries) advance(now float64) {
@@ -30,7 +30,7 @@ func (p *poisonSeries) advance(now float64) {
 	p.advanceClouds(now)
 	p.now = now
 	p.doses = slices.DeleteFunc(p.doses, func(d poisonDose) bool { return d.end <= now+timeEpsilon })
-	p.clouds = slices.DeleteFunc(p.clouds, func(c acidCloud) bool { return c.end <= now+timeEpsilon })
+	p.clouds = slices.DeleteFunc(p.clouds, func(c gasCloud) bool { return c.end <= now+timeEpsilon })
 }
 
 func (p *poisonSeries) stacks() (regular, necrotic float64) {
@@ -100,8 +100,11 @@ func (f *fight) poisonHit(g *damageGroup) {
 		return
 	}
 	p.advance(f.now)
-	if g.acid != nil {
+	if g.gas != nil {
 		p.throw(g)
+	}
+	if g.burst != nil {
+		p.add(g, *g.burst, min(1, g.damage.ExpectedHits()))
 	}
 	hit := g.damage.PoisonHit()
 	if hit.Chance > 0 {

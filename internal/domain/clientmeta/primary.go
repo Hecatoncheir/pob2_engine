@@ -14,14 +14,20 @@ func (a Action) FlaskThrow() bool {
 }
 
 func directWeapon(c Chain) string {
-	if !c.Unused && c.Root.FlaskThrow() {
+	if c.Unused {
+		return ""
+	}
+	if c.Root.FlaskThrow() {
 		return "concoction"
 	}
 	a := c.Root
-	if !c.Unused && a.Has("PerfectTiming") {
+	if a.ID == "DetonatingArrowPlayer" {
+		return "bow"
+	}
+	if a.Has("PerfectTiming") {
 		return TimedWeapon(a.ID)
 	}
-	if c.Unused || a.Kind != "attack" || len(c.Categories) != 1 || len(a.Parts) == 0 {
+	if a.Kind != "attack" || len(c.Categories) != 1 || len(a.Parts) == 0 {
 		return ""
 	}
 	for _, tag := range []string{"ShieldSkill", "HasReservation", "Meta", "ThrowsTrap", "Triggered", "CreatesMinion", "OngoingSkill", "Channel"} {

@@ -40,7 +40,14 @@ func TestGasDetonator(t *testing.T) {
 }
 
 func TestGasLifetime(t *testing.T) {
-	c := cloudTime{last: 2, until: 10, rate: 3}
+	group := &damageGroup{link: &linkedAction{}}
+	c := &group.link.cloud
+	c.last, c.until = 2, 10
+	p := poisonSeries{now: 2, clouds: []gasCloud{{owner: group, start: 2, end: 10, weight: 1, dps: 3}}}
+	p.advance(4)
+	p.clouds = append(p.clouds, gasCloud{owner: group, start: 4, end: 12, weight: 1, dps: 3})
+	p.advance(15)
+	p.advance(20)
 	c.advance(4)
 	c.until = 12
 	c.advance(15)

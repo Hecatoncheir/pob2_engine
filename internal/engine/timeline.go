@@ -549,7 +549,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	g.reportBolts(s, prefix)
 	g.support.report(s, prefix)
-	g.reportAcid(s)
+	g.reportGas(s)
 	g.reportTiming(s, prefix)
 	g.bell.report(s, prefix)
 	g.reportSmallFlasks(s, prefix, seconds)
@@ -683,13 +683,14 @@ func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float
 }
 
 func (f *fight) activateDetonators(g *damageGroup) {
-	detonator := clientmeta.HasTag(g.id, "Detonator")
-	if g.detonator || detonator {
-		f.detonateAcid()
+	s := g.damage.Stats
+	if s["DetonatingStages"] < s["DetonatingStageLimit"] {
+		return
 	}
+	detonator := clientmeta.HasTag(g.id, "Detonator")
 	if g.detonator {
 		f.detonate()
-	} else if len(f.hazards.clouds) > 0 && detonator {
+	} else if detonator {
 		f.explodeClouds()
 	}
 	if len(f.attacks) > 0 && (g.series == nil || g.series.id != "ExplosiveSpearPlayer") && detonator {

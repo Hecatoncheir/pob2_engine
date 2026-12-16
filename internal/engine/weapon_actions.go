@@ -13,6 +13,12 @@ import (
 
 func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id string) {
 	switch id {
+	case "DetonatingArrowPlayer":
+		detonatingArrowStats(m, r, g, source)
+		return
+	case "PoisonBurstArrowPlayer", "GasArrowPlayer":
+		poisonArrowStats(r, g, source)
+		return
 	case "EngagePlayer", "DisengagePlayer", "FangsOfFrostPlayer", "EscapeShotPlayer", "StormcallerArrowPlayer", "LightningSpearPlayer":
 	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer":
 		chargeStrike(m, r, g, source, id)

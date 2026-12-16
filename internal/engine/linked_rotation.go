@@ -69,7 +69,6 @@ func (f *fight) externalFreeze() {
 
 type hazardState struct {
 	trackIgnition               bool
-	clouds                      []gasCloud
 	exposures                   []burnWindow
 	kills                       killEvents
 	electric                    shockEvents

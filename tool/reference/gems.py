@@ -127,7 +127,8 @@ TRIGGERS = {
 
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
-    if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike"}:
+    if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike",
+               "GasArrow", "PoisonBurstArrow", "DetonatingArrow"}:
         c["hitChance"] = 100
     if key == "AscendancyPoisonousConcoction":
         c["targetPoisonStacks"] = 2
@@ -271,6 +272,15 @@ def run(args, entries):
 
 # Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
 PAIRS = {
+    # Сравнение с предыдущим снимком сохраняет исходное умение, даже когда
+    # первым подходящим в каталоге становится другая стрела.
+    "Alignment": "IceShot",
+    "AlignmentTwo": "IceShot",
+    "AlignmentThree": "IceShot",
+    "ChargedShots": "IceShot",
+    "ChargedShotsTwo": "IceShot",
+    "Nadir": "CrushingEarth",
+    "TitanicArrows": "LightningRod",
     "AilithLineage": "TempestBell",
     "Perfection": "Snipe",
     "WindowOfOpportunity": "Snipe",

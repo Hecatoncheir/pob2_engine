@@ -32,12 +32,6 @@ func elementalTrap(r *calculation.Result, a clientmeta.Action, g build.Gem, sour
 	assumption(r, source, "Цель находится в облаке до взрыва или рассеивания. Время перекрывающихся облаков для одного яда не суммируется. Взрыв требует отдельного детонатора.")
 }
 
-type gasCloud struct {
-	source          *damageGroup
-	hit             linkedHit
-	expires, weight float64
-}
-
 // Периодическое действие облака не считается ударом. Для яда берём
 // физическую и хаотическую части, без меткости и критического удара.
 func cloudDamage(g *damageGroup, h linkedHit) float64 {
@@ -49,12 +43,11 @@ func cloudDamage(g *damageGroup, h linkedHit) float64 {
 }
 
 type cloudTime struct {
-	last, until, rate, damage, seconds, explosions float64
+	last, until, damage, seconds, explosions float64
 }
 
 func (c *cloudTime) advance(now float64) {
 	dt := max(0, min(c.until, now)-c.last)
-	c.damage += dt * c.rate
 	c.seconds += dt
 	c.last = now
 }
@@ -63,24 +56,34 @@ func (f *fight) createCloud(g *damageGroup, h linkedHit, weight float64) {
 	c := &g.link.cloud
 	c.advance(f.now)
 	c.until = f.now + g.damage.Stats["GasSeconds"]
-	c.rate = cloudDamage(g, h)
-	f.hazards.clouds = append(f.hazards.clouds, gasCloud{g, h, c.until, weight})
+	g.timedPoison = true
+	p := f.poison
+	p.advance(f.now)
+	p.clouds = append(p.clouds, gasCloud{owner: g, trap: &h, start: f.now, end: c.until, dps: cloudDamage(g, h), weight: weight})
 }
 
 // Один детонатор забирает только облака, существовавшие до этого события.
 func (f *fight) explodeClouds() {
-	pending := f.hazards.clouds
-	f.hazards.clouds = nil
+	p := f.poison
+	if p == nil || len(p.clouds) == 0 {
+		return
+	}
+	p.advance(f.now)
+	pending := p.clouds
+	p.clouds = nil
 	for _, cloud := range pending {
-		if cloud.expires <= f.now+1e-9 {
+		g := cloud.owner
+		if cloud.trap != nil {
+			c := &g.link.cloud
+			c.advance(f.now)
+			c.until = f.now
+			c.explosions += cloud.weight
+			f.linkedStrike(g, *cloud.trap, 1, cloud.weight)
 			continue
 		}
-		g := cloud.source
-		c := &g.link.cloud
-		c.advance(f.now)
-		c.until = f.now
-		c.explosions += cloud.weight
-		f.linkedStrike(g, cloud.hit, 1, cloud.weight)
+		explosion := g.gas.explosion
+		explosion.casts += cloud.weight
+		f.extraStrike(explosion.hit, cloud.weight)
 	}
 }
 

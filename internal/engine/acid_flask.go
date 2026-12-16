@@ -12,13 +12,16 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
-type acidFlask struct {
+type gasSource struct {
 	explosion                                               *childAttack
+	arrow                                                   bool
+	rate                                                    float64
 	duration, perPoison, areaPerPoison, radius, growth, cap float64
 	spawned, peakArea                                       float64
 }
-type acidCloud struct {
+type gasCloud struct {
 	owner                         *damageGroup
+	trap                          *linkedHit
 	end, start, weight, dps, area float64
 }
 
@@ -35,11 +38,15 @@ func acidStats(r *calculation.Result, source string, g build.Gem, a clientmeta.A
 
 func (f *fight) preparePoison(m build.Model, groups []*damageGroup) {
 	for _, g := range groups {
-		level := int(g.damage.Stats["AcidLevel"])
-		if level == 0 {
+		s := g.damage.Stats
+		switch {
+		case s["AcidLevel"] > 0:
+			g.prepareAcid(int(s["AcidLevel"]))
+		case s["PoisonArrowLevel"] > 0:
+			g.preparePoisonArrow(int(s["PoisonArrowLevel"]))
+		case s["GasSeconds"] <= 0:
 			continue
 		}
-		g.prepareAcid(level)
 		f.poison = &poisonSeries{}
 	}
 	if f.poison == nil {
@@ -65,7 +72,7 @@ func (g *damageGroup) prepareAcid(level int) {
 	hit := &damageGroup{index: g.index, id: part.ID, automatic: true, grantedAttack: true, life: g.life, mana: g.mana, damage: childDamage(d, a, level, false)}
 	child := &childAttack{hit: hit}
 	g.children = append(g.children, child)
-	g.acid = &acidFlask{
+	g.gas = &gasSource{
 		explosion:     child,
 		duration:      d.Mods.Resolve("SkillDuration", nil).Apply(cloud["base_skill_effect_duration"]/1000, modifier.Exact),
 		perPoison:     cloud["poisonous_concoction_damage_+%_final_per_active_poison_consumed"] / 100,
@@ -77,6 +84,10 @@ func (g *damageGroup) prepareAcid(level int) {
 }
 
 func (p *poisonSeries) throw(g *damageGroup) {
+	if g.gas.arrow {
+		p.spawnGas(g, 1, g.gas.rate, 1)
+		return
+	}
 	ordinary, necrotic := p.stacks()
 	hit := min(1, g.damage.ExpectedHits())
 	poisoned := min(1, ordinary+necrotic)
@@ -88,47 +99,38 @@ func (p *poisonSeries) throw(g *damageGroup) {
 		return
 	}
 	n := p.convert(hit) / chance
-	a := g.acid
+	a := g.gas
 	mult := g.damage.Stats["AcidCloudAttackPct"] / g.damage.Stats["AttackDamagePct"]
 	dps := g.damage.CloudPoison() * mult * (1 + n*a.perPoison)
-	a.spawned += chance
-	g.timedPoison = true
-	p.clouds = append(p.clouds, acidCloud{g, p.now + a.duration, p.now, chance, dps, 1 + n*a.areaPerPoison})
+	p.spawnGas(g, chance, dps, 1+n*a.areaPerPoison)
 }
 
-func (c acidCloud) advance(from, to float64) {
-	dt := max(0, min(c.end, to)-max(from, c.start))
-	if dt <= 0 {
+func (p *poisonSeries) spawnGas(g *damageGroup, chance, dps, area float64) {
+	a := g.gas
+	a.spawned += chance
+	p.clouds = append(p.clouds, gasCloud{owner: g, end: p.now + a.duration, start: p.now, weight: chance, dps: dps, area: area})
+}
+
+func (c gasCloud) advance(to float64) {
+	a := c.owner.gas
+	if a == nil {
 		return
 	}
-	a := c.owner.acid
 	radius := a.radius * math.Sqrt(c.area) * (1 + min(a.cap, a.growth*(min(c.end, to)-c.start)))
 	a.peakArea = max(a.peakArea, radius)
 }
 
-func (f *fight) detonateAcid() {
-	p := f.poison
-	if p == nil {
-		return
-	}
-	p.advance(f.now)
-	pending := p.clouds
-	p.clouds = nil
-	for _, c := range pending {
-		explosion := c.owner.acid.explosion
-		explosion.casts += c.weight
-		f.extraStrike(explosion.hit, c.weight)
-	}
-}
-
-func (g *damageGroup) reportAcid(s map[string]float64) {
-	if g.acid == nil {
+func (g *damageGroup) reportGas(s map[string]float64) {
+	if g.gas == nil {
 		return
 	}
 	prefix := fmt.Sprintf("Group%dAcid", g.index)
-	s[prefix+"Clouds"] = g.acid.spawned
-	s[prefix+"PeakRadius"] = g.acid.peakArea
-	s[prefix+"Explosions"] = g.acid.explosion.casts
+	if g.gas.arrow {
+		prefix = fmt.Sprintf("Group%dGas", g.index)
+	}
+	s[prefix+"Clouds"] = g.gas.spawned
+	s[prefix+"PeakRadius"] = g.gas.peakArea
+	s[prefix+"Explosions"] = g.gas.explosion.casts
 }
 
 // Перекрывающиеся участки газа дают один эффект. При исчезновении
@@ -137,7 +139,11 @@ func (p *poisonSeries) advanceClouds(to float64) {
 	for t := p.now; t < to; {
 		until, best, owner := p.strongestCloud(t, to)
 		if owner != nil {
-			owner.poisonDamage += best * (until - t)
+			damage := best * (until - t)
+			owner.poisonDamage += damage
+			if owner.link != nil {
+				owner.link.cloud.damage += damage
+			}
 		}
 		t = until
 	}
@@ -151,8 +157,8 @@ func (p *poisonSeries) strongestCloud(t, to float64) (float64, float64, *damageG
 			continue
 		}
 		until = min(until, c.end)
-		c.advance(t, to)
-		if dps := c.dps * c.weight; dps > best {
+		c.advance(to)
+		if dps := c.dps * min(1, c.weight); dps > best {
 			best = dps
 			owner = c.owner
 		}

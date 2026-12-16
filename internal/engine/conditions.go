@@ -190,6 +190,7 @@ func addGemDamage(r *calculation.Result, damage []any, source string) string {
 
 func estimateHit(r *calculation.Result, kind, element string, encounter native.Encounter, valid bool) {
 	chance, attack := prepareHit(r, kind, encounter, valid)
+	detonatingStages(r, kind, element)
 	result, err := combinedHit(r, kind, element)
 	if err != nil {
 		warn(r, "HitDPS", err.Error())

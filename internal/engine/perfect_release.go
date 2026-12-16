@@ -9,6 +9,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
 // Совершенство принадлежит персонажу. Неудачный выпуск даже другой
@@ -67,7 +68,7 @@ type timedRelease struct {
 func (g *damageGroup) prepareTiming(m build.Model, r *calculation.Result) {
 	s := g.damage.Stats
 	level := int(s["ChannelLevel"])
-	if level <= 0 {
+	if level <= 0 || s["DetonatingStageLimit"] > 0 {
 		return
 	}
 	a := clientmeta.Actions(g.id)[0].Root
@@ -96,11 +97,16 @@ func (g *damageGroup) timedChild(part clientmeta.Part, level int) *childAttack {
 	return g.childPart(part, level, nil)
 }
 
-func (g *damageGroup) childPart(part clientmeta.Part, level int, extra modifier.List) *childAttack {
+func (g *damageGroup) partBase() native.SkillDamage {
 	d := g.damage
 	d.Mods = slices.DeleteFunc(slices.Clone(d.Mods), func(v modifier.Modifier) bool {
 		return v.Stat == "Damage.attack" && strings.HasPrefix(v.Source, fmt.Sprintf("gem.%d.1.", g.index))
 	})
+	return d
+}
+
+func (g *damageGroup) childPart(part clientmeta.Part, level int, extra modifier.List) *childAttack {
+	d := g.partBase()
 	d.Mods = append(d.Mods, extra...)
 	tags := []string{"Attack", "Hit", "Area"}
 	if strings.HasPrefix(part.ID, "GatheringStorm") || part.ID == "TempestBellShockwavePlayer" {

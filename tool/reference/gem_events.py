@@ -74,6 +74,7 @@ def run(engine, folder):
         compare(client, files, "SupportGemTulsAvalanche", "Group1BrokenSeals",
                 {"blockRate": 0}, {"blockRate": 2})
         timed_cases(client, files)
+        arrow_cases(client, files)
     finally:
         client.p.stdin.close()
         client.p.wait(15)
@@ -94,6 +95,21 @@ def timed_cases(client, files):
     compare(client, files, "SkillGemTempestBell", "Group1BellsDetonated",
             {"perfectTiming": False, "baseCombo": 4}, {"perfectTiming": True, "baseCombo": 4},
             extra="SkillGemGatheringStorm", expected=[0, 1])
+
+
+def arrow_cases(client, files):
+    early = {"supportChannelSeconds": 0.5}
+    full = {"supportChannelSeconds": 2}
+    for key, values in [
+        ("DetonatingStages", [1, 4]),
+        ("DetonatingGainFire", [120, 480]),
+        ("ManaCost", [7, 31]),
+    ]:
+        compare(client, files, "SkillGemDetonatingArrow", key, early, full, expected=values)
+    for key in ("Group1GasExplosions", "Group1GasArrowGasExplosionPlayerDPS"):
+        compare(client, files, "SkillGemGasArrow", key, early, full, extra="SkillGemDetonatingArrow")
+    compare(client, files, "SkillGemPoisonBurstArrow", "FullAilmentDPS",
+            {"hitChance": 0}, {"hitChance": 100})
 
 
 if __name__ == "__main__":

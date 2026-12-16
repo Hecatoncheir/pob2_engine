@@ -10,10 +10,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
-// Сценарий задаёт, попал ли игрок в окно. Само расширение окна
-// не гарантирует идеального применения и не повышает шанс попадания.
-func timedAttack(m build.Model, r *calculation.Result, g build.Gem, action clientmeta.Attack, source string) clientmeta.Attack {
-	a := clientmeta.Actions(g.ID)[0].Root
+func channelStats(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action) {
 	p := a.Parts[0]
 	s := r.Stats
 	s["ChannelLevel"] = float64(g.Level)
@@ -21,6 +18,15 @@ func timedAttack(m build.Model, r *calculation.Result, g build.Gem, action clien
 	s["ChannelMinSeconds"] = p.Stats["base_minimum_channel_time_ms"] / 1000
 	s["ChannelHeldSeconds"] = configured(m, "supportChannelSeconds", 0)
 	s["ChannelBaseManaPerMinute"] = clientmeta.ManaPerMinute(a.ID, g.Level)
+}
+
+// Сценарий задаёт, попал ли игрок в окно. Само расширение окна
+// не гарантирует идеального применения и не повышает шанс попадания.
+func timedAttack(m build.Model, r *calculation.Result, g build.Gem, action clientmeta.Attack, source string) clientmeta.Attack {
+	a := clientmeta.Actions(g.ID)[0].Root
+	p := a.Parts[0]
+	s := r.Stats
+	channelStats(m, r, g, a)
 	window := configured(m, "perfectWindowMS", p.Stats["perfect_strike_timing_window_base_ms"])
 	quality := a.QualityBonus(g.Quality, "perfect_timing_window_ms_+%")
 	r.Modifiers.Add("PerfectWindow", modifier.Increase, quality, source)
@@ -92,7 +98,7 @@ func finishChannelCost(r *calculation.Result, rate float64) float64 {
 	if r.Modifiers.Resolve("NoManaCost", nil).Known {
 		s["ManaCost"] = 0
 	}
-	return 1 / held
+	return 1 / (held + s["ChannelEndSeconds"])
 }
 
 func chooseTimedPart(m build.Model, r *calculation.Result, g build.Gem, action clientmeta.Attack, source string) clientmeta.Attack {

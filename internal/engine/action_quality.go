@@ -57,7 +57,7 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 	}
 	a := chains[0].Root
 	switch a.ID {
-	case "TempestBellPlayer", "SnipePlayer", "GatheringStormPlayer", "PerfectStrikePlayer":
+	case "DetonatingArrowPlayer", "PoisonBurstArrowPlayer", "TempestBellPlayer", "SnipePlayer", "GatheringStormPlayer", "PerfectStrikePlayer":
 		return true
 	case "ExplosiveConcoctionPlayer", "ShatteringConcoctionPlayer", "FulminatingConcoctionPlayer", "EarthquakePlayer", "StormcallerArrowPlayer", "FangsOfFrostPlayer", "DisengagePlayer", "EscapeShotPlayer", "LightningSpearPlayer":
 		return true

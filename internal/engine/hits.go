@@ -295,7 +295,7 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	if a.Weapon == "crossbow" {
 		return
 	}
-	if clientmeta.BasicAttack(a.Effect) || a.Weapon == "concoction" || clientmeta.TimedWeapon(a.Effect) != "" || a.Effect == "TempestBellSlamPlayer" {
+	if clientmeta.BasicAttack(a.Effect) || a.Weapon == "concoction" || r.Stats["ChannelLevel"] > 0 || a.Effect == "TempestBellSlamPlayer" || r.Stats["PoisonArrowLevel"] > 0 {
 		return
 	}
 	if attackRule(a.Effect) {

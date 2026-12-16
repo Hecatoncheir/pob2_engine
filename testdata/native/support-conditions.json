@@ -141,5 +141,7 @@
   {"gem":"WindowOfOpportunityTwo","inputs":{},"stat":"FullDPS","expected":24.1862967556829},
   {"gem":"Perfection","inputs":{},"stat":"FullDPS","expected":17.798257853778438},
   {"gem":"PerfectedEndurance","inputs":{},"stat":"EnduranceChargesGained","expected":3},
+  {"gem":"ChargedShots","skill":"DetonatingArrow","inputs":{},"stat":"Group1ChargedShots","expected":1},
+  {"gem":"ChargedShotsTwo","skill":"DetonatingArrow","inputs":{},"stat":"Group1ChargedShots","expected":1},
   {"gem":"AilithLineage","inputs":{},"stat":"PowerChargesGained","expected":3}
 ]

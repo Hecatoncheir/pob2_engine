@@ -19,7 +19,8 @@ import (
 type damageGroup struct {
 	bell                            *tempestBell
 	timing                          *timedRelease
-	acid                            *acidFlask
+	gas                             *gasSource
+	burst                           *native.PoisonHit
 	timedPoison                     bool
 	poisonDamage                    float64
 	flask                           flaskUse

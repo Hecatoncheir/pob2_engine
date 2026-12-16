@@ -403,15 +403,15 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0402.xml,Metadata/Items/Gems/SupportGemPerpetualCharge,Постоянный заряд,поддержка,Metadata/Items/Gem/SkillGemBonestorm,36,нет изменения,89.70000000000016,89.70000000000016,,,
 0403.xml,Metadata/Items/Gems/SupportGemCorrosion,Коррозия,поддержка,Metadata/Items/Gems/SkillGemPerforate,443,изменился FullDPS,16.904978489253395,48.11212789703386,AilmentDPS ArmourBreakConsumed ArmourBreakCount ArmourBreakExpired ArmourBreakSeconds ArmourBreakUptimePct DamagePerAttempt DirectHitDPS EffectiveHitDPS EnemyArmour EstimatedFirstHeavyStunSeconds EstimatedHitChance FinalEnemyArmour FirstArmourBreakSeconds FullAilmentDPS FullDPS FullHitDPS FullPhysicalBonusDPS Group1DPS Group1HeavyStunPerSecond Group1ImpactDPS ManaCost PartAilmentDPS PartHitDPS PoisonArmourBreak PoisonChancePerAttempt PoisonDPS PoisonStacks PoisonUptimePct RotationHeavyStunPerSecond RotationManaPerSecond RotationManaRegenerated RotationManaRemaining RotationManaRestored RotationManaSpent SkillPartDPS SunderCount SunderedUptimePct TotalDPS,,
 0404.xml,Metadata/Items/Gem/SkillGemUnearth,Эксгумация,умение,Metadata/Items/Gem/SkillGemUnearth,,есть урон,,10.493749999999999,,,
-0405.xml,Metadata/Items/Gem/SkillGemDetonatingArrow,Взрывная стрела,умение,Metadata/Items/Gem/SkillGemDetonatingArrow,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
-0406.xml,Metadata/Items/Gem/SkillGemPoisonBurstArrow,Ядовитая взрывная стрела,умение,Metadata/Items/Gem/SkillGemPoisonBurstArrow,,есть ограничения,,5.669999999999999,,unsupported,Основное попадание — учтено одно попадание выбранной части умения за применение.
+0405.xml,Metadata/Items/Gem/SkillGemDetonatingArrow,Взрывная стрела,умение,Metadata/Items/Gem/SkillGemDetonatingArrow,,есть урон,,23.449457501567323,,,
+0406.xml,Metadata/Items/Gem/SkillGemPoisonBurstArrow,Ядовитая взрывная стрела,умение,Metadata/Items/Gem/SkillGemPoisonBurstArrow,,есть урон,,7.6019999999999985,,,
 0407.xml,Metadata/Items/Gems/SkillGemFirebolt,Огненный снаряд,умение,Metadata/Items/Gems/SkillGemFirebolt,,есть урон,,105.76695524160067,,,
 0408.xml,Metadata/Items/Gem/SkillGemToxicGrowth,Ядовитое цветение,умение,Metadata/Items/Gem/SkillGemToxicGrowth,,есть ограничения,,1.260000000000001,,unsupported,Основное попадание — учтено одно попадание выбранной части умения за применение.
 0409.xml,Metadata/Items/Gem/SkillGemStormcallerArrow,Стрела призыва бури,умение,Metadata/Items/Gem/SkillGemStormcallerArrow,,есть урон,,22.18971889808007,,,
 0410.xml,Metadata/Items/Gem/SkillGemPhantasmalArrow,Фантомная стрела,умение,Metadata/Items/Gem/SkillGemPhantasmalArrow,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
 0411.xml,Metadata/Items/Gem/SkillGemLightningRod,Громоотвод,умение,Metadata/Items/Gem/SkillGemLightningRod,,есть урон,,8.664141994407068,,,
 0412.xml,Metadata/Items/Gem/SkillGemSnipe,Прицельный выстрел,умение,Metadata/Items/Gem/SkillGemSnipe,,есть урон,,14.049483742278653,,,
-0413.xml,Metadata/Items/Gem/SkillGemGasArrow,Газовая стрела,умение,Metadata/Items/Gem/SkillGemGasArrow,,есть ограничения,,1.8899999999999997,,unsupported,Основное попадание — учтено одно попадание выбранной части умения за применение.
+0413.xml,Metadata/Items/Gem/SkillGemGasArrow,Газовая стрела,умение,Metadata/Items/Gem/SkillGemGasArrow,,есть урон,,8.400839999999999,,,
 0414.xml,Metadata/Items/Gem/SkillGemSolarOrb,Сфера солнца,умение,Metadata/Items/Gem/SkillGemSolarOrb,,есть урон,,65.08180056428166,,,
 0415.xml,Metadata/Items/Gem/SkillGemGeyser,Гейзер,умение,Metadata/Items/Gem/SkillGemGeyser,,есть урон,,15.593999999999998,,,
 0416.xml,Metadata/Items/Gem/SkillGemFireball,Огненный шар,умение,Metadata/Items/Gem/SkillGemFireball,,есть урон,,70.92063294413643,,,
@@ -1365,7 +1365,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 1364.xml,Metadata/Items/Gems/SkillGemCulturalBannerKalguur,Калгууранский штандарт,умение,Metadata/Items/Gems/SkillGemCulturalBannerKalguur,,есть ограничения,,0,,unsupported,Не рассчитана последовательность связанных действий этого камня.
 1365.xml,Metadata/Items/Gems/SkillGemChayulasGrasp,Хватка Чаюлы,умение,Metadata/Items/Gems/SkillGemChayulasGrasp,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
 1366.xml,Metadata/Items/Gems/SkillGemShrapnelTrap,Ловушка со шрапнелью,умение,Metadata/Items/Gems/SkillGemShrapnelTrap,,есть урон,,1.2523500000000003,,,
-1367.xml,Metadata/Items/Gems/SkillGemPoisonTrap,Отравляющая ловушка,умение,Metadata/Items/Gems/SkillGemPoisonTrap,,есть урон,,6.619960599999999,,,
+1367.xml,Metadata/Items/Gems/SkillGemPoisonTrap,Отравляющая ловушка,умение,Metadata/Items/Gems/SkillGemPoisonTrap,,есть урон,,6.619960600000001,,,
 1368.xml,Metadata/Items/Gem/SkillGemReleaseToxins,Высвобождение токсинов,умение,Metadata/Items/Gem/SkillGemReleaseToxins,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
 1369.xml,Metadata/Items/Gem/SkillGemTrapConduit,Проводник,умение,Metadata/Items/Gem/SkillGemTrapConduit,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
 1370.xml,Metadata/Items/Gems/SkillGemFireTrap,Огненная ловушка,умение,Metadata/Items/Gems/SkillGemFireTrap,,есть урон,,7.924029517829805,,,
