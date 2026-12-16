@@ -82,3 +82,18 @@ func TestChainCommandCost(t *testing.T) {
 		t.Fatal("Стоимость команды изменилась в каталоге")
 	}
 }
+
+func TestRelatedCounter(t *testing.T) {
+	f := &fight{seconds: 5}
+	v := &reactionState{armed: true}
+	a := &actionSeries{kind: "counter", reaction: v}
+	f.chainState.active = []*actionSeries{a}
+	if !f.counterHit() || v.armed || f.counterHit() {
+		t.Fatal("Повторный ответ тени без нового применения")
+	}
+	v.armed = true
+	v.stunned = true
+	if f.counterHit() || v.armed {
+		t.Fatal("Оглушение должно отменить ответ тени")
+	}
+}

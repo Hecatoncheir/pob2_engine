@@ -17,6 +17,14 @@ type sequenceRule struct {
 }
 
 var attackSequences = map[string]sequenceRule{
+	"WolfPouncePlayer":                   {"SupportWolfPouncePlayer", "talisman", "pounce"},
+	"AncestralCryPlayer":                 {"AncestralCryShockwavePlayer", "", "ancestral"},
+	"IceTippedArrowsPlayer":              {"IceTippedArrowsIceFragmentPlayer", "", "arrows"},
+	"BloodstalkerPlayer":                 {"BloodstalkerProjectilePlayer", "", "prey"},
+	"CulturalBannerMarakethPlayer":       {"CulturalBannerMarakethWhirlwindPlayer", "", "wind"},
+	"CulturalBannerKaruiPlayer":          {"CulturalBannerKaruiStonePlayer", "", "stoneBurst"},
+	"NightmarePlayer":                    {"NightmareStrikePlayer", "", "nightmare"},
+	"DuplicityPlayer":                    {"EngulfedInDarknessPlayer", "", "counter"},
 	"WolfShredPlayer":                    {"IceFragmentsPlayer", "talisman", "wolf"},
 	"GravenStakesAmmoPlayer":             {"GravenStakesPlayer", "crossbow", "stakes"},
 	"ChargedStaffPlayer":                 {"ChargedStaffShockwavePlayer", "staff", "staff"},
@@ -49,14 +57,25 @@ func attackSequence(g build.Gem) (sequence, sequenceRule, bool) {
 	return q, rule, true
 }
 
+func (rule sequenceRule) allowedWeapon(w equipment) bool {
+	if w.unverified || w.weapon == nil || w.weapon.Speed <= 0 {
+		return false
+	}
+	if rule.kind == "arrows" {
+		return w.matchesWeapon("bow") || w.matchesWeapon("spear")
+	}
+	return rule.weapon == "" || w.matchesWeapon(rule.weapon)
+}
+
 func (c *Calculator) prepareSequence(m build.Model, r *calculation.Result, g build.Gem, source string) bool {
 	q, rule, ok := attackSequence(g)
 	if !ok {
-		return false
+		return prepareReaction(r, g, source)
 	}
 	q.describe(r)
+	q.describeReaction(r, source, rule.kind)
 	w := c.held(m, "Weapon 1")
-	if w.unverified || w.weapon == nil || w.weapon.Speed <= 0 || rule.weapon != "" && !w.matchesWeapon(rule.weapon) {
+	if !rule.allowedWeapon(w) {
 		warn(r, source, "Для цепочки атак требуется подходящее оружие активного набора.")
 		return true
 	}
@@ -165,7 +184,7 @@ func (q sequence) period(r *calculation.Result, kind string, t clientmeta.Action
 			return 0
 		}
 		return t.Cast
-	case "blades", "staff", "winds", "shock", "infernal", "intimidate", "fortify":
+	case "arrows", "ancestral", "prey", "nightmare", "counter", "blades", "staff", "winds", "shock", "infernal", "intimidate", "fortify":
 		return t.Cast
 	}
 	period := q.attackPeriod(r, q.Root)

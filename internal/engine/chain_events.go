@@ -26,6 +26,10 @@ func (f *fight) runSequence(g *damageGroup) {
 	if a.kind != "staff" && a.kind != "winds" {
 		a.expires = f.now + a.duration
 	}
+	if a.reaction != nil {
+		a.beginReaction(f)
+		return
+	}
 	if a.granted() != "" {
 		a.grant(f)
 		return
@@ -158,18 +162,26 @@ func (f *fight) chainEvents() {
 			continue
 		}
 		a.next += a.period
-		if a.creature != nil {
-			a.basicAction(f)
-			continue
-		}
-		switch a.kind {
-		case "shade":
-			a.shade(f)
-		case "copy":
-			a.copyOnRoll(f)
-		case "caltrops":
-			a.scatter(f, false)
-		}
+		a.tick(f)
+	}
+}
+
+func (a *actionSeries) tick(f *fight) {
+	if a.reaction != nil {
+		a.tickReaction(f)
+		return
+	}
+	if a.creature != nil {
+		a.basicAction(f)
+		return
+	}
+	switch a.kind {
+	case "shade":
+		a.shade(f)
+	case "copy":
+		a.copyOnRoll(f)
+	case "caltrops":
+		a.scatter(f, false)
 	}
 }
 
@@ -211,6 +223,10 @@ func (f *fight) triggerSequences(g *damageGroup, prior float64) {
 		return
 	}
 	for _, a := range f.chainState.active {
+		if a.reaction != nil {
+			a.onRelatedHit(f, g)
+			continue
+		}
 		a.buildGlory(f, g, prior)
 		if f.now < a.expires && clientmeta.HasTag(g.id, "Attack") && a.available(f.now) {
 			a.onAttack(f, g)

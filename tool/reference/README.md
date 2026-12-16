@@ -2,9 +2,39 @@
 
 Для сравнения версий `scenarios.py` и `matrix.py` сохраняют исходную выборку 27353744 независимо от номера установленного клиента. Каталог камней, предметы и правила берутся из проверяемой версии. Для отдельной новой выборки укажите, например, `--sample-seed 27398086`. Сравнивать с эталоном можно только те же входные XML.
 
-Для разработки используется [Path of Building 0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.26.0), коммит `3d6df1a6600976d50131baa5698e606f31e51db5`. В приложение не включаются Lua, данные и исходники внешнего планировщика. Рабочий движок использует данные GGG и клиент Steam 27353744.
+Для разработки используется [Path of Building 0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.26.0), коммит `3d6df1a6600976d50131baa5698e606f31e51db5`. В приложение не включаются Lua, данные и исходники внешнего планировщика. В версии 7.11.0 рабочий движок использует данные GGG и снимок клиента Steam 27398086.
 
 При проверке сопоставлены [части атаки](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Data/Gems.lua#L25166-L25173), [суммирование DPS](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/Calcs.lua#L174-L182), [зависимость от расстояния](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Data/Skills/sup_dex.lua#L1353-L1360) и [сопротивление похищению](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/CalcOffence.lua#L5150-L5154). Обе кривые GGG из DefaultMonsterStats проходят сравнение со всеми 100 значениями внешнего расчёта. При изменении версии клиента или контрольной суммы снова выводится предупреждение.
+
+## Каталог и регрессии в 7.11
+
+При изменении расчётов в основной ветке [проверка каталога](../../.github/workflows/compare.yml) формирует архив `gem-comparison`. Та же проверка запускается в составе сборки релизного тега. Приложению для расчётов доступ к PoB не нужен.
+
+| Файл | Как читать |
+| --- | --- |
+| `gems.csv` | Результат расчёта через MCP. У поддержек есть контрольная группа без поддержки. |
+| `changes.csv` | Изменения относительно `gems-7.10.csv` по игровому идентификатору. Потеря положительного FullDPS прерывает проверку. |
+| `zero.tsv` | Урон первой группы в 27 парах. В контрольном случае убран один необходимый фактор. |
+| `comparison.csv` | Выбор камня, части и источников урона в PoB, значения обоих расчётов и различия. Пустое поле означает отсутствие показателя. |
+| `summary.json` | Отдельный знаменатель для каждой метрики. В численную сверку входят только выбранные действия с двумя значениями. |
+
+Адаптер передаёт `gameId` и `variantId` и сверяет возвращённый выбор. Записи без соответствия, с заменой камня, другой частью или неподходящей поддержкой остаются в отчёте. Допуск для чисел равен 0,1 % или 0,00001 в абсолютном выражении. Урон одного приспешника отделён от результата всей группы. Непрерывный урон PoB и конечная ротация могут различаться даже при одинаковом среднем ударе. Для сопоставления проверяйте число существ, затраты, длительность и условия активации.
+
+Запускайте из корня движка с отдельным профилем. Для LuaJIT нужен синтаксис `+=`, в CI закреплена ревизия `b82d612fe6d4d9901e63cb9fb9d7ddd201b03180`. Переменные `SRC`, `RUNTIME` и `NATIVE` указывают на каталоги исходных файлов PoB, его модулей Lua и библиотеки `lua-utf8.so`. Изолированный процесс запускается заново после каждых 100 документов. Пропущенные или повторные результаты считаются ошибкой.
+
+```bash
+export POB2_UI_HOME="$(mktemp -d)"
+export POB2_GAME_DATA="$PWD/../pob2_ui/assets/ggg/client-data.json"
+mkdir -p out
+go build -o out/pob2-engine ./cmd/pob2-engine
+python3 -B tool/reference/gems.py out/pob2-engine "$POB2_GAME_DATA" out/gems --workers 3
+python3 -B tool/reference/chain_scenarios.py out/pob2-engine out/gems
+python3 -B tool/reference/zero_scenarios.py out/pob2-engine out/gems
+python3 -B tool/reference/changes.py tool/reference/gems-7.10.csv out/gems/gems.csv out/changes.csv
+python3 -B tool/reference/catalog.py out/gems out/pob --src "$SRC" --runtime "$RUNTIME" --native "$NATIVE"
+```
+
+Для повторного извлечения профилей используйте проверенные таблицы клиента 27398086 и `python3 -B tool/reference/companion_data.py ../pob2_data/tool "$TABLES"`. Файлы игры открываются только для чтения. После смены снимка сверьте идентификаторы действий, версию формул и контрольные значения критических ударов.
 
 ## Как повторить в Linux
 

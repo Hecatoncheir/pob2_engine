@@ -109,6 +109,9 @@ func (f *fight) receiveAttack(d *sharedDefence) {
 		s["FrozenAttacksPrevented"]++
 		return
 	}
+	if f.counterHit() {
+		return
+	}
 	d.hits++
 	d.series.take(s)
 	f.storeDamage(d)

@@ -278,6 +278,9 @@ def build(main, profile, support=None, level=10):
     key = main["id"].split("SkillGem")[-1]
     tags = profile.get("tags", [])
     add(skill, main, level)
+    if key == "WeaverTrap":
+        for trap in ("FireTrap", "ConcussiveTrap"):
+            add(skill, {"id": "Metadata/Items/Gems/SkillGem" + trap, "levels": [10]})
     if key in TRIGGERS:
         spell = "Metadata/Items/Gem/SkillGemFireball"
         if key == "LightningSpellOnHit":
@@ -304,6 +307,8 @@ def check(client, xml):
     active = groups[0].find("Gem").get("gemId")
     paired = {"AscendancyDartTraps", "TempestBell", "ScrapCollector", *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
+    if active.endswith("/SkillGemCulturalBannerKarui"):
+        expected = 3
     if r["groups"] != expected or len(groups) != expected:
         raise ValueError(f"Ожидалось групп {expected}, в документе {len(groups)}, в расчёте {r['groups']}")
     if any(not math.isfinite(x) for x in r["stats"].values()):

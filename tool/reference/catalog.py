@@ -76,8 +76,12 @@ def run(args):
     n = prepare(args.src, args.gems, args.out)
     print("Подготовлено сценариев", n, flush=True)
     with (args.out / "raw.log").open("w") as log:
-        subprocess.run(["bash", TOOLS / "run.sh", args.src, args.out, args.runtime,
-                        args.native, "catalog"], stdout=log, check=True)
+        # По окончании каждой части LuaJIT освобождает весь контекст PoB.
+        for start in range(0, n, 100):
+            stop = min(start + 100, n)
+            subprocess.run(["bash", TOOLS / "run.sh", args.src, args.out, args.runtime,
+                            args.native, "catalog", str(start), str(stop)], stdout=log, check=True)
+            print(f"Обработано {stop} из {n}", flush=True)
 
 
 def load_results(folder):
@@ -130,6 +134,7 @@ def row_for(key, case, entry, result):
     row = {"ID": key, "Камень": case["name"], "Тип": case["kind"], "XML": case["xml"],
            "Выбор": state, "Ожидалось": case.get("root", ""), "Получено": result.get("main", ""),
            "Причина": result.get("error", ", ".join(case["missing"])),
+           "Источники PoB": json.dumps(result.get("sources", []), ensure_ascii=False),
            "Ограничения": " | ".join(x["message"] for x in entry["issues"])}
     if "MinionDPS" in s and "MinionUnitDPS" not in s and s.get("MinionCount"):
         s = dict(s, MinionUnitDPS=s["MinionDPS"] / s["MinionCount"])
@@ -151,6 +156,15 @@ def verify_choices(rows):
             raise ValueError(f"{key} — импортировано другое действие")
 
 
+def counts(rows):
+    states = Counter(r["Выбор"] for r in rows)
+    changes = Counter(k for r in rows for k in r["Различия"].split())
+    matched = [r for r in rows if r["Выбор"] == "действие выбрано"]
+    shared = {k: sum(r["Go " + v] != "" and r["PoB " + k] != "" for r in matched)
+              for k, v in METRICS.items()}
+    return {"выбор": states, "сопоставлено показателей": shared, "различия показателей": changes}
+
+
 def report(gems, folder):
     cases = json.loads((folder / "cases.json").read_bytes())
     ours = json.loads((gems / "details.json").read_bytes())
@@ -167,14 +181,12 @@ def report(gems, folder):
         writer = csv.DictWriter(file, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
-    states = Counter(r["Выбор"] for r in rows)
-    changes = Counter(k for r in rows for k in r["Различия"].split())
-    summary = {"выбор": states, "различия показателей": changes}
+    summary = counts(rows)
     text = json.dumps(summary, ensure_ascii=False, indent=2)
     (folder / "summary.json").write_text(text + "\n")
     print(text)
     verify_choices(rows)
-    if not states["действие выбрано"] or states["ошибка PoB"]:
+    if not summary["выбор"]["действие выбрано"] or summary["выбор"]["ошибка PoB"]:
         raise ValueError("Проверьте журнал запуска PoB")
 
 

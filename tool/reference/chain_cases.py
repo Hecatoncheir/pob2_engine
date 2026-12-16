@@ -46,6 +46,38 @@ for skill in ("WarBanner", "DefianceBanner", "DreadBanner"):
     INPUTS[skill] = {"initialGlory": 90, "enemyPower": 10}
 
 
+WEAPONS.update({
+    "WolfPounce": "talisman", "AscendancyBloodstalker": "dagger", "IceTippedArrows": "bow",
+    "AncestralCry": "mace", "Nightmare": "dagger", "Duplicity": "dagger", "WeaverTrap": "trap",
+})
+ATTACKS.update({
+    "IceTippedArrows": "Gems/SkillGemLightningArrow", "AncestralCry": "Gems/SkillGemArmourBreaker",
+    "SpiritsOfSolerai": "Gem/SkillGemFireball", "SummonSpiritOfNgamahu": "Gem/SkillGemFireball",
+})
+INPUTS.update({
+    "BlackPowderBlitz": {"dodgeRollsPerSecond": 1},
+    "BloodhoundsMark": {"enemyHeavyStunSeconds": 2},
+    "AncestralCry": {"initialGlory": 100, "stepsPerSecond": 12},
+    "AscendancyApocalypse": {"initialGlory": 100},
+    "AscendancyBloodstalker": {"preyKillSeconds": 2},
+    "Nightmare": {"initialGlory": 100, "nightmareShades": 2},
+    "Duplicity": {"incomingInterval": 2, "physicalHit": 35},
+    "SummonSpiritOfNgamahu": {"ancestralFireSpell": True},
+    "AscendancyCorpseBeetles": {"minionSpecial": True, "corpseBeetles": 3},
+    "AscendancySummonSandDjinn": {"minionSpecial": True},
+    "AscendancySummonFireDjinn": {"minionSpecial": True},
+    "AscendancySupportingFire": {"minionSpecial": True},
+})
+STANDARDS = {"CulturalBanner" + k for k in ("Maraketh", "Karui", "Vaal", "Kalguur")}
+for skill in STANDARDS:
+    WEAPONS[skill] = "mace"
+    ATTACKS[skill] = "Gem/SkillGemWarBanner"
+    INPUTS[skill] = {"initialGlory": 100, "enemyPower": 10}
+INPUTS["CulturalBannerKalguur"]["runeContact"] = True
+INPUTS["CulturalBannerMaraketh"]["bannerCrossed"] = True
+INPUTS["CulturalBannerKarui"]["warcryPower"] = 30
+
+
 def grant_ward(doc):
     doc.find("Build").attrib.update(className="Shadow", ascendClassName="Infiltrator")
     doc.find("Tree/Spec").attrib.update(
@@ -65,6 +97,10 @@ def prepare(doc, key, extra_skill):
         extra_skill(doc, "Metadata/Items/" + ATTACKS[key])
     if key in {"FragmentsOfThePast", "AscendancyFragmentsOfThePast", "VoltaicBarrier", "RainOfBlades"}:
         grant_ward(doc)
+    if key == "CulturalBannerKarui":
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemIntimidate")
+    if key == "TheStarsAnswer":
+        doc.find("Items/Item").text += "\n+10000 to maximum Mana"
     if key == "Convalescence":
         doc.find("Items/Item").text += "\n+200 to maximum Energy Shield"
     for name, value in INPUTS.get(key, {}).items():

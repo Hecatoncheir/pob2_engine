@@ -18,6 +18,7 @@ type sequenceState struct {
 }
 
 type actionSeries struct {
+	reaction    *reactionState
 	creature    *creature
 	passiveOnly bool
 	frozen      bool
@@ -62,6 +63,10 @@ func (p *rotationPlan) addSequence(m build.Model, r *calculation.Result, g *dama
 	a := &actionSeries{sequence: q, kind: rule.kind, owner: g}
 	a.kind = sequenceKind(q, rule)
 	a.configure(m)
+	if a.prepareReaction(m, r) {
+		p.registerSequence(g, a, r)
+		return
+	}
 	a.prepareBuff(m)
 	if g.damage.Stats["ChainGranted"] > 0 {
 		a.prepareGrant(m, r)
@@ -204,6 +209,7 @@ func (f *fight) reportSequences(s map[string]float64) {
 		s[key+"ChainDuration"] = a.duration
 		s[key+"ChainInterval"] = a.interval
 		s[key+"ChainDelay"] = a.delay
+		a.reportReaction(s, key)
 		a.reportBuff(s, key)
 		a.reportGrant(s, key)
 		for _, hit := range a.hits {

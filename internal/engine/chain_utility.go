@@ -132,6 +132,7 @@ func (a *actionSeries) grant(f *fight) {
 	case "war", "dread", "defiance":
 		a.glory = max(0, a.glory-a.required)
 		a.used += a.required
+		f.placeStandards(a.expires)
 		a.owner.ready = a.expires
 	case "revive":
 		count := math.Floor(a.stored / a.health)

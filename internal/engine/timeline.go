@@ -563,7 +563,11 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	}
 	g.reportGrenade(s, prefix, seconds)
 	g.reportActions(s, prefix, seconds)
-	s[prefix+"Uses"] += g.uses
+	if g.damage.Stats["SocketedTrap"] > 0 {
+		s[prefix+"SocketedTrapUses"] += g.uses
+	} else {
+		s[prefix+"Uses"] += g.uses
+	}
 	if g.unfinished > 0 {
 		s[prefix+"Unfinished"] += g.unfinished
 	}

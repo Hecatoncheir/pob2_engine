@@ -40,7 +40,7 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 	used := map[string]bool{}
 	mana, known := r.Stats["BaseManaCost"]
 	for i, g := range gems[1:] {
-		if !g.Enabled {
+		if !isSupportSlot(gems[0].ID, g) {
 			continue
 		}
 		source := gemSource(index, i+2, g)

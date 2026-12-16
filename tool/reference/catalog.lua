@@ -46,7 +46,9 @@ local function capture(i)
  }
 end
 
-for i = 0, tonumber(read("count")) - 1 do
+local first = tonumber(os.getenv("CASE_START")) or 0
+local limit = tonumber(os.getenv("CASE_END")) or tonumber(read("count"))
+for i = first, limit - 1 do
  local ok, fields = pcall(capture, i)
  if not ok then fields = {error = tostring(fields)} end
  print("CATALOG", i, json.encode(fields))

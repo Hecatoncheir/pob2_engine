@@ -1,8 +1,9 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from catalog import compare_numbers, expected, selection
+from catalog import assign_skeletons, compare_numbers, expected, selection
 from compare import adapt
+from changes import compare
 
 
 class CatalogTests(unittest.TestCase):
@@ -12,6 +13,19 @@ class CatalogTests(unittest.TestCase):
         adapt(tree, gems, {}, [], {})
         self.case = dict(expected(tree, "Ripwire"), missing=[], index=0)
         self.result = dict(gems=[["Ripwire", "variant", 10]], effects={"action": True}, main="action", part=1)
+
+    def test_minion_count(self):
+        tree = ET.fromstring('<Doc><Skill><Gem skillId="SummonSkeletalFrostMagesPlayer"/></Skill>'
+                             '<ConfigSet><Input name="minionCount" number="2"/></ConfigSet></Doc>')
+        assign_skeletons(tree)
+        self.assertEqual(tree.find("Skill/Gem").get("count"), "2")
+
+    def test_changed_rows(self):
+        before = {"a": {"FullDPS": "0"}, "b": {"FullDPS": "2"}}
+        after = {"b": {"FullDPS": "2"}, "a": {"FullDPS": "10"}}
+        rows = list(compare(before, after))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][3:5], ["0", "10"])
 
     def test_roundtrip(self):
         self.assertEqual(selection(self.case, self.result), "действие выбрано")

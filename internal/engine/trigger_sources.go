@@ -77,6 +77,7 @@ func (f *fight) checkIncomingEnergy(r *calculation.Result) {
 
 func (f *fight) fromCast(g *damageGroup) {
 	f.creaturesOnUse(g)
+	f.reactToUse(g)
 	for _, b := range f.banks {
 		t := b.profile
 		if b.override {
