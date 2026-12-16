@@ -187,11 +187,7 @@ func (h *hazardState) report(s map[string]float64) {
 		s["LifeRecoveredOnKill"] = h.kills.restored
 		s["RotationLifeRestored"] += h.kills.restored
 	}
-	if h.electric.threshold > 0 {
-		s["Electrocutions"] = h.electric.count
-		s["ElectrocutionsConsumed"] = h.electric.consumed
-		s["ElectrocutionBuildupPct"] = 100 * h.electric.amount / h.electric.threshold
-	}
+	h.reportElectric(s)
 	h.impales.report(s)
 	if !h.active {
 		return
@@ -207,4 +203,15 @@ func (h *hazardState) report(s map[string]float64) {
 		s["FireDetonations"] = h.fireDetonations
 	}
 
+}
+
+func (h *hazardState) reportElectric(s map[string]float64) {
+	if h.voltaic.uptime > 0 {
+		s["VoltaicSeconds"] = h.voltaic.uptime
+	}
+	if h.electric.threshold > 0 {
+		s["Electrocutions"] = h.electric.count
+		s["ElectrocutionsConsumed"] = h.electric.consumed
+		s["ElectrocutionBuildupPct"] = 100 * h.electric.amount / h.electric.threshold
+	}
 }

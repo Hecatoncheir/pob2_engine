@@ -33,7 +33,7 @@ func setupRanged(m build.Model, r *calculation.Result, main equipment, g build.G
 	r.Stats["GrenadeFuseSeconds"] = delay/1000 + r.Stats["ChildFuseSeconds"]
 	r.Stats["StoredUses"] = float64(stock)
 	assumption(r, source+".fuse", "Учтён взрыв одной гранаты выбранного типа у цели. В начале боя доступны все применения. Все брошенные гранаты считаются в области взрывного выстрела.")
-	if a.ID != "ExplosiveGrenadePlayer" && a.ID != "MeleeGrenadeLauncherPlayer" {
+	if !grenadeEffects(m, r, g, a, source) {
 		warn(r, source+".secondary", "Рассчитано попадание выбранной части. Побочные эффекты гранаты и перекрытие областей не учтены.")
 	}
 	return true
@@ -100,6 +100,7 @@ func (g *damageGroup) secondaryExplosion() float64 {
 
 type pendingGrenade struct {
 	group                           *damageGroup
+	mini                            bool
 	at, factor, childFuse, launched float64
 }
 
@@ -134,24 +135,41 @@ func (f *fight) explodeGrenades(trigger bool) {
 			f.grenades = append(f.grenades, v)
 			continue
 		}
-		if trigger {
-			v.group.detonations++
-		}
-		// Досрочный подрыв родителя только запускает запал малой гранаты.
-		// Один выстрел не может подорвать ещё не появившийся снаряд.
-		if v.childFuse > 0 {
-			v.at = f.now + v.childFuse
-			v.childFuse = 0
-			f.grenades = append(f.grenades, v)
-			continue
-		}
-		s := v.group.damage.Stats
-		stopped := math.Floor(max(0, f.now-v.launched) * 2)
-		v.factor *= 1 + min(s["StoppedGrenadeCap"], stopped*s["StoppedGrenadePerStep"])/100
-		f.strikeOnce(v.group, v.factor)
-		if v.group.effects.grenade.take(v.group.bonus("DoubleGrenadeChance")/100) > 0 {
-			f.strikeOnce(v.group, v.factor)
-		}
+		f.explodeGrenade(v, trigger)
+	}
+}
+
+func (f *fight) explodeGrenade(v pendingGrenade, trigger bool) {
+	g := v.group
+	if trigger {
+		g.detonations++
+	}
+	if v.mini {
+		g.fireCluster(f, v.factor)
+		return
+	}
+	// Досрочный подрыв родителя только запускает запал малой гранаты.
+	// Один выстрел не может подорвать ещё не появившийся снаряд.
+	if v.childFuse > 0 {
+		v.at = f.now + v.childFuse
+		v.childFuse = 0
+		f.grenades = append(f.grenades, v)
+		return
+	}
+	s := g.damage.Stats
+	stopped := math.Floor(max(0, f.now-v.launched) * 2)
+	v.factor *= 1 + min(s["StoppedGrenadeCap"], stopped*s["StoppedGrenadePerStep"])/100
+	f.grenadeBlast(g, v.factor)
+	if g.effects.grenade.take(g.bonus("DoubleGrenadeChance")/100) > 0 {
+		f.grenadeBlast(g, v.factor)
+	}
+}
+
+func (f *fight) grenadeBlast(g *damageGroup, factor float64) {
+	f.scrap.drop(f.now, 1)
+	f.strikeOnce(g, factor)
+	if g.cluster != nil {
+		f.grenades = append(f.grenades, pendingGrenade{group: g, at: f.now + g.damage.Stats["MiniFuseSeconds"], launched: f.now, factor: factor, mini: true})
 	}
 }
 

@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	scrap                                  scrapStock
 	spectral                               []*damageGroup
 	ground                                 jaggedFloor
 	bells                                  []*tempestBell
@@ -115,6 +116,16 @@ func budget(m build.Model, s map[string]float64) *fight {
 }
 
 func (f *fight) advance(now float64) {
+	v := &f.remnants
+	for len(v.pending) > 0 && v.pending[0] <= now+timeEpsilon {
+		f.advanceResources(min(now, v.pending[0]))
+		v.pending = v.pending[1:]
+		v.restore(f)
+	}
+	f.advanceResources(now)
+}
+
+func (f *fight) advanceResources(now float64) {
 	f.charges.advance(now)
 	if f.rage.cap > 0 {
 		f.rage.refill(f.now, now)
@@ -125,6 +136,7 @@ func (f *fight) advance(now float64) {
 	f.sacrifice.advance(f.now, now)
 	f.passiveAdvance(now)
 	f.now = now
+	f.scrap.collect(now)
 }
 
 func (f *fight) pay(g *damageGroup) bool {
@@ -224,6 +236,7 @@ func (f *fight) report(s map[string]float64) {
 	}
 	f.sacrifice.report(s)
 	f.hazards.report(s)
+	f.scrap.report(s)
 	f.cry.report(s)
 	f.control.report(s)
 	f.gains.report(s)

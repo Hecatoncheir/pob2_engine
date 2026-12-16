@@ -72,6 +72,7 @@ type hazardState struct {
 	exposures                   []burnWindow
 	kills                       killEvents
 	electric                    shockEvents
+	voltaic                     buffWindow
 	rareUses                    int
 	waitForFire                 bool
 	pending                     []placedTrap
@@ -161,11 +162,10 @@ func (a *useStock) refill(now float64, s map[string]float64) {
 func (g *damageGroup) spendUse(f *fight) bool {
 	s := g.damage.Stats
 	a := g.link
-	a.refill(f.now, s)
-	if a.stock <= 0 || !f.pay(g) {
+	if !f.stockReady(&a.useStock, s) || !f.pay(g) {
 		return false
 	}
-	a.take(f.now, s)
+	f.useOrdnance(&a.useStock, s)
 	return true
 }
 func (a *useStock) take(now float64, s map[string]float64) {
@@ -235,6 +235,7 @@ func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 	state := &f.hazards
 	f.record(g, "trap", weight, 0)
 	state.triggered++
+	f.scrap.drop(f.now, weight)
 	state.history = append(state.history, f.now)
 	f.refreshHazards()
 	if g.damage.Stats["GasSeconds"] > 0 {
@@ -498,7 +499,7 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 	if f.hazards.kills.interval > 0 {
 		next = min(next, f.hazards.kills.next)
 	}
-	return next
+	return f.scrapBoundary(next)
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {
@@ -512,7 +513,7 @@ func (f *fight) groupReadyAt(g *damageGroup) float64 {
 		return g.grenade.next
 	}
 	if g.link != nil {
-		if g.link.stock > 0 {
+		if f.readyFor(g) {
 			return f.now
 		}
 		return max(f.now, g.link.next)

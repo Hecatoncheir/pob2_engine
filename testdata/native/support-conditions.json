@@ -154,5 +154,13 @@
   {"gem":"SpectralVolley","inputs":{},"stat":"Group1SpectralFired","expected":5},
   {"gem":"SpectralStaggershot","inputs":{},"stat":"Group1SpectralFired","expected":1},
   {"gem":"RicochetThree","inputs":{},"stat":"ExpectedTerrainChains","expected":2},
+  {"gem":"Dissipate","inputs":{"rotationSeconds":14,"remnantDistancePct":130},"stat":"LifeRemnantsRestored","expected":448},
+  {"gem":"DissipateTwo","inputs":{"rotationSeconds":14,"remnantDistancePct":130},"stat":"LifeRemnantsRestored","expected":448},
+  {"gem":"Magnetism","inputs":{"rotationSeconds":14,"remnantDistancePct":130},"stat":"LifeRemnantsRestored","expected":448},
+  {"gem":"AdditionalRemnant","inputs":{"rotationSeconds":14},"stat":"LifeRemnantsRestored","expected":560},
+  {"gem":"AdditionalRemnantTwo","inputs":{"rotationSeconds":14},"stat":"LifeRemnantsRestored","expected":560},
+  {"gem":"Interlude","inputs":{"rotationSeconds":14},"stat":"LifeRemnantsRestored","expected":560},
+  {"gem":"InterludeTwo","inputs":{"rotationSeconds":14},"stat":"LifeRemnantsRestored","expected":468},
+  {"gem":"InterludeThree","inputs":{"rotationSeconds":14},"stat":"LifeRemnantsRestored","expected":624},
   {"gem":"AilithLineage","inputs":{},"stat":"PowerChargesGained","expected":3}
 ]

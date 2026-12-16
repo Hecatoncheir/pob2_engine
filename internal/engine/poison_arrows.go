@@ -9,7 +9,7 @@ import (
 
 func poisonArrowStats(r *calculation.Result, g build.Gem, source string) {
 	a := clientmeta.Actions(g.ID)[0].Root
-	if !validArrowCloud(a, g.Level) {
+	if !validPoisonCloud(a, g.Level) {
 		warn(r, source, "Не найдены параметры отравления стрелой или взрыва газа этого уровня.")
 		return
 	}
@@ -29,7 +29,7 @@ func poisonArrowStats(r *calculation.Result, g build.Gem, source string) {
 	assumption(r, source+".cloud", "Стрела создаёт газ на земле. Цель остаётся в области, пока газ не рассеется или не взорвётся от детонатора. В перекрывающихся облаках действует сильнейший некротический яд.")
 }
 
-func validArrowCloud(a clientmeta.Action, level int) bool {
+func validPoisonCloud(a clientmeta.Action, level int) bool {
 	if len(a.Parts) < 2 {
 		return false
 	}
@@ -43,7 +43,7 @@ func validArrowCloud(a clientmeta.Action, level int) bool {
 	return len(a.Parts) == 3 && p.Has("display_fake_attack_hit_gas_poison") && a.Parts[2].Damage[level] > 0
 }
 
-func (g *damageGroup) preparePoisonArrow(level int) {
+func (g *damageGroup) preparePoisonCloud(level int) {
 	a := clientmeta.Actions(g.id)[0].Root
 	cloud := a.Parts[1]
 	source := clientmeta.Action{ID: cloud.ID, Kind: "attack", Parts: []clientmeta.Part{cloud}, Tags: []string{"Attack", "Area"}}
@@ -56,10 +56,10 @@ func (g *damageGroup) preparePoisonArrow(level int) {
 		return
 	}
 	g.gas = &gasSource{
-		arrow: true, rate: dose.DPS,
+		unconditional: true, rate: dose.DPS,
 		explosion: g.childPart(a.Parts[2], level, nil),
 		duration:  s["SkillEffectSeconds"], radius: s["SkillRadius"] / 10,
-		growth: cloud.Stats["active_skill_ground_effect_radius_+%_final_per_second"] / 100,
-		cap:    cloud.Stats["active_skill_ground_effect_radius_+%_final_per_second_max"] / 100,
+		growth: cloud.Value(level, "active_skill_ground_effect_radius_+%_final_per_second") / 100,
+		cap:    cloud.Value(level, "active_skill_ground_effect_radius_+%_final_per_second_max") / 100,
 	}
 }

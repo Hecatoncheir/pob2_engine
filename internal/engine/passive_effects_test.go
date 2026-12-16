@@ -36,7 +36,7 @@ func TestBloodRemnantsTimingAndOverflow(t *testing.T) {
 		r := calculation.Result{Stats: map[string]float64{"LifeUnreserved": 1000}}
 		m := build.Model{Config: map[string]build.ConfigValue{"collectLifeRemnants": {Value: collect}}}
 		r.Modifiers.Add("LifeRemnantsGranted", modifier.Base, 1, "tree.8415")
-		prepareRemnants(m, &r, build.Gem{ID: id, Level: 20}, clientmeta.Actions(id)[0].Root, "test")
+		prepareRemnants(m, &r, build.Gem{ID: id, Level: 20}, clientmeta.Actions(id)[0].Root, nil, "test")
 		checkValues(t, r, map[string]float64{"LifeRemnantGain": 410, "LifeRemnantInterval": 3, "LifeRemnantKillChance": 25, "LifeRemnantDuration": 8})
 		f := budget(m, r.Stats)
 		f.remnants = remnantsFrom(r.Stats)

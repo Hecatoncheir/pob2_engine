@@ -26,7 +26,7 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 	switch a.Root.ID {
 	case "ArchmagePlayer", "BlinkReservationPlayer", "HeartOfIcePlayer", "FreezingMarkPlayer":
 		return a, true
-	case "GhostDancePlayer", "ShroudPlayer", "LifeRemnantsPlayer":
+	case "GhostDancePlayer", "ShroudPlayer", "LifeRemnantsPlayer", "ScrapCollectorPlayer":
 		return a, true
 	case "ScapegoatPlayer", "WindDancerPlayer":
 		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) > 0
@@ -100,8 +100,10 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 		}
 	case "ArchmagePlayer":
 		applyArchmage(m, r, g, a, source)
+	case "ScrapCollectorPlayer":
+		prepareScrap(m, r, g, a, mods, source)
 	case "LifeRemnantsPlayer":
-		prepareRemnants(m, r, g, a, source)
+		prepareRemnants(m, r, g, a, mods, source)
 	case "GhostDancePlayer":
 		s["GhostShroudsMax"] = p.Stats["ghost_dance_max_stacks"]
 		rate := utilityModifiers(r).Resolve("CooldownRecovery", nil).Apply(1, modifier.Exact)
@@ -192,19 +194,23 @@ func utilityShade(r *calculation.Result, g build.Gem, c clientmeta.Chain, local 
 
 // Локальные прибавки конкретной тени не должны усиливать каждую атаку игрока.
 var utilityStats = map[string][2]string{
+	"remnant_pickup_range_+%":                                {"RemnantPickupRange", modifier.Increase},
+	"remnant_effect_+%":                                      {"RemnantEffect", modifier.Increase},
+	"chance_%_to_create_additional_remnant":                  {"RemnantExtraChance", modifier.Base},
+	"remnant_delay_X_ms":                                     {"RemnantDelayMS", modifier.Base},
 	"marked_enemy_armour_break_taken_+%":                     {"MarkedArmourBreak", modifier.Increase},
 	"support_vitality_life_regeneration_rate_per_minute_%":   {"LifeRegenPct", modifier.Base},
 	"support_enter_shadow_gain_darkness_on_entering_stealth": {"DarknessOnStealth", modifier.Base},
-	"blind_effect_+%": {"BlindEffect", modifier.Increase},
-	"support_cannibalism_recover_%_maximum_life_on_kill":   {"LifeOnKillPct", modifier.Base},
-	"support_herbalism_life_recovery_+%_from_life_flasks":  {"LifeFlaskRecovery", modifier.Increase},
-	"support_thorns_spirit_cost_thorns_damage_+%":          {"ThornsDamage", modifier.Increase},
-	"support_precision_accuracy_rating_+%":                 {"Accuracy", modifier.Increase},
-	"support_clarity_mana_regeneration_rate_+%":            {"ManaRegenRate", modifier.Increase},
-	"support_shade_maximum_life_+%_final":                  {"ShadeLife", modifier.More},
-	"support_shade_all_elemental_resistance_%":             {"ShadeElementalResistance", modifier.Base},
-	"support_more_duration_skill_effect_duration_+%_final": {"SkillDuration", modifier.More},
-	"support_cooldown_reduction_cooldown_recovery_+%":      {"CooldownRecovery", modifier.Increase},
+	"blind_effect_+%":                                        {"BlindEffect", modifier.Increase},
+	"support_cannibalism_recover_%_maximum_life_on_kill":     {"LifeOnKillPct", modifier.Base},
+	"support_herbalism_life_recovery_+%_from_life_flasks":    {"LifeFlaskRecovery", modifier.Increase},
+	"support_thorns_spirit_cost_thorns_damage_+%":            {"ThornsDamage", modifier.Increase},
+	"support_precision_accuracy_rating_+%":                   {"Accuracy", modifier.Increase},
+	"support_clarity_mana_regeneration_rate_+%":              {"ManaRegenRate", modifier.Increase},
+	"support_shade_maximum_life_+%_final":                    {"ShadeLife", modifier.More},
+	"support_shade_all_elemental_resistance_%":               {"ShadeElementalResistance", modifier.Base},
+	"support_more_duration_skill_effect_duration_+%_final":   {"SkillDuration", modifier.More},
+	"support_cooldown_reduction_cooldown_recovery_+%":        {"CooldownRecovery", modifier.Increase},
 }
 
 func (c *Calculator) utilitySupports(m build.Model, r *calculation.Result, gems []build.Gem, index int, action string) modifier.List {
@@ -256,6 +262,8 @@ func acceptsUtilityStat(action, key string) bool {
 	switch {
 	case key == "":
 		return false
+	case strings.HasPrefix(key, "Remnant"):
+		return action == "LifeRemnantsPlayer" || action == "ScrapCollectorPlayer"
 	case key == "MarkedArmourBreak":
 		return action == "FreezingMarkPlayer"
 	case action == "FreezingMarkPlayer" && key == "SkillDuration":

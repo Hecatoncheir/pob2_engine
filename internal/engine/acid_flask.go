@@ -14,7 +14,7 @@ import (
 
 type gasSource struct {
 	explosion                                               *childAttack
-	arrow                                                   bool
+	unconditional                                           bool
 	rate                                                    float64
 	duration, perPoison, areaPerPoison, radius, growth, cap float64
 	spawned, peakArea                                       float64
@@ -42,8 +42,8 @@ func (f *fight) preparePoison(m build.Model, groups []*damageGroup) {
 		switch {
 		case s["AcidLevel"] > 0:
 			g.prepareAcid(int(s["AcidLevel"]))
-		case s["PoisonArrowLevel"] > 0:
-			g.preparePoisonArrow(int(s["PoisonArrowLevel"]))
+		case s["PoisonArrowLevel"] > 0 || s["GasGrenadeLevel"] > 0:
+			g.preparePoisonCloud(int(max(s["PoisonArrowLevel"], s["GasGrenadeLevel"])))
 		case s["GasSeconds"] <= 0:
 			continue
 		}
@@ -84,7 +84,7 @@ func (g *damageGroup) prepareAcid(level int) {
 }
 
 func (p *poisonSeries) throw(g *damageGroup) {
-	if g.gas.arrow {
+	if g.gas.unconditional {
 		p.spawnGas(g, 1, g.gas.rate, 1)
 		return
 	}
@@ -125,7 +125,7 @@ func (g *damageGroup) reportGas(s map[string]float64) {
 		return
 	}
 	prefix := fmt.Sprintf("Group%dAcid", g.index)
-	if g.gas.arrow {
+	if g.gas.unconditional {
 		prefix = fmt.Sprintf("Group%dGas", g.index)
 	}
 	s[prefix+"Clouds"] = g.gas.spawned

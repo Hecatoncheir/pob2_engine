@@ -77,7 +77,7 @@ func TestPoisonArrowMissAndGas(t *testing.T) {
 
 func TestOneNecroticPoisonAcrossClouds(t *testing.T) {
 	trap := &damageGroup{link: &linkedAction{}}
-	arrow := &damageGroup{gas: &gasSource{arrow: true}}
+	arrow := &damageGroup{gas: &gasSource{unconditional: true}}
 	p := poisonSeries{clouds: []gasCloud{
 		{owner: trap, end: 10, weight: 2, dps: 3},
 		{owner: arrow, end: 4, weight: 1, dps: 5},

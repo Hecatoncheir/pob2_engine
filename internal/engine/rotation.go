@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	cluster                         *childAttack
+	voltaicHits                     remainder
 	spectral                        *spectralVolley
 	ground                          *jaggedSource
 	groundBonus                     float64
@@ -114,6 +116,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.openControl(m)
 	plan.fight.sacrifice = newSacrifice(m, &r)
 	plan.fight.remnants = remnantsFrom(r.Stats)
+	plan.fight.scrap = scrapFrom(r.Stats)
 	plan.bombEstimate(m.MainGroup, &r)
 	plan.prepareCold(m, &r)
 	plan.windBlades(m, &r, target)
@@ -252,6 +255,9 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 			p.groups = append(p.groups, &part)
 		}
 		return nil
+	}
+	if err := c.prepareCluster(ctx, m, &part); err != nil {
+		return err
 	}
 	part.support.dazzle = part.bonus("ConsumeDaze") > 0
 	part.prepareUses()

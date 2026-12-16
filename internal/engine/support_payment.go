@@ -106,7 +106,7 @@ func (f *fight) consumeFreezeForDamage(g *damageGroup) float64 {
 func (f *fight) directControl(g *damageGroup) {
 	f.cullingHit(g)
 	f.tryDaze(g)
-	if v := g.damage.Stats["ElectrocuteMultiplier"]; v > 0 && g.link == nil {
+	if v := g.damage.Stats["ElectrocuteMultiplier"]; g.link == nil && (v > 0 || f.now < f.hazards.voltaic.end) {
 		f.electricHit(g, g.damage, v, 1+f.hazards.rareUses+int(g.bonus("ExtraElectrocuteUses")))
 	}
 	if n := g.bonus("PerfectEndurance"); n > 0 && g.timing == nil {

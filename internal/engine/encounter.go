@@ -368,6 +368,7 @@ var encounterFields = []encounterField{
 	{"critRecently", "Недавний критический удар", "check"},
 	{"parriedMelee", "Перед боем парирован удар ближнего боя", "check"},
 	{"parriedProjectile", "Перед боем парирован снаряд", "check"},
+	{"remnantDistancePct", "Расстояние до сгустков в процентах от базовой дальности подбора", "float"},
 	{"collectLifeRemnants", "Сразу подбирать сгустки жизни", "check"},
 	{"powerGainedRecently", "Недавно получен заряд энергии", "check"},
 	{"flaskUsed", "За последние 8 с использован флакон", "check"},

@@ -130,6 +130,8 @@ def conditions(key, tags):
     if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike",
                "GasArrow", "PoisonBurstArrow", "DetonatingArrow"}:
         c["hitChance"] = 100
+    if key == "ScrapCollector":
+        c["rotationSeconds"] = 20
     if key == "AscendancyPoisonousConcoction":
         c["targetPoisonStacks"] = 2
     if key=="DarkEffigy":
@@ -160,6 +162,25 @@ def extra_skill(doc, gem_id):
     add(group, {"id": gem_id, "levels": [10]})
 
 
+GRANTED_CASES = {
+    "AscendancyLifeRemnants": ("Witch", "Blood Mage", "1", "2", "54447,59822,8415"),
+    "AscendancyElementalStorm": ("Sorceress", "Stormweaver", "7", "1", "54447,40721,65413,12882"),
+}
+
+
+def granted_trigger(doc, key):
+    base, branch, class_id, branch_id, path = GRANTED_CASES[key]
+    doc.find("Build").attrib.update(className=base, ascendClassName=branch)
+    doc.find("Tree/Spec").attrib.update(classId=class_id, ascendClassId=branch_id, nodes=path)
+    extra_skill(doc, "Metadata/Items/Gems/SkillGemArc")
+    config = doc.find(".//ConfigSet")
+    ET.SubElement(config, "Input", name="ascendancyTrials", number="1")
+    if key == "AscendancyLifeRemnants":
+        ET.SubElement(config, "Input", name="collectLifeRemnants", boolean="true")
+    else:
+        ET.SubElement(config, "Input", name="critChance", number="100")
+
+
 def dart_trigger(doc):
     doc.find("Build").attrib.update(className="Shadow", ascendClassName="Infiltrator")
     doc.find("Tree/Spec").attrib.update(
@@ -182,6 +203,9 @@ def prepare_equipment(doc, key, tags, weapon):
         ET.SubElement(doc.find(".//ConfigSet"),"Input",name="enemyIgnited",boolean="true")
     if key == "AscendancyDartTraps":
         dart_trigger(doc)
+    if key == "ScrapCollector":
+        weapon = "crossbow"
+        extra_skill(doc, "Metadata/Items/Gem/SkillGemGasGrenade")
     if key == "TempestBell":
         extra_skill(doc, "Metadata/Items/Gems/SkillGemIceStrike")
     equip(doc, weapon, key)
@@ -250,6 +274,8 @@ def build(main, profile, support=None, level=10):
         support_conditions(doc, support["id"].split("SupportGem")[-1])
     if key in {"Snipe", "GatheringStorm", "PerfectStrike"}:
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="perfectTiming", boolean="true")
+    if key in GRANTED_CASES:
+        granted_trigger(doc, key)
     prepare_equipment(doc, key, tags, profile.get("weapon"))
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
@@ -261,7 +287,8 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    expected = 2 if active.endswith(("/SkillGemAscendancyDartTraps", "/SkillGemTempestBell")) else 1
+    paired = {"AscendancyDartTraps", "TempestBell", "ScrapCollector", *GRANTED_CASES}
+    expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if r["groups"] != expected or len(groups) != expected:
         raise ValueError(f"Ожидалось групп {expected}, в документе {len(groups)}, в расчёте {r['groups']}")
     if any(not math.isfinite(x) for x in r["stats"].values()):
@@ -294,7 +321,25 @@ def run(args, entries):
 
 
 # Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
+# При расширении каталога сохраняем исходное умение, если пара по-прежнему
+# допустима. Специализированные сценарии ниже заменяют её явно.
+def baseline_pairs():
+    with Path(__file__).with_name("gems-7.7.csv").open(newline="", encoding="utf-8") as stream:
+        return {r["ID"].split("/SupportGem")[-1]: r["Умение"].split("/SkillGem")[-1]
+                for r in csv.DictReader(stream)
+                if "/SupportGem" in r["ID"] and "/SkillGem" in r["Умение"]}
+
+
 PAIRS = {
+    **baseline_pairs(),
+    **dict.fromkeys(("Dissipate", "DissipateTwo", "Magnetism", "Interlude", "InterludeTwo",
+                     "InterludeThree", "AdditionalRemnant", "AdditionalRemnantTwo"),
+                    "AscendancyLifeRemnants"),
+    **dict.fromkeys(("StompingGround", "OpeningMove"), "GatheringStorm"),
+    **dict.fromkeys(("Flow", "DelayedGratification", "DreamersKnell"), "TempestBell"),
+    **dict.fromkeys(("Despoiler", "Domain", "DomainTwo", "DomainThree", "Rime",
+                     "Suffuse", "CloudOfVipers"), "AscendancyPoisonousConcoction"),
+    "ColdMastery": "AscendancyShatteringConcoction",
     **dict.fromkeys(GROUND_CASES, "VaultingImpact"),
     # Сравнение с предыдущим снимком сохраняет исходное умение, даже когда
     # первым подходящим в каталоге становится другая стрела.

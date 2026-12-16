@@ -9,7 +9,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
-func prepareRemnants(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, source string) {
+func prepareRemnants(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, local modifier.List, source string) {
 	if !r.Modifiers.Resolve("LifeRemnantsGranted", nil).Known {
 		warn(r, source, "«Сгустки жизни» требуют узел восхождения «Кровопускание».")
 		return
@@ -21,11 +21,18 @@ func prepareRemnants(m build.Model, r *calculation.Result, g build.Gem, a client
 		return
 	}
 	s := r.Stats
-	s["LifeRemnantGain"] = r.Modifiers.Resolve("RemnantEffect", nil).Apply(gain, modifier.Floor)
+	s["LifeRemnantGain"] = remnantGain(local, r.Modifiers, gain)
+	s["LifeRemnantDelaySeconds"] = local.Resolve("RemnantDelayMS", nil).Base / 1000
+	s["LifeRemnantExtraChance"] = min(100, local.Resolve("RemnantExtraChance", nil).Base)
+	s["LifeRemnantPickupRangePct"] = local.Resolve("RemnantPickupRange", nil).Increased
 	s["LifeRemnantInterval"] = v["life_remnants_spawn_remnant_on_hit_vs_enemy_every_X_ms"] / 1000
 	const key = "life_remnants_chance_to_spawn_orb_on_killing_enemy_%"
 	s["LifeRemnantKillChance"] = min(100, v[key]+a.Quality[key]*float64(g.Quality)/1000)
 	s["LifeRemnantDuration"] = v["base_remnant_duration_ms"] / 1000
+	if configured(m, "remnantDistancePct", 0) > 100+s["LifeRemnantPickupRangePct"] {
+		diagnostic(r, "info", source, "Сгустки жизни за пределами дальности подбора.")
+		return
+	}
 	if m.Config["collectLifeRemnants"].Value == "true" {
 		s["CollectLifeRemnants"] = 1
 		assumption(r, source, "Сгустки подбираются сразу. Для попаданий используется одна цель, для убийств — заданная частота.")
@@ -35,7 +42,9 @@ func prepareRemnants(m build.Model, r *calculation.Result, g build.Gem, a client
 }
 
 type lifeRemnants struct {
-	hits, kills                              remainder
+	hits, kills, extra                       remainder
+	delay, chance, bonus                     float64
+	pending                                  []float64
 	next, interval, probability, gain, limit float64
 	fromHit, fromKill, restored, peak        float64
 	collect                                  bool
@@ -43,7 +52,7 @@ type lifeRemnants struct {
 
 func remnantsFrom(s map[string]float64) lifeRemnants {
 	// В подсказке Overflow клиента 27353744 указан предел в полтора максимума.
-	return lifeRemnants{interval: s["LifeRemnantInterval"], probability: s["LifeRemnantKillChance"] / 100,
+	return lifeRemnants{delay: s["LifeRemnantDelaySeconds"], chance: s["LifeRemnantExtraChance"] / 100, interval: s["LifeRemnantInterval"], probability: s["LifeRemnantKillChance"] / 100,
 		gain: s["LifeRemnantGain"], limit: math.Floor(1.5 * s["LifeUnreserved"]), collect: s["CollectLifeRemnants"] > 0}
 }
 
@@ -75,9 +84,21 @@ func (v *lifeRemnants) kill(f *fight) {
 }
 
 func (v *lifeRemnants) pickup(f *fight) {
+	extra := v.extra.take(v.chance)
+	v.bonus += extra
 	if !v.collect {
 		return
 	}
+	for range int(1 + extra) {
+		if v.delay > 0 {
+			v.pending = append(v.pending, f.now+v.delay)
+		} else {
+			v.restore(f)
+		}
+	}
+}
+
+func (v *lifeRemnants) restore(f *fight) {
 	// Бюджет исключает последнюю единицу жизни, которую нельзя потратить.
 	n := min(v.gain, max(0, v.limit-1-f.life.current))
 	f.life.current += n
@@ -93,6 +114,8 @@ func (v *lifeRemnants) report(s map[string]float64, remaining float64) {
 	s["LifeRemnantsFromHits"] = v.fromHit
 	s["LifeRemnantsFromKills"] = v.fromKill
 	s["LifeRemnantsRestored"] = v.restored
+	s["LifeRemnantBonusCount"] = v.bonus
+	s["LifeRemnantsPending"] = float64(len(v.pending))
 	s["LifeOverflowPeak"] = v.peak
 	if v.collect {
 		s["RotationLifeRemaining"] = min(v.limit, remaining)

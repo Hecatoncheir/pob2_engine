@@ -130,6 +130,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.bellContact(g)
 	f.barbedHit(g)
 	f.directControl(g)
+	f.voltaicHit(g)
 	f.hitWindows(g, prior, frozen)
 	f.openExposure(g, prior, frozen)
 	if v := g.bonus("RageOnMeleeHit"); v > 0 && f.now+timeEpsilon >= f.rageReady {
@@ -398,7 +399,7 @@ func (c slamCascade) report(r *calculation.Result) {
 func (f *fight) consumeAmmo(g *damageGroup) {
 	if g.grenade != nil {
 		g.grenade.refill(f.now, g.damage.Stats)
-		g.grenade.take(f.now, g.damage.Stats)
+		f.useOrdnance(g.grenade, g.damage.Stats)
 	}
 	if g.damage.Stats["BoltCount"] > 0 {
 		g.ammoCredit += g.damage.Stats["AmmoSaveChance"]
@@ -471,12 +472,10 @@ func (f *fight) cycle(manual []*damageGroup) {
 
 func (f *fight) readyFor(g *damageGroup) bool {
 	if g.grenade != nil {
-		g.grenade.refill(f.now, g.damage.Stats)
-		return g.grenade.stock > 0
+		return f.stockReady(g.grenade, g.damage.Stats)
 	}
 	if g.link != nil {
-		g.link.refill(f.now, g.damage.Stats)
-		return g.link.stock > 0
+		return f.stockReady(&g.link.useStock, g.damage.Stats)
 	}
 	if !f.hazards.active && !f.independent {
 		return true
@@ -696,7 +695,7 @@ func (f *fight) activateDetonators(g *damageGroup) {
 	if s["DetonatingStages"] < s["DetonatingStageLimit"] {
 		return
 	}
-	detonator := clientmeta.HasTag(g.id, "Detonator")
+	detonator := s["GrenadeDetonator"] > 0 || clientmeta.HasTag(g.id, "Detonator")
 	if g.detonator {
 		f.detonate()
 	} else if detonator {

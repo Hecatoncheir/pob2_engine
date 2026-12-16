@@ -78,6 +78,8 @@ def run(engine, folder):
         thorn_cases(client, files)
         ground_cases(client, files)
         spectral_cases(client, files)
+        granted_cases(client, files)
+        grenade_cases(client, files)
     finally:
         client.p.stdin.close()
         client.p.wait(15)
@@ -113,6 +115,39 @@ def arrow_cases(client, files):
         compare(client, files, "SkillGemGasArrow", key, early, full, extra="SkillGemDetonatingArrow")
     compare(client, files, "SkillGemPoisonBurstArrow", "FullAilmentDPS",
             {"hitChance": 0}, {"hitChance": 100})
+
+
+def grenade_cases(client, files):
+    for stat, expected in (("OrdnanceSpent", [0, 1]), ("Group2Uses", [10, 11])):
+        compare(client, files, "SkillGemScrapCollector", stat,
+                {"skipRemnants": True}, {"skipRemnants": False}, expected=expected)
+    before, after = {"rotationSeconds": 1}, {"rotationSeconds": 10}
+    compare(client, files, "SkillGemGasGrenade", "Group1GasClouds",
+            before, after, expected=[0, 6])
+    compare(client, files, "SkillGemGasGrenade", "Group1GasExplosions",
+            before, after, extra="SkillGemExplosiveShot", expected=[0, 3])
+    compare(client, files, "SkillGemVoltaicGrenade", "Electrocutions",
+            {"hitChance": 0, "electrocutionThreshold": 1},
+            {"hitChance": 100, "electrocutionThreshold": 1}, expected=[0, 1])
+    compare(client, files, "SkillGemClusterGrenade", "Group1ClusterGrenadeMiniPlayerStrikes",
+            {"clusterGrenadeHits": 0}, {"clusterGrenadeHits": 3}, expected=[0, 3])
+    compare(client, files, "SkillGemClusterGrenade", "FullDPS",
+            {"consumedHeat": False}, {"consumedHeat": True})
+
+
+def granted_cases(client, files):
+    storm = "SkillGemAscendancyElementalStorm"
+    blood = "SkillGemAscendancyLifeRemnants"
+    compare(client, files, storm, "Group1Uses", {"critChance": 0}, {"critChance": 100}, expected=[0, 3])
+    compare(client, files, blood, "LifeRemnantsRestored",
+            {"collectLifeRemnants": False}, {"collectLifeRemnants": True}, expected=[0, 336])
+    for key, stat in [(blood, "LifeRemnantsGranted"), (storm, "ElementalStormDPS")]:
+        doc = ET.parse(files[key]).getroot()
+        doc.find("Build").set("ascendClassName", "None")
+        doc.find("Tree/Spec").attrib.update(ascendClassId="0", nodes="54447")
+        stats, issues = report(client, doc)
+        if "unsupported" not in issues or stats.get(stat, 0) != 0:
+            raise ValueError((key, stat, issues, stats.get(stat)))
 
 
 def spectral_cases(client, files):

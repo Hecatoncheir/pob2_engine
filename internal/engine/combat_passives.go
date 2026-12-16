@@ -159,6 +159,9 @@ func grenadePassives(r *calculation.Result) {
 	delay.Increased += r.Modifiers.Resolve("GrenadeDetonationTime", nil).Increased
 	s["GrenadeFuseSeconds"] = delay.Apply(s["GrenadeFuseSeconds"], modifier.Exact)
 	s["ChildFuseSeconds"] = delay.Apply(s["ChildFuseSeconds"], modifier.Exact)
+	if s["MiniFuseSeconds"] > 0 {
+		s["MiniFuseSeconds"] = delay.Apply(s["MiniFuseSeconds"], modifier.Exact)
+	}
 	s["StoredUses"] += r.Modifiers.Resolve("ExtraCooldownUses", nil).Base + r.Modifiers.Resolve("GrenadeCooldownUses", nil).Base
 	if r.Modifiers.Resolve("DoubleCooldownUses", nil).Known {
 		s["StoredUses"] *= 2

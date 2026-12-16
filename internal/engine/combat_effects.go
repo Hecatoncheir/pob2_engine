@@ -2,6 +2,7 @@ package engine
 
 import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
@@ -51,6 +52,9 @@ func (f *fight) logHitEffects(d native.SkillDamage, prior float64, frozen bool) 
 }
 
 func (f *fight) electricHit(g *damageGroup, d native.SkillDamage, multiplier float64, uses int) {
+	if multiplier == 0 && f.now < f.hazards.voltaic.end && !d.Mods.Resolve("CannotElectrocute", nil).Known {
+		multiplier = d.Mods.Resolve("ElectrocuteBuildup", nil).Apply(1, modifier.Exact)
+	}
 	v := &f.hazards.electric
 	before := v.count
 	v.hit(f.now, d, multiplier, uses)
