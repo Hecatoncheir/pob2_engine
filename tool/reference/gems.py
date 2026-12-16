@@ -127,6 +127,8 @@ TRIGGERS = {
 
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
+    if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike"}:
+        c["hitChance"] = 100
     if key == "AscendancyPoisonousConcoction":
         c["targetPoisonStacks"] = 2
     if key=="DarkEffigy":
@@ -149,16 +151,20 @@ def conditions(key, tags):
     return c
 
 
+def extra_skill(doc, gem_id):
+    group = ET.SubElement(
+        doc.find(".//SkillSet"), "Skill", enabled="true", mainActiveSkill="1",
+        includeInFullDPS="true",
+    )
+    add(group, {"id": gem_id, "levels": [10]})
+
+
 def dart_trigger(doc):
     doc.find("Build").attrib.update(className="Shadow", ascendClassName="Infiltrator")
     doc.find("Tree/Spec").attrib.update(
         classId="4", ascendClassId="2", nodes="44683,45406,56451,38263"
     )
-    group = ET.SubElement(
-        doc.find(".//SkillSet"), "Skill", enabled="true", mainActiveSkill="1",
-        includeInFullDPS="true",
-    )
-    add(group, {"id": "Metadata/Items/Gems/SkillGemConcussiveTrap", "levels": [10]})
+    extra_skill(doc, "Metadata/Items/Gems/SkillGemConcussiveTrap")
     ET.SubElement(doc.find(".//ConfigSet"), "Input", name="ascendancyTrials", number="1")
 
 
@@ -175,6 +181,8 @@ def prepare_equipment(doc, key, tags, weapon):
         ET.SubElement(doc.find(".//ConfigSet"),"Input",name="enemyIgnited",boolean="true")
     if key == "AscendancyDartTraps":
         dart_trigger(doc)
+    if key == "TempestBell":
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemIceStrike")
     equip(doc, weapon, key)
 
 
@@ -216,6 +224,8 @@ def build(main, profile, support=None, level=10):
     if support:
         add(skill, support)
         support_conditions(doc, support["id"].split("SupportGem")[-1])
+    if key in {"Snipe", "GatheringStorm", "PerfectStrike"}:
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="perfectTiming", boolean="true")
     prepare_equipment(doc, key, tags, profile.get("weapon"))
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
@@ -226,7 +236,8 @@ def check(client, xml):
     r = client.check(xml, {})
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
-    expected = 2 if groups[0].find("Gem").get("gemId").endswith("/SkillGemAscendancyDartTraps") else 1
+    active = groups[0].find("Gem").get("gemId")
+    expected = 2 if active.endswith(("/SkillGemAscendancyDartTraps", "/SkillGemTempestBell")) else 1
     if r["groups"] != expected or len(groups) != expected:
         raise ValueError(f"Ожидалось групп {expected}, в документе {len(groups)}, в расчёте {r['groups']}")
     if any(not math.isfinite(x) for x in r["stats"].values()):
@@ -260,6 +271,11 @@ def run(args, entries):
 
 # Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
 PAIRS = {
+    "AilithLineage": "TempestBell",
+    "Perfection": "Snipe",
+    "WindowOfOpportunity": "Snipe",
+    "WindowOfOpportunityTwo": "Snipe",
+    "PerfectedEndurance": "Snipe",
     **{key: skill for key, (skill, _) in ARMOUR_CASES.items()},
     "Ambrosia": "Spark",
     "AmbrosiaTwo": "Spark",

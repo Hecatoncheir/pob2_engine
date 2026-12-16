@@ -40,6 +40,9 @@ func (u *useEffects) report(s map[string]float64, prefix string) {
 }
 
 func (f *fight) availableCombo(g *damageGroup) float64 {
+	if g.bell != nil {
+		return math.Floor(g.bell.combo)
+	}
 	return max(0, math.Floor(g.bonus("InitialCombo")+f.meleeHits+g.support.extra-g.support.ignored))
 }
 
@@ -88,6 +91,9 @@ func (f *fight) useSupport(g *damageGroup) {
 
 func (f *fight) comboFactor(g *damageGroup) float64 {
 	limit, need := g.bonus("ComboLimit"), g.bonus("FinisherNeed")
+	if g.bell != nil {
+		need = g.bell.need
+	}
 	if limit+need == 0 {
 		return 1
 	}

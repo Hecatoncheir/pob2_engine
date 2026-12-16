@@ -30,15 +30,14 @@ def report(client, doc):
 
 def verify(client, xml, case, skills):
     doc = ET.parse(xml).getroot()
-    if "skill" in case:
-        # Для переноса берём исходный камень и всё снаряжение выбранного умения.
-        support = doc.findall(".//Gem")[-1]
-        doc = ET.parse(skills[case["skill"]]).getroot()
-        doc.find(".//Skill").append(support)
-    with_conditions(doc, case["inputs"])
-    gem = doc.findall(".//Gem")[-1]
+    gem = doc.find(".//Skill").findall("Gem")[-1]
     if not gem.get("gemId").endswith("/SupportGem" + case["gem"]):
         raise ValueError(f"В файле {xml.name} нет ожидаемой поддержки")
+    if "skill" in case:
+        # При переносе меняются умение и снаряжение. Проверяем ту же поддержку.
+        doc = ET.parse(skills[case["skill"]]).getroot()
+        doc.find(".//Skill").append(gem)
+    with_conditions(doc, case["inputs"])
     gem.set("enabled", "false")
     before, _ = report(client, doc)
     gem.set("enabled", "true")

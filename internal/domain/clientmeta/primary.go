@@ -18,6 +18,9 @@ func directWeapon(c Chain) string {
 		return "concoction"
 	}
 	a := c.Root
+	if !c.Unused && a.Has("PerfectTiming") {
+		return TimedWeapon(a.ID)
+	}
 	if c.Unused || a.Kind != "attack" || len(c.Categories) != 1 || len(a.Parts) == 0 {
 		return ""
 	}
@@ -34,7 +37,7 @@ func primaryAttack(c Chain) []Attack {
 	if weapon == "" {
 		return nil
 	}
-	p := c.Root.Parts[0]
+	p := c.Root.primaryPart()
 	if len(p.Damage) == 0 || p.Has("base_deal_no_damage") {
 		return nil
 	}
@@ -54,4 +57,11 @@ func primaryAttack(c Chain) []Attack {
 		a.Damage[level] = int(damage)
 	}
 	return []Attack{a}
+}
+
+func (a Action) primaryPart() Part {
+	if a.ID == "TempestBellPlayer" && len(a.Parts) == 3 {
+		return a.Parts[1]
+	}
+	return a.Parts[0]
 }

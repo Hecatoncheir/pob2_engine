@@ -136,5 +136,10 @@
   {"gem":"Corrosion","inputs":{},"stat":"PoisonArmourBreak","expected":78.50825581395345},
   {"gem":"BrittleArmour","inputs":{},"stat":"FrozenArmourBreak","expected":40.710734031720676},
   {"gem":"BreachlordsRift","inputs":{},"stat":"FullDPS","expected":23.864241677512993},
-  {"gem":"StyrnsFerocity","inputs":{},"stat":"CrushedArmourBreak","expected":59.982559093743966}
+  {"gem":"StyrnsFerocity","inputs":{},"stat":"CrushedArmourBreak","expected":59.982559093743966},
+  {"gem":"WindowOfOpportunity","inputs":{},"stat":"FullDPS","expected":21.62116713528734},
+  {"gem":"WindowOfOpportunityTwo","inputs":{},"stat":"FullDPS","expected":24.1862967556829},
+  {"gem":"Perfection","inputs":{},"stat":"FullDPS","expected":17.798257853778438},
+  {"gem":"PerfectedEndurance","inputs":{},"stat":"EnduranceChargesGained","expected":3},
+  {"gem":"AilithLineage","inputs":{},"stat":"PowerChargesGained","expected":3}
 ]

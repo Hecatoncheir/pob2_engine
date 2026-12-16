@@ -191,7 +191,10 @@ func childBase(d native.SkillDamage, a clientmeta.Action, level int, unique bool
 }
 
 func childDamage(d native.SkillDamage, a clientmeta.Action, level int, unique bool) native.SkillDamage {
-	d = childBase(d, a, level, unique)
+	return partDamage(childBase(d, a, level, unique), a, level)
+}
+
+func partDamage(d native.SkillDamage, a clientmeta.Action, level int) native.SkillDamage {
 	p := a.Parts[0]
 	values := (linkedHit{}).ranges(d, p)
 	crit, bonus := native.CriticalStats(d.Mods, childScope(a, "physical"))

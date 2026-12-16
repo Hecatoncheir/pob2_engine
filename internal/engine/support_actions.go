@@ -54,6 +54,7 @@ func when(keys string, op supportOp) supportOp {
 func (a supportAction) input(key string) float64 { return configured(a.m, key, 0) }
 
 var supportActions = map[string]supportOp{
+	"gain_X_perfection_on_successful_perfect_timing":                                                flat("GainPerfection"),
 	"support_increased_armour_break_armour_break_amount_+%_final":                                   more("ArmourBreak"),
 	"support_demolisher_physical_damage_taken_+%_on_fully_armour_breaking_up_to_20%":                flat("SmeltingOnBreak"),
 	"skill_consume_frenzy_charge_to_armour_break_for_%_of_physical_damage":                          flat("FrenzyBreak"),

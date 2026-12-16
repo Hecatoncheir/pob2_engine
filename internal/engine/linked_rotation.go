@@ -339,7 +339,7 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 	h.extraFire = f.gains.fire.at(f.now)
 	d := f.grantHit(g, h.hit(f.againstArmour(g), act, act.Parts[index]))
 	d = f.applyElementalExposure(d)
-	d = g.armour.empower(d)
+	d = g.armour.empower(d).Scaled(f.perfection.factor(f.now))
 	if weight < 1 {
 		// Средний урон вероятностного взрыва не создаёт гарантированное
 		// вторичное событие (похищение, заряд или запуск дротика).
@@ -491,29 +491,37 @@ func (p *rotationPlan) orderFreezingTraps(m build.Model, r *calculation.Result) 
 func (f *fight) nextUse(groups []*damageGroup) float64 {
 	next := f.seconds
 	for _, g := range groups {
-		if g.grenade != nil {
-			if f.readyFor(g) {
-				return f.now
-			}
-			next = min(next, g.grenade.next)
-			continue
-		}
-		if g.link == nil {
-			if f.independent && f.readyFor(g) {
-				return f.now
-			}
-			next = min(next, max(g.ready, f.now))
-			continue
-		}
-		if g.link.stock > 0 {
+		next = min(next, f.groupReadyAt(g))
+		if next <= f.now {
 			return f.now
 		}
-		next = min(next, max(f.now, g.link.next))
 	}
 	if f.hazards.kills.interval > 0 {
 		next = min(next, f.hazards.kills.next)
 	}
 	return next
+}
+
+func (f *fight) groupReadyAt(g *damageGroup) float64 {
+	if g.bell != nil {
+		return g.bell.nextUse(f.now, g.ready, f.seconds)
+	}
+	if g.grenade != nil {
+		if f.readyFor(g) {
+			return f.now
+		}
+		return g.grenade.next
+	}
+	if g.link != nil {
+		if g.link.stock > 0 {
+			return f.now
+		}
+		return max(f.now, g.link.next)
+	}
+	if f.independent && f.readyFor(g) {
+		return f.now
+	}
+	return max(g.ready, f.now)
 }
 
 func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {

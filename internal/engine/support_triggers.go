@@ -318,3 +318,13 @@ func (w *combatGains) report(s map[string]float64) {
 		s["EstimatedHeavyStuns"] = w.stuns
 	}
 }
+
+// Цель остаётся на заряженной земле. Обычный шок и шок от поверхности
+// не суммируются. При перекрытии учитываем сильнейший из них.
+func groundShock(shock float64, s map[string]float64) float64 {
+	if s["ShockedGroundActiveSeconds"] <= 0 || s["RotationSeconds"] <= 0 {
+		return shock
+	}
+	fraction := min(1, s["ShockedGroundActiveSeconds"]/s["RotationSeconds"])
+	return shock + max(0, clientmeta.Ailments().ShockPct-shock)*fraction
+}

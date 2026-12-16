@@ -252,6 +252,10 @@ func (g *damageGroup) attackTime() float64 {
 }
 
 func (f *fight) strike(g *damageGroup, factor float64) {
+	if g.timing != nil {
+		f.releaseTimed(g, factor)
+		return
+	}
 	if g.basic != nil {
 		f.basicStrike(g, factor)
 		return

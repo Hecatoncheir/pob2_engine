@@ -9,7 +9,7 @@ from gems import Client
 from support_scenarios import report, with_conditions
 
 
-def compare(client, files, name, stat, low, high, *, extra=None, automatic=False):
+def compare(client, files, name, stat, low, high, *, extra=None, automatic=False, expected=None):
     doc = ET.parse(files[name]).getroot()
     if extra:
         doc.find(".//SkillSet").append(ET.parse(files[extra]).find(".//Skill"))
@@ -23,6 +23,8 @@ def compare(client, files, name, stat, low, high, *, extra=None, automatic=False
         if issues:
             raise ValueError((name, inputs, issues))
         values.append(stats.get(stat, 0))
+    if expected is not None and values != expected:
+        raise ValueError((name, stat, values, expected))
     if not values[1] > values[0]:
         raise ValueError((name, stat, values))
     print(name, stat, *values)
@@ -71,9 +73,27 @@ def run(engine, folder):
                 extra="SkillGemHeartOfIce")
         compare(client, files, "SupportGemTulsAvalanche", "Group1BrokenSeals",
                 {"blockRate": 0}, {"blockRate": 2})
+        timed_cases(client, files)
     finally:
         client.p.stdin.close()
         client.p.wait(15)
+
+
+def timed_cases(client, files):
+    for name in ("Snipe", "PerfectStrike", "GatheringStorm"):
+        compare(client, files, "SkillGem" + name, "FullDPS",
+                {"perfectTiming": False}, {"perfectTiming": True})
+    compare(client, files, "SkillGemSnipe", "Group1FrozenExplosions",
+            {"enemyFrozen": False}, {"enemyFrozen": True}, expected=[0, 1])
+    compare(client, files, "SkillGemSnipe", "ManaCost",
+            {"supportChannelSeconds": 1}, {"supportChannelSeconds": 2}, expected=[25, 50])
+    compare(client, files, "SkillGemGatheringStorm", "Group1GatheringStormExplodePlayerTriggers",
+            {"nearbyEnemies": 0}, {"nearbyEnemies": 1})
+    compare(client, files, "SkillGemTempestBell", "Group1TempestBellShockwavePlayerDPS",
+            {"bellFireAilments": 0}, {"bellFireAilments": 1})
+    compare(client, files, "SkillGemTempestBell", "Group1BellsDetonated",
+            {"perfectTiming": False, "baseCombo": 4}, {"perfectTiming": True, "baseCombo": 4},
+            extra="SkillGemGatheringStorm", expected=[0, 1])
 
 
 if __name__ == "__main__":

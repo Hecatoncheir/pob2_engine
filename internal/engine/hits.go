@@ -98,6 +98,7 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		return ""
 	}
 	action := attacks[index]
+	action = chooseTimedPart(m, r, g, action, source)
 	if action.Weapon == "concoction" {
 		return flaskHit(m, r, source, g, action)
 	}
@@ -136,6 +137,9 @@ func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, 
 	}
 	item := "weapon." + main.definition.ID
 	w := main.weapon
+	if action.Effect == "PerfectStrikePlayer" && off.matchesWeapon("mace") {
+		w = pairedStrike(*w, *off.weapon, r, source, g)
+	}
 	r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"] = w.Min, w.Max
 	r.Stats["WeaponSpeed"] = w.Speed
 	if action.Weapon == "dagger" {
@@ -164,6 +168,13 @@ func attackEquipment(m build.Model, main, off equipment, kind, skill string) boo
 	if main.weapon == nil || main.unverified || off.unverified {
 		return false
 	}
+	if canPairStrike(main, off, skill) {
+		return true
+	}
+	return passiveWeapon(m, main, off, kind, skill)
+}
+
+func passiveWeapon(m build.Model, main, off equipment, kind, skill string) bool {
 	early := earlyPassives(m)
 	if kind == "bow" && main.matchesWeapon("bow") && early.Resolve("WandBow", nil).Known {
 		return off.categoryIs("/Wands/", "wands", "жезлы")
@@ -284,7 +295,7 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	if a.Weapon == "crossbow" {
 		return
 	}
-	if clientmeta.BasicAttack(a.Effect) || a.Weapon == "concoction" {
+	if clientmeta.BasicAttack(a.Effect) || a.Weapon == "concoction" || clientmeta.TimedWeapon(a.Effect) != "" || a.Effect == "TempestBellSlamPlayer" {
 		return
 	}
 	if attackRule(a.Effect) {

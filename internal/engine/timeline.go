@@ -127,6 +127,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.expression.trigger(f.now, g)
 	f.charges.onHit(f.now, g)
 	f.supportHit(g)
+	f.bellContact(g)
 	f.directControl(g)
 	f.hitWindows(g, prior, frozen)
 	f.openExposure(g, prior, frozen)
@@ -456,7 +457,7 @@ func (f *fight) cycle(manual []*damageGroup) {
 			return
 		}
 		f.steps++
-		if !f.readyFor(g) {
+		if !g.bell.ready(f.now) || !f.readyFor(g) {
 			continue
 		}
 		f.act(g)
@@ -503,6 +504,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 		s["ConduitPresenceSeconds"] = p.duration(0, f.seconds)
 	}
 	f.cascade.report(r)
+	f.perfection.report(s)
 	f.report(s)
 	f.finishDefence(s)
 	f.recent.report(s)
@@ -548,6 +550,8 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	g.reportBolts(s, prefix)
 	g.support.report(s, prefix)
 	g.reportAcid(s)
+	g.reportTiming(s, prefix)
+	g.bell.report(s, prefix)
 	g.reportSmallFlasks(s, prefix, seconds)
 	g.reportSeals(s, prefix)
 	if g.vampiricHits > 0 {
@@ -659,6 +663,7 @@ func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	}
 	g.lastHit = f.now
 	f.recent.strike(g, f.seconds-f.now)
+	factor *= f.perfection.factor(f.now)
 	factor = f.passiveHit(g, factor*g.supportFactor()*f.consumeFreezeForDamage(g))
 	if g.flask.bleed > 0 {
 		bleedMore += g.flask.bleed * (1 + bleedMore/100)

@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	bell                            *tempestBell
+	timing                          *timedRelease
 	acid                            *acidFlask
 	timedPoison                     bool
 	poisonDamage                    float64
@@ -134,6 +136,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		return r, err
 	}
 	plan.prepareChildren(m, &r, false)
+	plan.prepareBells(m, &r)
 	plan.fight.preparePoison(m, plan.groups)
 	plan.preparePresence(m, &r)
 	if len(plan.groups) > 0 {
@@ -388,6 +391,7 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 	}
 	g.prepareGrenade()
 	g.prepareSeries(m, r)
+	g.prepareTiming(m, r)
 	g.prepareSpellEvents(m, r)
 	g.prepareEffigy()
 	warnThreshold(r, skill.Stats, target)
@@ -458,6 +462,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 	parts, best, common := contributions(groups, s)
 	wound := woundEffect(groups, parts, s)
 	withered := groups[0].damage.Target.Withered
+	common.Shock = groundShock(common.Shock, s)
 	hit, dot := common.Multipliers(withered)
 	witherTaken := common.WitheredTaken(withered)
 	if witherTaken > 0 {

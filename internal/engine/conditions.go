@@ -223,6 +223,7 @@ func recordHitRate(r *calculation.Result, result *native.Damage, attack, valid b
 		return
 	}
 	rate := boltRate(r, result.Rate)
+	rate = finishChannelCost(r, rate)
 	if rate <= 0 {
 		return
 	}

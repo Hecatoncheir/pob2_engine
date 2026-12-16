@@ -29,6 +29,8 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	bells                                  []*tempestBell
+	perfection                             perfectionBuff
 	poison                                 *poisonSeries
 	poolMisses                             float64
 	flasks                                 flaskBudget
