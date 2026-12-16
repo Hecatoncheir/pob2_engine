@@ -16,6 +16,7 @@ import (
 const bloodiedBlade = "ChannelledBloodiedBladePlayer"
 
 type attackSeries struct {
+	form                                              *formSeries
 	follow                                            *followup
 	final                                             clientmeta.Part
 	finalHits                                         float64
@@ -49,7 +50,7 @@ func attackRule(effect string) bool {
 		"IceShotPlayer", "LightningArrowPlayer", "VaultingImpactPlayer", "WaveOfFrostPlayer", "ShieldWallPlayer":
 		return true
 	}
-	return false
+	return clientmeta.FormAttack(effect)
 }
 
 func usesSeries(choice clientmeta.Attack) bool {
@@ -132,6 +133,10 @@ func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem buil
 	}
 	if a.id == "FallingThunderPlayer" {
 		assumption(r, "attack.thunder", "По основной цели учитывается удар. Снаряды от потраченных зарядов рассчитаны отдельно по соседним противникам, по одному на цель.")
+	}
+	if clientmeta.FormAttack(a.id) {
+		g.prepareForm(m, r)
+		return
 	}
 	a.configure(g, r)
 	a.setupFollowup(g, r, gem, clientmeta.Actions(g.id)[0].Root)
@@ -285,6 +290,10 @@ func (f *fight) deliverAttack(g *damageGroup, factor float64) {
 		f.strikeOnce(g, factor)
 		return
 	}
+	if a.form != nil {
+		f.formStrike(g, factor)
+		return
+	}
 	f.seriesStrike(g, a, factor)
 }
 
@@ -410,6 +419,9 @@ func (f *fight) applyStance(g *damageGroup) {
 func (a *attackSeries) report(s map[string]float64, g *damageGroup, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", g.index)
 	s[prefix+"Followups"] = a.secondaryHits
+	if a.form != nil {
+		a.form.report(s, prefix)
+	}
 	if a.finalHits > 0 {
 		s[prefix+"FinalStrikes"] = a.finalHits
 	}

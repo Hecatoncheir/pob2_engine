@@ -56,7 +56,17 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	a := chains[0].Root
-	switch a.ID {
+	if weaponQuality(a.ID) {
+		return true
+	}
+	for key := range a.Quality {
+		return otherQuality(r, g, source, a, key)
+	}
+	return false
+}
+
+func weaponQuality(id string) bool {
+	switch id {
 	case "DetonatingArrowPlayer", "PoisonBurstArrowPlayer", "TempestBellPlayer", "SnipePlayer", "GatheringStormPlayer", "PerfectStrikePlayer":
 		return true
 	case "ExplosiveConcoctionPlayer", "ShatteringConcoctionPlayer", "FulminatingConcoctionPlayer", "EarthquakePlayer", "StormcallerArrowPlayer", "FangsOfFrostPlayer", "DisengagePlayer", "EscapeShotPlayer", "LightningSpearPlayer":
@@ -64,37 +74,42 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer", "StormWavePlayer", "GaleStrikePlayer", "WhirlingAssaultPlayer", "TempestFlurryPlayer", "RakePlayer", "SeismicCryPlayer":
 		return true
 	}
-	for key := range a.Quality {
-		value := a.QualityBonus(g.Quality, key)
-		if key == "active_skill_base_area_of_effect_radius" && len(a.Parts) > 0 {
-			base := a.Parts[0].Stats[key]
-			if (a.ID == "ExplosiveSpearPlayer" || a.ID == "EngagePlayer") && len(a.Parts) > 1 {
-				base = a.Parts[1].Stats[key]
-			}
-			if base <= 0 {
-				return false
-			}
-			r.Stats["BaseRadiusWithQuality"] = base + value
-			r.Stats["QualityRadius"] = value
-			assumption(r, source+".quality", "Радиус рассчитан в единицах клиента. Число целей и повторов от площади не выводится.")
-			return true
+	return clientmeta.FormAttack(id)
+}
+
+func otherQuality(r *calculation.Result, g build.Gem, source string, a clientmeta.Action, key string) bool {
+	value := a.QualityBonus(g.Quality, key)
+	if key == "active_skill_base_area_of_effect_radius" && len(a.Parts) > 0 {
+		return radiusQuality(r, source, a, key, value)
+	}
+	if metric := eventQuality[key]; metric != "" {
+		r.Stats[metric] = value
+		if metric == "EchoChance" {
+			assumption(r, source+".quality", "Шанс эха накапливается между ручными сотворениями. Повтор занимает время и не оплачивается второй раз.")
 		}
-		if metric := eventQuality[key]; metric != "" {
-			r.Stats[metric] = value
-			if metric == "EchoChance" {
-				assumption(r, source+".quality", "Шанс эха накапливается между ручными сотворениями. Повтор занимает время и не оплачивается второй раз.")
-			}
-			return true
-		}
-		effect, ok := qualityByAction[key]
-		if !ok {
-			return false
-		}
-		r.Stats[effect.metric] = value
-		r.Modifiers.Add(effect.stat, effect.kind, value, source+".quality")
 		return true
 	}
-	return false
+	effect, ok := qualityByAction[key]
+	if !ok {
+		return false
+	}
+	r.Stats[effect.metric] = value
+	r.Modifiers.Add(effect.stat, effect.kind, value, source+".quality")
+	return true
+}
+
+func radiusQuality(r *calculation.Result, source string, a clientmeta.Action, key string, value float64) bool {
+	base := a.Parts[0].Stats[key]
+	if (a.ID == "ExplosiveSpearPlayer" || a.ID == "EngagePlayer") && len(a.Parts) > 1 {
+		base = a.Parts[1].Stats[key]
+	}
+	if base <= 0 {
+		return false
+	}
+	r.Stats["BaseRadiusWithQuality"] = base + value
+	r.Stats["QualityRadius"] = value
+	assumption(r, source+".quality", "Радиус рассчитан в единицах клиента. Число целей и повторов от площади не выводится.")
+	return true
 }
 
 func spellFlag(id string, variant int, flag string) bool {

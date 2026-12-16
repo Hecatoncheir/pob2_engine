@@ -176,6 +176,9 @@ func attackEquipment(m build.Model, main, off equipment, kind, skill string) boo
 
 func passiveWeapon(m build.Model, main, off equipment, kind, skill string) bool {
 	early := earlyPassives(m)
+	if kind == "talisman" {
+		return main.matchesWeapon(kind) && early.Resolve("SceptreTalisman", nil).Known && off.categoryIs("/Sceptres/", "sceptres", "скипетры") && off.rarity != "UNIQUE" && off.rarity != "УНИКАЛЬНЫЙ"
+	}
 	if kind == "bow" && main.matchesWeapon("bow") && early.Resolve("WandBow", nil).Known {
 		return off.categoryIs("/Wands/", "wands", "жезлы")
 	}
@@ -189,6 +192,7 @@ func passiveWeapon(m build.Model, main, off equipment, kind, skill string) bool 
 }
 
 var weaponNames = map[string]string{
+	"talisman":   "талисман",
 	"concoction": "флакон маны",
 	"dual_axe":   "два одноручных топора", "dual_claw": "два когтя", "dual_mace": "две одноручные булавы",
 	"dual_sword": "два одноручных меча", "dual_dagger": "два кинжала", "one_hand_sword": "одноручный меч без щита",

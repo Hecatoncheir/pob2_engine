@@ -28,12 +28,18 @@ func (p *rotationPlan) prepareGround(r *calculation.Result) {
 	}
 }
 
-func (g *damageGroup) groundSource() *jaggedSource {
+func (g *damageGroup) groundDuration() modifier.Amount {
 	mods := g.damage.Mods
 	duration := mods.Resolve("JaggedGroundDuration", nil)
 	skill := mods.Resolve("SkillDuration", nil)
 	duration.Increased += skill.Increased
 	duration.MoreFactor *= skill.MoreFactor
+	return duration
+}
+
+func (g *damageGroup) groundSource() *jaggedSource {
+	mods := g.damage.Mods
+	duration := g.groundDuration()
 	slow := mods.Resolve("JaggedGroundMagnitude", nil).Apply(jaggedSlowPct, modifier.Exact)
 	a := &jaggedSource{slow: max(0, min(slow, 100)), taken: g.bonus("UnstableGround")}
 	if g.bonus("JaggedOnCharge") > 0 {

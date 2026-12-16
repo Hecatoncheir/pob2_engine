@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	forms                                  formState
 	chainState                             sequenceState
 	oil                                    oilPatch
 	bolts                                  boltEffects

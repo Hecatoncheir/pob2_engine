@@ -227,6 +227,7 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 
 func (f *fight) castTime(g *damageGroup) float64 {
 	cast := f.passivePeriod(g, g.attackTime()) / f.bannerSpeed(g)
+	cast = f.formTime(g, cast)
 	if g.sequence != nil && g.sequence.kind == "wolf" {
 		cast /= g.sequence.clawSpeed()
 	}
@@ -278,6 +279,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 		f.until(min(f.seconds, f.now+cast))
 		return false
 	}
+	f.beginForm(g)
 	f.consumeAmmo(g)
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
 		g.ready = f.now + g.damage.Stats["Cooldown"]

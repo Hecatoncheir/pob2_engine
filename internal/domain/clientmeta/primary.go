@@ -21,6 +21,9 @@ func directWeapon(c Chain) string {
 		return "concoction"
 	}
 	a := c.Root
+	if FormAttack(a.ID) {
+		return formWeapon(c)
+	}
 	if a.ID == "DetonatingArrowPlayer" {
 		return "bow"
 	}

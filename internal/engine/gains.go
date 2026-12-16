@@ -134,6 +134,7 @@ func combinedHit(r *calculation.Result, kind, element string) (*native.Damage, e
 	local := *r
 	local.Modifiers = slices.Clone(r.Modifiers)
 	applyGains(&local)
+	lunarGain(&local)
 	convertClientDamage(local.Modifiers)
 	if element == "physical" && local.Modifiers.Resolve("SpectralConversion", nil).Known {
 		element = "chaos"

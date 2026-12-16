@@ -119,6 +119,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	if err := plan.collectGroups(ctx, c, m, &r, target); err != nil {
 		return r, err
 	}
+	plan.fight.forms.marked = m.Config["enemyMarked"].Value == "true"
 	plan.fight.openControl(m)
 	plan.fight.sacrifice = newSacrifice(m, &r)
 	plan.fight.remnants = remnantsFrom(r.Stats)

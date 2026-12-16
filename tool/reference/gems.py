@@ -133,11 +133,20 @@ SPECIAL_SHOTS = {
 }
 
 
+FORM_CASES = {
+    "BearMaul": {"currentRage": 0}, "FuriousSlam": {"currentRage": 10},
+    "LunarAssault": {"freezeThreshold": 500}, "WolfCrossSlash": {},
+    "Rend": {"powerCharges": 1}, "WingBlast": {}, "RollingMagma": {},
+}
+
+
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
     if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike",
                "GasArrow", "PoisonBurstArrow", "DetonatingArrow"}:
         c["hitChance"] = 100
+    if key in FORM_CASES:
+        c.update(hitChance=100, **FORM_CASES[key])
     c.update(SPECIAL_SHOTS.get(key, {}))
     if key == "ScrapCollector":
         c["rotationSeconds"] = 20
@@ -197,6 +206,12 @@ def dart_trigger(doc):
     )
     extra_skill(doc, "Metadata/Items/Gems/SkillGemConcussiveTrap")
     ET.SubElement(doc.find(".//ConfigSet"), "Input", name="ascendancyTrials", number="1")
+
+
+def weapon_for(key, profile):
+    if key in FORM_CASES:
+        return "talisman"
+    return chain_cases.WEAPONS.get(key, profile.get("weapon"))
 
 
 def prepare_equipment(doc, key, tags, weapon):
@@ -293,7 +308,7 @@ def build(main, profile, support=None, level=10):
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="perfectTiming", boolean="true")
     if key in GRANTED_CASES:
         granted_trigger(doc, key)
-    prepare_equipment(doc, key, tags, chain_cases.WEAPONS.get(key, profile.get("weapon")))
+    prepare_equipment(doc, key, tags, weapon_for(key, profile))
     chain_cases.prepare(doc, key, extra_skill)
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))

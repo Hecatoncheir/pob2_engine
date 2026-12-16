@@ -1,0 +1,21 @@
+{
+  "client": "27398086",
+  "tree": "1.0.0",
+  "formula": "58",
+  "level": 10,
+  "conditions": {"rotationSeconds":"10", "critChance":"0", "hitChance":"100", "useEnemyArmour":"false", "freezeThreshold":"500", "currentRage":"0"},
+  "cases": [
+    {"name":"BearMaul", "expected":{"AttackDamagePct":158, "Group1FormChanges":1, "Group1Uses":12, "RotationRageRemaining":30}},
+    {"name":"BearMaul", "quality":20, "settings":{"rotationSeconds":"1.2"}, "expected":{"Group1Uses":1, "RotationRageRemaining":7}},
+    {"name":"FuriousSlam", "settings":{"currentRage":"30"}, "expected":{"Group1EnhancedStrikes":3, "Group1JaggedSlams":3, "RotationRageSpent":30, "RotationRageRemaining":0, "EnragedRadiusMetres":3}},
+    {"name":"FuriousSlam", "settings":{"currentRage":"9"}, "expected":{"Group1EnhancedStrikes":0, "Group1JaggedSlams":0, "RotationRageSpent":0, "RotationRageRemaining":9}},
+    {"name":"LunarAssault", "quality":20, "expected":{"AttackDamagePct":77, "ConversionPct":80, "FreezeMultiplier":4.66, "ChillMagnitudePct":366, "LunarColdPct":20}},
+    {"name":"Rend", "quality":20, "settings":{"powerCharges":"2"}, "expected":{"PowerChargesSpent":1, "WyvernRendMagnitude":60, "WyvernRendActiveSeconds":10, "Group1EnhancedStrikes":9}},
+    {"name":"Rend", "expected":{"PowerChargesSpent":0, "Group1EnhancedStrikes":0, "Group1Uses":11}},
+    {"name":"WolfCrossSlash", "settings":{"enemyMarked":"true"}, "expected":{"Group1Uses":5, "Group1Followups":6}},
+    {"name":"WolfCrossSlash", "weaponMillis":1000, "settings":{"enemyMarked":"true", "rotationSeconds":"1"}, "expected":{"Group1Uses":1, "Group1Followups":1, "Group1PendingHits":1}},
+    {"name":"WingBlast", "quality":20, "settings":{"enemyPrimedForStun":"true"}, "expected":{"WingChargeChance":20, "PowerChargesGained":1, "EstimatedHeavyStuns":9, "Group1Followups":9}},
+    {"name":"WingBlast", "expected":{"WingChargeChance":15, "PowerChargesGained":0, "Group1Followups":0}},
+    {"name":"RollingMagma", "quality":20, "settings":{"hitsPerUse":"99"}, "expected":{"MagmaMaxImpacts":5, "MagmaMorePerChain":10, "Group1Followups":48, "AttackAttempts":60, "ConversionPct":100}}
+  ]
+}
