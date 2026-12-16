@@ -41,12 +41,21 @@ jobs:
           ref: a47b1433473a2509d77ad28f59a976716d187927
           path: external/utf8
           persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: LuaJIT/LuaJIT
+          ref: b82d612fe6d4d9901e63cb9fb9d7ddd201b03180
+          path: external/jit
+          persist-credentials: false
       - name: Подготовить изолированный запуск Lua
         run: |
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y bubblewrap luajit libluajit-5.1-dev
+          sudo apt-get -o Acquire::Retries=3 install -y bubblewrap
           mkdir -p external/native
-          cc -shared -fPIC -O2 -I/usr/include/luajit-2.1 external/utf8/lutf8lib.c -o external/native/lua-utf8.so
+          make -C external/jit -j2 BUILDMODE=static
+          cp external/jit/src/luajit external/native/
+          external/native/luajit -e 'local n = 0; n += 1; assert(n == 1)'
+          cc -shared -fPIC -O2 -Iexternal/jit/src external/utf8/lutf8lib.c -o external/native/lua-utf8.so
       - name: Рассчитать каталог через MCP
         env:
           POB2_UI_HOME: ${{ runner.temp }}/reference-home
