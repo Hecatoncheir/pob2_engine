@@ -42,7 +42,10 @@ func (d SkillDamage) hitParts() HitParts {
 }
 
 func (d SkillDamage) DirectParts() HitParts {
-	var parts HitParts
-	parts.AddScaled(d.hitParts(), d.ExpectedHits())
+	parts := d.hitParts()
+	rate := d.ExpectedHits()
+	for i := range parts {
+		parts[i] *= rate
+	}
 	return parts
 }

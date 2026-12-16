@@ -258,7 +258,8 @@ func (f *fight) breakAmount(b *armourStrike, d native.SkillDamage, n float64) fl
 func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) {
 	b, a := &g.armour, f.armour
 	if d.Target.BrokenArmour || d.Target.BreakEffects.SmeltingPct > 0 {
-		b.bonusParts.AddScaled(d.BreakParts(), d.ExpectedHits()*weight)
+		parts := d.BreakParts()
+		b.bonusParts.AddScaled(parts, d.ExpectedHits()*weight)
 	}
 	if g.link == nil {
 		b.record(d, f.seconds)
