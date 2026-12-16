@@ -1,10 +1,12 @@
 package engine
 
 import (
+	"math"
+	"testing"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
-	"testing"
 )
 
 func thornModel(t *testing.T, ids ...string) (*Workbench, build.Model) {
@@ -63,6 +65,9 @@ func TestThornsIndependentOfWeapon(t *testing.T) {
 	mods.Add("ThornsIgnoreArmourChance", modifier.Base, 100, "test")
 	mods.Add("ThornsBase.physical", modifier.Base, 20, "test")
 	hit := (clientScenario{mods: mods}).thornDamage()
+	if hit.stats["PhysicalAverage"] != 30 || hit.ignore != 1 {
+		t.Fatalf("%+v", hit)
+	}
 	if v := hit.parts(native.Target{Armour: 900, HitsPerUse: 3}).Total(); v != 30 {
 		t.Fatal(v)
 	}
@@ -70,6 +75,18 @@ func TestThornsIndependentOfWeapon(t *testing.T) {
 		if len(parseProperty(line, "test", false)) != 0 {
 			t.Fatal(line)
 		}
+	}
+}
+
+func TestThornsPartialArmourIgnore(t *testing.T) {
+	h := thornHit{
+		stats:  map[string]float64{"PhysicalAverage": 40, "CritChance": 50, "CritBonus": 100, "ColdAverage": 60},
+		ignore: .25,
+	}
+	target := native.Target{Armour: 500, HitsPerUse: 3, Resist: map[string]float64{"Cold": 25}}
+	want := .75*target.PhysicalHit(40, 50, 100) + .25*40 + 45
+	if got := h.parts(target).Total(); math.Abs(got-want) > 1e-8 {
+		t.Fatalf("Получено %v, ожидалось %v", got, want)
 	}
 }
 

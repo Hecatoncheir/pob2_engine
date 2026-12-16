@@ -51,16 +51,19 @@ func hasThornRange(mods modifier.List) bool {
 }
 
 func (t *thornHit) parts(target native.Target) native.HitParts {
-	d := native.SkillDamage{Stats: t.stats, Target: singleTarget(target)}
-	normal := d.DirectParts()
-	if t.ignore == 0 || target.Armour <= 0 {
-		return normal
+	average := t.stats["PhysicalAverage"]
+	chance, bonus := t.stats["CritChance"], t.stats["CritBonus"]
+	physical := target.PhysicalHit(average, chance, bonus)
+	if t.ignore > 0 && target.Armour > 0 {
+		target.Armour = 0
+		physical += (target.PhysicalHit(average, chance, bonus) - physical) * t.ignore
 	}
-	d.Target.Armour = 0
-	var result native.HitParts
-	result.AddScaled(normal, 1-t.ignore)
-	result.AddScaled(d.DirectParts(), t.ignore)
-	return result
+	var parts native.HitParts
+	parts.Add("Physical", physical)
+	for _, kind := range damageElements[1:] {
+		parts.Add(kind, t.stats[kind+"Average"]*(1-target.Resist[kind]/100))
+	}
+	return parts
 }
 
 func (c clientScenario) thorns() {
