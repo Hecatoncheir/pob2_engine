@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	ground                                 jaggedFloor
 	bells                                  []*tempestBell
 	perfection                             perfectionBuff
 	poison                                 *poisonSeries
@@ -176,6 +177,7 @@ func (f *fight) report(s map[string]float64) {
 	f.pulse.report(s)
 	f.flasks.report(s)
 	f.finishPoison(s)
+	f.ground.report(s, f.seconds)
 	if f.pulse.loss > 0 {
 		s["BerserkLifeLost"] = f.life.lost
 	}

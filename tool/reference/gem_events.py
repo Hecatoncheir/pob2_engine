@@ -76,6 +76,7 @@ def run(engine, folder):
         timed_cases(client, files)
         arrow_cases(client, files)
         thorn_cases(client, files)
+        ground_cases(client, files)
     finally:
         client.p.stdin.close()
         client.p.wait(15)
@@ -111,6 +112,13 @@ def arrow_cases(client, files):
         compare(client, files, "SkillGemGasArrow", key, early, full, extra="SkillGemDetonatingArrow")
     compare(client, files, "SkillGemPoisonBurstArrow", "FullAilmentDPS",
             {"hitChance": 0}, {"hitChance": 100})
+
+
+def ground_cases(client, files):
+    empty, full = {"enduranceCharges": 0}, {"enduranceCharges": 3}
+    compare(client, files, "SupportGemJaggedGround", "Group1JaggedSlams",
+            empty, full, expected=[0, 3])
+    compare(client, files, "SupportGemUnstableGround", "FullDPS", empty, full)
 
 
 def thorn_cases(client, files):

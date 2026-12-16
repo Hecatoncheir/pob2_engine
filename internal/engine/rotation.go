@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	ground                          *jaggedSource
+	groundBonus                     float64
 	barbs                           barbSequences
 	bell                            *tempestBell
 	timing                          *timedRelease
@@ -145,6 +147,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
 		plan.fight.startDefence(m, &r)
 		plan.prepareBarbs(m, &r)
+		plan.prepareGround(&r)
 	}
 	plan.fight.checkIncomingEnergy(&r)
 	plan.calculate(&r)
@@ -466,13 +469,15 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 	wound := woundEffect(groups, parts, s)
 	withered := groups[0].damage.Target.Withered
 	common.Shock = groundShock(common.Shock, s)
-	hit, dot := common.Multipliers(withered)
+	ordinary, dot := common.Multipliers(withered)
+	dot += s["JaggedMeanTakenPct"] / 100
 	witherTaken := common.WitheredTaken(withered)
 	if witherTaken > 0 {
 		s["RotationWitheredTakenPct"] = witherTaken
 	}
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
 	for i, g := range groups {
+		hit := ordinary + g.groundTaken(s)
 		hits := (parts[i].Hits+g.surgeDPS+g.expressionDPS)*hit + parts[i].BreakBonus + parts[i].ChaosHitsOnly*witherTaken/100
 		var woundHits float64
 		if wound > 0 {

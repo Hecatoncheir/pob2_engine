@@ -42,7 +42,7 @@ func (w *buffWindow) start(now, stop, ms, v float64) {
 		return
 	}
 	end := min(stop, now+ms/1000)
-	if now < w.end && v < w.value {
+	if now < w.end && (v < w.value || v == w.value && end <= w.end) {
 		return
 	}
 	w.uptime += max(0, end-max(w.end, now))

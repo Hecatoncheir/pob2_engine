@@ -90,6 +90,7 @@ func (f *fight) seismicWaves(g *damageGroup, factor float64) {
 	}
 	for range int(c.waves) {
 		f.strikeOnce(g, factor*(1+c.bonus/100))
+		f.placeAftershockGround(g)
 		g.aftershocks++
 		c.created++
 	}

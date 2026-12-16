@@ -201,10 +201,25 @@ ARMOUR_CASES = {
 THORNS_CASES = ("Barbs", "BarbsTwo", "BarbsThree", "QuillBurst")
 
 
+GROUND_CASES = {"JaggedGround": None, "JaggedGroundTwo": "AftershockThree", "UnstableGround": "JaggedGround"}
+
+
+def ground_conditions(doc, source):
+    if source:
+        group = doc.find(".//Skill")
+        target = group.findall("Gem")[-1]
+        group.remove(target)
+        add(group, {"id": "Metadata/Items/Gems/SupportGem" + source, "levels": [1]})
+        group.append(target)
+    return {"hitChance": 100, "enduranceCharges": 3}
+
+
 def support_conditions(doc, key):
     params = {}
     if key in ARMOUR_CASES:
         params = {"hitChance": 100, **ARMOUR_CASES[key][1]}
+    if key in GROUND_CASES:
+        params = ground_conditions(doc, GROUND_CASES[key])
     if key in THORNS_CASES:
         params = {"baseThorns": 20, "hitChance": 100, "enemyArmour": 0, "incomingHits": 1}
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="incomingMelee", boolean="true")
@@ -278,6 +293,7 @@ def run(args, entries):
 
 # Эти пары проверяют конкретное действие. Для остальных выбор идёт по фильтру GGG.
 PAIRS = {
+    **dict.fromkeys(GROUND_CASES, "VaultingImpact"),
     # Сравнение с предыдущим снимком сохраняет исходное умение, даже когда
     # первым подходящим в каталоге становится другая стрела.
     "Alignment": "IceShot",

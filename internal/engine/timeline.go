@@ -323,6 +323,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 	f.activateDetonators(g)
 	f.breakObjects(g)
 	f.strike(g, plan.factor)
+	f.placeChargedGround(g)
 	f.aftershocks(g, plan.factor)
 	f.cascadeSupport(g, plan.factor)
 	f.seismicWaves(g, plan.factor)
@@ -340,6 +341,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 		copy.automatic = true
 		f.strike(&copy, 1)
 		g.strikes, g.weight, g.lastHit = copy.strikes, copy.weight, copy.lastHit
+		g.groundBonus = copy.groundBonus
 	}
 }
 
@@ -352,6 +354,7 @@ func (f *fight) aftershocks(g *damageGroup, factor float64) {
 	hits := g.aftershock.take(chance / 100)
 	for range int(hits) {
 		f.strikeOnce(g, factor)
+		f.placeAftershockGround(g)
 	}
 	g.aftershocks += hits
 }
@@ -375,6 +378,7 @@ func (f *fight) cascadeStrike(g *damageGroup, factor float64) {
 	// Толчки возникают в трёх разных областях. Попадания зависят от положения цели.
 	for range min(count, c.overlap) {
 		f.strikeOnce(g, factor)
+		f.placeAftershockGround(g)
 		c.hits++
 		g.aftershocks++
 	}
@@ -551,6 +555,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	g.reportBolts(s, prefix)
 	g.support.report(s, prefix)
 	g.reportGas(s)
+	g.ground.report(s, prefix)
 	g.barbs.report(s, prefix)
 	g.reportTiming(s, prefix)
 	g.bell.report(s, prefix)
@@ -681,6 +686,7 @@ func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.recordStrike(g, factor)
 	g.strikes++
 	g.weight += factor
+	g.groundBonus += f.ground.bonusAt(f.now) * factor
 	return factor
 }
 

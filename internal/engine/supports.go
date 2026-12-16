@@ -103,6 +103,8 @@ func eventSupport(id string) bool {
 		return false
 	}
 	switch p.ID {
+	case "SupportJaggedGroundPlayer", "SupportJaggedGroundPlayerTwo", "SupportJaggedGroundThreePlayer":
+		return true
 	case "SupportQuillburstPlayer", "SupportBarbsPlayer", "SupportBarbsPlayerTwo", "SupportBarbsPlayerThree":
 		return true
 	case "SupportPerfectionPlayer", "SupportPerfectEndurancePlayer", "SupportWindowOfOpportunityPlayer", "SupportWindowOfOpportunityPlayerTwo":

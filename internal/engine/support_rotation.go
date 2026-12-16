@@ -55,6 +55,7 @@ func (g *damageGroup) spendReserve(now float64) {
 
 func (f *fight) paidSupport(g *damageGroup) {
 	f.useSupport(g)
+	f.payGround(g)
 	s := g.damage.Stats
 	if v := s["LifeSacrifice"]; v > 0 {
 		f.life.spend(v)

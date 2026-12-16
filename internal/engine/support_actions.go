@@ -54,6 +54,13 @@ func when(keys string, op supportOp) supportOp {
 func (a supportAction) input(key string) float64 { return configured(a.m, key, 0) }
 
 var supportActions = map[string]supportOp{
+	"support_consume_X_endurance_charges_on_use":                flat("JaggedCost"),
+	"support_create_jagged_ground_if_consumed_endurance_charge": flat("JaggedOnCharge"),
+	"support_jagged_ground_base_duration_ms":                    flat("JaggedSlamMS"),
+	"aftershocks_create_jagged_ground":                          flat("JaggedAftershock"),
+	"can_create_jagged_ground":                                  flat("CreatesJagged"),
+	"jagged_ground_enemy_damage_taken_+%":                       flat("UnstableGround"),
+
 	"trigger_spiked_gauntlets_for_X_hits_after_thorns_trigger":                                      flat("QuillHits"),
 	"deal_thorns_damage_on_hit_for_X_hits_after_thorns_trigger":                                     flat("BarbsHits"),
 	"deal_thorns_damage_twice_on_hit_for_X_hits_after_thorns_trigger":                               flat("DoubleBarbsHits"),
@@ -313,6 +320,9 @@ func (a supportAction) apply(id string) bool {
 func (a supportAction) applyStats(p clientmeta.Part) {
 	for _, k := range actionKeys(p) {
 		if op := supportActions[k]; op != nil {
+			if k == "support_jagged_ground_base_duration_ms" && p.Has("aftershocks_create_jagged_ground") {
+				op = flat("JaggedAftershockMS")
+			}
 			v, found := p.Stats[k]
 			if !found {
 				v = 1

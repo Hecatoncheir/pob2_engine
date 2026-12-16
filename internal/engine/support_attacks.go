@@ -86,6 +86,7 @@ func (f *fight) cascadeSupport(g *damageGroup, factor float64) {
 	for range hits {
 		f.strikeOnce(g, factor*(1+g.bonus("CascadeDamage")/100))
 		if g.bonus("CascadeDamage") != 0 {
+			f.placeAftershockGround(g)
 			g.aftershocks++
 		}
 	}
