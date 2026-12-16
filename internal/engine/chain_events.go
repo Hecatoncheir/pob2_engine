@@ -158,6 +158,10 @@ func (f *fight) chainEvents() {
 			continue
 		}
 		a.next += a.period
+		if a.creature != nil {
+			a.basicAction(f)
+			continue
+		}
 		switch a.kind {
 		case "shade":
 			a.shade(f)

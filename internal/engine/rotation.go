@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	actor                           *actorHit
 	sequence                        *actionSeries
 	shot                            *boltShot
 	rivenBonus                      float64
@@ -515,6 +516,10 @@ func recordContribution(s map[string]float64, g *damageGroup, dps float64) {
 	if g.minion {
 		s["FullMinionDPS"] += dps
 	}
+	if g.actor != nil {
+		s[fmt.Sprintf("Group%d%sDPS", g.index, g.id)] += dps
+		return
+	}
 	if g.automatic {
 		s["TriggeredDPS"] += dps
 		if g.grantedAttack {
@@ -558,6 +563,9 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 }
 
 func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
+	if g.actor != nil {
+		return g.actor.contribution(g.weight, s["RotationSeconds"])
+	}
 	if g.minion {
 		p := g.minionPart()
 		if g.damage.Target.Shocked {

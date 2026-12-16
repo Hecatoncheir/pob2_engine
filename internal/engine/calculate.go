@@ -731,7 +731,7 @@ func missingSpellDamage(r *calculation.Result, skill build.Gem, source string, o
 
 func (c *Calculator) supportedMain(m build.Model, r *calculation.Result, group build.Group, source string, i int) string {
 	skill := c.supportedLevel(group, r)
-	if _, ok := clientmeta.Summon(skill.ID); ok {
+	if hasSummon(skill) {
 		skill = leveledSummon(group.Gems, r.Modifiers)
 	} else {
 		applySkillStats(r, skill, source, m.Config["piercedEnemy"].Value == "true")

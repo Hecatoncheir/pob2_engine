@@ -17,7 +17,7 @@ ROOT = TOOLS.parents[1]
 METRICS = {
     "FullDPS": "FullDPS", "SkillDPS": "SkillPartDPS", "AverageDamage": "AverageDamage",
     "ManaCost": "ManaCost", "Rate": "UsesPerSecond", "TriggerRate": "SkillTriggerRate",
-    "MinionHit": "MinionAverageDamage", "MinionRate": "MinionAttackRate", "MinionDPS": "MinionDPS",
+    "MinionHit": "MinionAverageDamage", "MinionRate": "MinionAttackRate", "MinionDPS": "MinionUnitDPS",
 }
 
 
@@ -34,6 +34,13 @@ def expected(doc, key):
     return dict(gems=[[g.get("gemId"), g.get("variantId"), int(g.get("level"))] for g in gems],
                 root=gems[0].get("skillId"), target=target.get("skillId"),
                 part=int(gems[0].get("statSetIndex", 1)))
+
+
+def assign_skeletons(tree):
+    count = tree.find(".//ConfigSet/Input[@name='minionCount']")
+    root = tree.find(".//Skill/Gem")
+    if count is not None and root.get("skillId", "").startswith("SummonSkeletal"):
+        root.set("count", count.get("number", "1"))
 
 
 def prepare(src, folder, out):
@@ -54,6 +61,7 @@ def prepare(src, folder, out):
         if key not in data[0] or missing or row["Результат"] == "нет подходящей группы":
             continue
         tree = compare.adapt(doc, *data)
+        assign_skeletons(tree)
         case.update(expected(tree, key), index=count)
         (out / f"case{count}.xml").write_bytes(ET.tostring(tree, encoding="utf-8"))
         count += 1
@@ -123,6 +131,8 @@ def row_for(key, case, entry, result):
            "Выбор": state, "Ожидалось": case.get("root", ""), "Получено": result.get("main", ""),
            "Причина": result.get("error", ", ".join(case["missing"])),
            "Ограничения": " | ".join(x["message"] for x in entry["issues"])}
+    if "MinionDPS" in s and "MinionUnitDPS" not in s and s.get("MinionCount"):
+        s = dict(s, MinionUnitDPS=s["MinionDPS"] / s["MinionCount"])
     for metric, field in METRICS.items():
         row["Go " + field] = s.get(field, "")
         row["PoB " + metric] = result.get(metric, "")

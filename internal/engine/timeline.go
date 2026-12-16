@@ -540,6 +540,10 @@ func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
 }
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
+	if g.actor != nil {
+		g.rate = g.weight / seconds
+		return
+	}
 	prefix := fmt.Sprintf("Group%d", g.index)
 	g.reportBolts(s, prefix)
 	g.support.report(s, prefix)

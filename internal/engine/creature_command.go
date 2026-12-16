@@ -1,0 +1,133 @@
+package engine
+
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"math"
+)
+
+func (a *actionSeries) commandReady(f *fight) float64 {
+	if a.canCommand(f) {
+		return f.now
+	}
+	return f.seconds
+}
+
+func (a *actionSeries) canCommand(f *fight) bool {
+	c := a.creature
+	if c == nil || f.now >= c.stop {
+		return false
+	}
+	if c.profile.Command.ID == "DeathStormSkeletonStormMageMinion" || c.profile.Command.ID == "DestructiveLinkSkeletonBombadierMinion" {
+		return a.owner.uses == 0
+	}
+	return c.flock >= c.profile.Command.Stats["display_commanded_skill_ravens_expended"]
+}
+
+func (c *creature) available(m build.Model) bool {
+	if c.stop <= 0 || c.count <= 0 {
+		return false
+	}
+	switch c.profile.Command.ID {
+	case "DestructiveLinkSkeletonBombadierMinion":
+		return c.life > 0 && configured(m, "allyLifePercent", 100) < c.profile.Command.Stats["command_minion_target_ally_below_x_life"]
+	case "DeathStormSkeletonStormMageMinion":
+		return configured(m, "deadSkeletons", 0) >= 1
+	case "TangmazuMadFlightMinion":
+		return c.flock >= c.profile.Command.Stats["display_commanded_skill_ravens_expended"]
+	}
+	return true
+}
+
+func (c *creature) swarm(until float64) {
+	if c.basic == nil || c.basic.actor.dot <= 0 {
+		return
+	}
+	duration := max(0, min(c.stop, until)-c.last)
+	pct := c.profile.Basic.Stats["flock_damage_over_time_+%_final_per_tangmazu_raven_in_owners_flock"]
+	c.basic.weight += duration * (1 + pct*c.flock/100)
+	c.last = until
+}
+
+func (a *actionSeries) issueOrder(f *fight) {
+	c := a.creature
+	if c == nil || f.now > c.stop {
+		return
+	}
+	skill := c.profile.Command
+	at := f.now + skill.CastMS/1000
+	if a.next > 0 {
+		a.next = max(a.next, at+a.period)
+	}
+	c.ready = max(c.ready, at)
+	if at > c.stop+timeEpsilon {
+		return
+	}
+	switch skill.ID {
+	case "IceArmourSkeletonMageMinion", "WaterBubbleWaterDjinn":
+		return
+	case "DeathFromAboveDaemonMinion":
+		c.volley(f, at)
+	case "TangmazuMadFlightMinion":
+		c.flight(f, at)
+	case "KnifeThrowSandDjinn":
+		f.actorAttack(c.order, at, min(c.overlap, skill.Stats["djinn_knife_throw_number_of_knives_created"]))
+	case "CorpseBeetleExplode", "GSPlayerHellHoundSuicideExplode":
+		f.actorAttack(c.order, at, c.count)
+		c.stop = at
+		a.next = 0
+		a.owner.ready = f.seconds
+	default:
+		f.actorAttack(c.order, at, 1)
+	}
+}
+
+func (c *creature) volley(f *fight, at float64) {
+	v := c.profile.Command.Stats
+	at += v["explosion_delay_ms"] / 1000
+	for i := 0; i < int(v["death_from_above_number_of_volleys"]); i++ {
+		if at > c.stop+timeEpsilon {
+			return
+		}
+		f.actorAttack(c.order, at, 1)
+		at += v["death_from_above_volley_delay_ms"] / 1000
+	}
+}
+
+func (c *creature) flight(f *fight, at float64) {
+	v := c.profile.Command.Stats
+	c.swarm(at)
+	c.flock -= v["display_commanded_skill_ravens_expended"]
+	tick := v["tangmazu_mad_flight_damage_tick_delay_ms"] / 1000
+	end := min(c.stop, at+v["base_skill_effect_duration"]/1000)
+	for t := at + tick; tick > 0 && t <= end+timeEpsilon; t += tick {
+		f.actorAttack(c.order, t, 1)
+	}
+}
+
+func (a *actionSeries) reportCreature(s map[string]float64, key string) {
+	c := a.creature
+	if c == nil {
+		return
+	}
+	c.swarm(c.stop)
+	c.stats(s, key)
+	if c.basic != nil {
+		s[key+"MinionAttacks"] = c.basic.strikes
+	}
+	s[key+"CommandHits"] = c.order.strikes
+	if a.owner.uses == 0 {
+		return
+	}
+	v := c.profile.Command
+	switch v.ID {
+	case "WaterBubbleWaterDjinn":
+		s[key+"BubbleLife"] = math.Floor(c.mana/100) * v.Stats["water_djinn_water_bubble_health_per_100_mana_on_target"]
+		s[key+"BubbleAbsorbPct"] = v.Stats["water_djinn_water_bubble_absorb_damage_%_enemy_outside_bubble"]
+		s[key+"BubbleSeconds"] = v.Stats["base_secondary_skill_effect_duration"] / 1000
+	case "IceArmourSkeletonMageMinion":
+		s[key+"IceArmourTakenPct"] = v.Stats["rime_damage_taken_+%_final"]
+		s[key+"IceArmourSeconds"] = v.Stats["base_skill_effect_duration"] / 1000
+		s[key+"IceArmourColdMin"] = v.Value(c.level, "spell_minimum_added_cold_damage")
+		s[key+"IceArmourColdMax"] = v.Value(c.level, "spell_maximum_added_cold_damage")
+	}
+}

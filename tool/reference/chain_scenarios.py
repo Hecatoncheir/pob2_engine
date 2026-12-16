@@ -62,16 +62,30 @@ def verify_pair(client, xml, key, stats):
     return metric, old, new
 
 
-def verify_command(client, xml, stats):
+ORDERS = {
+    "SkeletalFrostMage": ("IceArmourSeconds", {}),
+    "SkeletalStormMage": ("CommandHits", {"deadSkeletons": 1}),
+    "SkeletalArsonist": ("CommandHits", {"deadMinionLife": 1000, "allyLifePercent": 20}),
+    "SpiralingConspiracy": ("CommandHits", {"flockRavens": 10}),
+    "AscendancyCorpseBeetles": ("CommandHits", {"corpseBeetles": 3}),
+    "AscendancySummonWaterDjinn": ("BubbleLife", {}),
+}
+
+
+def verify_command(client, xml, key, stats):
     doc = ET.fromstring(xml)
-    with_conditions(doc, {"minionSpecial": True, "minionCount": 1})
+    metric, conditions = ORDERS.get(key, ("CommandHits", {}))
+    with_conditions(doc, dict(conditions, minionSpecial=False, minionCount=1))
+    idle, _ = check(client, ET.tostring(doc, encoding="unicode"))
+    with_conditions(doc, {"minionSpecial": True})
     result, issues = check(client, ET.tostring(doc, encoding="unicode"))
     cost = stats["MinionCommandManaCost"]
     if result.get("MinionCommands") != 1 or not math.isclose(result.get("MinionCommandMana", 0), cost):
-        raise ValueError(f"Неверное списание маны за команду {cost}, {issues}")
-    if not issues:
-        raise ValueError("Нельзя считать команду полным расчётом приспешника")
-    return "MinionCommands", stats.get("MinionCommands", 0), result["MinionCommands"]
+        raise ValueError(f"{key} — неверное списание маны за команду {cost}, {issues}")
+    field = "Group1" + metric
+    if idle.get(field, 0) or idle.get("MinionCommandMana", 0) or result.get(field, 0) <= 0:
+        raise ValueError(f"{key} — событие {field} не связано с командой, {issues}")
+    return field, idle.get(field, 0), result[field]
 
 
 def examine(client, folder, row, graph):
@@ -89,7 +103,7 @@ def examine(client, folder, row, graph):
             raise ValueError(f"{key} — {issues}")
         return "событие", verify_pair(client, xml, key, stats)
     if "MinionCommandManaCost" in stats:
-        return "только команда", verify_command(client, xml, stats)
+        return "приспешник", verify_command(client, xml, key, stats)
     if not issues:
         raise ValueError(f"Отсутствует проверка результата {key}")
     return "частично", ("LinkedActions", "", len(children))
@@ -107,7 +121,7 @@ def audit(engine, folder):
     finally:
         client.p.stdin.close()
         client.p.wait(15)
-    if sum(counts.values()) != 113 or counts["событие"] != len(CASES):
+    if sum(counts.values()) != 113 or counts["событие"] != len(CASES) or counts["приспешник"] != 12:
         raise ValueError(f"Изменилась выборка {counts}")
     print(dict(counts))
 

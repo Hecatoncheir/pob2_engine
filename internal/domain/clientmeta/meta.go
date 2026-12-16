@@ -150,6 +150,7 @@ func init() {
 	activeAttributes = loadAttributes()
 	loadBolts()
 	loadChainTimes()
+	loadCreatures()
 	for i, item := range data.Items {
 		data.Items[i].ReloadMS = bolts.ReloadMS[item.ID]
 	}

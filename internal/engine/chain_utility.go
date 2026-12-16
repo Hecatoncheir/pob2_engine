@@ -31,7 +31,7 @@ func (q sequence) granted() string {
 func (q sequence) prepareGranted(r *calculation.Result, source string) {
 	kind := q.granted()
 	if kind == "command" {
-		warn(r, source, q.pending(r))
+		q.describeCreature(r, source)
 	}
 	if kind == "war" || kind == "defiance" || kind == "dread" {
 		assumption(r, source+".aura", "Во время действия знамени персонаж находится в ауре. Изменения защиты и меткости показаны для активной ауры отдельно от постоянных характеристик.")
@@ -85,7 +85,6 @@ func (a *actionSeries) prepareGrant(m build.Model, r *calculation.Result) {
 		a.remainingTime = a.child("base_remnant_duration_ms") / 1000
 	case "command":
 		a.interval = max(0, configured(m, "minionCommandCooldown", 0))
-		a.gated = false
 	}
 }
 
@@ -107,6 +106,8 @@ func (a *actionSeries) addStone(damage float64) {
 
 func (a *actionSeries) grantReady(f *fight) float64 {
 	switch a.kind {
+	case "command":
+		return a.commandReady(f)
 	case "recharge":
 		return f.nextShieldLoss()
 	case "stone":
@@ -155,6 +156,7 @@ func (a *actionSeries) grant(f *fight) {
 		if a.interval > 0 {
 			a.owner.ready = f.now + a.interval
 		}
+		a.issueOrder(f)
 		f.passive.commandArchon(f.now)
 	}
 }
@@ -188,6 +190,7 @@ func (a *actionSeries) pickup(f *fight) {
 func (a *actionSeries) reportGrant(s map[string]float64, key string) {
 	switch a.kind {
 	case "command":
+		a.reportCreature(s, key)
 		s["MinionCommands"] += a.owner.uses
 		s["MinionCommandMana"] += a.owner.uses * a.owner.damage.Stats["ManaCost"]
 	case "revive":
@@ -242,9 +245,6 @@ func (f *fight) bannerSpeed(g *damageGroup) float64 {
 
 func (a *actionSeries) grantAllowed(m build.Model, r *calculation.Result) bool {
 	path := fmt.Sprintf("gem.%d.sequence", a.owner.index)
-	if a.kind == "command" && m.Config["minionSpecial"].Value != "true" {
-		return false
-	}
 	if a.kind == "recharge" && configured(m, "incomingInterval", 0) == 0 {
 		missing(r, path, "Для проверки перезарядки задайте интервал входящих ударов.")
 		return false

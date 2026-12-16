@@ -44,7 +44,7 @@ func addResources(m build.Model, r *calculation.Result) {
 			continue
 		}
 		if g.Enabled && len(g.Gems) > 0 && g.Gems[0].Enabled {
-			if _, summon := clientmeta.Summon(g.Gems[0].ID); summon {
+			if hasSummon(g.Gems[0]) {
 				reserveSummons(m, r, i+1, g.Gems)
 			} else {
 				reserveGroup(r, i+1, g.Gems)

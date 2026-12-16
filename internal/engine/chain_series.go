@@ -18,7 +18,9 @@ type sequenceState struct {
 }
 
 type actionSeries struct {
-	frozen bool
+	creature    *creature
+	passiveOnly bool
+	frozen      bool
 	grantState
 	chainBuff
 	stormEnds                         []float64
@@ -42,6 +44,13 @@ func (rule sequenceRule) hitKind() string {
 	return "melee"
 }
 
+func sequenceKind(q sequence, rule sequenceRule) string {
+	if v := q.granted(); v != "" {
+		return v
+	}
+	return rule.kind
+}
+
 func (p *rotationPlan) addSequence(m build.Model, r *calculation.Result, g *damageGroup) {
 	gem := m.Groups[g.index-1].Gems[0]
 	q, _ := sequenceOf(gem)
@@ -51,14 +60,12 @@ func (p *rotationPlan) addSequence(m build.Model, r *calculation.Result, g *dama
 	}
 	q.level = int(g.damage.Stats["ChainLevel"])
 	a := &actionSeries{sequence: q, kind: rule.kind, owner: g}
-	if q.granted() != "" {
-		a.kind = q.granted()
-	}
+	a.kind = sequenceKind(q, rule)
 	a.configure(m)
 	a.prepareBuff(m)
 	if g.damage.Stats["ChainGranted"] > 0 {
 		a.prepareGrant(m, r)
-		if !a.grantAllowed(m, r) {
+		if !p.planGranted(m, r, a) {
 			return
 		}
 	}
@@ -218,7 +225,7 @@ func (p *rotationPlan) registerSequence(g *damageGroup, a *actionSeries, r *calc
 	v.kills = v.kills || a.kind == "infernal"
 	p.groups = append(p.groups, g)
 	p.groups = append(p.groups, a.hits...)
-	if a.kind != "shade" && a.kind != "caltrops" && a.kind != "copy" {
+	if !a.passiveOnly && a.kind != "shade" && a.kind != "caltrops" && a.kind != "copy" {
 		p.manual = append(p.manual, g)
 		p.fight.independent = true
 	}

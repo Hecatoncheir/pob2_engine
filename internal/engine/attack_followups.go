@@ -194,6 +194,10 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.hit.actor != nil {
+		f.actorStrike(e.hit, e.factor)
+		return
+	}
 	if e.siege {
 		e.factor *= f.siegeFactor(e.hit)
 	}
