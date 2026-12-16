@@ -1,7 +1,7 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from catalog import assign_skeletons, compare_numbers, counts, METRICS, expected, selection
+from catalog import assign_skeletons, compare_numbers, counts, METRICS, expected, selection, row_for
 from compare import adapt
 from changes import compare
 
@@ -36,6 +36,28 @@ class CatalogTests(unittest.TestCase):
         result = counts([row])["сопоставлено показателей"]
         self.assertEqual(result["FullDPS"], 0)
         self.assertEqual(result["ManaCost"], 1)
+
+    def hit_row(self, stats, **metrics):
+        case = dict(self.case, name="Камень", kind="умение", xml="1.xml")
+        return row_for("Ripwire", case, dict(stats=stats, issues=[]), dict(self.result, **metrics))
+
+    def test_hit_after_defence_and_accuracy(self):
+        stats = dict(AverageDamage=18.36, DamagePerAttempt=4.59, SkillPartDPS=6, DirectHitDPS=5.7375)
+        row = self.hit_row(stats, AverageDamage=4.59, SkillDPS=5.7375)
+        self.assertEqual(row["Различия"], "")
+        self.assertEqual(row["Go AverageDamage"], 18.36)
+        self.assertEqual(row["Go DamagePerAttempt"], 4.59)
+        self.assertEqual(row["Go ComparableHitDPS"], 5.7375)
+        self.assertNotIn("ComparableHitDPS", stats)
+
+    def test_stream_and_missing_attempt(self):
+        stats = dict(DirectHitDPS=10, SingleStreamDPS=20, AverageDamage=80)
+        row = self.hit_row(stats, AverageDamage=80, HitSpeed=2, SkillDPS=10)
+        self.assertEqual(row["Различия"], "SkillDPS")
+        self.assertEqual(row["Go ComparableHitDPS"], 20)
+        self.assertEqual(row["Go DamagePerAttempt"], "")
+        row = self.hit_row(dict(DirectHitDPS=10), HitSpeed=2, SkillDPS=10)
+        self.assertEqual(counts([row])["сопоставлено показателей"]["SkillDPS"], 0)
 
     def test_roundtrip(self):
         self.assertEqual(selection(self.case, self.result), "действие выбрано")

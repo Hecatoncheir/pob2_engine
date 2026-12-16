@@ -102,9 +102,16 @@ def check_scenario(client, gem, files):
     stats, issues = report(client, doc)
     if issues:
         raise ValueError((gem, issues))
-    if darts and stats.get("DartTriggers") != 4:
-        raise ValueError((gem, stats.get("DartTriggers")))
+    if darts:
+        check_darts(stats)
     print(gem, settings(gem), stats.get("FullDPS", 0))
+
+
+def check_darts(stats):
+    if stats.get("DamagePerAttempt", 0) <= 0:
+        raise ValueError("Не рассчитан урон за одно срабатывание дротиков")
+    if stats.get("DartTriggers") != 4:
+        raise ValueError(f"Ожидалось четыре срабатывания дротиков, получено {stats.get('DartTriggers')}")
 
 
 def classify(row, actions, totals):

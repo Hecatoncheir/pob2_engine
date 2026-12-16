@@ -253,6 +253,7 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 	if err != nil || !ok || g.ExcludeFromDPS {
 		return err
 	}
+	part.triggerAttempt()
 	if part.id == weaverID && part.damage.Stats["SequenceReady"] > 0 {
 		return p.planWeaver(ctx, c, m, r, &part)
 	}

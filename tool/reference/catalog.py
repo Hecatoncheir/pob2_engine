@@ -15,7 +15,7 @@ import compare
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parents[1]
 METRICS = {
-    "FullDPS": "FullDPS", "SkillDPS": "SkillPartDPS", "AverageDamage": "AverageDamage",
+    "FullDPS": "FullDPS", "SkillDPS": "ComparableHitDPS", "AverageDamage": "DamagePerAttempt",
     "ManaCost": "ManaCost", "Rate": "UsesPerSecond", "TriggerRate": "SkillTriggerRate",
     "MinionHit": "MinionAverageDamage", "MinionRate": "MinionAttackRate", "MinionDPS": "MinionUnitDPS",
 }
@@ -117,6 +117,12 @@ def selection(case, result):
     return "действие выбрано"
 
 
+def hit_dps_field(result):
+    # CalcOffence использует частоту попаданий вместо скорости применения,
+    # когда выбранная часть наносит периодические удары.
+    return "SingleStreamDPS" if (result.get("HitSpeed") or 0) > 0 else "DirectHitDPS"
+
+
 def compare_numbers(ours, other):
     for key, field in METRICS.items():
         a, b = ours.get(field), other.get(key)
@@ -130,9 +136,14 @@ def compare_numbers(ours, other):
 
 def row_for(key, case, entry, result):
     state = selection(case, result)
-    s = entry["stats"]
+    stats = entry["stats"]
+    field = hit_dps_field(result)
+    s = dict(stats, ComparableHitDPS=stats.get(field))
     row = {"ID": key, "Камень": case["name"], "Тип": case["kind"], "XML": case["xml"],
            "Выбор": state, "Ожидалось": case.get("root", ""), "Получено": result.get("main", ""),
+           "Источник DPS попаданий": field, "PoB HitSpeed": result.get("HitSpeed", ""),
+           "Go AverageDamage": s.get("AverageDamage", ""), "Go SkillPartDPS": s.get("SkillPartDPS", ""),
+           "Go DirectHitDPS": s.get("DirectHitDPS", ""), "Go SingleStreamDPS": s.get("SingleStreamDPS", ""),
            "Причина": result.get("error", ", ".join(case["missing"])),
            "Источники PoB": json.dumps(result.get("sources", []), ensure_ascii=False),
            "Ограничения": " | ".join(x["message"] for x in entry["issues"])}

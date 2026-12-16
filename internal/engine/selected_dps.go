@@ -25,6 +25,21 @@ func (p *pulsePlan) sustainedRate(uses float64) float64 {
 	return rate
 }
 
+// Автоматическая атака имеет урон за одно срабатывание даже без
+// события запуска. Частоту срабатываний определяет только ротация.
+func (g *damageGroup) triggerAttempt() {
+	d := g.damage
+	_, herald := d.Stats["HeraldHits"]
+	if !herald && g.id != arcticID && g.id != dartID {
+		return
+	}
+	if _, ok := d.Stats["AverageDamage"]; !ok {
+		return
+	}
+	d.Target.HitsPerUse = 1
+	d.Stats["DamagePerAttempt"] = d.DamageOnHit() * d.ExpectedHits()
+}
+
 // Отдельная часть умения без дополнительных атак и пауз из-за ресурсов.
 // Фактическая ротация по-прежнему включает все эффекты и время разгона.
 func (g *damageGroup) selectedDPS(r *calculation.Result) {

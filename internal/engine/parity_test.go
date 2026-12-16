@@ -180,3 +180,21 @@ func TestPresenceUsesStrongestExposure(t *testing.T) {
 		t.Fatal("Восприимчивость не должна суммироваться")
 	}
 }
+
+func TestTriggeredDamagePerAttempt(t *testing.T) {
+	for _, id := range []string{arcticID, dartID, "herald"} {
+		s := map[string]float64{"ColdAverage": 80, "AverageDamage": 80, "HitChance": 50}
+		if id == "herald" {
+			s["HeraldHits"] = 0
+		}
+		target := native.Target{HitsPerUse: 3, Resist: map[string]float64{"Cold": 25}}
+		g := damageGroup{id: id, damage: native.SkillDamage{Stats: s, Target: target}}
+		g.triggerAttempt()
+		if s["DamagePerAttempt"] != 30 || g.damage.Target.HitsPerUse != 3 || s["AverageDamage"] != 80 {
+			t.Fatal(id, s)
+		}
+		if _, ok := s["DirectHitDPS"]; ok {
+			t.Fatal("Частота срабатываний не задана")
+		}
+	}
+}

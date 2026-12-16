@@ -6,17 +6,20 @@
 
 При проверке сопоставлены [части атаки](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Data/Gems.lua#L25166-L25173), [суммирование DPS](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/Calcs.lua#L174-L182), [зависимость от расстояния](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Data/Skills/sup_dex.lua#L1353-L1360) и [сопротивление похищению](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/CalcOffence.lua#L5150-L5154). Обе кривые GGG из DefaultMonsterStats проходят сравнение со всеми 100 значениями внешнего расчёта. При изменении версии клиента или контрольной суммы снова выводится предупреждение.
 
-## Каталог и регрессии в 7.11
+## Каталог и регрессии
 
 При изменении расчётов в основной ветке [проверка каталога](../../.github/workflows/compare.yml) формирует архив `gem-comparison`. Та же проверка запускается в составе сборки релизного тега. Приложению для расчётов доступ к PoB не нужен.
 
 | Файл | Как читать |
 | --- | --- |
 | `gems.csv` | Результат расчёта через MCP. У поддержек есть контрольная группа без поддержки. |
-| `changes.csv` | Изменения относительно `gems-7.10.csv` по игровому идентификатору. Потеря положительного FullDPS прерывает проверку. |
+| `changes.csv` | Изменения относительно `gems-7.11.csv` по игровому идентификатору. Потеря положительного FullDPS прерывает проверку. |
+| `forms.tsv` | Семь пар атак с талисманом и четыре ротации с обменом свирепостью или зарядами. Для каждой атаки дополнительно проверяется отказ с неподходящим оружием. |
 | `zero.tsv` | Урон первой группы в 27 парах. В контрольном случае убран один необходимый фактор. |
 | `comparison.csv` | Выбор камня, части и источников урона в PoB, значения обоих расчётов и различия. Пустое поле означает отсутствие показателя. |
 | `summary.json` | Отдельный знаменатель для каждой метрики. В численную сверку входят только выбранные действия с двумя значениями. |
+
+В [CalcOffence.lua](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/CalcOffence.lua#L4817-L4833) `AverageDamage` учитывает защиту и шанс попасть. В Go ему соответствует `DamagePerAttempt`. Для `TotalDPS` используется `DirectHitDPS`, а при положительном `HitSpeed` берётся `SingleStreamDPS`. Источник записан отдельно. Отсутствующее значение остаётся пустым. В таблице также сохранены исходный `AverageDamage` Go до защиты и `SkillPartDPS` с состояниями. Они не подставляются вместо отсутствующих данных. `FullDPS` сверяется отдельно.
 
 Адаптер передаёт `gameId` и `variantId` и сверяет возвращённый выбор. Записи без соответствия, с заменой камня, другой частью или неподходящей поддержкой остаются в отчёте. Допуск для чисел равен 0,1 % или 0,00001 в абсолютном выражении. Урон одного приспешника отделён от результата всей группы. Непрерывный урон PoB и конечная ротация могут различаться даже при одинаковом среднем ударе. Для сопоставления проверяйте число существ, затраты, длительность и условия активации.
 
@@ -29,8 +32,9 @@ mkdir -p out
 go build -o out/pob2-engine ./cmd/pob2-engine
 python3 -B tool/reference/gems.py out/pob2-engine "$POB2_GAME_DATA" out/gems --workers 3
 python3 -B tool/reference/chain_scenarios.py out/pob2-engine out/gems
+python3 -B tool/reference/form_scenarios.py out/pob2-engine out/gems
 python3 -B tool/reference/zero_scenarios.py out/pob2-engine out/gems
-python3 -B tool/reference/changes.py tool/reference/gems-7.10.csv out/gems/gems.csv out/changes.csv
+python3 -B tool/reference/changes.py tool/reference/gems-7.11.csv out/gems/gems.csv out/changes.csv
 python3 -B tool/reference/catalog.py out/gems out/pob --src "$SRC" --runtime "$RUNTIME" --native "$NATIVE"
 ```
 

@@ -41,7 +41,7 @@ local function capture(i)
   gems = gems, effects = effects(env, group), main = main.grantedEffect.id,
   part = main.statSet and main.statSet.index, sources = sources,
   FullDPS = output.FullDPS, SkillDPS = output.TotalDPS, AverageDamage = output.AverageDamage,
-  ManaCost = output.ManaCost, Rate = output.Speed, TriggerRate = output.SkillTriggerRate,
+  ManaCost = output.ManaCost, Rate = output.Speed, HitSpeed = output.HitSpeed or 0, TriggerRate = output.SkillTriggerRate,
   MinionHit = pet.AverageDamage, MinionRate = pet.Speed, MinionDPS = pet.TotalDPS,
  }
 end
