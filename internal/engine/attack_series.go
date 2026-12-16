@@ -251,7 +251,7 @@ func (g *damageGroup) attackTime() float64 {
 	return cast
 }
 
-func (f *fight) strike(g *damageGroup, factor float64) {
+func (f *fight) deliverAttack(g *damageGroup, factor float64) {
 	if g.timing != nil {
 		f.releaseTimed(g, factor)
 		return

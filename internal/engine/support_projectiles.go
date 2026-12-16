@@ -10,19 +10,26 @@ func metres(key string) supportOp {
 }
 
 var projectileOps = map[string]supportOp{
-	"support_multiple_arrows_projectile_speed_+%_final":                more("ProjectileSpeed"),
-	"support_scattershot_skill_speed_+%_final":                         more("Speed"),
-	"support_nova_projectiles_damage_+%_final":                         more("Damage.projectile"),
-	"support_dominus_grasp_chain_count_+%_final":                       more("ChainCount"),
-	"always_chain_from_shocked_enemies":                                when("enemyShocked", flat("InitialChain")),
-	"flamepierce_pierce_one_ignited_enemy":                             when("enemyIgnited", fixed("PierceChance", 100)),
-	"freezefork_fork_once_on_hitting_frozen_enemy":                     when("enemyFrozen", metric("InitialForks")),
-	"flamepierce_maximum_added_fire_damage_if_pierced_ignited_enemy":   when("piercedIgnited", flat("DamageMax.fire")),
-	"flamepierce_minimum_added_fire_damage_if_pierced_ignited_enemy":   when("piercedIgnited", flat("DamageMin.fire")),
-	"freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy": when("forkedFrozen", flat("DamageMax.cold")),
-	"freezefork_minimum_added_cold_damage_if_forked_from_frozen_enemy": when("forkedFrozen", flat("DamageMin.cold")),
-	"generic_knockback_distance_limit":                                 metres("KnockbackLimitMetres"),
-	"support_arms_length_knockback_distance_+%_final":                  more("KnockbackDistance"),
+	"modifiers_to_number_of_projectiles_instead_apply_to_terrain_only_chains": flat("TerrainInstead"),
+	"skill_has_spectral_arrows":                                             flat("SpectralShot"),
+	"support_spectral_arrows_base_duration_ms":                              flat("SpectralWaitMS"),
+	"support_spectral_arrows_delay_between_projectiles_ms":                  flat("SpectralIntervalMS"),
+	"support_spectral_arrows_maximum_spectral_arrows":                       flat("SpectralLimit"),
+	"support_spectral_arrows_damage_+%_final_with_non_spectral_projectiles": flat("OrdinaryDamagePct"),
+	"support_spectral_arrows_damage_+%_final_with_spectral_projectiles":     flat("SpectralDamagePct"),
+	"support_multiple_arrows_projectile_speed_+%_final":                     more("ProjectileSpeed"),
+	"support_scattershot_skill_speed_+%_final":                              more("Speed"),
+	"support_nova_projectiles_damage_+%_final":                              more("Damage.projectile"),
+	"support_dominus_grasp_chain_count_+%_final":                            more("ChainCount"),
+	"always_chain_from_shocked_enemies":                                     when("enemyShocked", flat("InitialChain")),
+	"flamepierce_pierce_one_ignited_enemy":                                  when("enemyIgnited", fixed("PierceChance", 100)),
+	"freezefork_fork_once_on_hitting_frozen_enemy":                          when("enemyFrozen", metric("InitialForks")),
+	"flamepierce_maximum_added_fire_damage_if_pierced_ignited_enemy":        when("piercedIgnited", flat("DamageMax.fire")),
+	"flamepierce_minimum_added_fire_damage_if_pierced_ignited_enemy":        when("piercedIgnited", flat("DamageMin.fire")),
+	"freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy":      when("forkedFrozen", flat("DamageMax.cold")),
+	"freezefork_minimum_added_cold_damage_if_forked_from_frozen_enemy":      when("forkedFrozen", flat("DamageMin.cold")),
+	"generic_knockback_distance_limit":                                      metres("KnockbackLimitMetres"),
+	"support_arms_length_knockback_distance_+%_final":                       more("KnockbackDistance"),
 	"global_knockback": flat("AlwaysKnockback"),
 	"apply_attack_projectile_weakness_%_on_knockback":                                   when("enemyKnockedBack", flat("KnockbackWeakness")),
 	"called_shot_aiming_delay_ms":                                                       flat("AimDelayMS"),
@@ -79,6 +86,43 @@ func projectileConditions(a supportAction, b func(string) float64) {
 	}
 	if v := a.r.Modifiers.Resolve("TrapTriggerRadius", nil); v.Known {
 		s["TrapTriggerRadiusMultiplier"] = v.Apply(1, modifier.Exact)
+	}
+}
+
+// Перенос выполняется после всех поддержек. Базовое число снарядов
+// и штрафы урона от других камней остаются у исходного умения.
+func transferProjectiles(a supportAction) {
+	if a.r.Modifiers.Resolve("TerrainInstead", nil).Base == 0 {
+		return
+	}
+	n := a.r.Modifiers.Resolve("AdditionalProjectiles", nil).Base
+	if n != 0 {
+		flat("AdditionalProjectiles")(a, -n)
+		flat("TerrainOnlyChains")(a, n)
+	}
+	s := a.r.Stats
+	s["ExpectedTerrainChains"] = max(0, n+s["ExpectedAdditionalProjectiles"])
+	s["ExpectedAdditionalProjectiles"] = 0
+	s["ExpectedProjectiles"] = configured(a.m, "baseProjectileCount", 1)
+	s["PierceChance"] = 100
+	assumption(a.r, a.source+".ricochet", "Дополнительные снаряды переходят в отскоки от препятствий. Повторное попадание в ту же цель от отскока не предполагается.")
+}
+
+func (c clientScenario) terrainChains() {
+	if !c.has("TerrainInstead") {
+		return
+	}
+	s := c.s
+	base := configured(c.m, "baseProjectileCount", 1)
+	extra := max(0, s["ExpectedProjectiles"]-base)
+	if c.flags["spellSkill"] {
+		extra += 2 * c.chance("SpellProjectilePairChance")
+		s["ExpectedExtraSpellProjectiles"] = 0
+	}
+	s["ExpectedTerrainChains"] += extra
+	s["ExpectedProjectiles"] = base
+	if c.flags["fragmentSkill"] {
+		s["ExpectedFragmentProjectiles"] = base
 	}
 }
 

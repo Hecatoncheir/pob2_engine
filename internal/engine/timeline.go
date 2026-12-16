@@ -556,6 +556,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	g.support.report(s, prefix)
 	g.reportGas(s)
 	g.ground.report(s, prefix)
+	g.spectral.report(s, prefix)
 	g.barbs.report(s, prefix)
 	g.reportTiming(s, prefix)
 	g.bell.report(s, prefix)

@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	spectral                        *spectralVolley
 	ground                          *jaggedSource
 	groundBonus                     float64
 	barbs                           barbSequences
@@ -148,6 +149,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		plan.fight.startDefence(m, &r)
 		plan.prepareBarbs(m, &r)
 		plan.prepareGround(&r)
+		plan.prepareSpectral(&r)
 	}
 	plan.fight.checkIncomingEnergy(&r)
 	plan.calculate(&r)

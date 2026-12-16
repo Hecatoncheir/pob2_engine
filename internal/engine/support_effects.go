@@ -64,6 +64,7 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 		a.attach(gems, i+1, rule)
 	}
 	countEffects(r, m)
+	transferProjectiles(supportAction{m, r, "support.conditions"})
 	if known {
 		setSupportedCost(r, mana)
 	}

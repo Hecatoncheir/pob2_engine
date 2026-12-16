@@ -204,14 +204,12 @@ THORNS_CASES = ("Barbs", "BarbsTwo", "BarbsThree", "QuillBurst")
 GROUND_CASES = {"JaggedGround": None, "JaggedGroundTwo": "AftershockThree", "UnstableGround": "JaggedGround"}
 
 
-def ground_conditions(doc, source):
-    if source:
-        group = doc.find(".//Skill")
-        target = group.findall("Gem")[-1]
-        group.remove(target)
-        add(group, {"id": "Metadata/Items/Gems/SupportGem" + source, "levels": [1]})
-        group.append(target)
-    return {"hitChance": 100, "enduranceCharges": 3}
+def insert_source(doc, source):
+    group = doc.find(".//Skill")
+    target = group.findall("Gem")[-1]
+    group.remove(target)
+    add(group, {"id": "Metadata/Items/Gems/SupportGem" + source, "levels": [1]})
+    group.append(target)
 
 
 def support_conditions(doc, key):
@@ -219,7 +217,11 @@ def support_conditions(doc, key):
     if key in ARMOUR_CASES:
         params = {"hitChance": 100, **ARMOUR_CASES[key][1]}
     if key in GROUND_CASES:
-        params = ground_conditions(doc, GROUND_CASES[key])
+        params = {"hitChance": 100, "enduranceCharges": 3}
+        if GROUND_CASES[key]:
+            insert_source(doc, GROUND_CASES[key])
+    if key == "RicochetThree":
+        insert_source(doc, "Scattershot")
     if key in THORNS_CASES:
         params = {"baseThorns": 20, "hitChance": 100, "enemyArmour": 0, "incomingHits": 1}
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="incomingMelee", boolean="true")

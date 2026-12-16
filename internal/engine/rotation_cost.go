@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	spectral                               []*damageGroup
 	ground                                 jaggedFloor
 	bells                                  []*tempestBell
 	perfection                             perfectionBuff
@@ -265,6 +266,7 @@ func (f *fight) until(next float64) {
 		if len(f.attacks) > 0 {
 			limit = min(limit, f.attacks[0].at)
 		}
+		limit = f.spectralBoundary(limit)
 		limit = f.ice.boundary(limit)
 		limit = f.hazards.boundary(limit)
 		dt := limit - f.now
@@ -289,6 +291,7 @@ func (f *fight) until(next float64) {
 		f.ice.tick(f)
 		f.expireWalls()
 		f.releaseAttacks(false)
+		f.launchSpectral()
 		f.checkTraps(false)
 		f.processDelayed()
 		f.processPulses()

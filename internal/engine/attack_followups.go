@@ -116,7 +116,7 @@ func (f *fight) scheduleAttack(g *damageGroup, factor float64) {
 		f.parriedFollowup(g, factor)
 		return
 	case "ExplosiveSpearPlayer":
-		if b.charged != nil && f.charges.pools[frenzy].current >= 1 && f.charges.consume(g, frenzy, 1) > 0 {
+		if b.charged != nil && f.chargeSpear(g) {
 			f.followupHit(g, b.charged, factor)
 			return
 		}
@@ -221,7 +221,7 @@ func jumpSpeed(s map[string]float64, minimum float64) {
 
 func (a *attackSeries) spear(f *fight, g *damageGroup, factor float64) {
 	n := 0
-	if f.charges.pools[frenzy].current >= 1 && f.charges.consume(g, frenzy, 1) > 0 {
+	if f.chargeSpear(g) {
 		n = int(a.part.Stats["lightning_spear_additional_number_to_split_when_charged"])
 	}
 	others := min(n, a.nearby)

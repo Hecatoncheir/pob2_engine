@@ -77,6 +77,7 @@ def run(engine, folder):
         arrow_cases(client, files)
         thorn_cases(client, files)
         ground_cases(client, files)
+        spectral_cases(client, files)
     finally:
         client.p.stdin.close()
         client.p.wait(15)
@@ -112,6 +113,12 @@ def arrow_cases(client, files):
         compare(client, files, "SkillGemGasArrow", key, early, full, extra="SkillGemDetonatingArrow")
     compare(client, files, "SkillGemPoisonBurstArrow", "FullAilmentDPS",
             {"hitChance": 0}, {"hitChance": 100})
+
+
+def spectral_cases(client, files):
+    for suffix, shots in [("Twinshot", 12), ("Volley", 5), ("Staggershot", 1)]:
+        compare(client, files, "SupportGemSpectral" + suffix, "Group1SpectralFired",
+                {"rotationSeconds": 1}, {"rotationSeconds": 10}, expected=[0, shots])
 
 
 def ground_cases(client, files):

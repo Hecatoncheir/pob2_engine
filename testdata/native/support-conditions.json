@@ -150,5 +150,9 @@
   {"gem":"JaggedGround","inputs":{},"stat":"Group1JaggedSlams","expected":3},
   {"gem":"JaggedGroundTwo","inputs":{},"stat":"Group1JaggedAftershocks","expected":5},
   {"gem":"UnstableGround","inputs":{},"stat":"FullDPS","expected":4.466},
+  {"gem":"SpectralTwinshot","inputs":{},"stat":"Group1SpectralFired","expected":12},
+  {"gem":"SpectralVolley","inputs":{},"stat":"Group1SpectralFired","expected":5},
+  {"gem":"SpectralStaggershot","inputs":{},"stat":"Group1SpectralFired","expected":1},
+  {"gem":"RicochetThree","inputs":{},"stat":"ExpectedTerrainChains","expected":2},
   {"gem":"AilithLineage","inputs":{},"stat":"PowerChargesGained","expected":3}
 ]

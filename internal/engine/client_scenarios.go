@@ -35,6 +35,7 @@ func clientScenarios(m build.Model, r *calculation.Result, flags native.Conditio
 	c.timeOfNeed()
 	c.attack()
 	c.projectiles()
+	c.terrainChains()
 	c.objects()
 	c.summons()
 	c.buffs()
