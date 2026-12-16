@@ -30,7 +30,10 @@ def mapping(src):
     entries = re.findall(
         r'\["([^"]+)"\] = \{\n\s*name = "[^"]+",\n(?:\s*baseTypeName = "[^"]+",\n)?'
         r'\s*gameId = "([^"]+)",\n\s*variantId = "([^"]+)",\n\s*grantedEffectId = "([^"]+)",', text)
-    return {game: (key, variant, effect) for key, game, variant, effect in entries}
+    result = {game: (key, variant, effect) for key, game, variant, effect in entries}
+    if len(result) != len(entries) or len(result) != text.count('gameId = "'):
+        raise ValueError("Неполная или неоднозначная таблица игровых идентификаторов")
+    return result
 
 
 def quest_keys(src):
@@ -130,9 +133,10 @@ def adapt(tree, gems, asc, quests, parts):
             else:
                 spec.attrib.pop("ascendancyInternalId", None)
     for gem in tree.iter("Gem"):
-        key, variant, effect = gems[gem.get("gemId")]
+        # SkillsTab ищет вариант по игровому ID. Внутренний ключ Lua
+        # может указывать на другой камень, например другую баллисту.
+        _, variant, effect = gems[gem.get("gemId")]
         select_part(gem, effect, parts)
-        gem.set("gemId", key)
         gem.set("variantId", variant)
         gem.set("skillId", effect)
     for group in tree.iter("Skill"):

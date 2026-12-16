@@ -1,0 +1,72 @@
+name: Сверить каталог камней с PoB
+on:
+  push:
+    branches: [main]
+    paths: ['internal/**', 'tool/reference/**', '.github/workflows/compare.yml', 'go.mod', 'go.sum']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: Hecatoncheir/pob2_ui
+          ref: 977ab343dc457225986957ca39d5f780aa713ac4
+          path: catalog
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /assets/ggg/client-data.json
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: PathOfBuildingCommunity/PathOfBuilding-PoE2
+          ref: 3d6df1a6600976d50131baa5698e606f31e51db5
+          path: external/pob
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/**/*.lua
+            /runtime/lua
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: starwing/luautf8
+          ref: a47b1433473a2509d77ad28f59a976716d187927
+          path: external/utf8
+          persist-credentials: false
+      - name: Подготовить изолированный запуск Lua
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y bubblewrap luajit libluajit-5.1-dev
+          mkdir -p external/native
+          cc -shared -fPIC -O2 -I/usr/include/luajit-2.1 external/utf8/lutf8lib.c -o external/native/lua-utf8.so
+      - name: Рассчитать каталог через MCP
+        env:
+          POB2_UI_HOME: ${{ runner.temp }}/reference-home
+          POB2_GAME_DATA: ${{ github.workspace }}/catalog/assets/ggg/client-data.json
+        run: |
+          mkdir -p "$POB2_UI_HOME"
+          go build -o "$RUNNER_TEMP/pob2-engine" ./cmd/pob2-engine
+          python3 -B -m unittest discover -s tool/reference -p 'test*.py'
+          python3 -B tool/reference/gems.py "$RUNNER_TEMP/pob2-engine" "$POB2_GAME_DATA" out/gems --workers 3
+          python3 -B tool/reference/chain_scenarios.py "$RUNNER_TEMP/pob2-engine" out/gems
+      - name: Сопоставить действия, компоненты и урон группы
+        run: |
+          python3 -B tool/reference/catalog.py out/gems out/pob --src external/pob/src --runtime external/pob/runtime/lua --native external/native
+          cat out/pob/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gem-comparison
+          path: |
+            out/gems/gems.csv
+            out/pob/comparison.csv
+            out/pob/summary.json
+          if-no-files-found: warn

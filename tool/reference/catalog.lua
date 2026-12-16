@@ -1,0 +1,53 @@
+-- Снимок именно загруженной группы. Урон чужой группы не заменяет
+-- отсутствующее действие. Проверку соответствия выполняет catalog.py.
+dofile("/checks/loader.lua")
+local json = require("dkjson")
+local function read(name)
+ local f = assert(io.open("/sample/"..name))
+ local text = f:read("*a")
+ f:close()
+ return text
+end
+
+local function effects(env, group)
+ local result = {}
+ for _, skill in ipairs(env.player.activeSkillList) do
+  if skill.socketGroup == group then
+   for _, effect in ipairs(skill.effectList) do
+    result[effect.grantedEffect.id] = true
+   end
+  end
+ end
+ return result
+end
+
+local function capture(i)
+ loadBuildFromXML(read("case"..i..".xml"), "case"..i)
+ runCallback("OnFrame")
+ local tab = build.calcsTab
+ local env, output = tab.mainEnv, tab.mainOutput
+ local group = build.skillsTab.socketGroupList[1]
+ local main = env.player.mainSkill.activeEffect
+ local gems, sources = {}, {}
+ for _, gem in ipairs(group.gemList) do
+  local info = gem.gemData or {}
+  table.insert(gems, {info.gameId or "", info.variantId or "", gem.level})
+ end
+ for _, entry in ipairs(output.SkillDPS or {}) do
+  table.insert(sources, {entry.name or "", entry.dps or 0, entry.count or 1})
+ end
+ local pet = output.Minion or {}
+ return {
+  gems = gems, effects = effects(env, group), main = main.grantedEffect.id,
+  part = main.statSet and main.statSet.index, sources = sources,
+  FullDPS = output.FullDPS, SkillDPS = output.TotalDPS, AverageDamage = output.AverageDamage,
+  ManaCost = output.ManaCost, Rate = output.Speed, TriggerRate = output.SkillTriggerRate,
+  MinionHit = pet.AverageDamage, MinionRate = pet.Speed, MinionDPS = pet.TotalDPS,
+ }
+end
+
+for i = 0, tonumber(read("count")) - 1 do
+ local ok, fields = pcall(capture, i)
+ if not ok then fields = {error = tostring(fields)} end
+ print("CATALOG", i, json.encode(fields))
+end
