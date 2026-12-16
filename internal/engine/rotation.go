@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	barbs                           barbSequences
 	bell                            *tempestBell
 	timing                          *timedRelease
 	gas                             *gasSource
@@ -143,6 +144,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	if len(plan.groups) > 0 {
 		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
 		plan.fight.startDefence(m, &r)
+		plan.prepareBarbs(m, &r)
 	}
 	plan.fight.checkIncomingEnergy(&r)
 	plan.calculate(&r)
@@ -581,6 +583,7 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	g.applyPulseIgnite(&p, d, s)
 	g.applyLinkedDamage(&p)
 	g.applyArmourToHits(&p, d)
+	g.barbs.contribute(&p, s["RotationSeconds"])
 	if v := g.secondaryExplosion() * g.rate; v > 0 {
 		p.Hits += v
 		p.Parts.Add("Fire", v)

@@ -198,10 +198,16 @@ ARMOUR_CASES = {
 }
 
 
+THORNS_CASES = ("Barbs", "BarbsTwo", "BarbsThree", "QuillBurst")
+
+
 def support_conditions(doc, key):
     params = {}
     if key in ARMOUR_CASES:
         params = {"hitChance": 100, **ARMOUR_CASES[key][1]}
+    if key in THORNS_CASES:
+        params = {"baseThorns": 20, "hitChance": 100, "enemyArmour": 0, "incomingHits": 1}
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="incomingMelee", boolean="true")
     if key == "TulsAvalanche":
         params["blockRate"] = 2
     for name, val in params.items():
@@ -281,6 +287,7 @@ PAIRS = {
     "ChargedShotsTwo": "IceShot",
     "Nadir": "CrushingEarth",
     "TitanicArrows": "LightningRod",
+    **{key: "Perforate" for key in THORNS_CASES},
     "AilithLineage": "TempestBell",
     "Perfection": "Snipe",
     "WindowOfOpportunity": "Snipe",
@@ -385,7 +392,7 @@ def report_fields(index, key, gem, eligible, entry, old, changed):
     ]
 
 
-def report(out, rows, profiles, targets, results):
+def report(out, rows, profiles, targets, results, controls):
     counts = Counter()
     details = {}
     with (out / "gems.csv").open("w", encoding="utf-8", newline="") as stream:
@@ -409,7 +416,7 @@ def report(out, rows, profiles, targets, results):
         for i, (key, g) in enumerate(rows.items(), 1):
             main = targets.get(key, key)
             stats, issues = results[key]
-            old = results[main][0] if g["support"] else {}
+            old = controls[key][0] if g["support"] else {}
             eligible = profiles[key].get("eligible", [])
             changed = changed_stats(stats, old) if old else []
             state = summary(
@@ -431,6 +438,19 @@ def report(out, rows, profiles, targets, results):
     print(json.dumps(counts, ensure_ascii=False, indent=2))
 
 
+def support_controls(xml, key):
+    # Набор условий, предметов и других камней одинаков в обеих копиях.
+    doc = ET.fromstring(xml)
+    group = doc.find(".//Skill")
+    gem = group.findall("Gem")[-1]
+    if gem.get("gemId") != key:
+        raise ValueError(f"В первой группе отсутствует поддержка {key}")
+    gem.set("enabled", "false")
+    disabled = ET.tostring(doc, encoding="unicode")
+    group.remove(gem)
+    return disabled, ET.tostring(doc, encoding="unicode")
+
+
 def verify(args, rows, profiles, targets, results):
     cases = []
     for i, (key, g) in enumerate(rows.items(), 1):
@@ -438,21 +458,24 @@ def verify(args, rows, profiles, targets, results):
             cases.append((len(rows) + i, key, build(g, profiles[key], level=1)))
             continue
         main = targets[key]
-        active = build(rows[main], profiles[main])
-        doc = ET.fromstring(active)
-        add(doc.find(".//Skill"), g)
-        doc.find(".//Skill").findall("Gem")[-1].set("enabled", "false")
-        cases.append((len(rows) + i, key, ET.tostring(doc, encoding="unicode")))
+        active = build(rows[main], profiles[main], g)
+        disabled, absent = support_controls(active, key)
+        cases.append((len(rows) + i, key, disabled))
+        if absent != build(rows[main], profiles[main]):
+            cases.append((2 * len(rows) + i, (key, "absent"), absent))
     controls = run(args, cases)
     changed = Counter()
-    for key, (stats, issues) in controls.items():
+    for key in rows:
+        stats = controls[key][0]
         if key not in targets:
             changed["уровень меняет показатели"] += stats != results[key][0]
-        elif stats != results[targets[key]][0]:
+            continue
+        baseline = controls.get((key, "absent"), results[targets[key]])
+        if stats != baseline[0]:
             raise ValueError(f"Отключённый камень меняет расчёт {key}")
-        else:
-            changed["отключённые поддержки"] += 1
+        changed["отключённые поддержки"] += 1
     print(dict(changed))
+    return controls
 
 
 def audit(args):
@@ -474,8 +497,8 @@ def audit(args):
         targets[key] = main
         cases.append((i, key, build(rows[main], profiles[main], g)))
     results.update(run(args, cases))
-    report(args.out, rows, profiles, targets, results)
-    verify(args, rows, profiles, targets, results)
+    controls = verify(args, rows, profiles, targets, results)
+    report(args.out, rows, profiles, targets, results, controls)
 
 
 if __name__ == "__main__":

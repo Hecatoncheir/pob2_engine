@@ -8,7 +8,6 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
 )
 
 // Сценарий вычисляет последствия одного указанного события или серии
@@ -118,16 +117,6 @@ func (c clientScenario) beforeIncoming() {
 		s["ShieldRecoupPerHit"] = .05 * prevented * configured(c.m, "enemyPower", 1)
 	}
 
-}
-
-func (c clientScenario) thorns() {
-	if c.input("baseThorns") == 0 && !c.has("BodyArmourThorns") && !c.has("ThornsIgnoreArmourChance") && !c.has("ThornsLifeLeech") {
-		return
-	}
-	raw := c.apply("ThornsDamage", c.input("baseThorns")+c.base("BodyBaseArmour")*c.chance("BodyArmourThorns"))
-	armour := c.input("enemyArmour")
-	c.s["ThornsHit"] = raw * (1 - (1-c.chance("ThornsIgnoreArmourChance"))*rules.Number("armour_reduction", armour, raw, 90)/100)
-	c.s["ThornsLifeLeech"] = c.s["ThornsHit"] * c.chance("ThornsLifeLeech")
 }
 
 func (c clientScenario) ailments() {

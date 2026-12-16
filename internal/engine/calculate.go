@@ -119,33 +119,7 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	if err := afterHitEvasion(m, &r, tree, encounter); err != nil {
 		return r, nil, err
 	}
-	r.Modifiers = tree.Modifiers
-	applyCounters(m, &r, encounter)
-	clientCombat(m, &r, encounter.Conditions)
-	if r.Modifiers.Resolve("CompanionWeaponDamage", nil).Known {
-		main := c.held(m, "Weapon 1")
-		if main.weapon != nil && !main.unverified {
-			r.Stats["CompanionWeaponBase"] = (main.weapon.Min + main.weapon.Max) / 2
-		}
-	}
-	combatPassives(m, &r, kind, encounter)
-	ascendancyEffects(m, &r, encounter)
-	advancedQuality(m, &r)
-
-	skillBuffs(m, &r, kind)
-	closeProjectile(m, &r, kind)
-	addCharacterStats(&r, tree)
-	c.grantedSkills(m, &r, tree.Nodes)
-	if encounter.Conditions["dagger"] || r.Modifiers.Resolve("KalguurGrant", nil).Known {
-		bladeProperties(&r)
-	}
-	c.linkedSkill(m, &r)
-	equipmentPassives(m, &r)
-	addResources(m, &r)
-	if step := r.Stats["SurgePerMissing"]; step > 0 && r.Stats["Mana"] > 0 {
-		missingMana := max(0, r.Stats["Mana"]-configured(m, "initialMana", r.Stats["ManaUnreserved"]))
-		r.Modifiers.Add("ArcaneSurgeEffect", modifier.Increase, step*math.Floor(10*missingMana/r.Stats["Mana"]), "tree.missingMana")
-	}
+	c.applySkillPassives(m, &r, tree, kind, encounter)
 	applyArcaneEffect(r.Modifiers)
 	umbralSouls(m, &r)
 	resourcePassives(m, &r)
@@ -168,16 +142,7 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 		encounter.Apply(m.Level, r.Stats, r.Modifiers)
 		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
-	encounterEvents(m, &r)
-	conditionalEvents(m, &r)
-	eventStats(&r)
-	applyTiming(&r)
-	if pct := r.Modifiers.Resolve("PactCostPct", nil).Base; pct > 0 {
-		pact(supportAction{m, &r, "support.pact"}, pct, r.Modifiers.Resolve("PactMore", nil).Base)
-	}
-	if s := r.Stats; s["RechargeBypassSeconds"] > 0 && m.Config["secondsSinceStun"].Value != "" && configured(m, "secondsSinceStun", 0) < s["RechargeBypassSeconds"] {
-		s["EnergyShieldRechargeDelay"] = 0
-	}
+	applyCombatTiming(m, &r)
 	if valid && kind != "" {
 		finishLinked(&r, encounter, m)
 	}
@@ -187,15 +152,65 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
 		estimateHit(&r, kind, element, encounter, valid)
 	}
-	if combatInputs(m) {
+	if needsCombatEvents(m, &r, tree) {
 		return r, encounter.Conditions, ctx.Err()
+	}
+	return r, nil, ctx.Err()
+}
+
+func (c *Calculator) applySkillPassives(m build.Model, r *calculation.Result, tree *native.Result, kind string, encounter native.Encounter) {
+	r.Modifiers = tree.Modifiers
+	applyCounters(m, r, encounter)
+	clientCombat(m, r, encounter.Conditions)
+	if r.Modifiers.Resolve("CompanionWeaponDamage", nil).Known {
+		main := c.held(m, "Weapon 1")
+		if main.weapon != nil && !main.unverified {
+			r.Stats["CompanionWeaponBase"] = (main.weapon.Min + main.weapon.Max) / 2
+		}
+	}
+	combatPassives(m, r, kind, encounter)
+	ascendancyEffects(m, r, encounter)
+	advancedQuality(m, r)
+
+	skillBuffs(m, r, kind)
+	closeProjectile(m, r, kind)
+	addCharacterStats(r, tree)
+	c.grantedSkills(m, r, tree.Nodes)
+	if encounter.Conditions["dagger"] || r.Modifiers.Resolve("KalguurGrant", nil).Known {
+		bladeProperties(r)
+	}
+	c.linkedSkill(m, r)
+	equipmentPassives(m, r)
+	addResources(m, r)
+	if step := r.Stats["SurgePerMissing"]; step > 0 && r.Stats["Mana"] > 0 {
+		missingMana := max(0, r.Stats["Mana"]-configured(m, "initialMana", r.Stats["ManaUnreserved"]))
+		r.Modifiers.Add("ArcaneSurgeEffect", modifier.Increase, step*math.Floor(10*missingMana/r.Stats["Mana"]), "tree.missingMana")
+	}
+}
+
+func applyCombatTiming(m build.Model, r *calculation.Result) {
+	encounterEvents(m, r)
+	conditionalEvents(m, r)
+	eventStats(r)
+	applyTiming(r)
+	if pct := r.Modifiers.Resolve("PactCostPct", nil).Base; pct > 0 {
+		pact(supportAction{m, r, "support.pact"}, pct, r.Modifiers.Resolve("PactMore", nil).Base)
+	}
+	if s := r.Stats; s["RechargeBypassSeconds"] > 0 && m.Config["secondsSinceStun"].Value != "" && configured(m, "secondsSinceStun", 0) < s["RechargeBypassSeconds"] {
+		s["EnergyShieldRechargeDelay"] = 0
+	}
+}
+
+func needsCombatEvents(m build.Model, r *calculation.Result, tree *native.Result) bool {
+	if combatInputs(m) || hasThornRange(r.Modifiers) {
+		return true
 	}
 	for _, node := range tree.Nodes {
 		if len(node.ClientEffects) > 0 {
-			return r, encounter.Conditions, ctx.Err()
+			return true
 		}
 	}
-	return r, nil, ctx.Err()
+	return false
 }
 
 func addCharacterStats(r *calculation.Result, tree *native.Result) {

@@ -143,5 +143,9 @@
   {"gem":"PerfectedEndurance","inputs":{},"stat":"EnduranceChargesGained","expected":3},
   {"gem":"ChargedShots","skill":"DetonatingArrow","inputs":{},"stat":"Group1ChargedShots","expected":1},
   {"gem":"ChargedShotsTwo","skill":"DetonatingArrow","inputs":{},"stat":"Group1ChargedShots","expected":1},
+  {"gem":"Barbs","inputs":{},"stat":"Group1BarbsDamage","expected":80},
+  {"gem":"BarbsTwo","inputs":{},"stat":"Group1BarbsDamage","expected":120},
+  {"gem":"BarbsThree","inputs":{},"stat":"Group1BarbsDamage","expected":40},
+  {"gem":"QuillBurst","inputs":{},"stat":"Group1QuillBurstDamage","expected":60},
   {"gem":"AilithLineage","inputs":{},"stat":"PowerChargesGained","expected":3}
 ]

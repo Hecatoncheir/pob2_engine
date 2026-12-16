@@ -54,6 +54,9 @@ func when(keys string, op supportOp) supportOp {
 func (a supportAction) input(key string) float64 { return configured(a.m, key, 0) }
 
 var supportActions = map[string]supportOp{
+	"trigger_spiked_gauntlets_for_X_hits_after_thorns_trigger":                                      flat("QuillHits"),
+	"deal_thorns_damage_on_hit_for_X_hits_after_thorns_trigger":                                     flat("BarbsHits"),
+	"deal_thorns_damage_twice_on_hit_for_X_hits_after_thorns_trigger":                               flat("DoubleBarbsHits"),
 	"gain_X_perfection_on_successful_perfect_timing":                                                flat("GainPerfection"),
 	"support_increased_armour_break_armour_break_amount_+%_final":                                   more("ArmourBreak"),
 	"support_demolisher_physical_damage_taken_+%_on_fully_armour_breaking_up_to_20%":                flat("SmeltingOnBreak"),
@@ -245,7 +248,7 @@ func wildshards(a supportAction, v float64) {
 
 func supportPart(id string) (clientmeta.Part, bool) {
 	chains := clientmeta.Actions(id)
-	if len(chains) != 1 || chains[0].Unused || len(chains[0].Linked) != 0 {
+	if len(chains) != 1 || chains[0].Unused || !supportedLink(chains[0]) {
 		return clientmeta.Part{}, false
 	}
 	root := chains[0].Root
@@ -283,11 +286,11 @@ func mappedSupport(id string) bool {
 
 func (a supportAction) apply(id string) bool {
 	p, ok := supportPart(id)
-	if !ok {
+	if !ok || !mappedSupport(id) {
 		return false
 	}
-	if !mappedSupport(id) {
-		return false
+	if p.ID == "SupportQuillburstPlayer" {
+		a.quill(clientmeta.Actions(id)[0].Linked[0])
 	}
 	if len(p.Values) > 0 {
 		level := int(a.r.Stats["EffectiveGemLevel"])
@@ -303,6 +306,11 @@ func (a supportAction) apply(id string) bool {
 		p.Stats = stats
 		p.Values = nil
 	}
+	a.applyStats(p)
+	return true
+}
+
+func (a supportAction) applyStats(p clientmeta.Part) {
 	for _, k := range actionKeys(p) {
 		if op := supportActions[k]; op != nil {
 			v, found := p.Stats[k]
@@ -312,5 +320,4 @@ func (a supportAction) apply(id string) bool {
 			op(a, v)
 		}
 	}
-	return true
 }

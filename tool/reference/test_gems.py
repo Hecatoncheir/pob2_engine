@@ -1,6 +1,7 @@
 import unittest
+import xml.etree.ElementTree as ET
 
-from gems import changed_stats, summary
+from gems import changed_stats, summary, support_controls
 
 
 class GemReportTest(unittest.TestCase):
@@ -23,3 +24,16 @@ class GemReportTest(unittest.TestCase):
         self.assertEqual(
             summary(new, old, ["unsupported"], True, True, changed), "есть ограничения"
         )
+
+    def test_support_controls_keep_conditions_and_second_group(self):
+        xml = """<Build><ConfigSet><Input name="enemyArmour" number="0"/></ConfigSet>
+            <Skill><Gem gemId="A"/><Gem gemId="B" enabled="true"/></Skill>
+            <Skill><Gem gemId="C"/></Skill></Build>"""
+        off, absent = map(ET.fromstring, support_controls(xml, "B"))
+        self.assertEqual(off.find(".//Gem[@gemId='B']").get("enabled"), "false")
+        self.assertIsNone(absent.find(".//Gem[@gemId='B']"))
+        for case in (off, absent):
+            self.assertEqual(case.find(".//Input").get("number"), "0")
+            self.assertIsNotNone(case.find(".//Gem[@gemId='C']"))
+        with self.assertRaises(ValueError):
+            support_controls(xml, "C")

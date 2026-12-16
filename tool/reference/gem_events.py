@@ -75,6 +75,7 @@ def run(engine, folder):
                 {"blockRate": 0}, {"blockRate": 2})
         timed_cases(client, files)
         arrow_cases(client, files)
+        thorn_cases(client, files)
     finally:
         client.p.stdin.close()
         client.p.wait(15)
@@ -110,6 +111,15 @@ def arrow_cases(client, files):
         compare(client, files, "SkillGemGasArrow", key, early, full, extra="SkillGemDetonatingArrow")
     compare(client, files, "SkillGemPoisonBurstArrow", "FullAilmentDPS",
             {"hitChance": 0}, {"hitChance": 100})
+
+
+def thorn_cases(client, files):
+    for name in ("Barbs", "BarbsTwo", "BarbsThree", "QuillBurst"):
+        stat = "Group1QuillBurstDamage" if name == "QuillBurst" else "Group1BarbsDamage"
+        compare(client, files, "SupportGem" + name, stat,
+                {"incomingMelee": False}, {"incomingMelee": True})
+    compare(client, files, "SupportGemBarbs", "Group1BarbsHits",
+            {"hitChance": 0}, {"hitChance": 100}, expected=[0, 4])
 
 
 if __name__ == "__main__":
