@@ -27,12 +27,32 @@ def snapshot(src):
     return compare.mapping(src), compare.branch_ids(classes), list(compare.quest_keys(src)), compare.attack_parts()
 
 
+# В этих группах основной эффект включает резерв или ставит тотем.
+# Параметры взрыва и отдельное умение снаряда выбираются в PoB по-разному.
+HERALDS = {"HeraldOfIcePlayer", "HeraldOfThunderPlayer"}
+PROJECTILES = {"DarkEffigyPlayer": "DarkEffigyProjectilePlayer",
+               "FlameEffigyPlayer": "FlameEffigyProjectilePlayer"}
+
+
+def select_hit(group):
+    gem = group.find("Gem")
+    action = gem.get("skillId")
+    if action in HERALDS:
+        compare.select_part(gem, action, {(gem.get("gemId"), 1): 2})
+    if action in PROJECTILES:
+        gem.set("enableGlobal2", "true")
+        group.set("mainActiveSkill", "2")
+        return PROJECTILES[action]
+    return action
+
+
 def expected(doc, key):
     group = doc.find(".//Skill")
+    root = select_hit(group)
     gems = group.findall("Gem")
     target = next(g for g in gems if g.get("gemId") == key)
     return dict(gems=[[g.get("gemId"), g.get("variantId"), int(g.get("level"))] for g in gems],
-                root=gems[0].get("skillId"), target=target.get("skillId"),
+                root=root, target=target.get("skillId"),
                 part=int(gems[0].get("statSetIndex", 1)))
 
 
@@ -158,11 +178,15 @@ def row_for(key, case, entry, result):
 
 def verify_choices(rows):
     # Обе баллисты и клич ранее заменялись при передаче ключа Lua.
-    checks = {"InfernalCry": "InfernalCryPlayer", "ArtilleryBallista": "SiegeBallistaPlayer",
+    checks = {"HeraldOfIce": "HeraldOfIcePlayer", "HeraldOfThunder": "HeraldOfThunderPlayer",
+              "DarkEffigy": PROJECTILES["DarkEffigyPlayer"], "FlameEffigy": PROJECTILES["FlameEffigyPlayer"],
+              "InfernalCry": "InfernalCryPlayer", "ArtilleryBallista": "SiegeBallistaPlayer",
               "RipwireBallista": "ArtilleryBallistaPlayer", "SkeletalFrostMage": "SummonSkeletalFrostMagesPlayer"}
-    by_id = {r["ID"].split("SkillGem")[-1]: r for r in rows}
+    by_id = {r["ID"].split("/SkillGem")[-1]: r for r in rows}
     for key, action in checks.items():
         row = by_id[key]
+        if (action in HERALDS or action in PROJECTILES.values()) and not row.get("PoB AverageDamage"):
+            raise ValueError(f"{key} — выбрана часть без урона")
         if row["Получено"] != action or row["Выбор"] != "действие выбрано":
             raise ValueError(f"{key} — импортировано другое действие")
 

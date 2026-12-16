@@ -14,6 +14,24 @@ class CatalogTests(unittest.TestCase):
         self.case = dict(expected(tree, "Ripwire"), missing=[], index=0)
         self.result = dict(gems=[["Ripwire", "variant", 10]], effects={"action": True}, main="action", part=1)
 
+    def test_herald_explosion(self):
+        tree = ET.fromstring('<Doc><Skill><Gem gemId="ice" level="10" skillId="HeraldOfIcePlayer"/></Skill></Doc>')
+        case = expected(tree, "ice")
+        self.assertEqual(case["part"], 2)
+        self.assertEqual(tree.find(".//StatSetIndex").attrib, {"grantedEffect": "HeraldOfIcePlayer", "index": "2"})
+
+    def test_effigy_with_support(self):
+        tree = ET.fromstring('<Doc><Skill><Gem gemId="totem" level="10" skillId="DarkEffigyPlayer"/>'
+                             '<Gem gemId="font" level="1" skillId="SupportBloodFountainPlayer"/></Skill></Doc>')
+        case = dict(expected(tree, "font"), missing=[], index=1)
+        self.assertEqual(tree.find("Skill").get("mainActiveSkill"), "2")
+        self.assertEqual(tree.find("Skill/Gem").get("enableGlobal2"), "true")
+        self.assertEqual(case["root"], "DarkEffigyProjectilePlayer")
+        result = dict(gems=case["gems"], effects={case["root"]: True}, main=case["root"], part=1)
+        self.assertEqual(selection(case, result), "поддержка не действует")
+        result["effects"]["SupportBloodFountainPlayer"] = True
+        self.assertEqual(selection(case, result), "действие выбрано")
+
     def test_minion_count(self):
         tree = ET.fromstring('<Doc><Skill><Gem skillId="SummonSkeletalFrostMagesPlayer"/></Skill>'
                              '<ConfigSet><Input name="minionCount" number="2"/></ConfigSet></Doc>')

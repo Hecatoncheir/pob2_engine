@@ -21,8 +21,24 @@ local function effects(env, group)
  return result
 end
 
+-- Ману тратит персонаж при установке, а не снаряд тотема.
+-- Оставляем ту же группу, уровень и набор поддержек для обоих действий.
+local function placementCost(xml)
+ if not xml:find('mainActiveSkill="2"', 1, true) then return end
+ local placement = xml:gsub('mainActiveSkill="2"', 'mainActiveSkill="1"', 1)
+ loadBuildFromXML(placement, "placement")
+ runCallback("OnFrame")
+ local tab = build.calcsTab
+ local id = tab.mainEnv.player.mainSkill.activeEffect.grantedEffect.id
+ if id == "DarkEffigyPlayer" or id == "FlameEffigyPlayer" then
+  return tab.mainOutput.ManaCost
+ end
+end
+
 local function capture(i)
- loadBuildFromXML(read("case"..i..".xml"), "case"..i)
+ local xml = read("case"..i..".xml")
+ local placement = placementCost(xml)
+ loadBuildFromXML(xml, "case"..i)
  runCallback("OnFrame")
  local tab = build.calcsTab
  local env, output = tab.mainEnv, tab.mainOutput
@@ -41,7 +57,7 @@ local function capture(i)
   gems = gems, effects = effects(env, group), main = main.grantedEffect.id,
   part = main.statSet and main.statSet.index, sources = sources,
   FullDPS = output.FullDPS, SkillDPS = output.TotalDPS, AverageDamage = output.AverageDamage,
-  ManaCost = output.ManaCost, Rate = output.Speed, HitSpeed = output.HitSpeed or 0, TriggerRate = output.SkillTriggerRate,
+  ManaCost = placement or output.ManaCost, Rate = output.Speed, HitSpeed = output.HitSpeed or 0, TriggerRate = output.SkillTriggerRate,
   MinionHit = pet.AverageDamage, MinionRate = pet.Speed, MinionDPS = pet.TotalDPS,
  }
 end
