@@ -96,9 +96,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	boost := f.vampiricBoost(g, factor)
 	f.exposure.apply(g, f.now)
 	if len(f.hazards.exposures)+len(f.coldExposure.windows)+len(f.lightningExposure.windows) > 0 {
-		before := g.damage.DirectHits()
-		g.damage = f.applyElementalExposure(g.damage)
-		g.exposureHitBonus += g.damage.DirectHits() - before
+		g.applyExposure(f.applyElementalExposure(g.damage))
 	}
 	f.applyStance(g)
 	if f.armour == nil {

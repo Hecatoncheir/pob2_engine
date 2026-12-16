@@ -84,6 +84,7 @@ func (a *armourEvents) report(s map[string]float64, seconds float64) {
 }
 
 type armourStrike struct {
+	parts                                                             native.HitParts
 	alternate                                                         native.SkillDamage
 	flat, fromHit, fromPhysical, fromChaos, duration, consume, charge float64
 	sunder                                                            bool
@@ -219,6 +220,7 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 	if g.link == nil {
 		part := d.Calculate(1, nil)
 		b.hits += part.Hits
+		b.parts.AddScaled(part.Parts, 1)
 		b.bonus += part.BreakBonus
 		b.seconds = f.seconds
 	}

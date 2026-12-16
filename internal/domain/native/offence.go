@@ -21,6 +21,7 @@ type SkillDamage struct {
 
 // Contribution хранит урон до общих для всех умений эффектов на цели.
 type Contribution struct {
+	Parts                                         HitParts
 	Hits, Dot, Ignite, Poison, Bleed, Shock       float64
 	BreakBonus                                    float64
 	Taken, AddedWither, EntryWither, WitherEffect float64
@@ -76,18 +77,7 @@ func (d SkillDamage) criticalResistance(element string, resist float64) float64 
 }
 
 func (d SkillDamage) hits(rate float64) float64 {
-	var total float64
-	for _, element := range hitTypes {
-		if element == "Physical" {
-			total += d.physicalHit() * (1 + d.Mods.Resolve("PinnedPhysicalTaken", nil).Base/100)
-			continue
-		}
-		avg, ok := d.Stats[element+"Average"]
-		if ok {
-			total += avg * d.mitigation(element, true) * (1 + d.Mods.Resolve(element+"Taken", nil).Base/100)
-		}
-	}
-	return total * rate
+	return d.hitParts().Total() * rate
 }
 
 // Непересекающиеся применения длительного эффекта оставляют паузы.
@@ -117,7 +107,9 @@ func (d SkillDamage) hitProbability() float64 {
 
 func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contribution {
 	rate := d.applicationRate(uses)
-	result := Contribution{Hits: d.hits(rate * d.hitProbability()), BreakBonus: d.breakBonus() * rate * d.hitProbability(), Dot: d.ongoing(uses)}
+	parts := d.hitParts()
+	result := Contribution{Hits: parts.Total() * (rate * d.hitProbability()), BreakBonus: d.breakBonus() * rate * d.hitProbability(), Dot: d.ongoing(uses)}
+	result.Parts.AddScaled(parts, rate*d.hitProbability())
 	rules := clientmeta.Ailments()
 	d = d.withStacks(rate, out)
 	ignite := d.effect("Ignite", d.IgniteBase(), rules.IgniteSeconds, rules.FlammabilityStep)
@@ -146,10 +138,7 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 			out["AggravatedBleedPct"] = pct * 100
 		}
 	}
-	igniteType := "Fire"
-	if d.Mods.Resolve("FireSpellChaos", nil).Known {
-		igniteType = "Chaos"
-	}
+	igniteType := d.IgniteType()
 	result.Ignite = ignite.damage(out, rate, rules.IgnitePct, d.mitigation(igniteType, false)*(1+d.Mods.Resolve(igniteType+"Taken", nil).Base/100))
 	result.Poison = poison.damage(out, rate, rules.PoisonPct, d.mitigation("Chaos", false))
 	result.Bleed = bleed.damage(out, rate, bleedPct, 1)
@@ -163,6 +152,13 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 		result.report(out, d.Target.Withered)
 	}
 	return result
+}
+
+func (d SkillDamage) IgniteType() string {
+	if d.Mods.Resolve("FireSpellChaos", nil).Known {
+		return "Chaos"
+	}
+	return "Fire"
 }
 
 func (d SkillDamage) bleed(base, seconds float64) ailment {

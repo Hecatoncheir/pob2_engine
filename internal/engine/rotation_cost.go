@@ -48,6 +48,7 @@ type fight struct {
 	rageCost, rageMisses                   float64
 	cascade                                slamCascade
 	log                                    calculation.CombatLog
+	logShield                              *float64
 	skipLog                                bool
 	recent                                 recentEvents
 	vampiricReady                          float64
@@ -279,7 +280,7 @@ func (f *fight) until(next float64) {
 			}
 		}
 		f.hazards.kills.process(f)
-		f.hazards.electric.tryConsume(f.now)
+		f.consumeElectric()
 		if f.hazards.active {
 			f.refreshHazards()
 		}

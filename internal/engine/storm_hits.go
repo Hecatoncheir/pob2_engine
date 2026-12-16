@@ -38,9 +38,10 @@ func (b *stormRun) debuff(duration, shock, exposure float64) {
 func (b *stormRun) hit(s *stormSkill, power float64, direct bool) {
 	crit := b.roll(s.crit)
 	shock, exposure := b.effects()
-	damage, lightning := b.damage(s, crit, power*(1+shock/100), exposure)
-	b.addDamage(s, damage, direct)
-	if damage > 0 {
+	impact := b.damage(s, crit, power*(1+shock/100), exposure)
+	b.addDamage(s, impact, direct)
+	lightning := impact.lightning
+	if impact.total() > 0 {
 		b.f.remnants.hit(&b.f, 1)
 	}
 	if s.living && lightning > 0 {
@@ -58,12 +59,19 @@ func (b *stormRun) hit(s *stormSkill, power float64, direct bool) {
 	}
 }
 
-func (b *stormRun) addDamage(s *stormSkill, damage float64, direct bool) {
+type stormImpact struct{ lightning, cold, chaos float64 }
+
+func (i stormImpact) total() float64 { return i.lightning + i.cold + i.chaos }
+
+func (b *stormRun) addDamage(s *stormSkill, impact stormImpact, direct bool) {
+	damage := impact.total()
 	kind := "trigger"
 	if direct {
 		kind = "hit"
 	}
-	b.f.record(s.damageGroup, kind, 0, damage)
+	if e := b.f.record(s.damageGroup, kind, 0, damage); e != nil {
+		e.TrialDamage = map[string]float64{"Lightning": impact.lightning, "Cold": impact.cold, "Chaos": impact.chaos}
+	}
 	b.trackDamage(damage)
 	dps := damage / b.f.seconds
 	b.out[s.prefix+"Hits"]++
@@ -77,7 +85,7 @@ func (b *stormRun) addDamage(s *stormSkill, damage float64, direct bool) {
 	}
 }
 
-func (b *stormRun) damage(s *stormSkill, crit bool, power, exposure float64) (float64, float64) {
+func (b *stormRun) damage(s *stormSkill, crit bool, power, exposure float64) stormImpact {
 	extra := 0.0
 	if b.f.now < b.critUntil {
 		extra += b.effectsByStat["RecentCritSpell"]
@@ -98,7 +106,7 @@ func (b *stormRun) damage(s *stormSkill, crit bool, power, exposure float64) (fl
 	adj := b.protection()
 	lightning := s.lightning * power * (1 + (extra+adj["lightning"])/max(1, s.lightningInc)) * resistFactor(resist, s.pen)
 	cold := s.cold * power * (1 + (extra+adj["cold"])/max(1, s.coldInc)) * resistFactor(b.target.Resist["Cold"], s.coldPen)
-	return lightning + cold + b.chaosHit(s, power, adj), lightning
+	return stormImpact{lightning, cold, b.chaosHit(s, power, adj)}
 }
 
 // Дополнительный урон хаосом не участвует в накоплении шока.
@@ -151,6 +159,9 @@ func (b *stormRun) applyShock(s *stormSkill) {
 	b.shockUntil = b.f.now + 4
 	b.after(4, func() {})
 	b.debuff(s.shockDuration, s.shock, 0)
+	if s.shock > 0 {
+		b.f.effectWindow("shock", b.f.now, b.f.now+s.shockDuration, 1)
+	}
 	b.out["ShocksApplied"]++
 	b.out["PeakShockPct"] = max(b.out["PeakShockPct"], s.shock)
 	if duration := s.bonus("ShockExposure"); duration > 0 {
@@ -169,6 +180,7 @@ func (b *stormRun) electrocute(s *stormSkill, lightning float64) bool {
 	}
 	b.buildup = 0
 	b.electrocutedUntil = b.f.now + clientmeta.Opponents().Electrocution["ElectrocuteDuration"]/1000
+	b.f.effectWindow("electrocute", b.f.now, b.electrocutedUntil, 1)
 	b.out["Electrocutions"]++
 	return true
 }

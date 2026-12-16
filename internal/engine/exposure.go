@@ -65,6 +65,12 @@ func (w bombWindow) apply(g *damageGroup, now float64) {
 		steps := min(w.pulses-1, float64(int((now-w.startTime)/w.interval)))
 		pct = min(pct, w.first+steps*w.step)
 	}
-	g.damage = withExposure(before, pct)
-	g.exposureHitBonus += g.damage.DirectHits() - before.DirectHits()
+	g.applyExposure(withExposure(before, pct))
+}
+
+func (g *damageGroup) applyExposure(after native.SkillDamage) {
+	g.exposureHitBonus += after.DirectHits() - g.damage.DirectHits()
+	g.exposureParts.AddScaled(after.DirectParts(), 1)
+	g.exposureParts.AddScaled(g.damage.DirectParts(), -1)
+	g.damage = after
 }

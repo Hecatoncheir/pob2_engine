@@ -7,9 +7,11 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
 type dotWindow struct {
+	parts                      native.HitParts
 	end, seconds, decay, extra float64
 }
 
@@ -41,14 +43,14 @@ func (g *damageGroup) prepareDot(m build.Model, r *calculation.Result) {
 			r.Stats["ContagionSpreadPct"] = gain
 		}
 		if p.ID == "TornadoPlayer" {
-			v.extra = g.tornado(m, vals["active_skill_base_elemental_damage_to_deal_per_minute"]/60)
+			v.extra = g.tornado(m, &v.parts, vals["active_skill_base_elemental_damage_to_deal_per_minute"]/60)
 		}
 	}
 	g.dot = v
 	assumption(r, "rotation.duration", "Периодический урон действует с завершения применения до истечения эффекта или конца боя. Обновления не складываются. Для переходов инфекции и стихийной земли используются условия боя.")
 }
 
-func (g *damageGroup) tornado(m build.Model, base float64) float64 {
+func (g *damageGroup) tornado(m build.Model, parts *native.HitParts, base float64) float64 {
 	extra := 0.0
 	for _, element := range []string{"Fire", "Cold", "Lightning"} {
 		if m.Config["tornado"+element].Value != "true" {
@@ -56,7 +58,9 @@ func (g *damageGroup) tornado(m build.Model, base float64) float64 {
 		}
 		scope := modifier.Scope{"spell": true, "dot": true, "elemental": true, strings.ToLower(element): true}
 		amount := g.damage.Mods.Resolve("Damage", scope).Apply(base, modifier.Exact)
-		extra += amount * (1 - g.damage.Target.Resist[element]/100)
+		amount *= 1 - g.damage.Target.Resist[element]/100
+		extra += amount
+		parts.Add(element, amount)
 	}
 	return extra
 }

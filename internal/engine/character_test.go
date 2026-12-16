@@ -137,6 +137,13 @@ func TestComparisonUsesInspectedSet(t *testing.T) {
 	checkStat(t, w, "Str", 19)
 }
 
+func TestComparisonChartValues(t *testing.T) {
+	rows := comparisonRows(map[string]float64{"FullDPS": 13.123456789}, map[string]float64{"FullDPS": 0})
+	if rows[0]["beforeValue"] != 13.123456789 || rows[0]["afterValue"] != 0.0 {
+		t.Fatal(rows)
+	}
+}
+
 func TestComparisonMissingStat(t *testing.T) {
 	values := comparisonRows(map[string]float64{"FullDPS": 42}, map[string]float64{"Armour": 0})
 	if len(values) != 2 || values[0]["beforeText"] != nil || values[0]["afterText"] != "0" || values[1]["afterText"] != nil || values[1]["changeText"] != nil {

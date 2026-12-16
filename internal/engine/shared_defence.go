@@ -28,6 +28,7 @@ func (f *fight) startDefence(m build.Model, r *calculation.Result) {
 	p.companion = configured(m, "companionLife", 0)
 	f.defence = &sharedDefence{series: p, stats: s, interval: interval, next: interval}
 	d := f.defence
+	f.logShield = &d.series.shield
 	d.single = m.Config["singleAttacker"].Value == "true"
 	d.frozen = m.Config["enemyFrozen"].Value == "true"
 	if m.Config["hitRecently"].Value == "true" {

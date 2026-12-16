@@ -60,6 +60,7 @@ func (p *stormPlan) schedule(ctx context.Context, c *Calculator, m build.Model, 
 
 func (b *stormRun) beginDefence() {
 	b.shieldNow = b.shield
+	b.f.logShield = &b.shieldNow
 	b.lastHit = math.Inf(-1)
 	if b.recent {
 		b.rechargeAt = b.stats["EnergyShieldRechargeDelay"]

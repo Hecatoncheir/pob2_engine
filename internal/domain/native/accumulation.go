@@ -119,6 +119,16 @@ func (d SkillDamage) IgniteWindow(prior float64) (float64, float64) {
 	data := clientmeta.Ailments()
 	d.PriorFlammability = &prior
 	a := d.effect("Ignite", d.IgniteBase(), data.IgniteSeconds, data.FlammabilityStep)
+	return d.applicationWindow(a)
+}
+
+// ShockWindow использует ту же вероятность попадания и длительность шока, что и расчёт урона.
+func (d SkillDamage) ShockWindow() (float64, float64) {
+	data := clientmeta.Ailments()
+	return d.applicationWindow(d.effect("Shock", d.ShockBase(), data.ShockSeconds, data.ShockStep))
+}
+
+func (d SkillDamage) applicationWindow(a ailment) (float64, float64) {
 	chance := min(1.0, max(0.0, a.normalChance+a.criticalChance))
 	return 1 - math.Pow(1-chance, d.applicationRate(1)), a.seconds
 }

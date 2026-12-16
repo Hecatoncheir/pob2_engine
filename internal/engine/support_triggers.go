@@ -102,6 +102,7 @@ func (g *damageGroup) hasHitProc() bool {
 }
 
 func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
+	f.logHitEffects(g.damage, prior, frozen)
 	if g.minion {
 		return
 	}

@@ -82,10 +82,10 @@ func (e *expressionState) trigger(now float64, g *damageGroup) {
 	}
 	e.recent = append(e.recent, expressionProc{now + e.cooldown, prob})
 	e.casts += prob
-	g.expressionDamage += prob * e.hit(g)
+	g.expressionDamage += prob * e.hit(g, prob)
 }
 
-func (e *expressionState) hit(g *damageGroup) float64 {
+func (e *expressionState) hit(g *damageGroup, probability float64) float64 {
 	a := clientmeta.Actions(expressionGem)[0].Root
 	base := g.damage
 	// Не переносим множитель и поддержки исходного камня на отдельную атаку.
@@ -107,7 +107,9 @@ func (e *expressionState) hit(g *damageGroup) float64 {
 			a.Tags = []string{"Projectile"}
 		}
 		d := linkedHit{}.hit(base, a, part)
-		sum += weight * d.Calculate(1, nil).Hits
+		result := d.Calculate(1, nil)
+		sum += weight * result.Hits
+		g.extraParts.AddScaled(result.Parts, probability*weight)
 	}
 	return sum
 }

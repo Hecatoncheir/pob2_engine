@@ -338,9 +338,11 @@ func comparisonRows(before, after map[string]float64) []row {
 		}
 		v := row{"id": key, "label": label}
 		if was {
+			v["beforeValue"] = a
 			v["beforeText"] = fmt.Sprintf("%.8g", a)
 		}
 		if now {
+			v["afterValue"] = b
 			v["afterText"] = fmt.Sprintf("%.8g", b)
 		}
 		if was && now {

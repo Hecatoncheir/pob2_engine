@@ -53,7 +53,7 @@ func (p *stormPlan) simulate(ctx context.Context, r *calculation.Result) error {
 			return nil
 		}
 		if i == 0 {
-			run.f.finishLog(r, true)
+			run.f.finishLog(r, true, nil)
 		}
 		for k, v := range run.out {
 			total[k] += v / stormTrials

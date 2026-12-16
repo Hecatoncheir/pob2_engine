@@ -20,6 +20,7 @@ type useStock struct {
 }
 
 type linkedAction struct {
+	parts   native.HitParts
 	cloud   cloudTime
 	seconds float64
 	hit     clientmeta.Action
@@ -62,6 +63,7 @@ func (f *fight) externalFreeze() {
 	}
 	h.externalCount = count
 	f.frost.until = count/h.externalRate + clientmeta.Ailments().FreezeSeconds
+	f.effectWindow("freeze", count/h.externalRate, f.frost.until, 1)
 	h.freezeUses = h.rareUses
 }
 
@@ -274,6 +276,7 @@ func (f *fight) consumeFreeze() {
 	}
 	f.frost.uptime = max(0, f.frost.uptime-(min(f.seconds, f.frost.until)-f.now))
 	f.frost.until = f.now
+	f.endEffect("freeze")
 }
 
 func (f *fight) scheduleSecondary(g *damageGroup, h linkedHit, weight float64) {
@@ -339,19 +342,15 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 	if weight < 1 {
 		// Средний урон вероятностного взрыва не создаёт гарантированное
 		// вторичное событие (похищение, заряд или запуск дротика).
-		part := d.Calculate(1, nil)
-		a.total += part.Hits * weight
-		a.breakBonus += part.BreakBonus * weight
+		a.addStrike(d, weight)
 		g.strikes += weight
 		g.weight += weight
 		return
 	}
 	f.impale(g, &d, act.Parts[index], h)
 	electricUses := 1 + f.hazards.rareUses + int(d.Mods.Resolve("ExtraElectrocuteUses", nil).Base)
-	f.hazards.electric.hit(f.now, d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
-	part := d.Calculate(1, nil)
-	a.total += part.Hits * weight
-	a.breakBonus += part.BreakBonus * weight
+	f.electricHit(d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
+	a.addStrike(d, weight)
 	if f.armour != nil {
 		f.hitArmour(g, d, weight)
 	}
@@ -368,6 +367,13 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 		f.onFreeze(d)
 	}
 	g.damage = original
+}
+
+func (a *linkedAction) addStrike(d native.SkillDamage, weight float64) {
+	part := d.Calculate(1, nil)
+	a.total += part.Hits * weight
+	a.breakBonus += part.BreakBonus * weight
+	a.parts.AddScaled(part.Parts, weight)
 }
 
 func (f *fight) onFreeze(d native.SkillDamage) {

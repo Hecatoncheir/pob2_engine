@@ -85,7 +85,9 @@ func (v *surgeState) blast(g *damageGroup) {
 	base.Stats["LinkedLevel"] = float64(v.level)
 	for _, part := range action.Parts {
 		d := linkedHit{}.hit(base, action, part)
-		g.surgeDamage += v.hits * d.Calculate(1, nil).Hits
+		result := d.Calculate(1, nil)
+		g.surgeDamage += v.hits * result.Hits
+		g.extraParts.AddScaled(result.Parts, v.hits)
 	}
 }
 

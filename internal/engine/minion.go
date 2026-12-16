@@ -272,10 +272,15 @@ func (g *damageGroup) minionPart() native.Contribution {
 	if extra := g.damage.Stats["MinionExtraChaosHit"]; extra > 0 {
 		amount := g.damage.Stats["MinionAverageDamage"]
 		if amount > 0 {
-			d.hits += d.hits * extra / amount * (1 - g.damage.Target.Resist["Chaos"]/100)
+			v := d.hits * extra / amount * (1 - g.damage.Target.Resist["Chaos"]/100)
+			d.hits += v
+			d.chaos += v
 		}
 	}
 	p := native.Contribution{Hits: d.hits, BreakBonus: d.bonus, Taken: g.damage.Mods.Resolve("TargetTaken", nil).Base}
+	p.Parts.Add("Physical", d.hits-d.chaos-d.fire)
+	p.Parts.Add("Fire", d.fire)
+	p.Parts.Add("Chaos", d.chaos)
 	if chance := g.damage.Mods.Resolve("MinionWither", nil).Base; chance > 0 {
 		p.AddedWither = 4 * g.minionHitRate() * min(1, chance/100)
 	}

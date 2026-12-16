@@ -68,10 +68,11 @@ func (g *damageGroup) intervals(start, end float64, visit func(native.Target, fl
 	visit(t, start, end)
 }
 
-type minionDamage struct{ hits, bonus, chaos float64 }
+type minionDamage struct{ hits, bonus, chaos, fire float64 }
 
 func (d *minionDamage) add(t native.Target, physical, fire float64) {
 	d.hits += physical + fire
+	d.fire += fire
 	d.bonus += (physical*t.PhysicalTakenPct() + fire*t.BreakTakenPct("Fire")) / 100
 }
 

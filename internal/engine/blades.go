@@ -15,6 +15,7 @@ import (
 const shadowAssault = "ShadowAssaultPlayer"
 
 type bladeSeries struct {
+	parts                                                              native.HitParts
 	hands                                                              []native.SkillDamage
 	ambush                                                             []native.SkillDamage
 	step, final, limit                                                 int
@@ -273,6 +274,7 @@ func (b *bladeSeries) hit(f *fight, g *damageGroup, hands []native.SkillDamage, 
 		f.remnantHit(hand.Stats)
 		contribution := f.againstArmour(g).Scaled(factor).Calculate(1, nil)
 		b.total += contribution.Hits
+		b.parts.AddScaled(contribution.Parts, 1)
 		b.bonus += contribution.BreakBonus
 		f.strikeOnce(g, factor)
 	}

@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	extraParts, exposureParts       native.HitParts
 	support                         useEffects
 	nextAncestor                    float64
 	zenith                          bool
@@ -288,8 +289,8 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	p.fight.finish(p.groups, r)
 	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
 	p.fight.expression.report(r, p.groups, p.fight.seconds)
-	rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
-	p.fight.finishLog(r, false)
+	profiles := rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
+	p.fight.finishLog(r, false, profiles)
 	if p.fight.independent {
 		delete(r.Stats, "CycleSeconds")
 		r.Stats["IndependentCooldowns"] = 1
@@ -400,7 +401,8 @@ type strongest struct {
 	value float64
 }
 
-func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
+func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map[int]damageProfile {
+	profiles := make(map[int]damageProfile)
 	s := r.Stats
 	s["CycleSeconds"] = seconds
 	assumption(r, "FullDPS", "Оценка на одной цели. Умения применяются по очереди. Учитываются завершённые применения и известные затраты за время боя. Урон состояний и сила событий усредняются.")
@@ -415,8 +417,10 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0, 0
 	for i, g := range groups {
 		hits := (parts[i].Hits+g.surgeDPS+g.expressionDPS)*hit + parts[i].BreakBonus + parts[i].ChaosHitsOnly*witherTaken/100
+		var woundHits float64
 		if wound > 0 {
-			hits += g.meanDamage().PhysicalHits(g.rate) * wound
+			woundHits = g.meanDamage().PhysicalHits(g.rate) * wound
+			hits += woundHits
 		}
 		if g.expressionDPS > 0 {
 			s["ElementalExpressionDPS"] += g.expressionDPS * hit
@@ -425,14 +429,19 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 			s["FullPhysicalBonusDPS"] += parts[i].BreakBonus
 		}
 		ongoing := best["dot."+g.id].forGroup(i) * dot
-		ailments := (best["Bleed"].forGroup(i) + best["Poison"].forGroup(i) + best["Ignite"].forGroup(i)) * dot
-		ailments += best["Bleed"].forGroup(i) * wound
+		bleed, poison, ignite := best["Bleed"].forGroup(i), best["Poison"].forGroup(i), best["Ignite"].forGroup(i)
+		ailments := (bleed + poison + ignite) * dot
+		ailments += bleed * wound
+		gas := best["gas"].forGroup(i) * dot
 		if g.special != nil {
-			gas := best["gas"].forGroup(i) * dot
 			ailments += gas
 			s["MinionSpecialDPS"] += g.special.extra.hits*hit + gas + g.special.extra.bonus
 			s["MinionGasDPS"] += gas
 		}
+		profile := profiles[g.index]
+		profile.addHits(g, parts[i], hit, woundHits, parts[i].ChaosHitsOnly*witherTaken/100)
+		profile.addEffects(g, ongoing, bleed*(dot+wound), poison*dot+gas, ignite*dot)
+		profiles[g.index] = profile
 		g.reportControl(s, parts[i].Hits*hit+parts[i].BreakBonus+parts[i].ChaosHitsOnly*witherTaken/100)
 		s["FullHitDPS"] += hits
 		s["FullDotDPS"] += ongoing
@@ -442,6 +451,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) {
 	}
 	s["FullHitDPS"] += s["WindBladeDPS"]
 	s["FullDPS"] = rules.Number("FullDPS", s["FullHitDPS"], s["FullDotDPS"], s["FullAilmentDPS"])
+	return profiles
 }
 
 func recordContribution(s map[string]float64, g *damageGroup, dps float64) {
@@ -508,6 +518,7 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	}
 	if g.link != nil {
 		p.Hits = g.link.total / g.link.seconds
+		p.Parts = scaledParts(g.link.parts, p.Hits)
 		if g.link.hit.ID == "PoisonTrapPlayer" {
 			p.Poison = g.link.cloud.damage / g.link.seconds
 		}
@@ -516,19 +527,25 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	// Удары серии проходят проверку брони по отдельности.
 	if g.armour.seconds > 0 {
 		p.Hits = g.armour.hits / g.armour.seconds
+		p.Parts = scaledParts(g.armour.parts, p.Hits)
 		p.BreakBonus = g.armour.bonus / g.armour.seconds
 	} else if g.blades != nil && g.strikes > 0 {
 		p.Hits = g.blades.total * g.rate / g.strikes
+		p.Parts = scaledParts(g.blades.parts, p.Hits)
 		p.BreakBonus = g.blades.bonus * g.rate / g.strikes
 	} else if g.armourLoss > 0 && g.strikes > 0 {
 		loss := g.armourLoss * g.rate / g.strikes
-		p.Hits += d.PhysicalLoss(g.rate) - loss
+		delta := d.PhysicalLoss(g.rate) - loss
+		p.Hits += delta
+		p.Parts.Add("Physical", delta)
 	}
 	if g.exposureHitBonus > 0 && g.strikes > 0 && g.armour.seconds == 0 {
 		p.Hits += g.exposureHitBonus * g.rate / g.strikes
+		p.Parts.AddScaled(g.exposureParts, g.rate/g.strikes)
 	}
 	if v := g.secondaryExplosion() * g.rate; v > 0 {
 		p.Hits += v
+		p.Parts.Add("Fire", v)
 		s["IgnitedExplosionDPS"] += v
 	}
 	if g.drill != nil {

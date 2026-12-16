@@ -117,6 +117,7 @@ func (a *specialAttack) finish(s map[string]float64, seconds float64) {
 	a.total = a.group.basicMinionDPS(seconds, end, replaced)
 	a.total.hits += a.extra.hits
 	a.total.chaos += a.extra.chaos
+	a.total.fire += a.extra.fire
 	a.total.bonus += a.extra.bonus
 	s["MinionSpecialUses"] += a.count
 	s["MinionCommandMana"] += a.count * a.cost
