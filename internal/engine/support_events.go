@@ -92,12 +92,15 @@ func (f *fight) useSupport(g *damageGroup) {
 func (f *fight) comboFactor(g *damageGroup) float64 {
 	limit, need := g.bonus("ComboLimit"), g.bonus("FinisherNeed")
 	if g.bell != nil {
-		need = g.bell.need
+		need = g.bell.spend(f.now)
 	}
 	if limit+need == 0 {
 		return 1
 	}
-	stacks := min(max(need, limit), f.availableCombo(g))
+	stacks := need
+	if g.bell == nil {
+		stacks = min(max(need, limit), f.availableCombo(g))
+	}
 	g.support.ignored = f.meleeHits + g.support.extra + g.bonus("InitialCombo")
 	f.charges.grant(f.now, g, power, g.support.comboPower.take(stacks*g.bonus("ComboToPower")/100))
 	g.support.combo += stacks

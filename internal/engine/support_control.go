@@ -16,15 +16,7 @@ func prepareCull(m build.Model, r *calculation.Result) {
 	if b("CullStrikePower")+b("CullStrikeFrenzy")+b("CullRareUnique") == 0 && !empowered && b("RecoverManaCull")+b("RecoverLifeCull")+b("ThrillMS") == 0 {
 		return
 	}
-	rank := 0
-	switch {
-	case m.Config["enemyUnique"].Value == "true":
-		rank = 3
-	case m.Config["enemyRare"].Value == "true":
-		rank = 2
-	case m.Config["enemyMagic"].Value == "true":
-		rank = 1
-	}
+	rank := enemyRank(m)
 	if !(empowered || b("Cull") > 0 || rank >= 2 && b("CullRareUnique") > 0) {
 		return
 	}
@@ -104,6 +96,11 @@ func (g *damageGroup) controlRate(s map[string]float64, prefix string, hits, rat
 }
 
 var controlOps = map[string]supportOp{
+	"active_skill_electrocute_duration_+%_final":                                           more("ElectrocuteDuration"),
+	"targets_electrocuted_by_you_gain_1_jolt_per_second":                                   flat("JoltPerSecond"),
+	"jolt_lightning_damage_taken_+%_per_stack":                                             flat("JoltLightningTaken"),
+	"active_skill_can_overload":                                                            flat("CanOverload"),
+	"active_skill_show_overload_range":                                                     metric("OverloadMarker"),
 	"support_rigwald_attack_speed_+%_in_weapon_set_one":                                    onSet(1, inc("Speed.attack")),
 	"support_rigwald_attack_speed_+%_in_weapon_set_two":                                    onSet(2, inc("Speed.attack")),
 	"support_rigwald_damage_+%_final_in_weapon_set_one":                                    onSet(1, more("Damage")),

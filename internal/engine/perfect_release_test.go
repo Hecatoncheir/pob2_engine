@@ -66,7 +66,7 @@ func TestFrozenShotRequiresContact(t *testing.T) {
 }
 
 func TestBellWindowAndShock(t *testing.T) {
-	b := tempestBell{combo: 3, need: 4, duration: 6}
+	b := tempestBell{comboMeter: comboMeter{combo: 3, need: 4, timeout: 6, expiry: 6}, duration: 6}
 	if b.ready(0) || b.nextUse(0, 0, 10) != 10 {
 		t.Fatal("Установка без комбо")
 	}
@@ -74,8 +74,9 @@ func TestBellWindowAndShock(t *testing.T) {
 	if !b.ready(0) {
 		t.Fatal("Набрано полное комбо")
 	}
+	b.spend(0)
 	b.place(1)
-	b.combo = 4
+	b.gain(2, 4)
 	if b.ready(6.99) || !b.ready(7) || b.nextUse(2, 3, 10) != 7 {
 		t.Fatal("Колокол заменён до окончания действия")
 	}

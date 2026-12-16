@@ -12,8 +12,8 @@ import (
 // Удары по колоколу и по цели различаются. Состояния врага сами
 // по себе не дают стихийный урон колоколу.
 type tempestBell struct {
-	wave                         *childAttack
-	combo, need, spent           float64
+	wave *childAttack
+	comboMeter
 	limit, hits, interval, bonus float64
 	duration, until, next        float64
 	waves, detonated             float64
@@ -83,18 +83,16 @@ func (g *damageGroup) prepareBell(m build.Model, r *calculation.Result) *tempest
 	g.bell = &tempestBell{
 		wave:     g.childPart(wave, level, mods),
 		interval: wave.Stats["bell_shockwave_cooldown_ms"] / 1000, limit: s["BellHitLimit"], bonus: s["BellMorePerHit"],
-		duration: s["Duration"], need: s["BellCombo"], combo: min(s["BellCombo"], math.Floor(configured(m, "baseCombo", 0))),
+		duration: s["Duration"], comboMeter: newCombo(m, g, s["BellCombo"]),
 	}
 	return g.bell
 }
 
 func (b *tempestBell) ready(now float64) bool {
-	return b == nil || now+timeEpsilon >= b.until && b.combo >= b.need
+	return b == nil || now+timeEpsilon >= b.until && b.available(now)
 }
 
 func (b *tempestBell) place(now float64) {
-	b.spent += b.need
-	b.combo = 0
 	b.hits = 0
 	b.until = now + b.duration
 	b.next = now
@@ -110,7 +108,7 @@ func (f *fight) bellContact(g *damageGroup) {
 	}
 	for _, b := range f.bells {
 		if bellStrike(g) {
-			b.combo = min(b.need, b.combo+g.damage.ExpectedHits()*(1+g.bonus("ExtraCombo")/100))
+			b.gain(f.now, g.damage.ExpectedHits()*(1+g.bonus("ExtraCombo")/100))
 		}
 		if f.now < b.until && g.damage.ExpectedHits() > 0 {
 			b.contact(f, g)
@@ -151,10 +149,15 @@ func (b *tempestBell) contact(f *fight, g *damageGroup) {
 	}
 }
 
-func (b *tempestBell) report(s map[string]float64, prefix string) {
+func (b *tempestBell) report(s map[string]float64, prefix string, seconds float64) {
 	if b == nil {
 		return
 	}
+	b.expire(seconds)
+	s[prefix+"BellComboRequired"] = b.need
+	s[prefix+"BellComboTimeout"] = b.timeout
+	s[prefix+"BellComboExpired"] = b.lost
+	s[prefix+"BellAdditionalUses"] = b.reused
 	s[prefix+"BellWaves"] = b.waves
 	s[prefix+"BellComboSpent"] = b.spent
 	s[prefix+"BellComboLeft"] = b.combo
@@ -162,7 +165,7 @@ func (b *tempestBell) report(s map[string]float64, prefix string) {
 }
 
 func (b *tempestBell) nextUse(now, ready, end float64) float64 {
-	if b.combo < b.need {
+	if !b.available(now) {
 		return end
 	}
 	return max(now, ready, b.until)

@@ -162,5 +162,9 @@
   {"gem":"Interlude","inputs":{"rotationSeconds":14},"stat":"LifeRemnantsRestored","expected":560},
   {"gem":"InterludeTwo","inputs":{"rotationSeconds":14},"stat":"LifeRemnantsRestored","expected":468},
   {"gem":"InterludeThree","inputs":{"rotationSeconds":14},"stat":"LifeRemnantsRestored","expected":624},
+  {"gem":"ProlongedElectrocution","inputs":{},"stat":"JoltPeakLightningTakenPct","expected":30},
+  {"gem":"NeuralOverload","inputs":{},"stat":"OverloadTriggers","expected":1},
+  {"gem":"Flow","inputs":{"baseCombo":4,"incomingFreeze":true,"incomingDuration":7},"stat":"Group1Uses","expected":1},
+  {"gem":"DelayedGratification","inputs":{"baseCombo":10,"rotationSeconds":18},"stat":"Group1BellAdditionalUses","expected":1},
   {"gem":"AilithLineage","inputs":{},"stat":"PowerChargesGained","expected":3}
 ]

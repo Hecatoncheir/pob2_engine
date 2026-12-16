@@ -88,7 +88,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.strikeImpale(g)
 	boost := f.vampiricBoost(g, factor)
 	f.exposure.apply(g, f.now)
-	if len(f.hazards.exposures)+len(f.coldExposure.windows)+len(f.lightningExposure.windows) > 0 {
+	if len(f.hazards.exposures)+len(f.coldExposure.windows)+len(f.lightningExposure.windows) > 0 || f.hazards.electric.jolt.stacks > 0 {
 		g.applyExposure(f.applyElementalExposure(g.damage))
 	}
 	f.applyStance(g)
@@ -558,7 +558,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	g.spectral.report(s, prefix)
 	g.barbs.report(s, prefix)
 	g.reportTiming(s, prefix)
-	g.bell.report(s, prefix)
+	g.bell.report(s, prefix, seconds)
 	g.reportSmallFlasks(s, prefix, seconds)
 	g.reportSeals(s, prefix)
 	if g.vampiricHits > 0 {

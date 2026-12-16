@@ -222,6 +222,9 @@ ARMOUR_CASES = {
 }
 
 
+ELECTRIC_CASES = {"ProlongedElectrocution": 1, "NeuralOverload": 200}
+
+
 THORNS_CASES = ("Barbs", "BarbsTwo", "BarbsThree", "QuillBurst")
 
 
@@ -244,6 +247,8 @@ def support_conditions(doc, key):
         params = {"hitChance": 100, "enduranceCharges": 3}
         if GROUND_CASES[key]:
             insert_source(doc, GROUND_CASES[key])
+    if key in ELECTRIC_CASES:
+        params = {"hitChance": 100, "electrocutionThreshold": ELECTRIC_CASES[key]}
     if key == "RicochetThree":
         insert_source(doc, "Scattershot")
     if key in THORNS_CASES:
@@ -341,6 +346,7 @@ PAIRS = {
                      "Suffuse", "CloudOfVipers"), "AscendancyPoisonousConcoction"),
     "ColdMastery": "AscendancyShatteringConcoction",
     **dict.fromkeys(GROUND_CASES, "VaultingImpact"),
+    **dict.fromkeys(ELECTRIC_CASES, "VoltaicGrenade"),
     # Сравнение с предыдущим снимком сохраняет исходное умение, даже когда
     # первым подходящим в каталоге становится другая стрела.
     "Alignment": "IceShot",

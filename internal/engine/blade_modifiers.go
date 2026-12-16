@@ -76,21 +76,35 @@ func attackSupport(r *calculation.Result, g build.Gem, source, id string) bool {
 		return false
 	}
 	p := chains[0].Root.Parts[0]
-	if v := p.Stats["support_shade_maximum_life_+%_final"]; v > 0 && clientmeta.Attacks(id)[0].Effect == shadowAssault {
+	if clientmeta.HasTag(id, "IsTempestBell") && comboSupport(r, p, source) {
+		return true
+	}
+	if seriesSupport(r, p, source, clientmeta.Attacks(id)[0].Effect) {
+		return true
+	}
+	return meleeSupport(r, p, source)
+}
+
+func seriesSupport(r *calculation.Result, p clientmeta.Part, source, effect string) bool {
+	if v := p.Stats["support_shade_maximum_life_+%_final"]; v > 0 && effect == shadowAssault {
 		r.Modifiers.Add("ShadeLife", modifier.More, v, source)
 		r.Modifiers.Add("ShadeElementalResistance", modifier.Base, p.Stats["support_shade_all_elemental_resistance_%"], source)
 		return true
 	}
-	if p.Has("final_strike_is_ancestrally_boosted") && clientmeta.Attacks(id)[0].Effect == "PerforatePlayer" {
+	if p.Has("final_strike_is_ancestrally_boosted") && effect == "PerforatePlayer" {
 		r.Stats["AncestralFinal"] = 1
 		assumption(r, source, "Усиление предками добавляет два контакта завершающего удара по одной цели. Дополнительное время бурения учитывается только у основной атаки.")
 		return true
 	}
-	if p.Has("repeat_last_step_of_combo_attack") && (clientmeta.Attacks(id)[0].Effect == shadowAssault || clientmeta.Attacks(id)[0].Effect == "PerforatePlayer") {
+	if p.Has("repeat_last_step_of_combo_attack") && (effect == shadowAssault || effect == "PerforatePlayer") {
 		r.Stats["RepeatFinalStrike"] = 1
 		r.Stats["NonFinalSpeedPct"] = p.Stats["support_crescendo_non_final_strike_attack_speed_+%"]
 		return true
 	}
+	return false
+}
+
+func meleeSupport(r *calculation.Result, p clientmeta.Part, source string) bool {
 	if v := p.Stats["support_close_combat_attack_damage_+%_final_from_distance"]; v > 0 {
 		r.Modifiers.Add("CloseCombat", modifier.Base, v, source)
 		return true

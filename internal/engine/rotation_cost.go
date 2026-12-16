@@ -137,6 +137,7 @@ func (f *fight) advanceResources(now float64) {
 	f.passiveAdvance(now)
 	f.now = now
 	f.scrap.collect(now)
+	f.hazards.electric.jolt.advance(now)
 }
 
 func (f *fight) pay(g *damageGroup) bool {

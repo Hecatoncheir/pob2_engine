@@ -53,7 +53,7 @@ func (e *supportExposure) apply(now float64, d native.SkillDamage) native.SkillD
 func (f *fight) applyElementalExposure(d native.SkillDamage) native.SkillDamage {
 	d = f.fireExposure(d)
 	d = f.coldExposure.apply(f.now, d)
-	return f.lightningExposure.apply(f.now, d)
+	return f.hazards.electric.jolt.apply(f.lightningExposure.apply(f.now, d))
 }
 func (f *fight) openExposure(g *damageGroup, prior float64, frozen bool) {
 	if ms := g.bonus("ExposureAllMS"); ms > 0 && g.damage.ExpectedHits() > 0 {

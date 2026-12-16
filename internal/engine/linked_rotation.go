@@ -539,6 +539,13 @@ func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {
 		r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraElectrocuteUses", nil).Base
 	}
 	for _, g := range p.groups {
+		if g.bonus("CanOverload") > 0 {
+			r.Stats["PrimedElectrocutionPct"] = overloadThresholds[enemyRank(m)]
+			assumption(r, "target.overload", "Цель находится рядом. Готовность к электризации проверяется до попадания с учётом редкости противника.")
+			break
+		}
+	}
+	for _, g := range p.groups {
 		if g.damage.Stats["ElectrocuteMultiplier"] > 0 {
 			h.electric.prepare(m, r)
 			r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + g.bonus("ExtraElectrocuteUses")

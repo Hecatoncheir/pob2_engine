@@ -116,11 +116,15 @@ func (p *rotationPlan) prepareDetonators(r *calculation.Result) {
 }
 
 type shockEvents struct {
+	primed, overloads                                           float64
+	hits                                                        remainder
+	jolt                                                        joltState
 	threshold, amount, expires, interval, next, count, consumed float64
 	uses                                                        int
 }
 
 func (v *shockEvents) prepare(m build.Model, r *calculation.Result) {
+	v.primed = overloadThresholds[enemyRank(m)]
 	v.threshold = configured(m, "electrocutionThreshold", 0)
 	if v.threshold <= 0 {
 		missing(r, "electrocutionThreshold", "Для электризации задайте порог или включите оценку.")
@@ -148,20 +152,25 @@ func (v *shockEvents) tryConsume(now float64) {
 	v.consumed++
 	if v.uses == 0 {
 		v.expires = now
+		v.jolt.consume(now)
 	}
 }
 
 func (v *shockEvents) hit(now float64, d native.SkillDamage, multiplier float64, uses int) {
-	if v.threshold <= 0 || multiplier <= 0 || now < v.expires || d.Stats["ElementalFocus"] > 0 {
+	if v.threshold <= 0 || now < v.expires || d.Stats["ElementalFocus"] > 0 || d.Mods.Resolve("CannotElectrocute", nil).Known {
 		return
 	}
-	v.amount += d.LightningBuildup() * multiplier
-	if v.amount < v.threshold {
-		return
+	if !v.overload(d) {
+		v.amount += d.LightningBuildup() * max(0, multiplier)
+		if v.amount < v.threshold {
+			return
+		}
 	}
 	v.amount = 0
 	v.uses = uses
 	v.expires = now + d.Mods.Resolve("ElectrocuteDuration", nil).Apply(clientmeta.Hazards().ElectrocuteSeconds, modifier.Exact)
+	pct := d.Mods.Resolve("JoltLightningTaken", nil).Base * d.Mods.Resolve("JoltPerSecond", nil).Base
+	v.jolt.start(now, v.expires-now, pct)
 	v.count++
 }
 
@@ -206,6 +215,7 @@ func (h *hazardState) report(s map[string]float64) {
 }
 
 func (h *hazardState) reportElectric(s map[string]float64) {
+	h.electric.reportSupports(s)
 	if h.voltaic.uptime > 0 {
 		s["VoltaicSeconds"] = h.voltaic.uptime
 	}
