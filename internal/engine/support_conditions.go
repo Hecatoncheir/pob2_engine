@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"maps"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -148,40 +149,7 @@ var conditionalOps = map[string]supportOp{
 }
 
 func init() {
-	for k, op := range windowOps {
-		supportActions[k] = op
-	}
-	for k, op := range impactOps {
-		supportActions[k] = op
-	}
-	for k, op := range projectileOps {
-		supportActions[k] = op
-	}
-	for k, op := range battlefieldOps {
-		supportActions[k] = op
-	}
-	for k, op := range targetOps {
-		supportActions[k] = op
-	}
-	for k, op := range attackOps {
-		supportActions[k] = op
-	}
-	for k, op := range hazardOps {
-		supportActions[k] = op
-	}
-	for k, op := range controlOps {
-		supportActions[k] = op
-	}
-	for k, op := range paymentOps {
-		supportActions[k] = op
-	}
-	for k, op := range rotationOps {
-		supportActions[k] = op
-	}
-	for k, op := range timedOps {
-		supportActions[k] = op
-	}
-	for k, op := range conditionalOps {
-		supportActions[k] = op
+	for _, ops := range []map[string]supportOp{combatOps, windowOps, impactOps, projectileOps, battlefieldOps, targetOps, attackOps, hazardOps, controlOps, paymentOps, rotationOps, timedOps, conditionalOps} {
+		maps.Copy(supportActions, ops)
 	}
 }

@@ -24,6 +24,12 @@ func finalSupportStats(r *calculation.Result) {
 		speed := mods.Resolve("Speed", modifier.Scope{"spell": true}).Increased
 		mods.Add("ProjectileSpeed", modifier.Increase, speed*n/100, "support.propulsion")
 	}
+	if pct := mods.Resolve("ExtraShieldCost", nil).Base; pct > 0 {
+		s["SupportShieldCost"] = math.Floor(s["ManaCost"] * pct / 100)
+	}
+	if pct := mods.Resolve("CostAsWard", nil).Base; pct > 0 {
+		s["WardCost"] += math.Floor((s["ManaCost"] + s["LifeCost"]) * pct / 100)
+	}
 	if pct := mods.Resolve("SacrificeLifePct", nil).Base; pct > 0 {
 		s["LifeSacrifice"] = math.Floor(s["Life"] * pct / 100)
 	}
@@ -67,6 +73,9 @@ func (f *fight) paidSupport(g *damageGroup) {
 
 func (g *damageGroup) supportFactor() float64 {
 	factor := 1 + g.support.more/100
+	if g.support.ancestral {
+		factor *= 1.3
+	}
 	if g.zenith {
 		factor *= 1 + g.bonus("ZenithDamage")/100
 	}

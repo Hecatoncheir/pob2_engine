@@ -199,7 +199,7 @@ type spellSacrifice struct {
 
 func newSacrifice(m build.Model, r *calculation.Result) spellSacrifice {
 	s := r.Stats
-	if s["SpellSacrificePct"] == 0 && s["MysticismMorePct"] == 0 || s["EnergyShield"] <= 0 {
+	if s["EnergyShield"] <= 0 {
 		return spellSacrifice{}
 	}
 	es := s["EnergyShield"]

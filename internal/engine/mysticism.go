@@ -69,10 +69,18 @@ func (f *fight) mysticSpell(g *damageGroup) bool {
 }
 
 func (f *fight) canSpendShield(g *damageGroup) bool {
-	if !f.mysticSpell(g) || g.damage.Stats["ManaCost"] <= *f.shieldPool()+timeEpsilon {
+	cost := g.damage.Stats["SupportShieldCost"]
+	if f.mysticSpell(g) {
+		cost += g.damage.Stats["ManaCost"]
+	}
+	if cost <= *f.shieldPool()+timeEpsilon {
 		return true
 	}
-	f.mystic.shortage++
+	if g.damage.Stats["SupportShieldCost"] > 0 {
+		f.shieldMisses++
+	} else {
+		f.mystic.shortage++
+	}
 	return false
 }
 

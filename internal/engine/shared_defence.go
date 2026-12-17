@@ -104,6 +104,7 @@ func (f *fight) finishDefence(s map[string]float64) {
 
 func (f *fight) receiveAttack(d *sharedDefence) {
 	d.next += d.interval
+	f.rewards.reprieve.delay(d, f.now)
 	if d.single && f.now < f.chainState.frozenUntil {
 		return
 	}

@@ -79,13 +79,17 @@ func setSupportedCost(r *calculation.Result, mana float64) {
 	}
 }
 
+func (a supportAction) linked(gems []build.Gem, slot int) bool {
+	return a.temporary(gems[slot]) || a.burstSlot(gems[0].ID, gems[slot].ID, slot) || childSupport(a.r, gems, slot, a.source)
+}
+
 func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Support) {
 	m, r, source := a.m, a.r, a.source
 	g := gems[slot]
 	if reservedEffect(r, gems[0].ID, g.ID, source) {
 		return
 	}
-	if childSupport(r, gems, slot, source) {
+	if a.linked(gems, slot) {
 		return
 	}
 	if r.Stats["LinkedLevel"] > 0 && linkedSupport(r, g, source) {

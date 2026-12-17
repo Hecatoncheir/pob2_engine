@@ -58,7 +58,7 @@ func supportControl(m build.Model, r *calculation.Result) {
 	if v := mods.Resolve("NoStun", nil); v.Known {
 		s["CannotStun"] = 1
 	}
-	if v := mods.Resolve("PinPhysical", nil); v.Known {
+	if v := mods.Resolve("PinPhysical", nil); v.Known && !mods.Resolve("CannotPin", nil).Known {
 		s["CanPin"] = 1
 	}
 }

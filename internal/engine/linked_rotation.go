@@ -503,6 +503,12 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {
+	if !g.support.combat.ready(f.now) || f.requiresCombo(g) {
+		return f.seconds
+	}
+	if until := g.support.combat.until; until > f.now+timeEpsilon {
+		return max(until, g.ready)
+	}
 	if g.sequence != nil && g.sequence.gated {
 		return max(g.ready, g.sequence.earliest(f))
 	}

@@ -201,6 +201,10 @@ func (f *fight) resolveAttack(e scheduledAttack) {
 	if e.siege {
 		e.factor *= f.siegeFactor(e.hit)
 	}
+	if e.disk && e.hit.drill != nil {
+		f.miniDisk(e.hit, e.factor)
+		return
+	}
 	if e.disk {
 		f.diskHit(e.hit, e.factor)
 		return

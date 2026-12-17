@@ -22,6 +22,15 @@ const (
 	onBleedApplied
 	onArmourBroken
 	onArmourConsumed
+	onDismember
+	onRing
+	onWindActivation
+	onPinnedHit
+	onShieldBreak
+	onFrozenKill
+	onIgnitedKill
+	onElectrocutedKill
+	onManaCrit
 )
 
 type childRule struct {
@@ -30,6 +39,8 @@ type childRule struct {
 }
 
 var childRules = map[string]childRule{
+	"SupportDismemberPlayer":          {onDismember, "support_%_chance_trigger_flesh_chunks_on_slice"},
+	"SupportDismemberPlayerTwo":       {onDismember, "support_%_chance_trigger_flesh_chunks_on_slice"},
 	"SupportImpalingBladePlayer":      {onAttackHit, "support_%_chance_to_trigger_forward_sword_on_attack_hit"},
 	"SupportImpalingBladePlayerTwo":   {onAttackHit, "support_%_chance_to_trigger_forward_sword_on_attack_hit"},
 	"SupportImpalingBladePlayerThree": {onAttackHit, "support_%_chance_to_trigger_forward_sword_on_attack_hit"},
@@ -42,11 +53,15 @@ var childRules = map[string]childRule{
 }
 
 type childAttack struct {
-	event                supportEvent
-	chance, delay, casts float64
-	credit               remainder
-	stock                useStock
-	hit                  *damageGroup
+	pinned, qualify               bool
+	shield, manaPct, manaConsumed float64
+	projectiles, overlap          float64
+	windChance                    float64
+	event                         supportEvent
+	chance, delay, casts          float64
+	credit                        remainder
+	stock                         useStock
+	hit                           *damageGroup
 }
 
 func attackChain(id string) (clientmeta.Chain, clientmeta.Action, bool) {
@@ -86,6 +101,9 @@ func childSupport(r *calculation.Result, gems []build.Gem, slot int, source stri
 func (p *rotationPlan) prepareChildren(m build.Model, r *calculation.Result, storms bool) {
 	for _, g := range p.groups {
 		for _, mod := range g.damage.Mods {
+			if mod.Stat == "BurstSlot" {
+				p.prepareBurst(m, r, g, mod, storms)
+			}
 			if mod.Stat == "TriggeredSupportSlot" {
 				p.prepareChild(m, r, g, mod, storms)
 			}
@@ -112,6 +130,9 @@ func (p *rotationPlan) addChild(g *damageGroup, child *childAttack, r *calculati
 	if child.event == onIgnitedHit {
 		p.fight.hazards.trackIgnition = true
 		assumption(r, source+".burn", "Для огненной атаки проверяется поджог до попадания. Учитывается одна цель без перекрытия снарядов и распространения на соседей.")
+	}
+	if child.event == onDismember {
+		assumption(r, source+".chunks", "После расчленения учитывается одно попадание по выбранной цели. Дополнительные снаряды по другим противникам в её урон не входят.")
 	}
 	if child.event == onBleedApplied {
 		assumption(r, source+".fragment", "Осколок попадает в ту же цель по истечении времени до взрыва, если бой ещё продолжается.")
@@ -141,6 +162,9 @@ func (g *damageGroup) newChild(gems []build.Gem, slot int, unique bool) *childAt
 	}
 	v := &childAttack{hit: hit, event: rule.event, delay: part.Value(level, "base_skill_detonation_time") / 1000}
 	v.chance = rule.probability(c.Root.Parts[0], gems[slot].Level, part, level)
+	if rule.event == onDismember {
+		v.windChance = c.Root.Parts[0].Stats["support_%_chance_trigger_flesh_chunks_on_windblade_stack_hit"] / 100
+	}
 	if v.chance <= 0 || !v.prepareCooldown(a, level) {
 		return nil
 	}
@@ -228,18 +252,11 @@ func (p *rotationPlan) finishChildren(r *calculation.Result) {
 	for _, g := range p.manual {
 		for _, v := range g.children {
 			hit := v.hit
-			prefix := fmt.Sprintf("Group%d%s", g.index, hit.id)
-			s := r.Stats
-			s[prefix+"Level"] = hit.damage.Stats["SupportLevel"]
-			s[prefix+"Triggers"] = v.casts
-			s[prefix+"Strikes"] = hit.strikes
-			s[prefix+"Cooldown"] = hit.damage.Stats["Cooldown"]
-			s[prefix+"Average"] = hit.damage.Stats["AverageDamage"]
+			v.report(r.Stats, g.index)
 			if hit.strikes == 0 {
 				continue
 			}
-			s[prefix+"FirstHitSeconds"] = hit.firstHit
-			s[prefix+"LastHitSeconds"] = hit.lastHit
+
 			hit.rate = hit.strikes / p.fight.seconds
 			prior := hit.fireSum / hit.strikes
 			hit.damage.PriorFlammability = &prior
@@ -256,4 +273,25 @@ func (rule childRule) probability(root clientmeta.Part, rank int, hit clientmeta
 		return hit.Value(level, "trigger_on_armour_break_%_chance") / 100
 	}
 	return 1
+}
+
+func (v *childAttack) report(s map[string]float64, index int) {
+	hit := v.hit
+	prefix := fmt.Sprintf("Group%d%s", index, hit.id)
+
+	s[prefix+"Level"] = hit.damage.Stats["SupportLevel"]
+	s[prefix+"Triggers"] = v.casts
+	s[prefix+"Strikes"] = hit.strikes
+	s[prefix+"Cooldown"] = hit.damage.Stats["Cooldown"]
+	s[prefix+"Average"] = hit.damage.Stats["AverageDamage"]
+	if v.manaPct > 0 {
+		s[prefix+"ManaConsumed"] = v.manaConsumed
+	}
+	if (v.manaPct > 0 || v.event == onWindActivation) && hit.strikes > 0 {
+		s[prefix+"Average"] *= hit.weight / hit.strikes
+	}
+	if hit.strikes > 0 {
+		s[prefix+"FirstHitSeconds"] = hit.firstHit
+		s[prefix+"LastHitSeconds"] = hit.lastHit
+	}
 }

@@ -175,6 +175,11 @@ var offenceFields = []offenceField{
 	{"invocationInterval", "Интервал применения вызова, с (0 — при готовности)", "float", 0, 120},
 	{"sandDiskContactSeconds", "Время контакта с песчаным диском меча, с", "float", 0, 120},
 	{"nearbyAlliedTotems", "Других союзных тотемов в радиусе поддержки", "integer", 0, 100},
+	{"fireInfusions", "Огненных насыщений в начале боя", "integer", 0, 100},
+	{"fireboltHits", "Попаданий малыми огненными снарядами за взрыв", "integer", 0, 12},
+	{"killsIgnitedBySkill", "Убитые враги подожжены основной атакой", "check", 0, 1},
+	{"dismemberKills", "Расчленений основной атакой за бой", "integer", 0, 1000},
+	{"supportKillDistance", "Расстояние от погибшего врага до цели, м", "float", 0, 100},
 	{"minionRevivals", "Возрождений приспешников за бой", "integer", 0, 1200},
 	{"injuredAllies", "Раненых союзников рядом с героем", "integer", 0, 100},
 	{"totemDistance", "Расстояние от героя до тотема, м", "float", 0, 100},
@@ -294,6 +299,7 @@ func damageTarget(m build.Model, r *calculation.Result) (native.Target, bool) {
 }
 
 var qualityEffects = map[string]struct{ stat, kind string }{
+	"extraPairChance": {"SpellProjectilePairChance", modifier.Base},
 	"armourBreak":     {"ArmourBreak", modifier.More},
 	"rangePenalty":    {"RangePenalty", modifier.Increase},
 	"projectileSpeed": {"ProjectileSpeed", modifier.Increase},

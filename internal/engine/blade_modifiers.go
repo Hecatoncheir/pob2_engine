@@ -93,7 +93,7 @@ func seriesSupport(r *calculation.Result, p clientmeta.Part, source, effect stri
 	}
 	if p.Has("final_strike_is_ancestrally_boosted") && effect == "PerforatePlayer" {
 		r.Stats["AncestralFinal"] = 1
-		assumption(r, source, "Усиление предками добавляет два контакта завершающего удара по одной цели. Дополнительное время бурения учитывается только у основной атаки.")
+		assumption(r, source, "Два духа повторяют завершающий удар по выбранной цели с половинным уроном. Время контакта при бурении одинаково для героя и духов.")
 		return true
 	}
 	if p.Has("repeat_last_step_of_combo_attack") && (effect == shadowAssault || effect == "PerforatePlayer") {

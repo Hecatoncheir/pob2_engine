@@ -263,6 +263,26 @@ def insert_source(doc, source):
     group.append(target)
 
 
+def combat_conditions(doc, support):
+    if not support:
+        return
+    key = support["id"].split("SupportGem")[-1]
+    # Ресурсы и пороги задаются самой проверочной сборкой и остаются
+    # одинаковыми при выключении и удалении поддержки.
+    if key in {"ScouringFlame", "RunicExtraction"}:
+        chain_cases.grant_ward(doc)
+    if key == "Derange":
+        doc.find("Items/Item").text += "\n+500 to maximum Energy Shield"
+    inputs = {
+        "ImpactShockwave": {"enemyHeavyStunThreshold": 25},
+        "ZerphisLegacy": {"initialGlory": 50},
+        "MeginordsPride": {"initialGlory": 30},
+        "GarukhansResolve": {"baseCombo": 12},
+    }
+    for name, value in inputs.get(key, {}).items():
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(value))
+
+
 def support_conditions(doc, key):
     params = {}
     if key in ARMOUR_CASES:
@@ -310,6 +330,7 @@ def build(main, profile, support=None, level=10):
         granted_trigger(doc, key)
     prepare_equipment(doc, key, tags, weapon_for(key, profile))
     chain_cases.prepare(doc, key, extra_skill)
+    combat_conditions(doc, support)
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
     return ET.tostring(doc.getroot(), encoding="unicode")

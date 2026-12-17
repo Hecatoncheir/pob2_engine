@@ -90,6 +90,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.damage = g.empoweredCritical(g.damage, factor)
 	g.damage = f.grantHit(g, g.lightningShot(g.damage))
 	f.applyChainBuffs(g, factor)
+	f.rewards.fireAttack(g, f.now, factor)
 	f.strikeImpale(g)
 	boost := f.vampiricBoost(g, factor)
 	f.exposure.apply(g, f.now)
@@ -120,6 +121,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		}
 		f.hitWindows(g, prior, frozen)
 	} else {
+		f.burstFireball(g, factor)
 		f.direct(g, prior)
 		f.childHits(g, ignited, bleedChance)
 		f.grenadeBuffs(g)
@@ -143,7 +145,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.voltaicHit(g)
 	f.hitWindows(g, prior, frozen)
 	f.openExposure(g, prior, frozen)
-	if v := g.bonus("RageOnMeleeHit"); v > 0 && f.now+timeEpsilon >= f.rageReady {
+	if v := f.hitRage(g); v > 0 && f.now+timeEpsilon >= f.rageReady {
 		if chance := min(1, g.damage.ExpectedHits()); chance > 0 {
 			f.rage.restore(v * chance)
 			f.rageReady = f.now + clientmeta.Recovery().RageInterval
@@ -465,6 +467,9 @@ func (f *fight) cycle(manual []*damageGroup) {
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
+	if f.blockedBySupport(g) {
+		return false
+	}
 	if g.sequence != nil && g.sequence.earliest(f) > f.now+timeEpsilon {
 		return false
 	}
@@ -523,9 +528,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 }
 
 func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
-	if f.mystic.shortage > 0 {
-		diagnostic(r, "resource", "rotation.mysticism", "Во время Мистицизма энергетического щита не хватило для оплаты чар.")
-	}
+	f.shieldIssues(r)
 	if f.manaWait > 0 {
 		if len(groups) > 0 && groups[0].uses == 0 {
 			diagnostic(r, "resource", "rotation.cost", "За время боя маны не хватило ни на одно завершённое применение.")

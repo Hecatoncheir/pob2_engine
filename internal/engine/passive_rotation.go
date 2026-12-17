@@ -238,6 +238,9 @@ func (f *fight) passiveHit(g *damageGroup, scale float64) float64 {
 	return p.archonHit(g, f.now, scale)
 }
 
+// KeywordPopups, Echo, клиент 27398086.
+const echoFactor = .5
+
 func (f *fight) ancestor(g *damageGroup, factor float64) float64 {
 	p := &f.passive
 	if p.stats == nil || g.automatic || !clientmeta.HasTag(g.id, "Attack") {
@@ -255,8 +258,8 @@ func (f *fight) ancestor(g *damageGroup, factor float64) float64 {
 	}
 	p.stats["AncestralBoosts"]++
 	if clientmeta.HasTag(g.id, "Strike") {
-		f.extraStrike(g, factor)
-		f.extraStrike(g, factor)
+		f.extraStrike(g, factor*echoFactor)
+		f.extraStrike(g, factor*echoFactor)
 		return factor
 	}
 	if periodic && g.bonus("DoubleAncestor") > 0 {

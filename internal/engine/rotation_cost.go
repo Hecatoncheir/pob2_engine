@@ -29,6 +29,9 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	shieldMisses                           float64
+	rewards                                combatRewards
+	conditional                            []*damageGroup
 	mystic                                 mysticism
 	dyingTotems                            []totemDeath
 	air                                    atmosphericMana
@@ -151,6 +154,7 @@ func (f *fight) advanceResources(now float64) {
 	f.passiveAdvance(now)
 	f.now = now
 	f.scrap.collect(now)
+	f.rewards.infusions.advance(now)
 	f.hazards.electric.jolt.advance(now)
 }
 
@@ -173,12 +177,14 @@ func (f *fight) pay(g *damageGroup) bool {
 	if !f.spendSequenceWard(s["WardCost"]) {
 		return false
 	}
+	f.payExtraShield(g)
 	f.spendRage(g, s)
 	g.zenith = g.bonus("ZenithDamage") > 0 && f.mana.current > 0.9*s["Mana"]
 	f.payMana(g, mana)
 	f.manaSurge(g, mana)
 	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
+	f.fromLifeCost(g, life)
 	f.paidSupport(g)
 	f.spendFlasks(g, required)
 	f.spendForBreak(g)
@@ -261,6 +267,7 @@ func (f *fight) report(s map[string]float64) {
 	f.air.report(s)
 	f.reportMysticism(s)
 	f.runes.report(s)
+	f.rewards.report(s)
 	f.oil.report(s, f.seconds)
 	if f.gains.opened {
 		s["CriticalWeaknessAfterOpening"] = f.passive.effects.weakness
@@ -298,6 +305,9 @@ func (f *fight) nextStep(next float64) float64 {
 	if len(f.attacks) > 0 {
 		limit = min(limit, f.attacks[0].at)
 	}
+	if w := &f.rewards.wind; len(w.damage) > 0 {
+		limit = min(limit, w.expires)
+	}
 	if f.runes.interval > 0 {
 		limit = min(limit, f.runes.next)
 	}
@@ -328,6 +338,7 @@ func (f *fight) until(next float64) {
 		}
 		f.rechargeTriggers(dt)
 		f.explodeTotems()
+		f.rewards.wind.release(f)
 		f.healAllies()
 		f.hazards.kills.process(f)
 		f.consumeElectric()

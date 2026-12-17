@@ -232,6 +232,8 @@ func (f *fight) sandDisk(g *damageGroup, factor float64) {
 func (f *fight) diskHit(g *damageGroup, factor float64) {
 	before := f.charges.primed
 	f.charges.primed = false
+	g.armour.disk = true
 	f.waveHit(g, factor, true)
+	g.armour.disk = false
 	f.charges.primed = before
 }

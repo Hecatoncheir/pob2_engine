@@ -18,6 +18,13 @@ func (f *fight) childHits(g *damageGroup, ignited, bleedChance float64) {
 	hits := g.damage.ExpectedHits()
 	for _, v := range g.children {
 		switch v.event {
+		case onManaCrit:
+			v.trigger(f, hits*g.damage.Stats["CritChance"]/100)
+		case onPinnedHit:
+			if v.pinned {
+				v.trigger(f, hits)
+				v.pinned = v.casts == 0
+			}
 		case onAttackHit:
 			v.trigger(f, hits)
 		case onIgnitedHit:
@@ -37,6 +44,9 @@ func (f *fight) childArmour(g *damageGroup, event supportEvent) {
 }
 
 func (v *childAttack) trigger(f *fight, attempts float64) {
+	v.tryLaunch(f, attempts*v.chance)
+}
+func (v *childAttack) tryLaunch(f *fight, attempts float64) {
 	if attempts <= 0 {
 		return
 	}
@@ -48,7 +58,7 @@ func (v *childAttack) trigger(f *fight, attempts float64) {
 			return
 		}
 	}
-	count := int(v.credit.take(attempts * v.chance))
+	count := int(v.credit.take(attempts))
 	if limited {
 		count = min(count, v.stock.stock)
 	}
@@ -63,7 +73,7 @@ func (v *childAttack) trigger(f *fight, attempts float64) {
 func (v *childAttack) cast(f *fight) {
 	v.casts++
 	if v.delay == 0 {
-		f.extraStrike(v.hit, 1)
+		f.extraStrike(v.hit, v.flare(f))
 	} else if f.now+v.delay <= f.seconds+timeEpsilon {
 		f.queueAttack(scheduledAttack{hit: v.hit, at: f.now + v.delay, factor: 1})
 	}

@@ -147,7 +147,7 @@ func (g *damageGroup) breakRule(mult float64) bool {
 		b.implode = true
 		return true
 	}
-	b.sunder = g.series != nil && g.series.id == "SunderPlayer"
+	b.sunder = g.series != nil && g.series.id == "SunderPlayer" || g.bonus("SunderOnHit") > 0
 	b.consume = g.bonus("ConsumeBreak")
 	if b.sunder || b.consume > 0 || g.shot != nil && g.shot.id == "HighVelocityRoundsPlayer" {
 		return true

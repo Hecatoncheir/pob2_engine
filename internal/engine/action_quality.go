@@ -8,14 +8,15 @@ import (
 )
 
 var qualityByAction = map[string]struct{ stat, kind, metric string }{
-	"active_skill_ignite_chance_+%_final":   {"IgniteChance", modifier.More, "QualityIgniteChanceMore"},
-	"shade_duration_+%":                     {"ShadeDuration", modifier.Increase, "QualityShadeDuration"},
-	"active_skill_cast_speed_+%_final":      {"Speed.spell", modifier.More, "QualityCastSpeedMore"},
-	"base_cast_speed_+%":                    {"Speed.spell", modifier.Increase, "QualityCastSpeed"},
-	"base_cooldown_speed_+%":                {"CooldownRecovery", modifier.Increase, "QualityCooldownRecovery"},
-	"active_skill_ignite_duration_+%_final": {"IgniteDuration", modifier.More, "QualityIgniteDuration"},
-	"active_skill_area_of_effect_+%_final":  {"SkillArea", modifier.More, "QualityAreaMore"},
-	"base_projectile_speed_+%":              {"ProjectileSpeed", modifier.Increase, "QualityProjectileSpeed"},
+	"spell_skills_fire_2_additional_projectiles_final_chance_%": {"SpellProjectilePairChance", modifier.Base, "QualityExtraPairChance"},
+	"active_skill_ignite_chance_+%_final":                       {"IgniteChance", modifier.More, "QualityIgniteChanceMore"},
+	"shade_duration_+%":                                         {"ShadeDuration", modifier.Increase, "QualityShadeDuration"},
+	"active_skill_cast_speed_+%_final":                          {"Speed.spell", modifier.More, "QualityCastSpeedMore"},
+	"base_cast_speed_+%":                                        {"Speed.spell", modifier.Increase, "QualityCastSpeed"},
+	"base_cooldown_speed_+%":                                    {"CooldownRecovery", modifier.Increase, "QualityCooldownRecovery"},
+	"active_skill_ignite_duration_+%_final":                     {"IgniteDuration", modifier.More, "QualityIgniteDuration"},
+	"active_skill_area_of_effect_+%_final":                      {"SkillArea", modifier.More, "QualityAreaMore"},
+	"base_projectile_speed_+%":                                  {"ProjectileSpeed", modifier.Increase, "QualityProjectileSpeed"},
 }
 
 // Эти эффекты относятся к отдельному событию, а не ко всем ударам группы.
@@ -32,20 +33,7 @@ var eventQuality = map[string]string{
 // Для простых прибавок берём масштаб качества непосредственно из действия
 // GGG. Радиус выводится в единицах клиента без подмены его площади.
 func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
-	if g.ID == darkEffigy || g.ID == flameEffigy {
-		return true
-	}
-	if _, ok := heraldHit(g.ID); ok {
-		return true
-	}
-	if g.ID == "Metadata/Items/Gems/SkillGemBloodiedBlade" {
-		bonus := clientmeta.Actions(g.ID)[0].Root.QualityBonus(g.Quality, "active_skill_bleeding_effect_+%_final")
-		r.Modifiers.Add("BleedMagnitude", modifier.More, bonus, source+".quality")
-		return true
-	}
-	if g.ID == "Metadata/Items/Gems/SkillGemPerforate" {
-		// Бонус действует только на первый завершающий удар из стойки.
-		r.Stats["ReadiedPhysicalGainPct"] = clientmeta.Actions(g.ID)[0].Root.QualityBonus(g.Quality, readiedGain)
+	if specialQuality(r, g, source) {
 		return true
 	}
 	if bladeQuality(r, g) {
@@ -134,5 +122,26 @@ func bladeQuality(r *calculation.Result, g build.Gem) bool {
 			return true
 		}
 	}
+	return false
+}
+
+func specialQuality(r *calculation.Result, g build.Gem, source string) bool {
+	if g.ID == darkEffigy || g.ID == flameEffigy {
+		return true
+	}
+	if _, ok := heraldHit(g.ID); ok {
+		return true
+	}
+	if g.ID == "Metadata/Items/Gems/SkillGemBloodiedBlade" {
+		bonus := clientmeta.Actions(g.ID)[0].Root.QualityBonus(g.Quality, "active_skill_bleeding_effect_+%_final")
+		r.Modifiers.Add("BleedMagnitude", modifier.More, bonus, source+".quality")
+		return true
+	}
+	if g.ID == "Metadata/Items/Gems/SkillGemPerforate" {
+		// Бонус действует только на первый завершающий удар из стойки.
+		r.Stats["ReadiedPhysicalGainPct"] = clientmeta.Actions(g.ID)[0].Root.QualityBonus(g.Quality, readiedGain)
+		return true
+	}
+
 	return false
 }

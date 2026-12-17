@@ -180,11 +180,27 @@ func LuckyChance(mods modifier.List, element string) float64 {
 	return percent(chance) / 100
 }
 
+// При двух независимых бросках достаточно одного успеха. Два успеха
+// применяют бонус дважды, поэтому его условное среднее равно 2p / P(крит).
+func bifurcate(chance, bonus, cap float64) (float64, float64) {
+	if cap > 0 {
+		chance = min(chance, cap)
+	}
+	p := chance / 100
+	return 100 * p * (2 - p), bonus * 2 / (2 - p)
+}
+
 // CriticalStats учитывает заданные пользователем итоговые значения.
 func CriticalStats(mods modifier.List, scope modifier.Scope) (float64, float64) {
 	chance := min(100, critical(mods, "CritChance", scope))
 	bonus := critical(mods, "CritBonus", scope)
-	if chance == 0 || !mods.Resolve("InevitableCritical", scope).Known || mods.Resolve("CritChanceFinal", nil).Known {
+	if chance == 0 || mods.Resolve("CritChanceFinal", nil).Known {
+		return chance, bonus
+	}
+	if mods.Resolve("BifurcateCrit", scope).Known {
+		chance, bonus = bifurcate(chance, bonus, mods.Resolve("CritCap", scope).Base)
+	}
+	if !mods.Resolve("InevitableCritical", scope).Known {
 		return chance, bonus
 	}
 	// После каждой неудачи бонус уменьшается вдвое. Сумма по всем попыткам

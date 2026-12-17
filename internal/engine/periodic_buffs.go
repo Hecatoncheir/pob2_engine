@@ -117,7 +117,7 @@ func (f *fight) advanceBuffs(now float64) {
 		b.generated += gain
 	}
 	for b.period > timeEpsilon && b.next <= now+timeEpsilon {
-		f.life.refill(from, b.next)
+		f.rewards.bloodDrops.refill(f, from, b.next)
 		if f.passive.canRecover {
 			before := f.life.current
 			f.life.restore(b.heal)
@@ -127,7 +127,7 @@ func (f *fight) advanceBuffs(now float64) {
 		from = b.next
 		b.next += b.period
 	}
-	f.life.refill(from, now)
+	f.rewards.bloodDrops.refill(f, from, now)
 }
 
 func (b buffPulse) report(s map[string]float64) {

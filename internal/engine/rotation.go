@@ -138,6 +138,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.expression.setup(m, &r)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
 	plan.prepareGains(m, &r)
+	plan.prepareCombatSupports(m, &r)
 	plan.prepareAmmo(m, &r)
 	plan.prepareBoltEffects(m)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
@@ -155,6 +156,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		return r, err
 	}
 	plan.prepareChildren(m, &r, false)
+	plan.prepareRewards(m, &r)
 	plan.prepareBells(m, &r)
 	plan.fight.preparePoison(m, plan.groups)
 	plan.preparePresence(m, &r)

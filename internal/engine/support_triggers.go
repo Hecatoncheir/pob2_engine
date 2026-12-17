@@ -200,6 +200,9 @@ func (f *fight) heavyStun(g *damageGroup) {
 	w := &f.gains
 	w.stun = 0
 	w.stuns++
+	if g.support.combat.impactRadius > 0 {
+		g.support.combat.impact++
+	}
 	f.reloadOnStun(g)
 	w.physical.start(f.now, f.seconds, g.bonus("FuryMS"), g.bonus("FuryDamage"))
 	w.spell.start(f.now, f.seconds, g.bonus("PracticalMS"), g.bonus("PracticalDamage"))
@@ -236,8 +239,16 @@ func (f *fight) grantHit(g *damageGroup, d native.SkillDamage) native.SkillDamag
 	if g.link != nil {
 		return d
 	}
+	return f.timedGains(g, d)
+}
+
+func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDamage {
+	w := &f.gains
 	spell := w.spell.at(f.now)
-	gain := [5]float64{w.physical.at(f.now), w.cold.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire, w.lightning.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
+	gain := [5]float64{w.physical.at(f.now) + f.rewards.edgeAt(f.now), w.cold.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire, w.lightning.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
+	if g.armour.disk {
+		gain[3] += g.bonus("DiskLightning")
+	}
 	if spell == 0 && gain == [5]float64{} {
 		return d
 	}

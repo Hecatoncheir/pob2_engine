@@ -8,12 +8,15 @@ import (
 // Разрушение от завершающего удара относится только к его контактам.
 // Повторные удары теней и последующие атаки не наследуют признак.
 type breakSupport struct {
+	disk, maimUsed                                                                bool
+	diskLoss, maimPct                                                             float64
 	final, charged                                                                bool
 	mult, finalFlat, frenzy, poison, crush, crushMS, frozen, immobilise, smelting float64
 	cold, lightning                                                               bool
 }
 
 type armourDebuffs struct {
+	sandLoss, maimLoss                                                       float64
 	smeltingSeconds                                                          float64
 	effects                                                                  native.ArmourEffects
 	crushUntil, crushPct, frozenPct                                          float64
@@ -23,6 +26,8 @@ type armourDebuffs struct {
 func (g *damageGroup) prepareBreakSupport(mult float64) bool {
 	b := &g.armour
 	b.mult = mult
+	b.diskLoss = g.bonus("DiskBreak") * mult
+	b.maimPct = g.bonus("MaimBreak") / 100
 	b.finalFlat = g.bonus("FinalStrikeBreak") * mult
 	b.frenzy = g.bonus("FrenzyBreak") * mult / 100
 	b.poison = g.bonus("PoisonBreak") * mult / 100
@@ -33,7 +38,7 @@ func (g *damageGroup) prepareBreakSupport(mult float64) bool {
 	b.smelting = g.bonus("SmeltingOnBreak")
 	b.cold = g.bonus("BreakCold") > 0
 	b.lightning = g.bonus("BreakLightning") > 0
-	return b.finalFlat+b.frenzy+b.poison+b.crushMS+b.frozen+b.immobilise > 0
+	return b.diskLoss+b.maimPct+b.finalFlat+b.frenzy+b.poison+b.crushMS+b.frozen+b.immobilise > 0
 }
 
 func (f *fight) finalStrike(g *damageGroup, factor float64) {
@@ -68,6 +73,15 @@ func (f *fight) supportBreak(b *armourStrike, d native.SkillDamage, n, physical 
 	add := func(sum *float64, value float64) {
 		*sum += n * value
 		amount += value
+	}
+	if b.disk {
+		add(&a.sandLoss, b.diskLoss)
+	}
+	if b.maimPct > 0 && !b.maimUsed {
+		loss := a.base * b.maimPct
+		a.maimLoss += loss
+		amount += loss / n
+		b.maimUsed = true
 	}
 	if b.final {
 		add(&a.finalLoss, b.finalFlat)
@@ -132,6 +146,12 @@ func (f *fight) applyBreak(g *damageGroup, amount float64) {
 }
 
 func (a *armourEvents) reportBreakSupport(s map[string]float64) {
+	if a.sandLoss > 0 {
+		s["SandArmourBreak"] = a.sandLoss
+	}
+	if a.maimLoss > 0 {
+		s["MaimArmourBreak"] = a.maimLoss
+	}
 	for key, v := range map[string]float64{
 		"FinalStrikeArmourBreak":   a.finalLoss,
 		"PoisonArmourBreak":        a.poisonLoss,

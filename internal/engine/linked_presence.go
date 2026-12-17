@@ -109,7 +109,7 @@ func linkedPresence(m build.Model, r *calculation.Result, e *native.Encounter) {
 	if applyHeart(m, r, near) || m.Config["enemyChilled"].Value == "true" {
 		s["ChilledTarget"] = 1
 	}
-	if s["ChilledTarget"] > 0 && r.Modifiers.Resolve("BlindChilled", nil).Known && m.Config["enemyBlinded"].Value == "" {
+	if s["ChilledTarget"] > 0 && !r.Modifiers.Resolve("CannotBlind", nil).Known && r.Modifiers.Resolve("BlindChilled", nil).Known && m.Config["enemyBlinded"].Value == "" {
 		blindAfterHit(m, r, e)
 	}
 	if e.Conditions["enemyBlinded"] {
