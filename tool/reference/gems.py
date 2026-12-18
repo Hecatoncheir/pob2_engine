@@ -277,6 +277,13 @@ def combat_conditions(doc, support):
     if key == "Derange":
         doc.find("Items/Item").text += "\n+500 to maximum Energy Shield"
     inputs = {
+        "Battershout": {"enemyArmour": 1000, "enemyArmourBreak": 1000, "enemyArmourBreakRemaining": 5},
+        "Stunforged": {"enemyHeavyStunThreshold": 10, "heavyStunDuration": 2},
+        "GloriousCarnage": {"trapKillsPerSecond": 5},
+        "Frostfire": {"igniteChance": 100},
+        "EternalFlameThree": {"critChance": 100, "igniteChance": 50},
+        "Volatility": {"critChance": 20},
+        "ArbitersIgnition": {"enemyAilmentThreshold": 10},
         "ImpactShockwave": {"enemyHeavyStunThreshold": 25},
         "ZerphisLegacy": {"initialGlory": 50},
         "MeginordsPride": {"initialGlory": 30},
@@ -299,6 +306,9 @@ def combat_conditions(doc, support):
     }
     if key in {"InfernalLegion", "InfernalLegionTwo", "InfernalLegionThree"}:
         inputs[key] = {"minionLifeBase": 1000, "nearbyCorpses": 4, "minionLifetime": 3}
+    checks = {"Frostfire": "enemyFrozen", "Commandment": "minionSpecial", "KurgalsLeash": "minionSpecial", "VolatilePower": "empoweredAttack"}
+    if key in checks:
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name=checks[key], boolean="true")
     if key in {"MorrigansInsight", "FlamePillar"}:
         field = "enemyFrozen" if key == "MorrigansInsight" else "enemyIgnited"
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=field, boolean="true")
@@ -361,7 +371,12 @@ def build(main, profile, support=None, level=10):
     if key == "PainOffering":
         extra_skill(doc, "Metadata/Items/Gems/SkillGemSkeletalReaver")
     combat_conditions(doc, support)
-    for name, val in conditions(key, tags).items():
+    params = conditions(key, tags)
+    if support and support["id"].endswith("/SupportGemCorruptingCryThree"):
+        # При одном заряде в секунду жизнь заканчивается раньше боя.
+        # Этот вариант проверяется отдельно в TestCryBloodBudget.
+        params["enduranceChargeRate"] = 0.5
+    for name, val in params.items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
     return ET.tostring(doc.getroot(), encoding="unicode")
 
@@ -419,6 +434,8 @@ def baseline_pairs():
 
 PAIRS = {
     **baseline_pairs(),
+    "GloriousCarnage": "ShockAndAwe",
+    **dict.fromkeys(("Commandment", "KurgalsLeash"), "SkeletalSniper"),
     **dict.fromkeys(("Dissipate", "DissipateTwo", "Magnetism", "Interlude", "InterludeTwo",
                      "InterludeThree", "AdditionalRemnant", "AdditionalRemnantTwo"),
                     "AscendancyLifeRemnants"),

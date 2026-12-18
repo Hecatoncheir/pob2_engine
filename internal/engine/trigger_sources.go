@@ -76,6 +76,7 @@ func (f *fight) checkIncomingEnergy(r *calculation.Result) {
 }
 
 func (f *fight) fromCast(g *damageGroup) {
+	f.breakCry(g)
 	f.creaturesOnUse(g)
 	f.reactToUse(g)
 	for _, b := range f.banks {

@@ -7,6 +7,10 @@ import (
 )
 
 type useEffects struct {
+	burn                                 burnEffects
+	forge                                forgingStrike
+	cry                                  cryEffects
+	power                                powerSource
 	combat                               combatUse
 	ancestral                            bool
 	dazzle                               bool
@@ -64,6 +68,8 @@ func (f *fight) useSupport(g *damageGroup) {
 	u := &g.support
 	f.chargeSupports(g)
 	f.useCombatSupport(g)
+	f.powerUse(g)
+	f.forgeUse(g)
 	g.prepareChargedShot(f)
 	f.losePools(g)
 	f.rally(g)
@@ -143,6 +149,7 @@ func (f *fight) retort(g *damageGroup, hits float64) {
 func (f *fight) supportHit(g *damageGroup) {
 	hits := g.damage.ExpectedHits()
 	f.combatHit(g, hits)
+	f.powerHit(g, hits)
 	if clientmeta.HasTag(g.id, "Melee") && clientmeta.HasTag(g.id, "Strike") {
 		landed := g.support.landed.take(hits)
 		f.meleeHits += landed

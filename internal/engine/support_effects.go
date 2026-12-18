@@ -80,7 +80,7 @@ func setSupportedCost(r *calculation.Result, mana float64) {
 }
 
 func (a supportAction) linked(gems []build.Gem, slot int) bool {
-	return a.fateSupport(gems[0].ID, gems[slot]) || a.temporary(gems[slot]) || a.burstSlot(gems[0].ID, gems[slot].ID, slot) || childSupport(a.r, gems, slot, a.source)
+	return a.corruptingCry(gems[0], gems[slot]) || a.fateSupport(gems[0].ID, gems[slot]) || a.temporary(gems[slot]) || a.burstSlot(gems[0].ID, gems[slot].ID, slot) || childSupport(a.r, gems, slot, a.source)
 }
 
 func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Support) {

@@ -95,7 +95,14 @@ func (p *defenceSeries) take(s map[string]float64) {
 		p.phased = append(p.phased, delayedDamage{p.at + s["PhasedDelay"], delayed * hit / s["EstimatedHitTaken"]})
 	}
 	p.recoupHit(s, hit)
-	cost := 1 + (clientmeta.Defence().ChaosShieldCost-1)*s["EstimatedChaosHitTaken"]/hit
+	p.spendHit(hit, s["EstimatedChaosHitTaken"], s)
+}
+
+func (p *defenceSeries) spendHit(hit, chaos float64, s map[string]float64) {
+	if hit <= 0 {
+		return
+	}
+	cost := 1 + (clientmeta.Defence().ChaosShieldCost-1)*chaos/hit
 	blocked := min(p.shield/cost, hit*(1-s["ShieldBypassPct"]/100))
 	p.shield = max(0, p.shield-blocked*cost)
 	hit -= blocked

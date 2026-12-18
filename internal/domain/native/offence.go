@@ -443,6 +443,12 @@ func (d SkillDamage) IgnitePotency(prior float64) float64 {
 	return rules.Number("ailment_dps", a.normal, a.critical, 1, a.criticalChance/chance, a.magnitude, data.IgnitePct, 1)
 }
 
+// IgniteAfterDefence учитывает сопротивление цели и изменение получаемого урона.
+func (d SkillDamage) IgniteAfterDefence(base float64) float64 {
+	kind := d.IgniteType()
+	return base * d.mitigation(kind, false) * (1 + d.Mods.Resolve(kind+"Taken", nil).Base/100)
+}
+
 // GroundIgniteDPS применяется к источникам гарантированного поджога без удара.
 func (d SkillDamage) GroundIgniteDPS(base float64) float64 {
 	magnitude := d.damaging("Ignite", "Magnitude", 1) * d.scale("IgniteFaster", 1)

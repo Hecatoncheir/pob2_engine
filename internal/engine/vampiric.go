@@ -20,10 +20,15 @@ func vampiricDamage(d native.SkillDamage, weight float64) native.SkillDamage {
 // Интервал общий для всех ударных умений персонажа.
 func (f *fight) vampiricBoost(g *damageGroup, factor float64) bool {
 	interval := g.bonus("VampiricInterval")
-	if interval <= 0 || f.now < f.vampiricReady || g.minion || !clientmeta.HasTag(g.id, "Strike") {
+	if g.minion || !clientmeta.HasTag(g.id, "Strike") {
 		return false
 	}
-	f.vampiricReady = f.now + interval
+	if g.bonus("VampiricEveryStrike") == 0 && (interval <= 0 || f.now < f.vampiricReady) {
+		return false
+	}
+	if interval > 0 && g.bonus("VampiricEveryStrike") == 0 {
+		f.vampiricReady = f.now + interval
+	}
 	g.vampiricHits++
 	g.vampiricWeight += factor
 	g.damage = vampiricDamage(g.damage, 1)

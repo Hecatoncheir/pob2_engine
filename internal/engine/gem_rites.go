@@ -65,6 +65,12 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	burns                       burnHistory
+	igniteDuration              float64
+	forge                       forgePower
+	mightUntil                  float64
+	hasMight                    bool
+	powerEffects                combatPower
 	wardDrops                   wardDrops
 	lines                       leylineState
 	feasts                      []feastRecovery
@@ -88,6 +94,7 @@ type gemTimeline struct {
 
 func (t *gemTimeline) setup(m build.Model, s map[string]float64) {
 	t.stats = s
+	t.hasMight = m.Config["unholyMight"].Value == "true"
 	t.decay.amount = configured(m, "initialDecay", 0)
 	t.targetStates.setup(m)
 	t.corpses = int(configured(m, "nearbyCorpses", 0))
@@ -235,10 +242,11 @@ func (w *witherWindow) apply(now, duration float64, limit int) {
 }
 
 func (t *gemTimeline) finish(seconds float64) {
+	t.burns.advance(seconds)
 	if t.stats == nil || seconds <= 0 {
 		return
 	}
-	if t.stats["MaliceApplications"]+t.stats["SacramentBloodApplied"] > 0 {
+	if t.stats["CorruptingCryTriggers"]+t.stats["MaliceApplications"]+t.stats["SacramentBloodApplied"] > 0 {
 		t.stats["TargetCorruptedBloodLeft"] = t.blood
 		t.stats["CorruptedBloodLossPerSecond"] = t.stats["MaliceLifeLoss"] / seconds
 	}

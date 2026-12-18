@@ -19,6 +19,9 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"initialIgniteDuration", "Полная длительность исходного поджога, с", "float", 0, 120},
+	{"initialForgedInFlame", "Зарядов ковки в огне в начале боя", "integer", 0, 10},
+	{"heavyStunDuration", "Длительность тяжёлого оглушения цели, с", "float", 0, 120},
 	{"wardOverflowPct", "Переполнение рунической защиты от сгустков, %", "float", 0, 200},
 	{"leylineContactSeconds", "Секунд на месте появления силовой линии", "float", 0, 120},
 	{"expiredDiskRate", "Исчезающих песчаных дисков в области цели за секунду", "float", 0, 20},

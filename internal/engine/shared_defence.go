@@ -66,7 +66,9 @@ func (f *fight) receiveDefence() {
 	p.recover(f.now, s)
 	shield, hits := p.shield, d.hits
 	if p.life > 0 && f.now+1e-9 >= d.next {
+		life := p.life
 		f.receiveAttack(d)
+		p.life = f.consumeSelfBlood(life, p.life)
 	}
 	f.lostFullShield(shield)
 	f.air.crossing(f.mana.current, p.mana, f.now)

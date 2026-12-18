@@ -19,6 +19,7 @@ func (f *fight) completeSequence(g *damageGroup, cast float64) {
 	g.uses++
 	f.fromCast(g)
 	f.runSequence(g)
+	f.finishCry(g)
 }
 
 func (f *fight) runSequence(g *damageGroup) {

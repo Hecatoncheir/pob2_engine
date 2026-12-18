@@ -169,7 +169,7 @@ func (f *fight) pay(g *damageGroup) bool {
 		return false
 	}
 	s := g.damage.Stats
-	mana, life := f.manaPrice(g), s["LifeCost"]
+	mana, life := f.manaPrice(g), s["LifeCost"]+g.support.cry.surcharge(f.now, f.gems.stats["Life"])
 	required := g.requiredCharges()
 	flaskShort := f.chargeFlask+timeEpsilon < required
 	if !f.canPay(mana, life+s["LifeSacrifice"], flaskShort) || !f.canSpendShield(g) {
@@ -192,6 +192,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	f.manaSurge(g, mana)
 	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
+	g.support.cry.pay(f.now, life)
 	f.fromLifeCost(g, life)
 	f.paidSupport(g)
 	f.spendFlasks(g, required)
@@ -300,6 +301,9 @@ func (f *fight) report(s map[string]float64) {
 
 func (f *fight) nextStep(next float64) float64 {
 	limit := f.gems.grantedBoundary(f.nextPulse(f.defenceBoundary(next)))
+	if p := &f.gems.powerEffects; p.amount > 0 {
+		limit = min(limit, p.detonate)
+	}
 	if q := f.gems.wardDrops.queue; len(q) > 0 {
 		limit = min(limit, q[0])
 	}
@@ -346,6 +350,7 @@ func (f *fight) until(next float64) {
 		dt := f.nextStep(next)
 		f.advance(min(next, f.now+dt))
 		f.receiveDefence()
+		f.detonateVolatility()
 		f.chainEvents()
 		if f.dead {
 			return

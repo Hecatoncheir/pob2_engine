@@ -17,6 +17,8 @@ const unearthGem = "Metadata/Items/Gem/SkillGemUnearth"
 // Действие этих поддержек относится к самим приспешникам, а не к удару
 // героя при призыве. Для неизвестных профилей сохраняем диагностику.
 var fateOps = map[string]supportOp{
+	"gain_unholy_might_for_X_ms_on_command":                                 flat("CommandOwnerMightMS"),
+	"minion_gain_unholy_might_for_X_ms_on_command":                          flat("CommandMinionMightMS"),
 	"infernal_legion_minion_burning_effect_radius":                          flat("LegionRadius"),
 	"minion_fire_damage_%_of_maximum_life_taken_per_minute":                 flat("LegionSelfBurn"),
 	"minion_fire_damage_resistance_%":                                       flat("LegionFireResistance"),

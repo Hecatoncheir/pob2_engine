@@ -104,18 +104,13 @@ func (p *rotationPlan) prepareCombatSupports(m build.Model, r *calculation.Resul
 	f := p.fight
 	for _, g := range p.groups {
 		f.setupCosts(g, r)
+		f.preparePower(m, r, g)
+		f.prepareBurn(m, r, g)
+		g.support.cry.setup(g)
 		if g.series != nil && g.series.id == "SiphoningStrikePlayer" {
 			f.gems.track = true
 		}
-		if g.bonus("CostAsWard")+g.bonus("MaxWardCostPct") > 0 {
-			f.rewards.wardSupport = true
-			f.chainState.capacity = r.Stats["MaxRunicWard"]
-			f.chainState.regen = r.Stats["RunicWardRegen"]
-			f.chainState.ward = f.chainState.capacity
-			if g.damage.Stats["WardCost"] > f.chainState.capacity {
-				assumption(r, "support.ward", "Стоимость в рунической защите превышает доступный запас. Применение будет пропущено.")
-			}
-		}
+		f.prepareWardCost(r, g)
 		if g.bonus("SupportGlory") > 0 {
 			g.support.combat.gloryMeter = newGloryMeter(m, g)
 			f.conditional = append(f.conditional, g)
@@ -209,5 +204,17 @@ func (f *fight) combatHit(g *damageGroup, hits float64) {
 		lost := min(f.rage.current, f.rage.cap*pct/100)
 		g.support.combat.lostRage += lost
 		f.rage.current -= lost
+	}
+}
+
+func (f *fight) prepareWardCost(r *calculation.Result, g *damageGroup) {
+	if g.bonus("CostAsWard")+g.bonus("MaxWardCostPct") > 0 {
+		f.rewards.wardSupport = true
+		f.chainState.capacity = r.Stats["MaxRunicWard"]
+		f.chainState.regen = r.Stats["RunicWardRegen"]
+		f.chainState.ward = f.chainState.capacity
+		if g.damage.Stats["WardCost"] > f.chainState.capacity {
+			assumption(r, "support.ward", "Стоимость в рунической защите превышает доступный запас. Применение будет пропущено.")
+		}
 	}
 }

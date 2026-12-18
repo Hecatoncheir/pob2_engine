@@ -38,6 +38,8 @@ func (a supportAction) eventSlot(gems []build.Gem, slot int) bool {
 		return false
 	}
 	switch chains[0].Root.ID {
+	case battershout:
+		flat("BreakCry")(a, 1)
 	case staticShocks:
 		if usesStormTimeline(a.m, gems) {
 			return false
@@ -139,6 +141,8 @@ func triggeredPart(g *damageGroup, a clientmeta.Action, level int, element strin
 
 func (v *gemTrigger) prepareHit(g *damageGroup, a clientmeta.Action, level int) bool {
 	switch v.id {
+	case battershout:
+		return v.startBattershout(g, a, level)
 	case crystals, nova:
 		return v.startCombatHit(g, a, level)
 	case flareTwo, discharge, currentChain, staticShocks:
@@ -341,7 +345,7 @@ func (f *fight) dischargeElements(v *gemTrigger, present [3]bool) {
 		return
 	}
 	if present[0] {
-		f.gems.igniteUntil = 0
+		f.gems.extinguish(f.now)
 		f.hazards.burns = nil
 	}
 	if present[1] {
@@ -367,15 +371,8 @@ func (f *fight) observeGemStates(g *damageGroup, prior float64, electrocuted boo
 	if !t.track {
 		return
 	}
-	chance, duration := g.damage.IgniteWindow(prior)
-	if t.ignites.take(chance) > 0 {
-		dps := g.damage.IgnitePotency(prior)
-		if t.igniteUntil <= f.now || t.igniteDPS <= dps {
-			t.igniteDPS = dps
-			t.igniteUntil = f.now + duration
-		}
-	}
-	chance, duration = g.damage.ShockWindow()
+	f.igniteEvent(g, prior)
+	chance, duration := g.damage.ShockWindow()
 	shocked := t.shocks.take(chance) > 0
 	if shocked {
 		t.shockUntil = f.now + duration

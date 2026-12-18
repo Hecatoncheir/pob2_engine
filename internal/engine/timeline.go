@@ -324,6 +324,7 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 		}
 
 		f.finishStrike(g, plan, surge && i == 0, apparition && i == 0)
+		f.completeCry(g, i)
 		f.strikeRepeats(g, plan, i, rapid)
 		cast = rules.Number("repeat_period", g.damage.Stats["Speed"], g.charge.RepeatSpeed)
 	}

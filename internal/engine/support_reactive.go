@@ -79,7 +79,7 @@ func (f *fight) createPillar(v *gemTrigger) {
 		return
 	}
 	remaining := t.igniteDPS * (t.igniteUntil - f.now)
-	t.igniteUntil, t.igniteDPS = 0, 0
+	t.extinguish(f.now)
 	f.hazards.burns = nil
 	v.hit.casts++
 	t.add("PillarIgniteConsumed", remaining)

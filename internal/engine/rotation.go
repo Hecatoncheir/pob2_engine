@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	burnHistory                     *burnHistory
+	burnDamage                      float64
 	sacrament                       *native.BleedSeries
 	offering                        *offeringState
 	fate                            *minionFate
@@ -625,15 +627,12 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 		p.Shock = g.series.tempestShock(g.damage, g.rate, g.strikes)
 	}
 	g.applyPulseIgnite(&p, d, s)
+	g.applyBurnBonus(&p, s)
 	g.applyLinkedDamage(&p)
 	g.applyArmourToHits(&p, d)
 	g.barbs.contribute(&p, s["RotationSeconds"])
 	g.addTotemDeaths(&p, s)
-	if v := g.secondaryExplosion() * g.rate; v > 0 {
-		p.Hits += v
-		p.Parts.Add("Fire", v)
-		s["IgnitedExplosionDPS"] += v
-	}
+	g.applyExplosion(&p, s)
 	g.applyBleeding(&p, s)
 	if g.dot != nil {
 		p.Dot = g.dotDPS(s)
@@ -811,4 +810,20 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 		g.selectedDPS(r)
 	}
 	return g, true, nil
+}
+
+func (g *damageGroup) applyBurnBonus(p *native.Contribution, s map[string]float64) {
+	if g.burnHistory != nil && g.burnHistory.changed && s["RotationSeconds"] > 0 {
+		bonus := g.burnDamage / s["RotationSeconds"]
+		p.Ignite += bonus
+		s[fmt.Sprintf("Group%dBonusIgniteDPS", g.index)] += bonus
+	}
+}
+
+func (g *damageGroup) applyExplosion(p *native.Contribution, s map[string]float64) {
+	if v := g.secondaryExplosion() * g.rate; v > 0 {
+		p.Hits += v
+		p.Parts.Add("Fire", v)
+		s["IgnitedExplosionDPS"] += v
+	}
 }

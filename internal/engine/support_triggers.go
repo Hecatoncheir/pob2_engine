@@ -83,19 +83,9 @@ func (p *rotationPlan) prepareGains(m build.Model, r *calculation.Result) {
 	w.electrocuted = m.Config["enemyElectrocuted"].Value == "true"
 	w.startingWeakness = configured(m, "criticalWeakness", 0)
 	for _, g := range p.groups {
-		g.support.procs.enabled = g.hasHitProc()
-		if g.bonus("PracticalMS")+g.bonus("FuryMS")+g.bonus("StunBreak")+g.bonus("ReloadOnStun") > 0 {
-			if w.threshold <= 0 {
-				missing(r, "enemyHeavyStunThreshold", "Для срабатывания при тяжёлом оглушении укажите порог оглушения цели.")
-			}
-			assumption(r, "support.stun", "Счётчик оглушения накапливается от попаданий всех групп, после достижения порога обнуляется. Восстановление цели между оглушениями не задано.")
-		}
-		if g.bonus("BiteMS") > 0 && p.fight.frost.threshold <= 0 && g.link == nil {
-			missing(r, "freezeThreshold", "Для усиления при заморозке укажите порог заморозки цели.")
-		}
-		if g.support.procs.enabled {
-			assumption(r, "support.hits", "Прибавки после попадания действуют со следующего удара. Доли вероятных событий суммируются до целого срабатывания. Задержка сети и случайный разброс не моделируются.")
-		}
+		p.fight.prepareForge(m, r, g)
+		p.prepareHitProc(r, g)
+
 	}
 }
 func (g *damageGroup) hasHitProc() bool {
@@ -118,7 +108,7 @@ func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 		return
 	}
 	f.loadOnKills(g)
-	if f.gains.threshold > 0 {
+	if f.gains.threshold > 0 && !f.forgeHit(g) {
 		f.buildStun(g)
 	}
 	if g.support.procs.enabled {
@@ -200,6 +190,10 @@ func (f *fight) heavyStun(g *damageGroup) {
 	w := &f.gains
 	w.stun = 0
 	w.stuns++
+	if g.support.forge.gain > 0 {
+		f.gems.forge.marked = true
+		f.gems.forge.until = f.now + f.gems.forge.duration
+	}
 	if g.support.combat.impactRadius > 0 {
 		g.support.combat.impact++
 	}
@@ -245,7 +239,13 @@ func (f *fight) grantHit(g *damageGroup, d native.SkillDamage) native.SkillDamag
 func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDamage {
 	w := &f.gains
 	spell := w.spell.at(f.now)
-	gain := [5]float64{w.physical.at(f.now) + f.rewards.edgeAt(f.now), w.cold.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire, w.lightning.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
+	gain := [5]float64{w.physical.at(f.now) + f.rewards.edgeAt(f.now), w.cold.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire + g.support.forge.fire, w.lightning.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
+	if p := &f.gems.powerEffects; f.now < p.until {
+		gain[4] += p.chaos
+	}
+	if f.now < f.gems.mightUntil && !f.gems.hasMight {
+		gain[4] += 30
+	}
 	if g.armour.disk {
 		gain[3] += g.bonus("DiskLightning")
 	}
@@ -348,4 +348,21 @@ func groundShock(shock float64, s map[string]float64) float64 {
 	}
 	fraction := min(1, s["ShockedGroundActiveSeconds"]/s["RotationSeconds"])
 	return shock + max(0, clientmeta.Ailments().ShockPct-shock)*fraction
+}
+
+func (p *rotationPlan) prepareHitProc(r *calculation.Result, g *damageGroup) {
+	w := &p.fight.gains
+	g.support.procs.enabled = g.hasHitProc()
+	if g.bonus("PracticalMS")+g.bonus("FuryMS")+g.bonus("StunBreak")+g.bonus("ForgeGain")+g.bonus("ReloadOnStun") > 0 {
+		if w.threshold <= 0 {
+			missing(r, "enemyHeavyStunThreshold", "Для срабатывания при тяжёлом оглушении укажите порог оглушения цели.")
+		}
+		assumption(r, "support.stun", "Счётчик оглушения накапливается от попаданий всех групп, после достижения порога обнуляется. Восстановление цели между оглушениями не задано.")
+	}
+	if g.bonus("BiteMS") > 0 && p.fight.frost.threshold <= 0 && g.link == nil {
+		missing(r, "freezeThreshold", "Для усиления при заморозке укажите порог заморозки цели.")
+	}
+	if g.support.procs.enabled {
+		assumption(r, "support.hits", "Прибавки после попадания действуют со следующего удара. Доли вероятных событий суммируются до целого срабатывания. Задержка сети и случайный разброс не моделируются.")
+	}
 }

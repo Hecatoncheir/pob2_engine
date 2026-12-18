@@ -13,6 +13,7 @@ import (
 // Команду оплачивает персонаж. Удар и отдельный яд остаются источниками
 // приспешника и не дают персонажу похищение или энергию.
 type specialAttack struct {
+	might                                        []presenceWindow
 	group                                        *damageGroup
 	rule                                         clientmeta.Special
 	ready, cost, start, count, cloudEnd, gasTime float64
@@ -82,6 +83,7 @@ func (f *fight) command(a *specialAttack) {
 		return
 	}
 	a.start = f.now
+	a.commandMight(f)
 	a.count++
 	if f.passive.stats != nil {
 		f.passive.stats["MinionCommands"]++
@@ -103,6 +105,7 @@ func (f *fight) command(a *specialAttack) {
 }
 
 func (a *specialAttack) finish(s map[string]float64, seconds float64) {
+	a.mergeMight(s, seconds)
 	end, replaced := a.group.aliveUntil(seconds), 0.0
 	switch a.rule.Kind {
 	case "boneshatter":

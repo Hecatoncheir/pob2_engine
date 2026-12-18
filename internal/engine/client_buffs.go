@@ -38,19 +38,7 @@ func (p *passiveFight) windows(m build.Model, mods modifier.List) {
 	if has("markedConsumed") {
 		w.weakness = min(10, base("MarkWeakness")+configured(m, "criticalWeakness", 0))
 	}
-	age := configured(m, "baseStanceTime", 0)
-	if has("onSandStance") && base("SarnSeconds") > age {
-		w.sandEnd = base("SarnSeconds") - age
-		w.sandSpeed = 10
-	}
-	if has("onBloodStance") && base("TheopolisSeconds") > age {
-		w.bloodEnd = base("TheopolisSeconds") - age
-		w.bloodSpeed = 10
-	}
-	if w.bloodEnd > 0 && w.sandEnd > 0 {
-		w.sandSpeed += 5
-		w.bloodSpeed += 5
-	}
+	w.stanceWindows(m, mods)
 	if !has("ravenous") && base("RavenousSeconds") > 0 && has("hasTotem") {
 		w.ravenousRate = configured(m, "minionHitsRate", 0)
 		if w.ravenousRate > 0 {
@@ -62,18 +50,25 @@ func (p *passiveFight) windows(m build.Model, mods modifier.List) {
 	if w.commandChance == 0 && base("ManaArchon")+base("RechargeArchon") == 0 {
 		return
 	}
-	w.archonDuration = 10
-	w.recovery = 20 / max(.01, mods.Resolve("ArchonRecoverySpeed", nil).Apply(1, modifier.Exact))
-	w.archonDamage = mods.Resolve("ArchonEffect", nil).Apply(.25, modifier.Exact)
-	if has("archon") {
-		w.ready = w.archonDuration + w.recovery
-	}
+	w.enableArchon(mods, has("archon"))
 	if base("ManaArchon") > 0 {
 		w.manaThreshold = p.stats["Mana"]
 		w.spent = min(w.manaThreshold, configured(m, "manaSpentTowardArchon", 0))
 	}
 	if has("shieldRechargeStarted") && base("RechargeArchon") > 0 {
 		p.gainArchon(0)
+	}
+}
+
+func (w *combatWindows) enableArchon(mods modifier.List, active bool) {
+	if w.archonDuration > 0 {
+		return
+	}
+	w.archonDuration = 10
+	w.recovery = 20 / max(.01, mods.Resolve("ArchonRecoverySpeed", nil).Apply(1, modifier.Exact))
+	w.archonDamage = mods.Resolve("ArchonEffect", nil).Apply(.25, modifier.Exact)
+	if active {
+		w.ready = w.archonDuration + w.recovery
 	}
 }
 
@@ -159,4 +154,22 @@ func (p *passiveFight) commandArchon(at float64) float64 {
 	w.commands = append(w.commands, archonProc{at + w.archonDuration, chance})
 	p.stats["UndeathArchonChance"] = active + chance
 	return active + chance
+}
+
+func (w *combatWindows) stanceWindows(m build.Model, mods modifier.List) {
+	has := func(k string) bool { return m.Config[k].Value == "true" }
+	base := func(k string) float64 { return mods.Resolve(k, nil).Base }
+	age := configured(m, "baseStanceTime", 0)
+	if has("onSandStance") && base("SarnSeconds") > age {
+		w.sandEnd = base("SarnSeconds") - age
+		w.sandSpeed = 10
+	}
+	if has("onBloodStance") && base("TheopolisSeconds") > age {
+		w.bloodEnd = base("TheopolisSeconds") - age
+		w.bloodSpeed = 10
+	}
+	if w.bloodEnd > 0 && w.sandEnd > 0 {
+		w.sandSpeed += 5
+		w.bloodSpeed += 5
+	}
 }

@@ -120,6 +120,14 @@ func mitigationInputs(i int, hit float64, s map[string]float64, mods modifier.Li
 	return hit, armour, true
 }
 
+// SelfPhysicalHit учитывает защиту от собственного физического удара.
+// Уклонение и блок относятся только к внешнему источнику.
+func SelfPhysicalHit(raw float64, s map[string]float64, mods modifier.List) float64 {
+	snapshot := maps.Clone(s)
+	taken, _ := (incoming{physical: raw}).mitigate(snapshot, mods)
+	return taken[physical]
+}
+
 func expectedReduction(armour, hit, limit float64, mods modifier.List) float64 {
 	reduction := physicalReduction(armour, hit, limit)
 	if p := percent(mods.Resolve("DoubleArmourChance", nil).Base) / 100; p > 0 {
@@ -144,12 +152,7 @@ func (h incoming) mitigate(s map[string]float64, mods modifier.List) (incoming, 
 		scope := modifier.Scope{"elemental": i != physical && i != chaos}
 		taken[i] = rules.Number("mitigated_hit", after, reduction, mods.Resolve("DamageTaken", scope).Apply(1, modifier.Exact))
 		taken[i] = max(0, taken[i]+mods.Resolve(name+"FlatTaken", nil).Base)
-		if i == physical {
-			prevented := max(0, h[i]-taken[i])
-			if pct := mods.Resolve("RecoupPreventedPhysical", nil).Base; pct > 0 {
-				s["LifeRecoupPerPhysicalHit"] = prevented * pct / 100
-			}
-		}
+		recordPrevention(i, h[i], taken[i], s, mods)
 		s["Estimated"+name+"Reduction"] = reduction
 		s["Estimated"+name+"HitTaken"] = taken[i]
 	}
@@ -237,4 +240,13 @@ func (p protectionPools) capacity() float64 {
 		total = min(total, pool/p.bypass)
 	}
 	return total
+}
+
+func recordPrevention(i int, raw, loss float64, s map[string]float64, mods modifier.List) {
+	if i == physical {
+		prevented := max(0, raw-loss)
+		if pct := mods.Resolve("RecoupPreventedPhysical", nil).Base; pct > 0 {
+			s["LifeRecoupPerPhysicalHit"] = prevented * pct / 100
+		}
+	}
 }

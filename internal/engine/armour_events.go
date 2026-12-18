@@ -143,6 +143,9 @@ func usesArmourBreak(m build.Model) bool {
 func (g *damageGroup) breakRule(mult float64) bool {
 	b := &g.armour
 	b.duration = g.damage.Mods.Resolve("ArmourBreakDuration", nil).Apply(clientmeta.Hazards().ArmourBreakSeconds, modifier.Exact)
+	if g.bonus("BreakCry") > 0 {
+		return true
+	}
 	if g.bonus("ImplodeArmour") > 0 {
 		b.implode = true
 		return true
