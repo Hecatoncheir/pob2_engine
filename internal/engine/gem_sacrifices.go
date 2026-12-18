@@ -40,6 +40,10 @@ func (g *damageGroup) prepareSacrifice(r *calculation.Result) {
 
 func (f *fight) hasRiteResources(g *damageGroup) bool {
 	switch g.rite.id {
+	case jadeAction:
+		return f.jadeReady()
+	case exchangeAction:
+		return f.life.current > 0 && f.gems.stats["MaxRunicWard"] > 0
 	case feast:
 		return f.gems.corpses > 0
 	case hollowShell:

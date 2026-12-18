@@ -259,9 +259,9 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0258.xml,Metadata/Items/Gems/SkillGemShadowAmbush,[DNT-UNUSED] Shadow Ambush,умение,Metadata/Items/Gems/SkillGemShadowAmbush,,есть ограничения,,0,,unsupported,В снимке клиента действие отмечено как неиспользуемое.
 0259.xml,Metadata/items/Gems/SkillGemStaffConsecrate,Освящение,умение,Metadata/items/Gems/SkillGemStaffConsecrate,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
 0260.xml,Metadata/Items/Gems/SkillGemRipwireBallista,Артиллерийская баллиста,умение,Metadata/Items/Gems/SkillGemRipwireBallista,,есть урон,,0.2275875000000001,,,
-0261.xml,Metadata/Items/Gems/SkillGemManaTempest,Буря маны,умение,Metadata/Items/Gems/SkillGemManaTempest,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0261.xml,Metadata/Items/Gems/SkillGemManaTempest,Буря маны,умение,Metadata/Items/Gems/SkillGemManaTempest,,есть урон,,97.94991852491174,,,
 0262.xml,Metadata/Items/Gems/SkillGemDarkTempest,Его тёмный горизонт,умение,Metadata/Items/Gems/SkillGemDarkTempest,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
-0263.xml,Metadata/Items/Gems/SkillGemEternalManaTempest,Вечная буря маны,умение,Metadata/Items/Gems/SkillGemEternalManaTempest,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0263.xml,Metadata/Items/Gems/SkillGemEternalManaTempest,Вечная буря маны,умение,Metadata/Items/Gems/SkillGemEternalManaTempest,,есть урон,,111.98036103205254,,,
 0264.xml,Metadata/Items/Gems/SkillGemKillingPalm,Смертельная длань,умение,Metadata/Items/Gems/SkillGemKillingPalm,,есть урон,,4.537500000000001,,,
 0265.xml,Metadata/Items/Gems/SkillGemCrushingFear,Сокрушающий страх,умение,Metadata/Items/Gems/SkillGemCrushingFear,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
 0266.xml,Metadata/Items/Gems/SkillGemShatteringPalm,Раскалывающая длань,умение,Metadata/Items/Gems/SkillGemShatteringPalm,,есть ограничения,,5.0875,,unsupported,Основное попадание — учтено одно попадание выбранной части умения за применение.
@@ -289,7 +289,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0288.xml,Metadata/Items/Gems/SkillGemBearRampage,Буйство,умение,Metadata/Items/Gems/SkillGemBearRampage,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
 0289.xml,Metadata/Items/Gems/SupportEnervation,Изматывание,умение,Metadata/Items/Gems/SupportEnervation,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
 0290.xml,Metadata/Items/Gems/SupportGemShockSiphon,Вбирание шока,поддержка,Metadata/Items/Gem/SkillGemFireball,447,изменились другие показатели,70.92063294413643,70.92063294413643,ESPerShockedKill ManaCost RotationManaPerSecond RotationManaRegenerated RotationManaRemaining RotationManaRestored RotationManaSpent,,
-0291.xml,Metadata/items/Gems/SkillGemStaffUnleash,Высвобождение,умение,Metadata/items/Gems/SkillGemStaffUnleash,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0291.xml,Metadata/items/Gems/SkillGemStaffUnleash,Высвобождение,умение,Metadata/items/Gems/SkillGemStaffUnleash,,есть урон,,79.83259999340504,,,
 0292.xml,Metadata/Items/Gems/SupportGemCoursingCurrent,Проводник шока I,поддержка,Metadata/Items/Gem/SkillGemFireball,447,изменились другие показатели,70.92063294413643,70.92063294413643,ExpectedShockTransfers ManaCost RotationManaPerSecond RotationManaRegenerated RotationManaRemaining RotationManaRestored RotationManaSpent ShockSpreadChance ShockSpreadRadius,,
 0293.xml,Metadata/Items/Gems/SupportGemCoursingCurrentTwo,Проводник шока II,поддержка,Metadata/Items/Gem/SkillGemFireball,447,изменились другие показатели,70.92063294413643,70.92063294413643,ManaCost RotationManaPerSecond RotationManaRegenerated RotationManaRemaining RotationManaRestored RotationManaSpent,,
 0294.xml,Metadata/Items/Gems/SupportGemDeepFreeze,Глубокая заморозка,поддержка,Metadata/Items/Gem/SkillGemFireball,447,изменились другие показатели,70.92063294413643,70.92063294413643,FreezeDurationPct ManaCost RotationManaPerSecond RotationManaRegenerated RotationManaRemaining RotationManaRestored RotationManaSpent,,
@@ -577,7 +577,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0576.xml,Metadata/Items/Gem/SkillGemAscendancyBleedingConcoction,Кровопускающая смесь,умение,Metadata/Items/Gem/SkillGemAscendancyBleedingConcoction,,есть урон,,240.6260964696549,,,
 0577.xml,Metadata/Items/Gem/SkillGemAscendancyMeditate,Медитация,умение,Metadata/Items/Gem/SkillGemAscendancyMeditate,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
 0578.xml,Metadata/Items/Gem/SkillGemAscendancyElementalStorm,Стихийная буря,умение,Metadata/Items/Gem/SkillGemAscendancyElementalStorm,,есть урон,,230.27108593749992,,,
-0579.xml,Metadata/Items/Gem/SkillGemAscendancyUnboundAvatar,Воплощение безудержности,умение,Metadata/Items/Gem/SkillGemAscendancyUnboundAvatar,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0579.xml,Metadata/Items/Gem/SkillGemAscendancyUnboundAvatar,Воплощение безудержности,умение,Metadata/Items/Gem/SkillGemAscendancyUnboundAvatar,,есть урон,,102.3626050469787,,,
 0580.xml,Metadata/Items/Gem/SkillGemAscendancyCovenantOfBeidat,Договор Беидата,умение,Metadata/Items/Gem/SkillGemAscendancyCovenantOfBeidat,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
 0581.xml,Metadata/Items/Gem/SkillGemAscendancyCovenantOfGhorr,Договор Гхорра,умение,Metadata/Items/Gem/SkillGemAscendancyCovenantOfGhorr,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
 0582.xml,Metadata/Items/Gem/SkillGemAscendancyCovenantOfKtash,Договор К'Таш,умение,Metadata/Items/Gem/SkillGemAscendancyCovenantOfKtash,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
@@ -598,11 +598,11 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0597.xml,Metadata/Items/Gem/SkillGemIdleHands,Свободные руки,умение,Metadata/Items/Gem/SkillGemIdleHands,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
 0598.xml,Metadata/Items/Gem/SkillGemSpiritOfTheFox,[DNT-UNUSED] Spirit of the Fox,умение,Metadata/Items/Gem/SkillGemSpiritOfTheFox,,есть ограничения,,0,,unsupported,В снимке клиента действие отмечено как неиспользуемое.
 0599.xml,Metadata/Items/Gem/SkillGemAscendancyMomentOfVulnerability,Момент уязвимости,умение,Metadata/Items/Gem/SkillGemAscendancyMomentOfVulnerability,,есть урон,,2.75,,,
-0600.xml,Metadata/Items/Gem/SkillGemAscendancyTemporalRift,Временной разрыв,умение,Metadata/Items/Gem/SkillGemAscendancyTemporalRift,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
-0601.xml,Metadata/Items/Gem/SkillGemDancingMirages,Танцующие миражи,умение,Metadata/Items/Gem/SkillGemDancingMirages,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
-0602.xml,Metadata/Items/Gem/SkillGemAscendancyTimeFreeze,Остановка времени,умение,Metadata/Items/Gem/SkillGemAscendancyTimeFreeze,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
-0603.xml,Metadata/Items/Gem/SkillGemAscendancyTimeSnap,Момент времени,умение,Metadata/Items/Gem/SkillGemAscendancyTimeSnap,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
-0604.xml,Metadata/Items/Gem/SkillGemAscendancyEncasedInJade,Заключение в нефрите,умение,Metadata/Items/Gem/SkillGemAscendancyEncasedInJade,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0600.xml,Metadata/Items/Gem/SkillGemAscendancyTemporalRift,Временной разрыв,умение,Metadata/Items/Gem/SkillGemAscendancyTemporalRift,,есть урон,,70.92063294413643,,,
+0601.xml,Metadata/Items/Gem/SkillGemDancingMirages,Танцующие миражи,умение,Metadata/Items/Gem/SkillGemDancingMirages,,есть урон,,79.82420591640368,,,
+0602.xml,Metadata/Items/Gem/SkillGemAscendancyTimeFreeze,Остановка времени,умение,Metadata/Items/Gem/SkillGemAscendancyTimeFreeze,,нет прямой проверки урона,,0,,,
+0603.xml,Metadata/Items/Gem/SkillGemAscendancyTimeSnap,Момент времени,умение,Metadata/Items/Gem/SkillGemAscendancyTimeSnap,,есть урон,,21.0067,,,
+0604.xml,Metadata/Items/Gem/SkillGemAscendancyEncasedInJade,Заключение в нефрите,умение,Metadata/Items/Gem/SkillGemAscendancyEncasedInJade,,нет прямой проверки урона,,0,,,
 0605.xml,Metadata/Items/Gem/SkillGemAscendancyDemonForm,Форма демона,умение,Metadata/Items/Gem/SkillGemAscendancyDemonForm,,есть урон,,80.53948105079138,,,
 0606.xml,Metadata/Items/Gem/SkillGemAscendancySorceryWard,Чародейский барьер,умение,Metadata/Items/Gem/SkillGemAscendancySorceryWard,,есть урон,,70.92063294413643,,,
 0607.xml,Metadata/Items/Gem/SkillGemAscendancyIntoTheBreach,Проход в Разлом,умение,Metadata/Items/Gem/SkillGemAscendancyIntoTheBreach,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
@@ -627,7 +627,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0626.xml,Metadata/Items/Gem/SkillGemAscendancyManifestWeapon,Призыв оружия,умение,Metadata/Items/Gem/SkillGemAscendancyManifestWeapon,,есть ограничения,,0,,unsupported,Не рассчитаны действия призванного существа.
 0627.xml,Metadata/Items/Gem/SkillGemAscendancyTemperWeapon,Закалка,умение,Metadata/Items/Gem/SkillGemAscendancyTemperWeapon,,есть ограничения,,0,,unsupported,Не рассчитаны условия срабатывания и действие усиления в ротации.
 0628.xml,Metadata/Items/Gems/SkillGemAscendancySupportingFire,Огневая поддержка,умение,Metadata/Items/Gems/SkillGemAscendancySupportingFire,,есть урон,,297.69288771325506,,,
-0629.xml,Metadata/Items/Gem/SkillGemAscendancyUnleash,Высвобождение,умение,Metadata/Items/Gem/SkillGemAscendancyUnleash,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0629.xml,Metadata/Items/Gem/SkillGemAscendancyUnleash,Высвобождение,умение,Metadata/Items/Gem/SkillGemAscendancyUnleash,,есть урон,,79.83259999340504,,,
 0630.xml,Metadata/Items/Gem/SkillGemAscendancyVoidIllusion,Иллюзия пустоты,умение,Metadata/Items/Gem/SkillGemAscendancyVoidIllusion,,есть урон,,17.626414093498354,,,
 0631.xml,Metadata/Items/Gem/SkillGemShadowIllusion,Теневая иллюзия,умение,Metadata/Items/Gem/SkillGemShadowIllusion,,есть урон,,17.626414093498354,,,
 0632.xml,Metadata/Items/Gem/SupportGemArmourExplosion,Взрыв брони,поддержка,Metadata/Items/Gems/SkillGemPerforate,334,изменились другие показатели,16.904978489253395,16.904978489253395,Group1TriggeredArmourExplosionPlayerAverage Group1TriggeredArmourExplosionPlayerCooldown Group1TriggeredArmourExplosionPlayerLevel Group1TriggeredArmourExplosionPlayerStrikes Group1TriggeredArmourExplosionPlayerTriggers,,
@@ -711,7 +711,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0710.xml,Metadata/Items/Gem/SkillGemDefianceBanner,Знамя непокорности,умение,Metadata/Items/Gem/SkillGemDefianceBanner,,есть урон,,2.627761661774451,,,
 0711.xml,Metadata/Items/Gem/SkillGemDreadBanner,Знамя страха,умение,Metadata/Items/Gem/SkillGemDreadBanner,,есть урон,,2.627761661774451,,,
 0712.xml,Metadata/Items/Gem/SkillGemFreezingMark,Морозная метка,умение,Metadata/Items/Gem/SkillGemFreezingMark,,нет прямой проверки урона,,0,,,
-0713.xml,Metadata/Items/Gem/SkillGemVoltaicMark,Громовая метка,умение,Metadata/Items/Gem/SkillGemVoltaicMark,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0713.xml,Metadata/Items/Gem/SkillGemVoltaicMark,Громовая метка,умение,Metadata/Items/Gem/SkillGemVoltaicMark,,есть урон,,85.00433410245513,,,
 0714.xml,Metadata/Items/Gem/SkillGemHandOfChayula,Длань Чаюлы,умение,Metadata/Items/Gem/SkillGemHandOfChayula,,есть ограничения,,0,,unsupported,Не рассчитаны условия и порядок попаданий связанных действий.
 0715.xml,Metadata/Items/Gem/SkillGemTimeOfNeed,Час нужды,умение,Metadata/Items/Gem/SkillGemTimeOfNeed,,нет прямой проверки урона,,0,,,
 0716.xml,Metadata/Items/Gem/SkillGemElementalInvocation,Вызов стихии,умение,Metadata/Items/Gem/SkillGemElementalInvocation,,есть урон,,196.1876043210241,,,
@@ -752,7 +752,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0751.xml,Metadata/Items/Gem/SkillGemReapersInvocation,Вызов жнеца,умение,Metadata/Items/Gem/SkillGemReapersInvocation,,есть урон,,187.18931951401902,,,
 0752.xml,Metadata/Items/Gem/SkillGemSacrifice,Принесение в жертву,умение,Metadata/Items/Gem/SkillGemSacrifice,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
 0753.xml,Metadata/Items/Gem/SkillGemArchmage,Архимаг,умение,Metadata/Items/Gem/SkillGemArchmage,,нет прямой проверки урона,,0,,,
-0754.xml,Metadata/Items/Gem/SkillGemAscendancyPyromanticPact,Пиромантический пакт,умение,Metadata/Items/Gem/SkillGemAscendancyPyromanticPact,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0754.xml,Metadata/Items/Gem/SkillGemAscendancyPyromanticPact,Пиромантический пакт,умение,Metadata/Items/Gem/SkillGemAscendancyPyromanticPact,,есть урон,,92.70395565485711,,,
 0755.xml,Metadata/Items/Gem/SkillGemMagneticSalvo,Магнетический залп,умение,Metadata/Items/Gem/SkillGemMagneticSalvo,,есть ограничения,,5.35559070173835,,unsupported,Основное попадание — учтено одно попадание выбранной части умения за применение.
 0756.xml,Metadata/Items/Gem/SkillGemFreezingSalvo,Замораживающий залп,умение,Metadata/Items/Gem/SkillGemFreezingSalvo,,есть урон,,27.719999999999995,,,
 0757.xml,Metadata/Items/Gem/SkillGemTriggeredGasCloud,[DNT-UNUSED] Gas Cloud,умение,Metadata/Items/Gem/SkillGemTriggeredGasCloud,,есть ограничения,,0,,unsupported,В снимке клиента действие отмечено как неиспользуемое.
@@ -1017,7 +1017,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 1016.xml,Metadata/Items/Gem/SkillGemElementalSundering,Стихийный раскол,умение,Metadata/Items/Gem/SkillGemElementalSundering,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
 1017.xml,Metadata/Items/Gems/SkillGemSummonBeast,Компаньон: {0},умение,Metadata/Items/Gems/SkillGemSummonBeast,,есть ограничения,,0,,unsupported,Не рассчитаны действия призванного существа.
 1018.xml,Metadata/Items/Gems/SkillGemCastOnCharmUse,Сотворение чар при использовании оберега,умение,Metadata/Items/Gems/SkillGemCastOnCharmUse,,есть урон,,187.18931951401902,,,
-1019.xml,Metadata/Items/Gem/SkillGemTrinity,Триединство,умение,Metadata/Items/Gem/SkillGemTrinity,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+1019.xml,Metadata/Items/Gem/SkillGemTrinity,Триединство,умение,Metadata/Items/Gem/SkillGemTrinity,,есть урон,,72.25330212669682,,,
 1020.xml,Metadata/Items/Gems/SkillGemTrailOfCaltrops,Тропа из кальтропов,умение,Metadata/Items/Gems/SkillGemTrailOfCaltrops,,есть урон,,8.033580000000017,,,
 1021.xml,Metadata/Items/Gem/SkillGemAscendancyInfuseWeapon,Всплеск стихии,умение,Metadata/Items/Gem/SkillGemAscendancyInfuseWeapon,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
 1022.xml,Metadata/Items/Gem/SkillGemChaoticInfusion,Всплеск хаоса,умение,Metadata/Items/Gem/SkillGemChaoticInfusion,,есть ограничения,,0,,unsupported,Для этой атаки не реализованы требования к оружию или порядок попаданий.
@@ -1240,7 +1240,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 1239.xml,Metadata/Items/Gem/SkillGemInternecineDraw,[DNT] Internecine Draw,умение,Metadata/Items/Gem/SkillGemInternecineDraw,,есть ограничения,,0,,unsupported,Не рассчитаны условия срабатывания и действие усиления в ротации.
 1240.xml,Metadata/Items/Gems/SkillGemSkyfall,Падение небес,умение,Metadata/Items/Gems/SkillGemSkyfall,,есть урон,,72.27600000000001,,,
 1241.xml,Metadata/Items/Gems/SkillGemDetonateLiving,Взрывная агония,умение,Metadata/Items/Gems/SkillGemDetonateLiving,,есть урон,,4.620000000000002,,,
-1242.xml,Metadata/Items/Gems/SkillGemAnimusExchange,Обмен анимой,умение,Metadata/Items/Gems/SkillGemAnimusExchange,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
+1242.xml,Metadata/Items/Gems/SkillGemAnimusExchange,Обмен анимой,умение,Metadata/Items/Gems/SkillGemAnimusExchange,,нет прямой проверки урона,,0,,,
 1243.xml,Metadata/Items/Gems/SkillGemBitterDead,Стылые трупы,умение,Metadata/Items/Gems/SkillGemBitterDead,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
 1244.xml,Metadata/Items/Gems/SkillGemEternalMarch,Вечный марш,умение,Metadata/Items/Gems/SkillGemEternalMarch,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.
 1245.xml,Metadata/Items/Gems/SkillGemGrimPillars,Мрачные столпы,умение,Metadata/Items/Gems/SkillGemGrimPillars,,есть урон,,26.320000000000004,,,

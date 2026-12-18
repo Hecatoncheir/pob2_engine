@@ -382,8 +382,13 @@ def build(main, profile, support=None, level=10):
     prepare_equipment(doc, key, tags, weapon_for(key, profile))
     chain_cases.prepare(doc, key, extra_skill)
     granted_cases.prepare(doc, key)
-    if key in {"Leylines", "AscendancyLeylines", "HollowShell", "RemnantsOfKalguur", "AscendancyRemnantsOfKalguur"}:
+    if key in {"AnimusExchange", "Leylines", "AscendancyLeylines", "HollowShell", "RemnantsOfKalguur", "AscendancyRemnantsOfKalguur"}:
         chain_cases.grant_ward(doc)
+    if key == "VoltaicMark":
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemArc")
+        add(doc.findall(".//Skill")[-1], {"id": "Metadata/Items/Gems/SupportGemElectrocute", "levels": [1]})
+    if key == "AscendancyTimeSnap":
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemFrostBomb")
     if key in granted_cases.SPELL_PAIRS:
         extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
     if key == "PainOffering":
@@ -404,7 +409,7 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
+    paired = {"VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
               *granted_cases.SPELL_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith("/SkillGemCulturalBannerKarui"):

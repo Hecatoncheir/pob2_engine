@@ -57,9 +57,11 @@ func (f *fight) electricHit(g *damageGroup, d native.SkillDamage, multiplier flo
 	}
 	v := &f.hazards.electric
 	before := v.count
-	v.hit(f.now, d, multiplier, uses)
+	v.hit(f.now, d, multiplier*f.markBuildup(), uses)
 	if v.count > before {
 		f.removeRod()
+		f.popVoltage()
+		f.gainFury(g, "Electrocute")
 		f.effectWindow("electrocute", f.now, v.expires, 1)
 		f.immobiliseBreak(g, false)
 	}

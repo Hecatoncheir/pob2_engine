@@ -69,6 +69,7 @@ type combatGains struct {
 }
 
 type hitProcs struct {
+	igniteExtra, shockExtra        float64
 	enabled                        bool
 	crit, shock, opening, incision remainder
 	extra                          [5]float64
@@ -235,9 +236,9 @@ func (f *fight) grantHit(g *damageGroup, d native.SkillDamage) native.SkillDamag
 		}
 	}
 	if g.link != nil {
-		return d
+		return f.elementalHit(g, d)
 	}
-	return f.timedGains(g, d)
+	return f.elementalHit(g, f.timedGains(g, d))
 }
 
 func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDamage {
@@ -253,13 +254,15 @@ func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDam
 	if g.armour.disk {
 		gain[3] += g.bonus("DiskLightning")
 	}
-	if spell == 0 && gain == [5]float64{} {
+	gain[3] += g.magic.lightning + f.gems.magic.voltaic.at(f.now)
+	if g.magic.fire == 0 && spell == 0 && gain == [5]float64{} {
 		return d
 	}
 	attack := d.Stats["AttackDamagePct"] > 0
 	if !attack {
 		gain[2] = 0
 	}
+	gain[2] += g.magic.fire
 	if !clientmeta.HasTag(g.id, "Spell") {
 		spell = 0
 	}
@@ -308,10 +311,14 @@ func (g *damageGroup) gainAverage(d native.SkillDamage, element string, pct floa
 }
 
 func (u *hitProcs) mean(d native.SkillDamage, strikes float64) native.SkillDamage {
-	if u.extra == [5]float64{} || strikes <= 0 {
+	if (u.extra == [5]float64{} && u.igniteExtra+u.shockExtra == 0) || strikes <= 0 {
 		return d
 	}
 	d.Stats = maps.Clone(d.Stats)
+	if u.igniteExtra+u.shockExtra > 0 {
+		d.Stats["UnboundIgnite"] += u.igniteExtra / strikes
+		d.Stats["UnboundShock"] += u.shockExtra / strikes
+	}
 	for i, name := range damageElements {
 		d.Stats[name+"Average"] += u.extra[i] / strikes
 		d.Stats["AverageDamage"] += u.extra[i] / strikes

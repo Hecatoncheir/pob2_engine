@@ -528,8 +528,6 @@ func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {
 	}
 	if h.active {
 		r.Stats["FreezeUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraFreezeUses", nil).Base
-	}
-	if h.active {
 		r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + r.Modifiers.Resolve("ExtraElectrocuteUses", nil).Base
 	}
 	for _, g := range p.groups {
@@ -540,13 +538,16 @@ func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {
 		}
 	}
 	for _, g := range p.groups {
-		if g.damage.Stats["ElectrocuteMultiplier"]+g.damage.Stats["ElectrocutingRodMS"] > 0 {
+		if g.canElectrocute() {
 			h.electric.prepare(m, r)
 			r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + g.bonus("ExtraElectrocuteUses")
 			break
 		}
 	}
+}
 
+func (g *damageGroup) canElectrocute() bool {
+	return (g.rite != nil && g.rite.id == voltaicAction) || g.damage.Stats["ElectrocuteMultiplier"]+g.damage.Stats["ElectrocutingRodMS"] > 0
 }
 
 func (f *fight) nextGroupUse(g *damageGroup) float64 {

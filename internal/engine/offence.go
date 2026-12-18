@@ -19,6 +19,12 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"initialUnboundFury", "Необузданная ярость в начале боя", "integer", 0, 100},
+	{"snapAfterSeconds", "Первый сброс перезарядок, с", "float", 0, 120},
+	{"rewindAfterSeconds", "Первое возвращение к миражу или следу, с", "float", 0, 120},
+	{"jadePerSecond", "Получение нефрита в секунду без защиты", "float", 0, 100},
+	{"initialJade", "Заряды нефрита в начале боя", "integer", 0, 10},
+	{"tempestStaySeconds", "Время внутри Бури маны, с", "float", 0, 300},
 	{"sandVortexDisks", "Дополнительные диски во время песчаного вихря", "integer", 0, 100},
 	{"divineFragments", "Доступные фрагменты божественности", "integer", 0, 50},
 	{"shieldChargeDistancePct", "Доля полного разгона щитом, %", "float", 0, 100},

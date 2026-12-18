@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	magic                           spellBonus
 	burnHistory                     *burnHistory
 	burnDamage                      float64
 	sacrament                       *native.BleedSeries
@@ -124,6 +125,8 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	plan := rotationPlan{fight: budget(m, r.Stats)}
 	plan.fight.gems.setup(m, r.Stats)
+	plan.fight.openStorm()
+	plan.fight.openElements()
 	plan.fight.cry.eligible = m.Config["enemyHeavyStunned"].Value == "true" || m.Config["enemyPrimedForStun"].Value == "true"
 	plan.fight.cry.power = max(configured(m, "warcryPower", 0), r.Stats["WarcryPower"])
 	if err := plan.collectGroups(ctx, c, m, &r, target); err != nil {
@@ -145,6 +148,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	openingDisables(m, &r, events)
 	plan.fight.expression.setup(m, &r)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
+	plan.fight.startTimeMagic(m, &r, plan.groups)
 	plan.prepareGains(m, &r)
 	plan.prepareCombatSupports(m, &r)
 	plan.prepareAmmo(m, &r)

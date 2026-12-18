@@ -1,7 +1,7 @@
 {
   "client": "27398086",
   "tree": "1.0.0",
-  "formula": "64",
+  "formula": "65",
   "level": 10,
   "cases": [
     {"gem":"ByrnabasTornadoCold","config":{"rotationSeconds":"10","twisterContact":"2"},"stats":{"Group1GrantedAverage":26.88,"Group1Strikes":20,"Group1TriggeredCasts":2,"FullHitDPS":53.76}},
@@ -12,6 +12,18 @@
     {"gem":"TriggeredAcceleratedGrowthOnDrench","config":{"drenchEventRate":"1","rotationSeconds":"4"},"stats":{"Group1TriggeredCasts":4,"Group1Strikes":1,"Group1FirstHitSeconds":4}},
     {"gem":"EternalScreams","config":{"pinEventRate":"0.5","pinEventDuration":"1.5","rotationSeconds":"5"},"stats":{"Group1TriggeredCasts":2,"Group1Strikes":4,"Group1FirstHitSeconds":2.5}},
     {"gem":"TriggeredElementalDischargeOnConsumeIgnite","config":{"consumedIgniteRate":"2","rotationSeconds":"10"},"stats":{"Group1GrantedAverage":86.9,"Group1TriggeredCasts":10,"GrantedCooldownBlocked":10}},
-    {"gem":"ChayulaCloneBodySwap","config":{"keeperSacrificeRate":"0.25","rotationSeconds":"10"},"stats":{"Group1GrantedAverage":152.5,"Group1Strikes":2,"FullDPS":30.5}}
+    {"gem":"ChayulaCloneBodySwap","config":{"keeperSacrificeRate":"0.25","rotationSeconds":"10"},"stats":{"Group1GrantedAverage":152.5,"Group1Strikes":2,"FullDPS":30.5}},
+    {"gem":"ManaTempest","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"4","tempestStaySeconds":"2"},"stats":{"Group1Uses":1,"TempestSeconds":2,"TempestCasts":3,"StormGainPct":58,"StormLinger":2}},
+    {"gem":"EternalManaTempest","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"4","manaFlaskUsed":"true"},"stats":{"TempestFlask":1,"TempestSeconds":4,"StormCostPct":30}},
+    {"gem":"StaffUnleash","id":"Metadata/items/Gems/SkillGemStaffUnleash","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"10"},"stats":{"Group1Uses":1,"EmpoweredRepeats":2,"EmpowerCooldown":13.32}},
+    {"gem":"AscendancyUnleash","id":"Metadata/Items/Gem/SkillGemAscendancyUnleash","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"10"},"stats":{"Group1Uses":1,"EmpoweredRepeats":2,"EmpowerCooldown":13.32}},
+    {"gem":"AscendancyPyromanticPact","id":"Metadata/Items/Gem/SkillGemAscendancyPyromanticPact","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"10"},"stats":{"PactManaPct":7.1,"PactFirePct":4}},
+    {"gem":"AscendancyUnboundAvatar","id":"Metadata/Items/Gem/SkillGemAscendancyUnboundAvatar","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"10","initialUnboundFury":"100"},"stats":{"UnboundSeconds":8.9,"UnboundActivations":1,"ElementalPeakMorePct":50}},
+    {"gem":"Trinity","id":"Metadata/Items/Gem/SkillGemTrinity","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"10"},"stats":{"AffinityPeak":72,"ElementalPeakMorePct":6}},
+    {"gem":"AscendancyTimeFreeze","id":"Metadata/Items/Gem/SkillGemAscendancyTimeFreeze","config":{"campaignSpirit":"100","rotationSeconds":"10","physicalHit":"10","incomingInterval":"1","singleAttacker":"true"},"stats":{"TimeStoppedHits":3,"DefenceHits":7}},
+    {"gem":"AscendancyTimeSnap","id":"Metadata/Items/Gem/SkillGemAscendancyTimeSnap","partner":"FrostBomb","config":{"campaignSpirit":"100","rotationSeconds":"10"},"stats":{"TimeSnapResets":1,"Group2Uses":3}},
+    {"gem":"AscendancyTemporalRift","id":"Metadata/Items/Gem/SkillGemAscendancyTemporalRift","config":{"campaignSpirit":"100","rotationSeconds":"10","physicalHit":"10","incomingInterval":"1"},"stats":{"RewindUses":1,"RewindAge":3.85}},
+    {"gem":"DancingMirages","id":"Metadata/Items/Gem/SkillGemDancingMirages","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"10"},"stats":{"MirageTailwind":10,"RewindUses":1,"Group2Uses":9}},
+    {"gem":"AscendancyEncasedInJade","id":"Metadata/Items/Gem/SkillGemAscendancyEncasedInJade","config":{"campaignSpirit":"100","rotationSeconds":"10","initialJade":"10","physicalHit":"10","incomingInterval":"1"},"stats":{"JadeConsumed":10,"JadeAbsorbed":40}}
   ]
 }

@@ -234,7 +234,11 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 }
 
 func (f *fight) castTime(g *damageGroup) float64 {
+	if g.rite != nil && (g.rite.id == riftAction || g.rite.id == mirageAction) {
+		return g.damage.Stats["CastSeconds"]
+	}
 	cast := f.passivePeriod(g, g.attackTime()) / f.bannerSpeed(g)
+	cast = f.tailwindTime(g, cast)
 	cast = f.demonTime(g, f.formTime(g, cast))
 	if g.sequence != nil && g.sequence.kind == "wolf" {
 		cast /= g.sequence.clawSpeed()
@@ -318,7 +322,7 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 		}
 		rapid := 0
 		if i == 0 {
-			rapid = g.openSeals(f.now, &plan)
+			rapid = g.openSeals(f.now, &plan) + f.unseal(g, cast)
 			plan.factor = f.ancestor(g, plan.factor)
 			g.uses++
 			f.fromCast(g)

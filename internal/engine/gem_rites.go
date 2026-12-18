@@ -27,6 +27,8 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	}
 	a := chains[0].Root
 	switch a.ID {
+	case tempestAction, sealAction, voltaicAction, exchangeAction:
+	case riftAction, mirageAction, freezeAction, snapAction, jadeAction:
 	case demonAction, feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
 	case "BoneOfferingPlayer":
 		warn(r, source+".shield", "Защита одного приспешника рассчитана при наличии скелета и заданных ударах. Взрыв щита и гибель шипа не рассчитаны.")
@@ -38,6 +40,7 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 		return false
 	}
 	r.Stats["RiteLevel"] = float64(skill.Level)
+	spellParameters(r, a, skill)
 	if a.ID == bloodRage {
 		r.Modifiers.Add("UsesRage", modifier.Base, 1, source)
 	}
@@ -65,6 +68,9 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	elements                    elementalState
+	timeMagic                   timeMagic
+	magic                       spellEffects
 	demon                       demonState
 	soak                        formSoak
 	guardEffects                guardEffects
@@ -101,6 +107,8 @@ type gemTimeline struct {
 
 func (t *gemTimeline) setup(m build.Model, s map[string]float64) {
 	t.stats = s
+	t.magic.stay = configured(m, "tempestStaySeconds", 300)
+	t.magic.overflow = configured(m, "wardOverflowPct", 50)
 	t.hasMight = m.Config["unholyMight"].Value == "true"
 	t.decay.amount = configured(m, "initialDecay", 0)
 	t.targetStates.setup(m)
@@ -137,6 +145,9 @@ func (f *fight) castRite(g *damageGroup) {
 		return
 	}
 	g.uses++
+	if f.castMagic(g) || f.castTimeMagic(g) {
+		return
+	}
 	switch g.rite.id {
 	case demonAction:
 		f.enterDemon(g)

@@ -12,15 +12,17 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
+type grantedExample struct {
+	Gem, ID, Partner string
+	Config           map[string]string
+	Stats            map[string]float64
+}
+
 func TestGrantedWindows(t *testing.T) {
 	var ref struct {
 		Client, Tree, Formula string
 		Level                 int
-		Cases                 []struct {
-			Gem    string
-			Config map[string]string
-			Stats  map[string]float64
-		}
+		Cases                 []grantedExample
 	}
 	raw, err := os.ReadFile("../../testdata/native/trigger_windows.json")
 	if err != nil {
@@ -35,19 +37,30 @@ func TestGrantedWindows(t *testing.T) {
 	}
 	for _, item := range ref.Cases {
 		t.Run(item.Gem, func(t *testing.T) {
-			w, m := rotationModel(t)
-			a := rotationGem("SkillGem"+item.Gem, ref.Level)
-			w.Gems = append(w.Gems, gem{ID: a.ID})
-			m.Groups[0].Gems = []build.Gem{a}
-			m.Config = map[string]build.ConfigValue{}
-			for k, v := range item.Config {
-				m.Config[k] = build.ConfigValue{Value: v}
-			}
-			r := modelResult(t, w, m)
-			checkValues(t, r, item.Stats)
-			requireNoGemLimit(t, r)
+			item.check(t, ref.Level)
 		})
 	}
+}
+
+func (item grantedExample) check(t *testing.T, level int) {
+	t.Helper()
+	w, m := rotationModel(t)
+	a := rotationGem("SkillGem"+item.Gem, level)
+	if item.ID != "" {
+		a.ID = item.ID
+	}
+	if item.Partner != "" {
+		m.Groups = append(m.Groups, build.Group{Enabled: true, Gems: []build.Gem{rotationGem("SkillGem"+item.Partner, level)}})
+	}
+	w.Gems = append(w.Gems, gem{ID: a.ID})
+	m.Groups[0].Gems = []build.Gem{a}
+	m.Config = map[string]build.ConfigValue{}
+	for k, v := range item.Config {
+		m.Config[k] = build.ConfigValue{Value: v}
+	}
+	r := modelResult(t, w, m)
+	checkValues(t, r, item.Stats)
+	requireNoGemLimit(t, r)
 }
 
 func TestGrantedNoSource(t *testing.T) {

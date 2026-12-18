@@ -109,6 +109,7 @@ func (f *fight) receiveAttack(d *sharedDefence) {
 	d.next += d.interval
 	f.rewards.reprieve.delay(d, f.now)
 	if d.single && f.now < f.chainState.frozenUntil {
+		d.stats["TimeStoppedHits"]++
 		return
 	}
 	s := d.stats
@@ -122,6 +123,8 @@ func (f *fight) receiveAttack(d *sharedDefence) {
 	f.channelAttacked()
 	d.hits++
 	d.series.take(s)
+	f.gems.timeMagic.wind = 0
+	f.jadeDepleted()
 	if f.gems.soak.end > f.now {
 		f.gems.soak.amount += d.series.lastTaken
 	}

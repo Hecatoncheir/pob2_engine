@@ -3,7 +3,9 @@
 import xml.etree.ElementTree as ET
 
 # Ни одно внешнее событие не включается в пользовательских сборках автоматически.
-SPELL_PAIRS = {"RemnantsOfKalguur","AscendancyRemnantsOfKalguur","SoulOffering", "Leylines", "PowerLeylines", "AscendancyLeylines",
+SPELL_PAIRS = {"ManaTempest", "EternalManaTempest", "StaffUnleash", "AscendancyUnleash",
+               "AscendancyUnboundAvatar", "Trinity", "AscendancyPyromanticPact", "DancingMirages",
+               "AscendancyTemporalRift", "RemnantsOfKalguur","AscendancyRemnantsOfKalguur","SoulOffering", "Leylines", "PowerLeylines", "AscendancyLeylines",
                "AscendancySorceryWard", "SirensScales", "BloodSacrifice","AscendancyDemonForm"}
 
 GUARDS = {
@@ -16,6 +18,12 @@ GUARDS = {
 }
 
 EVENTS = {
+    "EternalManaTempest": {"manaFlaskUsed": True},
+    "AscendancyUnboundAvatar": {"initialUnboundFury": 100},
+    "AscendancyTemporalRift": {"physicalHit": 50, "incomingInterval": 1},
+    "AscendancyEncasedInJade": {"physicalHit": 50, "incomingInterval": 1, "initialJade": 10},
+    "AscendancyTimeFreeze": {"physicalHit": 50, "incomingInterval": 1, "singleAttacker": True},
+    "VoltaicMark": {"electrocutionThreshold": 100},
     "HammerOfTheGods": {"initialGlory": 20},
     "SpearOfSolaris": {"initialGlory": 20},
     "Sandblast": {"initialGlory": 100},

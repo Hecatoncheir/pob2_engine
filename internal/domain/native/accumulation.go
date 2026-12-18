@@ -29,7 +29,7 @@ func (d SkillDamage) IgniteBase() float64 {
 	if d.Stats["ColdAverage"] > 0 && d.Mods.Resolve("ColdIgnite", nil).Known {
 		base += d.Stats["ColdAverage"]
 	}
-	return base
+	return base + d.Stats["UnboundIgnite"]
 }
 
 func (d SkillDamage) ShockBase() float64 {
@@ -43,9 +43,9 @@ func (d SkillDamage) ShockBase() float64 {
 		return sum
 	}
 	if d.Mods.Resolve("NoLightningShock", nil).Known {
-		return d.chaosFor("Shock")
+		return d.chaosFor("Shock") + d.Stats["UnboundShock"]
 	}
-	return d.Stats["LightningAverage"] + d.chaosFor("Shock")
+	return d.Stats["LightningAverage"] + d.chaosFor("Shock") + d.Stats["UnboundShock"]
 }
 
 // FireStack возвращает ожидаемый прирост горючести за одну попытку,
@@ -101,6 +101,13 @@ func (d SkillDamage) Events(prior float64) Events {
 
 // ColdBuildup оценивает вклад всех попаданий одного применения.
 func (d SkillDamage) ColdBuildup() float64 {
+	if d.Stats["UnboundFreeze"] > 0 {
+		var total float64
+		for _, name := range hitTypes {
+			total += d.Stats[name+"Average"] * d.mitigation(name, true)
+		}
+		return total * d.applicationRate(1) * d.hitProbability()
+	}
 	base := d.Stats["ColdAverage"] * d.mitigation("Cold", true)
 	if d.Mods.Resolve("PhysicalFreeze", nil).Base > 0 {
 		base += d.Stats["PhysicalAverage"] * d.mitigation("Physical", true)

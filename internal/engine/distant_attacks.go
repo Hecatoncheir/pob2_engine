@@ -72,6 +72,7 @@ func gloryAttackStats(m build.Model, r *calculation.Result, a clientmeta.Action,
 }
 
 func (f *fight) actionGlory(owner *damageGroup, event string) {
+	f.gainFury(owner, event)
 	for _, g := range f.conditional {
 		if owner == g {
 			continue

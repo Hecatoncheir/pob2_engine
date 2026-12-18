@@ -231,6 +231,7 @@ func (v *gemTrigger) manaFlare(f *fight, g *damageGroup, before, cost float64) {
 
 func (f *fight) paidGemEvents(g *damageGroup, before, cost float64) {
 	f.gems.spend(f.now, cost)
+	f.spellPaid(g, before, cost)
 	for _, v := range g.events {
 		v.payEvent(f)
 		if v.id == flareTwo {

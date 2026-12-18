@@ -23,7 +23,7 @@ func (f *fight) manaPrice(g *damageGroup) float64 {
 	if f.mysticSpell(g) {
 		return 0
 	}
-	cost := g.damage.Stats["ManaCost"]
+	cost := f.spellPrice(g)
 	if f.now+timeEpsilon >= f.air.expires || cost <= f.mana.current+timeEpsilon {
 		return cost
 	}
@@ -41,7 +41,9 @@ func (f *fight) payMana(g *damageGroup, amount float64) {
 	}
 	before := f.mana.current
 	f.mana.spend(amount)
-	f.air.saved += g.damage.Stats["ManaCost"] - amount
+	if amount == 0 {
+		f.air.saved += f.spellPrice(g)
+	}
 	f.air.crossing(before, f.mana.current, f.now)
 }
 

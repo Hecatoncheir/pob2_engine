@@ -149,13 +149,14 @@ func (f *fight) advanceResources(now float64) {
 		f.rage.refill(f.now, now)
 	}
 	before := f.mana.current
-	f.mana.refill(f.now, now)
+	f.stormRefill(now)
 	f.air.crossing(before, f.mana.current, now)
 	f.advanceBuffs(now)
 	f.refillFlasks(now)
 	f.sacrifice.advance(f.now, now)
 	f.leylineTick(f.now, now)
 	f.gems.regenerate(f, f.now, now)
+	f.gems.elements.decay(f.gems.stats, f.now, now)
 	f.gems.offeringHits(now)
 	f.passiveAdvance(now)
 	f.now = now
@@ -301,6 +302,8 @@ func (f *fight) report(s map[string]float64) {
 
 func (f *fight) nextStep(next float64) float64 {
 	limit := f.gems.grantedBoundary(f.nextPulse(f.defenceBoundary(next)))
+	limit = f.stormBoundary(limit)
+	limit = f.gems.timeMagic.boundary(limit)
 	if p := &f.gems.powerEffects; p.amount > 0 {
 		limit = min(limit, p.detonate)
 	}
@@ -350,6 +353,7 @@ func (f *fight) until(next float64) {
 		dt := f.nextStep(next)
 		f.advance(min(next, f.now+dt))
 		f.receiveDefence()
+		f.snapshotRift()
 		f.detonateVolatility()
 		f.chainEvents()
 		if f.dead {
