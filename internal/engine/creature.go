@@ -11,6 +11,7 @@ import (
 )
 
 type creature struct {
+	beetleLimit                                                          float64
 	profile                                                              clientmeta.Companion
 	level                                                                int
 	count, stop, life, more, increase, ready, overlap, flock, mana, last float64
@@ -35,10 +36,7 @@ var creatureLimits = map[string]string{
 	"SummonMistRavenPlayer":           "Рассчитано пикирование по команде. Добивание и выбор цели вороном не моделируются.",
 	"SummonInfernalHoundPlayer":       "Учитываются удары и взрыв. Поджог от присутствия гончей не рассчитан.",
 	"SummonSpiralingConspiracyPlayer": "Учтены начальный размер стаи и расход воронов. Пополнение стаи от убийств и присутствия врагов не рассчитано.",
-	"SummonWaterDjinnPlayer":          "Прочность пузыря и доля поглощения показаны отдельно. Положение противников и лечение союзников не моделируются.",
 	"SummonSkeletalFrostMagesPlayer":  "Обычные чары рассчитаны. Эффекты ледяной брони на других приспешниках показаны отдельно.",
-	"SummonFireDjinnPlayer":           "Учтены удар и взрыв бомбы. Восприимчивость от удара джинна не применяется к остальной ротации.",
-	"CorpseBeetlesPlayer":             "Учитывается заданное число жуков. Появление новых трупов в течение боя не моделируется.",
 }
 
 func (q sequence) describeCreature(r *calculation.Result, source string) {
@@ -114,13 +112,16 @@ func (p *rotationPlan) planCreature(m build.Model, r *calculation.Result, a *act
 	}
 	a.creature = c
 	a.passiveOnly = m.Config["minionSpecial"].Value != "true" || !c.available(m)
-	if m.Config["minionSpecial"].Value == "true" && a.passiveOnly {
+	if m.Config["minionSpecial"].Value == "true" && a.passiveOnly && c.profile.Command.ID != beetleOrder {
 		warn(r, fmt.Sprintf("gem.%d.command", a.owner.index), "Нет подходящей цели или запаса существ для команды. Мана не списана.")
 	}
 	if a.interval > 0 {
 		a.interval = max(a.interval, c.profile.Command.CooldownMS/1000)
 	}
 	c.last = max(0, configured(m, "minionTravelSeconds", 0))
+	if c.profile.Command.ID == beetleOrder {
+		a.prepareBeetles(p.fight, m, r)
+	}
 	if c.basic != nil && c.autonomous() {
 		a.period = c.basic.actor.interval
 		a.next = c.last + a.period
@@ -158,6 +159,10 @@ func (a *actionSeries) basicAction(f *fight) {
 	c := a.creature
 	if f.now > c.stop+timeEpsilon {
 		a.next = 0
+		return
+	}
+	if c.profile.Command.ID == beetleOrder {
+		a.hatch(f)
 		return
 	}
 	f.actorAttack(c.basic, f.now, c.count)

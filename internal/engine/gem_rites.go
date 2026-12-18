@@ -34,7 +34,9 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	case "BoneOfferingPlayer":
 		warn(r, source+".shield", "Защита одного приспешника рассчитана при наличии скелета и заданных ударах. Взрыв щита и гибель шипа не рассчитаны.")
 	default:
-		return false
+		if _, ok := clientmeta.Order(a.ID); !ok {
+			return false
+		}
 	}
 	t := a.Timing(skill.Level)
 	if len(a.Parts) == 0 || t.Cast <= 0 {
@@ -69,6 +71,7 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	orders                      orderState
 	khatal                      khatalClock
 	finishing                   finishingState
 	standards                   standardState
@@ -158,6 +161,9 @@ func (f *fight) castRite(g *damageGroup) {
 	g.uses++
 	if g.rite.id == tameAction {
 		f.captureBeast(g)
+		return
+	}
+	if f.issueOrder(g) {
 		return
 	}
 	if f.castMagic(g) || f.castTimeMagic(g) || f.castGift(g) {
@@ -324,6 +330,7 @@ func addedWither(c native.Contribution, external float64, s map[string]float64) 
 
 func (t *gemTimeline) regenerate(f *fight, from, to float64) {
 	f.finishSoak(to)
+	f.oasisFlasks(from, to)
 	f.drainDemon(from, to)
 	t.divineTick(f, from, to)
 	t.decay.advance(t, from, to)

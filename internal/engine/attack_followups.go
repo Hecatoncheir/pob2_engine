@@ -22,13 +22,15 @@ type followup struct {
 }
 
 type scheduledAttack struct {
-	anvil       bool
-	falling     bool
-	core        bool
-	rain        bool
-	owner, hit  *damageGroup
-	at, factor  float64
-	disk, siege bool
+	orderMultiplier float64
+	order           *minionOrder
+	anvil           bool
+	falling         bool
+	core            bool
+	rain            bool
+	owner, hit      *damageGroup
+	at, factor      float64
+	disk, siege     bool
 }
 
 // У дочернего попадания собственные конверсия, броня цели и состояния.
@@ -199,6 +201,14 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.order != nil {
+		f.resolveOrder(e.order)
+		return
+	}
+	f.resolveOrdinaryAttack(e)
+}
+
+func (f *fight) resolveOrdinaryAttack(e scheduledAttack) {
 	if e.anvil {
 		f.dropAnvil(e)
 		return
@@ -214,7 +224,7 @@ func (f *fight) resolveAttack(e scheduledAttack) {
 		f.gems.add("RainArrowsLanded", 1)
 	}
 	if e.hit.actor != nil {
-		f.actorStrike(e.hit, e.factor)
+		f.resolveActorHit(e)
 		return
 	}
 	if e.siege {
@@ -281,5 +291,12 @@ func (a *attackSeries) spear(f *fight, g *damageGroup, factor float64) {
 	a.spread = min(a.nearby-others, (1+others)*int(g.damage.Stats["SpearShards"]))
 	if a.spread > 0 {
 		a.projectile(g, factor)
+	}
+}
+
+func (f *fight) resolveActorHit(e scheduledAttack) {
+	f.actorStrike(e.hit, e.factor)
+	if e.orderMultiplier > 0 {
+		e.hit.weight += e.factor * (e.orderMultiplier - 1)
 	}
 }

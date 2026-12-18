@@ -13,6 +13,7 @@ import (
 // Один профиль на действие. Броня применяется к одиночному удару,
 // до умножения на количество существ и завершённых атак.
 type actorHit struct {
+	fire, extraFire                              float64
 	skill                                        clientmeta.CreatureSkill
 	interval, delay, chance, bonus, average, dot float64
 	parts                                        native.HitParts
@@ -24,6 +25,7 @@ func (h *actorHit) contribution(weight, seconds float64) native.Contribution {
 		return d
 	}
 	d.Parts.AddScaled(h.parts, weight/seconds)
+	d.Parts.Add("Fire", h.extraFire/seconds)
 	d.Hits = d.Parts.Total()
 	d.Dot = h.dot * weight / seconds
 	return d
@@ -32,6 +34,9 @@ func (h *actorHit) contribution(weight, seconds float64) native.Contribution {
 func (h *actorHit) add(t native.Target, element string, base float64) {
 	v := max(0, base) * (1 + h.chance*h.bonus/10000)
 	h.average += v
+	if element == "Fire" {
+		h.fire += v
+	}
 	if element == "Physical" {
 		v = t.PhysicalHit(v, h.chance, h.bonus)
 	} else {
@@ -127,6 +132,7 @@ func (f *fight) actorStrike(g *damageGroup, n float64) {
 	if f.dead || n <= 0 || g.actor.parts.Total() <= 0 {
 		return
 	}
+	f.actorExposure(g, n)
 	g.strikes += n
 	g.weight += n
 	f.record(g, "hit", n, 0)

@@ -17,7 +17,7 @@ CONTROL = {
     "AscendancySummonInfernalHound": {"minionLifetime": 0.1},
     "SpiralingConspiracy": {"minionTravelSeconds": 11},
     "AscendancySupportingFire": {"minionSpecial": False},
-    "AscendancySummonFireDjinn": {"minionSpecial": False},
+    "AscendancySummonFireDjinn": {"minionLifetime": 0.1},
     "AscendancySummonSandDjinn": {"minionSpecial": False},
     "AscendancyCorpseBeetles": {"corpseBeetles": 0},
     "BlackPowderBlitz": {"dodgeRollsPerSecond": 0},
@@ -53,6 +53,15 @@ def selected():
 def verify(client, xml, key):
     doc = ET.fromstring(xml)
     active, issues = check(client, xml)
+    if key == "AscendancySummonFireDjinn":
+        # Взмах вызывается попаданиями героя независимо от приказа на взрыв.
+        passive = ET.fromstring(xml)
+        with_conditions(passive, {"minionSpecial": False})
+        basic, _ = check(client, ET.tostring(passive, encoding="unicode"))
+        if basic.get("DjinnFireExposureHits", 0) <= 0 or basic.get("Group1LivingBombFireDjinnDPS", 0) != 0:
+            raise ValueError("Удары джинна без приказа должны накладывать восприимчивость без взрыва")
+        if active.get("Group1LivingBombFireDjinnDPS", 0) <= 0:
+            raise ValueError("Приказ не вызвал взрыв джинна")
     with_conditions(doc, CONTROL[key])
     disabled, _ = check(client, ET.tostring(doc, encoding="unicode"))
     old, new = disabled.get("Group1DPS", 0), active.get("Group1DPS", 0)

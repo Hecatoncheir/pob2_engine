@@ -170,6 +170,9 @@ func (a *actionSeries) addFlat(g *damageGroup, factor float64) {
 }
 
 func (f *fight) chainKill() {
+	if f.gems.orders.leaveCorpses {
+		f.gems.corpses++
+	}
 	f.explodeDarkness(true)
 	f.furiousRemnant(true)
 	for _, a := range f.chainState.active {

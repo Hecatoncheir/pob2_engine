@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "72"
+const formulaVersion = "73"
 
 const gemFormat = 2
 
@@ -69,7 +69,8 @@ func actionRevision(number, attributes string) string {
 		hashes = append(hashes, clientmeta.ManifestSHA256())
 	}
 	if edition >= 57 {
-		hashes = append(hashes, clientmeta.CompanionSHA256())
+		digest := companionDigest(edition)
+		hashes = append(hashes, digest)
 	}
 	if edition >= 56 {
 		// В редакции 61 добавлено время самостоятельных действий.
@@ -83,6 +84,15 @@ func actionRevision(number, attributes string) string {
 	}
 	return league.Hash(hashes)
 }
+func companionDigest(edition int) string {
+	digest := clientmeta.CompanionSHA256()
+	if edition <= 72 {
+		// До выделения команд джиннов и оруженосца.
+		digest = "91ce44b802b755f1fc62f2857f1bdc717a90c470acf86a684c99a8cdbca59c86"
+	}
+	return digest
+}
+
 func revisionForMeta(number, meta string) string {
 	return league.Hash([]string{number, native.TreeDigest(), clientHash, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
 }
@@ -151,7 +161,7 @@ func previousSnapshot(rev string) bool {
 	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
 		return false
 	}
-	for _, number := range []string{"50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71"} {
+	for _, number := range []string{"50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72"} {
 		if rev == formulaRevision(number) {
 			return true
 		}

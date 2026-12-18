@@ -6,6 +6,9 @@ import (
 )
 
 func (a *actionSeries) commandReady(f *fight) float64 {
+	if a.creature != nil && a.creature.beetleLimit > 0 && a.creature.count < 1 && a.next > f.now {
+		return min(a.next, f.seconds)
+	}
 	if a.canCommand(f) {
 		return f.now
 	}
@@ -14,7 +17,7 @@ func (a *actionSeries) commandReady(f *fight) float64 {
 
 func (a *actionSeries) canCommand(f *fight) bool {
 	c := a.creature
-	if c == nil || f.now >= c.stop {
+	if c == nil || f.now >= c.stop || c.count <= 0 {
 		return false
 	}
 	if c.profile.Command.ID == "DeathStormSkeletonStormMageMinion" || c.profile.Command.ID == "DestructiveLinkSkeletonBombadierMinion" {
@@ -55,7 +58,7 @@ func (a *actionSeries) issueOrder(f *fight) {
 	}
 	skill := c.profile.Command
 	at := f.now + skill.CastMS/1000
-	if a.next > 0 {
+	if a.next > 0 && c.beetleLimit == 0 {
 		a.next = max(a.next, at+a.period)
 	}
 	c.ready = max(c.ready, at)
@@ -63,7 +66,9 @@ func (a *actionSeries) issueOrder(f *fight) {
 		return
 	}
 	switch skill.ID {
-	case "IceArmourSkeletonMageMinion", "WaterBubbleWaterDjinn":
+	case "WaterBubbleWaterDjinn":
+		f.placeBubble(c, at)
+	case "IceArmourSkeletonMageMinion":
 		return
 	case "DeathFromAboveDaemonMinion":
 		c.volley(f, at)
@@ -71,7 +76,9 @@ func (a *actionSeries) issueOrder(f *fight) {
 		c.flight(f, at)
 	case "KnifeThrowSandDjinn":
 		f.actorAttack(c.order, at, min(c.overlap, skill.Stats["djinn_knife_throw_number_of_knives_created"]))
-	case "CorpseBeetleExplode", "GSPlayerHellHoundSuicideExplode":
+	case beetleOrder:
+		a.explodeBeetles(f, at)
+	case "GSPlayerHellHoundSuicideExplode":
 		f.actorAttack(c.order, at, c.count)
 		c.stop = at
 		a.next = 0

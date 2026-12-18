@@ -28,6 +28,7 @@ var creatures struct {
 	Build  string
 	Scale  float64
 	Actors map[string]Companion
+	Orders map[string]Companion
 }
 
 func loadCreatures() {
@@ -43,6 +44,8 @@ func loadCreatures() {
 		}
 	}
 }
+
+func Order(root string) (Companion, bool) { v, ok := creatures.Orders[root]; return v, ok }
 
 func CompanionSHA256() string                { return fmt.Sprintf("%x", sha256.Sum256(companionData)) }
 func Creature(root string) (Companion, bool) { v, ok := creatures.Actors[root]; return v, ok }

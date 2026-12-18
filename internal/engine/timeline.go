@@ -92,6 +92,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.damage = f.grantHit(g, g.lightningShot(g.damage))
 	f.applyChainBuffs(g, factor)
 	f.standardLightning(g)
+	g.squireBonus()
 	f.rewards.fireAttack(g, f.now, factor)
 	f.strikeImpale(g)
 	boost := f.vampiricBoost(g, factor)
@@ -307,6 +308,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 		return false
 	}
 	f.payReaction(g)
+	f.exertSquire(g)
 	f.applyGift(g, cast)
 	f.raiseChannelShield(g, cast)
 	f.shiftAction(g)
@@ -512,6 +514,10 @@ func (f *fight) cycle(manual []*damageGroup) {
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
+	if g.commandOrder != nil && f.now >= g.commandOrder.stop {
+		g.ready = f.seconds
+		return false
+	}
 	if f.blockedBySupport(g) {
 		return false
 	}

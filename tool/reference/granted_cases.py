@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 
 # Ни одно внешнее событие не включается в пользовательских сборках автоматически.
 GIFT_PAIRS = {
+    "AscendancyCommandSquireWarcry": ("mace", "Gems/SkillGemArmourBreaker"),
     "ScavengedPlating": ("mace", "Gems/SkillGemArmourBreaker"),
     "SanguineRevelry": ("mace", "Gems/SkillGemArmourBreaker"),
     "CloakOfDarkness": ("mace", "Gems/SkillGemArmourBreaker"),
@@ -18,7 +19,7 @@ GIFT_PAIRS = {
     "ShardScavenger": ("crossbow", "Gem/SkillGemFragmentationRounds"),
 }
 
-SPELL_PAIRS = {"GrimBargain", "PinnacleOfPower", "ManaTempest", "EternalManaTempest", "StaffUnleash", "AscendancyUnleash",
+SPELL_PAIRS = {"AscendancySummonFireDjinn", "GrimBargain", "PinnacleOfPower", "ManaTempest", "EternalManaTempest", "StaffUnleash", "AscendancyUnleash",
                "AscendancyUnboundAvatar", "Trinity", "AscendancyPyromanticPact", "DancingMirages",
                "AscendancyTemporalRift", "RemnantsOfKalguur","AscendancyRemnantsOfKalguur","SoulOffering", "Leylines", "PowerLeylines", "AscendancyLeylines",
                "AscendancySorceryWard", "SirensScales", "BloodSacrifice","AscendancyDemonForm"}
@@ -33,6 +34,16 @@ GUARDS = {
 }
 
 EVENTS = {
+    "AscendancyCommandSquireWarcry": {"warcryPower": 12},
+    "AscendancySummonWaterDjinn": {"minionSpecial": True, "physicalHit": 100, "incomingInterval": 1},
+    "AscendancyCommandWaterDjinnOasis": {"enemyOnChilledGround": True, "physicalHit": 45, "incomingInterval": 1},
+    "AscendancyCommandWaterDjinnGroundBurst": {"enemyOnChilledGround": True, "freezeThreshold": 100},
+    "AscendancyCommandWaterDjinnESRecharge": {"physicalHit": 45, "incomingInterval": 2},
+    "AscendancyCommandSandExplodeTeleport": {"djinnTeleports": 3},
+    "AscendancyCommandSandDaggerSlam": {"djinnSlamStages": 4, "enemyHeavyStunThreshold": 300},
+    "AscendancyCommandFireDjinnMassFusillade": {"djinnProjectileHits": 10, "enemyImmobilised": True},
+    "AscendancyCommandFireDjinnFlameRunes": {"djinnProjectileHits": 2},
+    "AscendancyCommandSquireShieldWall": {"wallBreakDelay": 0.3, "wallSlam": True},
     "ScavengedPlating": {"hitChance": 100, "enemyArmour": 30, "enemyRare": True, "physicalHit": 80, "incomingInterval": 1, "incomingMelee": True},
     "SanguineRevelry": {"hitChance": 100, "enemyBleeding": True, "physicalHit": 100, "incomingInterval": 1},
     "NullTrap": {"trapKillsPerSecond": 1, "engulfedKills": True, "hitChance": 100},

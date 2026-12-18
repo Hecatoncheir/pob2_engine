@@ -221,6 +221,9 @@ func (f *fight) passiveHit(g *damageGroup, scale float64) float64 {
 	}
 	crit := g.damage.Stats["CritChance"]
 	weakness := presenceWeakness(p.stats, f.now, p.effects.weakness)
+	if f.now < f.gems.orders.weakUntil {
+		weakness = min(10, weakness+f.gems.orders.weakness)
+	}
 	if weakness > 0 && crit > 0 {
 		bonus := g.damage.Stats["CritBonus"] / 100
 		increased := min(100, crit+weakness)

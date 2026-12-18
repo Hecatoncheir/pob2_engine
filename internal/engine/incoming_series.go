@@ -66,7 +66,7 @@ func (p *defenceSeries) restore(at float64, s map[string]float64) {
 	charge := max(0, at-max(p.recharge, p.at))
 	p.life = min(s["LifeUnreserved"], p.life+charge*s["LifeRechargePerSecond"])
 	shieldTime := max(0, at-max(p.shieldStart, p.at))
-	p.shield = min(s["EnergyShield"], p.shield+shieldTime*s["EnergyShieldRechargePerSecond"])
+	p.shield = min(s["EnergyShield"], p.shield+p.waterRecharge(s, at, shieldTime))
 	if p.shield >= s["EnergyShield"] {
 		p.uninterrupted = 0
 	}
@@ -97,6 +97,7 @@ func (p *defenceSeries) take(s map[string]float64) {
 	hit = p.adjustIncoming(hit, s)
 	hit = p.redirectIncoming(hit, s)
 	hit = p.guardHit(hit, s)
+	hit = p.waterBubble(hit, s)
 	hit = p.standardGuard(hit, s)
 	hit = p.reserveNightguard(hit, s)
 	if hit <= 0 {
@@ -106,6 +107,7 @@ func (p *defenceSeries) take(s map[string]float64) {
 		p.phased = append(p.phased, delayedDamage{p.at + s["PhasedDelay"], delayed * hit / s["EstimatedHitTaken"]})
 	}
 	p.lastTaken = hit
+	p.oasisRecovery(s, hit)
 	p.recoupHit(s, hit)
 	p.spendHit(hit, s["EstimatedChaosHitTaken"], s)
 }

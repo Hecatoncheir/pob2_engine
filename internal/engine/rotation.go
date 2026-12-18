@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	squireFire                      float64
+	commandOrder                    *minionOrder
 	explodingIce                    bool
 	chargeGifts                     []*chargeGift
 	bloodOnHit                      float64
@@ -195,6 +197,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		plan.prepareBarbs(m, &r)
 		plan.prepareSalvage(m, &r, target)
 		plan.prepareRemnantBuffs(m, &r)
+		plan.prepareOrders(m, &r)
 		plan.prepareCascades(m, &r)
 		plan.prepareGround(&r)
 		plan.prepareSpectral(&r)

@@ -420,6 +420,8 @@ def build(main, profile, support=None, level=10):
     if key in GRANTED_CASES:
         granted_trigger(doc, key)
     prepare_equipment(doc, key, tags, weapon_for(key, profile))
+    if key == "AscendancyCommandWaterDjinnESRecharge":
+        doc.find(".//Item").text += "\n+300 to maximum Energy Shield"
     chain_cases.prepare(doc, key, extra_skill)
     event_key = "TamedCompanion" if key == "TameBeast" and support else key
     granted_cases.prepare(doc, event_key)

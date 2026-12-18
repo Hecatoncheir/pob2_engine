@@ -19,6 +19,14 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"beetleCorpsesOnKill", "Враги оставляют тела для жуков при гибели", "check", 0, 1},
+	{"squireLeapDistance", "Расстояние прыжка оруженосца, м", "float", 0, 25},
+	{"squireDualWield", "Оруженосец с парным оружием", "check", 0, 1},
+	{"djinnTargetInsideBubble", "Враг находится внутри пузыря Навиры", "check", 0, 1},
+	{"djinnSlamStages", "Стадий удара Келари", "integer", 1, 4},
+	{"djinnTeleports", "Число взрывных перемещений Келари", "integer", 1, 20},
+	{"djinnProjectileHits", "Снарядов или рун Ружана у цели", "integer", 0, 20},
+	{"commandMinionAbsent", "Приспешник недоступен для команды", "check", 0, 1},
 	{"crystalFragmentMiss", "Куски льда не попадают в цель", "check", 0, 1},
 	{"remnantAllies", "Союзников в присутствии при подборе остатков", "integer", 0, 100},
 	{"offeringOverlaps", "Шипы подношений в области попадания повторных чар", "integer", 0, 20},

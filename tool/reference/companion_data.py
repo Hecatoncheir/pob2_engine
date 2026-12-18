@@ -25,6 +25,26 @@ ACTORS = {
 }
 
 
+# Одна команда героя ссылается на конкретное действие приспешника.
+WATER = ACTORS["SummonWaterDjinnPlayer"][0]
+FIRE = ACTORS["SummonFireDjinnPlayer"][0]
+SAND = ACTORS["SummonSandDjinnPlayer"][0]
+SQUIRE = "Companions/SquirePlayerSummoned"
+ORDERS = {
+    "CommandWaterDjinnGroundBurstPlayer": (WATER, "ChilledGroundBurstWaterDjinn"),
+    "CommandWaterDjinnESRechargePlayer": (WATER, "ESRechargeForceRestartWaterDjinn"),
+    "CommandWaterDjinnOasisPlayer": (WATER, "ChilledGroundOasisConvertWaterDjinn"),
+    "CommandFireDjinnFireRunesPlayer": (FIRE, "FireRuneFireDjinn"),
+    "CommandFireDjinnMeteorPlayer": (FIRE, "MeteorFireDjinn"),
+    "CommandFireDjinnMassFusillade": (FIRE, "MassFusilladeFireDjinn"),
+    "CommandSandDjinnExplosiveTeleportPlayer": (SAND, "ExplosiveTeleportSandDjinn"),
+    "CommandSandDjinnHandSlamPlayer": (SAND, "HandSlamSandDjinn"),
+    "CommandSquireLeapSlamPlayer": (SQUIRE, "LeapSlamSquire"),
+    "CommandSquireShieldWallPlayer": (SQUIRE, "ShieldWallSquire"),
+    "CommandSquireWarcryPlayer": (SQUIRE, "WarcrySquire"),
+}
+
+
 def factors(rows, i, stats):
     keys = [stats.text(x) for x in rows.array(i, 92)]
     modes = rows.array(i, 140, numbers=True)
@@ -67,13 +87,19 @@ def generate(table, pairs, build):
     k = constants.index()["SkillDamageBaseEffectiveness"]
     scale = constants.get(k, 8, "i") / constants.get(k, 12, "i")
     selected = {v for _, *skills in ACTORS.values() for v in skills if v}
+    selected.update(skill for _, skill in ORDERS.values())
     skills = actions(table, pairs, selected)
     result = {}
     for name, (path, basic, command) in ACTORS.items():
         i = indices["Metadata/Monsters/" + path]
         result[name] = dict(variety=monsters.text(i), damagePct=monsters.get(i, 280),
                             attackMS=monsters.get(i, 288), basic=skills.get(basic), command=skills[command])
-    return dict(build=build, scale=scale, actors=result)
+    orders = {}
+    for key, (path, name) in ORDERS.items():
+        i = indices["Metadata/Monsters/" + path]
+        orders[key] = dict(variety=monsters.text(i), damagePct=monsters.get(i, 280),
+                           attackMS=monsters.get(i, 288), command=skills[name])
+    return dict(build=build, scale=scale, actors=result, orders=orders)
 
 
 def main():
