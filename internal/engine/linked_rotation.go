@@ -243,6 +243,7 @@ func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 		return
 	}
 	f.linkedStrike(g, h, 0, weight)
+	f.nullTrap(g, weight)
 	if g.link.hit.Has("Detonator") {
 		f.explodeClouds()
 	}
@@ -461,7 +462,7 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 }
 
 func (p *rotationPlan) prepareWithoutTraps(m build.Model, r *calculation.Result) {
-	if needsKillEvents(p.manual) || p.fight.chainState.kills || r.Stats["WardRemnantGain"] > 0 || r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
+	if m.Config["engulfedKills"].Value == "true" || needsKillEvents(p.manual) || p.fight.chainState.kills || r.Stats["WardRemnantGain"] > 0 || r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
 		r.Stats["LifeOnKill"] = math.Floor(r.Stats["Life"] * r.Stats["LifeOnKillPct"] / 100)
 		p.fight.hazards.kills.prepare(m, r, p.manual)
 	}
@@ -480,7 +481,7 @@ func (p *rotationPlan) setupHazards() bool {
 		if !g.automatic {
 			p.fight.hazards.active = true
 		}
-		if g.damage.Stats["SecondaryCount"] > 0 {
+		if g.damage.Stats["SecondaryCount"] > 0 && g.link.hit.ID == "FreezingTrapPlayer" {
 			hasFreeze = true
 		}
 	}

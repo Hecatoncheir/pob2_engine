@@ -233,6 +233,8 @@ func (f *fight) paidGemEvents(g *damageGroup, before, cost float64) {
 	f.gems.spend(f.now, cost)
 	f.terrainCharges(g)
 	f.spellPaid(g, before, cost)
+	f.darkAmbush(g)
+	f.useChargeGifts(g)
 	for _, v := range g.events {
 		v.payEvent(f)
 		if v.id == flareTwo {
@@ -273,7 +275,9 @@ func (t *targetStates) setup(m build.Model) {
 }
 
 func (f *fight) consumeGemStates(g *damageGroup) {
-	if f.gems.blood > 0 {
+	if g.bloodOnHit > 0 {
+		f.applyBloodBeam(g)
+	} else if f.gems.blood > 0 {
 		f.spendCorruptedBlood(g)
 	}
 	for _, v := range g.events {

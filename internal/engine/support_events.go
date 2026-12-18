@@ -156,6 +156,7 @@ func (f *fight) supportHit(g *damageGroup) {
 	hits := g.damage.ExpectedHits()
 	f.combatHit(g, hits)
 	f.powerHit(g, hits)
+	f.darkContact(g, hits)
 	if clientmeta.HasTag(g.id, "Melee") && clientmeta.HasTag(g.id, "Strike") {
 		landed := g.support.landed.take(hits)
 		f.meleeHits += landed

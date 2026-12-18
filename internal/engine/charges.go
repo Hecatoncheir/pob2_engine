@@ -207,9 +207,9 @@ func (c *chargeSet) grant(now float64, g *damageGroup, kind int, n float64) {
 	}
 	e := &g.effects
 	extra := e.specific[kind].take(g.bonus("Extra"+chargeNames[kind]+"Charge") / 100)
-	c.pools[kind].add(now, n+extra+e.extra.take(g.bonus("ExtraCharge")/100))
+	c.award(g, kind, now, n+extra+e.extra.take(g.bonus("ExtraCharge")/100))
 	if e.random.take(g.bonus("RandomCharge")/100) > 0 {
-		c.pools[e.next].add(now, 1)
+		c.award(g, e.next, now, 1)
 		e.next = (e.next + 1) % len(c.pools)
 	}
 }

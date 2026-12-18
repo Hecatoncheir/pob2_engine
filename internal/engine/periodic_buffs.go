@@ -15,7 +15,7 @@ func passiveBuff(c clientmeta.Chain) bool {
 		return false
 	}
 	switch c.Root.ID {
-	case emergencyReload, shardScavenger, pinnacleAction:
+	case grimAction, cloakAction, emergencyReload, shardScavenger, pinnacleAction:
 		return true
 	case pactAction, batteryAction, avatarAction, trinityAction, sacrificeAction, marchAction:
 		return true
@@ -37,6 +37,12 @@ func applyPassiveBuff(m build.Model, r *calculation.Result, g build.Gem, a clien
 	mods := append(utilityModifiers(r), local...)
 	duration := mods.Resolve("SkillDuration", nil).Apply(value("base_skill_effect_duration")/1000, modifier.Exact)
 	switch a.ID {
+	case grimAction:
+		s["DarknessCritRegen"] = value("skill_buff_grants_base_darkness_regeneration_per_minute_if_have_crit_recently") / 60
+		s["DarknessCountPct"] = value("skill_buff_grants_skills_count_as_consuming_darkness_amount_+%")
+	case cloakAction:
+		s["GuardPerDarkness"] = value("skill_buff_grants_gain_X_guard_per_darkness_consumed")
+		s["DarknessGuardSeconds"] = value("skill_buff_grants_guard_on_darkness_consumed_duration_ms") / 1000
 	case emergencyReload, shardScavenger, pinnacleAction:
 		instantBuff(r, g, a, mods, value, duration, source)
 	case sacrificeAction, marchAction:

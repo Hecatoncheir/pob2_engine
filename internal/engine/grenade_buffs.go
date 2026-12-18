@@ -68,7 +68,7 @@ func prepareFlash(r *calculation.Result, e native.Encounter, m build.Model) {
 		if !group.Enabled || len(group.Gems) == 0 || !group.Gems[0].Enabled {
 			continue
 		}
-		if a, ok := clientmeta.Grenade(group.Gems[0].ID); ok && a.ID == "FlashGrenadePlayer" || redirection(group.Gems[0].ID) {
+		if a, ok := clientmeta.Grenade(group.Gems[0].ID); ok && a.ID == "FlashGrenadePlayer" || redirection(group.Gems[0].ID) || grantsBlind(group.Gems[0].ID) {
 			s["FlashTargetEvasion"] = s["EnemyEvasion"]
 			return
 		}
@@ -77,6 +77,9 @@ func prepareFlash(r *calculation.Result, e native.Encounter, m build.Model) {
 
 func (f *fight) afterFlash(g *damageGroup) {
 	pct := f.gains.blind.at(f.now)
+	if f.gems.night.engulf.until > f.now {
+		pct = max(20, pct)
+	}
 	s := g.damage.Stats
 	if pct <= 0 || s["FlashTargetEvasion"] <= 0 {
 		return

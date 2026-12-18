@@ -128,7 +128,7 @@ func (f *fight) perforateStep(g *damageGroup) {
 	if g.rageFactor > 0 {
 		factor = g.rageFactor
 	}
-	f.perforateHit(g, factor)
+	f.perforateHit(g, factor*(1+g.magic.dark))
 }
 
 // Дух предков повторяет именно выполненную часть серии. Бурение

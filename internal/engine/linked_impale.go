@@ -65,6 +65,7 @@ func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part,
 			magnitude.Increased += d.Mods.Resolve("SpellImpaleMagnitude", nil).Increased
 		}
 		scale = magnitude.Apply(scale, modifier.Exact)
+		f.darkImpales(d.Stats["PhysicalAverage"], count)
 		v.add(d.Stats["PhysicalAverage"]*clientmeta.Hazards().ImpalePct/100*scale, count)
 		return
 	}

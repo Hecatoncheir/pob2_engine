@@ -18,6 +18,7 @@ type grantedRule struct {
 }
 
 var grantedRules = map[string]grantedRule{
+	engulfAction:                                       {"", ""},
 	blackguardAction:                                   {"slamEventRate", ""},
 	frenzyPillarAction:                                 {"spentFrenzyHitRate", ""},
 	"ByrnabasTornadoColdPlayer":                        {"", "Cold"},
@@ -179,6 +180,11 @@ func (p *rotationPlan) addGranted(m build.Model, r *calculation.Result, g *damag
 	}
 	if activeGuard(a.ID) {
 		p.addGuard(m, r, v)
+		return
+	}
+	if a.ID == engulfAction {
+		p.fight.gems.night.engulf.trigger = v
+		p.groups = append(p.groups, g)
 		return
 	}
 	stock := childAttack{hit: g}

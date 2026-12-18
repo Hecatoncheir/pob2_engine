@@ -27,7 +27,7 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	}
 	a := chains[0].Root
 	switch a.ID {
-	case refutationAction, selfSacrificeAction, contingencyAction, echoAction, triskelionAction, mantraAction:
+	case eclipseAction, refutationAction, selfSacrificeAction, contingencyAction, echoAction, triskelionAction, mantraAction:
 	case tempestAction, sealAction, voltaicAction, exchangeAction:
 	case riftAction, mirageAction, freezeAction, snapAction, jadeAction:
 	case demonAction, feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
@@ -69,6 +69,8 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	chargeGifts                 []*chargeGift
+	night                       darknessState
 	gifts                       ritualGifts
 	instant                     instantState
 	revival                     reviveClock
@@ -277,7 +279,7 @@ func (t *gemTimeline) finish(seconds float64) {
 	if t.stats == nil || seconds <= 0 {
 		return
 	}
-	if t.stats["CorruptingCryTriggers"]+t.stats["MaliceApplications"]+t.stats["SacramentBloodApplied"] > 0 {
+	if t.stats["BeamBloodApplied"]+t.stats["CorruptingCryTriggers"]+t.stats["MaliceApplications"]+t.stats["SacramentBloodApplied"] > 0 {
 		t.stats["TargetCorruptedBloodLeft"] = t.blood
 		t.stats["CorruptedBloodLossPerSecond"] = t.stats["MaliceLifeLoss"] / seconds
 	}

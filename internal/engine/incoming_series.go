@@ -17,6 +17,7 @@ type defenceSeries struct {
 	sorceryReady, wardAdvanced                            float64
 	shieldStart                                           float64
 	uninterrupted                                         float64
+	shadowGuard, shadowEnd                                float64
 	jade, jadeEnd                                         float64
 	chainGuard, guardEnd                                  float64
 	shared                                                bool
@@ -236,6 +237,12 @@ func (p *defenceSeries) guardHit(hit float64, s map[string]float64) float64 {
 		hit -= n
 		p.jade -= n
 		s["JadeAbsorbed"] += n
+	}
+	if p.shadowGuard > 0 && p.at < p.shadowEnd {
+		blocked := min(hit, p.shadowGuard)
+		hit -= blocked
+		p.shadowGuard -= blocked
+		s["DarknessGuardAbsorbed"] += blocked
 	}
 	if p.chainGuard > 0 && p.at < p.guardEnd {
 		blocked := min(p.chainGuard, hit)

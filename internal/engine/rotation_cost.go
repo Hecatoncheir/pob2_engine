@@ -157,6 +157,7 @@ func (f *fight) advanceResources(now float64) {
 	f.leylineTick(f.now, now)
 	f.gems.regenerate(f, f.now, now)
 	f.gems.elements.decay(f.gems.stats, f.now, now)
+	f.advanceDarkness(now)
 	f.gems.offeringHits(now)
 	f.passiveAdvance(now)
 	f.now = now
@@ -303,6 +304,7 @@ func (f *fight) report(s map[string]float64) {
 func (f *fight) nextStep(next float64) float64 {
 	limit := f.gems.grantedBoundary(f.nextPulse(f.defenceBoundary(next)))
 	limit = f.stormBoundary(limit)
+	limit = f.gems.night.boundary(limit)
 	limit = f.gems.timeMagic.boundary(limit)
 	limit = f.gems.revival.boundary(limit)
 	limit = f.gems.pillars.boundary(limit)

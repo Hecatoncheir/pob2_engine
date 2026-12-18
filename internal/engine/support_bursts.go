@@ -138,7 +138,8 @@ func triggeredDamage(d native.SkillDamage, p clientmeta.Part, level int, base fl
 		return strings.HasPrefix(m.Source, "gem.") || m.Stat == "CritChance" && m.Kind == modifier.Base && strings.HasSuffix(m.Source, ".critical")
 	})
 	scope := native.HitScope(kind, strings.ToLower(element))
-	scope["area"] = true
+	scope["area"] = !p.Has("base_is_projectile")
+	scope["projectile"] = p.Has("base_is_projectile")
 	mods.Add("CritChance", modifier.Base, p.Critical[level]/100, p.ID)
 	if p.Has("never_freeze") {
 		mods.Add("CannotFreeze", modifier.Base, 1, p.ID)

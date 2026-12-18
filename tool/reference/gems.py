@@ -340,6 +340,19 @@ def combat_conditions(doc, support):
 
 def support_conditions(doc, key):
     params = {}
+    if key in {"EmpoweredSparks", "EmpoweredSparksTwo"}:
+        extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
+        params = {"enemyLifePct": 5, "grantedProjectilesOnTarget": 2}
+    if key == "GreatwolfsBane":
+        params["grantedProjectilesOnTarget"] = 2
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyPrimedForStun", boolean="true")
+    if key == "LunarBombardment":
+        params = {"enemyLifePct": 5, "grantedProjectilesOnTarget": 2}
+    if key in {"InnerRage", "DarkTorture"}:
+        params["initialDarkness"] = 30
+    if key == "InnerRage":
+        params["currentRage"] = 0
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="inStealth", boolean="true")
     if key in ARMOUR_CASES:
         params = {"hitChance": 100, **ARMOUR_CASES[key][1]}
     if key in GROUND_CASES:
@@ -432,6 +445,8 @@ def check(client, xml):
     paired = {"VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
               *granted_cases.SPELL_PAIRS, *granted_cases.GIFT_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
+    if active.endswith("/SkillGemKillingPalm") and doc.find(".//Input[@name='grantedProjectilesOnTarget']") is not None:
+        expected = 2
     if active.endswith(("/SkillGemCulturalBannerKarui", "/SkillGemSacrifice")):
         expected = 3
     if r["groups"] != expected or len(groups) != expected:
@@ -477,6 +492,10 @@ def baseline_pairs():
 
 PAIRS = {
     **baseline_pairs(),
+    "EmpoweredSparks": "KillingPalm",
+    "EmpoweredSparksTwo": "KillingPalm",
+    "LunarBombardment": "CullTheWeak",
+    "GreatwolfsBane": "Boneshatter",
     "ShatteringParry": "Parry",
     "StyrnsMountain": "Parry",
     "BhatairsVengeance": "IceStrike",

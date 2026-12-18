@@ -40,6 +40,8 @@ func (f *fight) castGift(g *damageGroup) bool {
 	a := g.rite
 	v := &f.gems.gifts
 	switch a.id {
+	case eclipseAction:
+		f.startEclipse(g)
 	case refutationAction:
 		f.raiseFortress(g)
 	case mantraAction, echoAction, triskelionAction:

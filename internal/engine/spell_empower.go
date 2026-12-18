@@ -19,6 +19,7 @@ const (
 )
 
 type spellBonus struct {
+	dark                                         float64
 	lightning, fire, mantra, penalty, echoFactor float64
 	echoes, areas                                int
 }
@@ -50,6 +51,9 @@ func spellAura(m build.Model, r *calculation.Result, a clientmeta.Action, g buil
 func spellParameters(r *calculation.Result, a clientmeta.Action, g build.Gem) {
 	s := r.Stats
 	switch a.ID {
+	case eclipseAction:
+		r.Modifiers.Add("SupportGlory", modifier.Base, a.Parts[0].Value(g.Level, "active_skill_requires_X_glory"), a.ID)
+		s["EclipseKeepChance"] = a.QualityBonus(g.Quality, "chance_to_retain_40%_of_glory_on_use_%")
 	case refutationAction:
 		s["RefutationQuality"] = a.QualityBonus(g.Quality, "runic_fortress_stun_threshold_+%_final")
 		s["RefutationMinimum"] = a.Timing(g.Level).Cost["Ward"]

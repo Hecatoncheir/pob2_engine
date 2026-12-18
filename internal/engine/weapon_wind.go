@@ -87,6 +87,13 @@ func (b *bladeSeries) extract(f *fight, g *damageGroup, hands []native.SkillDama
 	q := g.series.sequence
 	b.hit(f, g, hands[:1], factor)
 	b.hit(f, g, hands[len(hands)-1:], factor)
+	if f.gems.night.engulf.until > f.now {
+		if q.landed.take(2*g.damage.ExpectedHits()) >= 1 {
+			f.explodeDarkness(false)
+			q.engulfed = false
+		}
+		return
+	}
 	if !q.engulfed || b.linked <= 0 || q.landed.take(2*g.damage.ExpectedHits()) < 1 {
 		return
 	}

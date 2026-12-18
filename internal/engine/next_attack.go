@@ -62,6 +62,8 @@ func (f *fight) waitingForGift(g *damageGroup) bool {
 	}
 	v := &f.gems.gifts
 	switch g.rite.id {
+	case eclipseAction:
+		return f.gems.night.eclipse || f.gems.night.pool.current <= 0
 	case mantraAction:
 		return v.mantraEnd > f.now || !v.meter.available(f.now)
 	case echoAction:

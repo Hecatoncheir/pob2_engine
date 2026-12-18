@@ -165,6 +165,11 @@ func addLinkedProperties(r *calculation.Result, a clientmeta.Action, g build.Gem
 }
 func linkedEffects(r *calculation.Result, a clientmeta.Action, g build.Gem, source string) {
 	s, part := r.Stats, a.Parts[0]
+	if a.ID == "NullTrapPlayer" {
+		r.Modifiers.Add("GainChaos", modifier.Base, a.QualityBonus(g.Quality, "active_skill_base_all_damage_%_to_gain_as_chaos"), source)
+		assumption(r, source, "Поглощение тьмой ослепляет цель. Взрыв требует убийства, обездвиживания или расхода эффекта. Для подбора осколка задайте время до него.")
+		return
+	}
 	if a.ID == "ClusterTrapPlayer" && len(a.Parts) > 1 {
 		b := a.Parts[1]
 		s["SecondaryCount"] = b.Value(g.Level, "base_number_of_projectiles")

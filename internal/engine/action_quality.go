@@ -55,7 +55,7 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 
 func weaponQuality(id string) bool {
 	switch id {
-	case refutationAction, mantraAction, triskelionAction, selfSacrificeAction, stormLance, volcanicFissure, shockChain, windSerpent, emergencyReload, pinnacleAction:
+	case grimAction, eclipseAction, refutationAction, mantraAction, triskelionAction, selfSacrificeAction, stormLance, volcanicFissure, shockChain, windSerpent, emergencyReload, pinnacleAction:
 		return true
 	case "DetonatingArrowPlayer", "PoisonBurstArrowPlayer", "TempestBellPlayer", "SnipePlayer", "GatheringStormPlayer", "PerfectStrikePlayer":
 		return true

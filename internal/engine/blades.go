@@ -178,7 +178,7 @@ func (f *fight) bladeStep(g *damageGroup) {
 	}
 	if b.fromStealth {
 		hands = b.ambush
-		factor += .02 * g.damage.Stats["InitialDarkness"]
+		factor *= 1 + g.magic.dark
 	}
 	if g.series.id == shadowAssault {
 		b.shadowStep(f, g, hands, factor)

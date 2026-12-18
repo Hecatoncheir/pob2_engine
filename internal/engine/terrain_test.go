@@ -41,7 +41,11 @@ func (item terrainExample) run(t *testing.T, level int) calculation.Result {
 	for _, name := range item.Skills {
 		id := "Metadata/Items/" + name
 		s := build.Gem{ID: id, Level: level, Enabled: true}
-		w.Gems = append(w.Gems, gem{ID: id})
+		data := gem{ID: id}
+		if name == "Gem/SkillGemFireball" {
+			data.Damage = map[int][]any{10: {"fire", 66., 99.}}
+		}
+		w.Gems = append(w.Gems, data)
 		m.Groups = append(m.Groups, build.Group{Enabled: true, Gems: []build.Gem{s}})
 	}
 	if item.Support != "" {

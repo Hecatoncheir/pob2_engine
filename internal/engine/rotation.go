@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	chargeGifts                     []*chargeGift
+	bloodOnHit                      float64
 	pack                            *minionPack
 	pet                             *fightingPet
 	magic                           spellBonus
@@ -158,6 +160,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.prepareCombatSupports(m, &r)
 	plan.prepareAmmo(m, &r)
 	plan.setupInstant(&r)
+	plan.prepareNight(m, &r)
 	plan.prepareBoltEffects(m)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
 	if err != nil {

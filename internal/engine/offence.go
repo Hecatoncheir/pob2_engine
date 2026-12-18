@@ -19,6 +19,9 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"engulfedKills", "Убийства в ротации происходят на целях, поглощённых тьмой", "check", 0, 1},
+	{"darkRemnantDelay", "Время до подбора осколка мрака, с", "float", 0, 60},
+	{"darknessDecayPerSecond", "Потеря мрака в секунду после 30 с без получения", "float", 0, 100},
 	{"mantraKills", "Убийств усиленной атакой мантры", "integer", 0, 100},
 	{"echoOverlaps", "Попаданий от двойников по исходной цели", "integer", 0, 100},
 	{"triskelionOverlaps", "Дополнительных областей трискелиона по цели", "integer", 0, 6},

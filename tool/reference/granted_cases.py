@@ -4,6 +4,9 @@ import xml.etree.ElementTree as ET
 
 # Ни одно внешнее событие не включается в пользовательских сборках автоматически.
 GIFT_PAIRS = {
+    "CloakOfDarkness": ("mace", "Gems/SkillGemArmourBreaker"),
+    "Eclipse": ("mace", "Gems/SkillGemArmourBreaker"),
+    "EngulfInDarknessFromHitWithChaosSkills": ("mace", "Gems/SkillGemEssenceDrain"),
     "ContingencyPlan": ("trap", "Gems/SkillGemFireTrap"),
     "EchoingStrikes": ("mace", "Gems/SkillGemArmourBreaker"),
     "Refutation": ("mace", "Gems/SkillGemArmourBreaker"),
@@ -13,7 +16,7 @@ GIFT_PAIRS = {
     "ShardScavenger": ("crossbow", "Gem/SkillGemFragmentationRounds"),
 }
 
-SPELL_PAIRS = {"PinnacleOfPower", "ManaTempest", "EternalManaTempest", "StaffUnleash", "AscendancyUnleash",
+SPELL_PAIRS = {"GrimBargain", "PinnacleOfPower", "ManaTempest", "EternalManaTempest", "StaffUnleash", "AscendancyUnleash",
                "AscendancyUnboundAvatar", "Trinity", "AscendancyPyromanticPact", "DancingMirages",
                "AscendancyTemporalRift", "RemnantsOfKalguur","AscendancyRemnantsOfKalguur","SoulOffering", "Leylines", "PowerLeylines", "AscendancyLeylines",
                "AscendancySorceryWard", "SirensScales", "BloodSacrifice","AscendancyDemonForm"}
@@ -28,6 +31,11 @@ GUARDS = {
 }
 
 EVENTS = {
+    "NullTrap": {"trapKillsPerSecond": 1, "engulfedKills": True, "hitChance": 100},
+    "GrimBargain": {"critChance": 100},
+    "CloakOfDarkness": {"inStealth": True, "initialDarkness": 30, "incomingInterval": 1, "physicalHit": 100},
+    "Eclipse": {"initialDarkness": 30, "initialGlory": 100},
+    "EngulfInDarknessFromHitWithChaosSkills": {"trapKillsPerSecond": 1, "engulfedKills": True, "hitChance": 100},
     "Refutation": {"physicalHit": 50, "incomingInterval": 1},
     "TriskelionCascade": {"triskelionOverlaps": 1},
     "MantraOfDestruction": {"baseCombo": 8, "mantraKills": 1, "hitChance": 100},

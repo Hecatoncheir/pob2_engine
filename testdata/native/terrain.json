@@ -1,9 +1,16 @@
 {
   "client": "27398086",
   "tree": "1.0.0",
-  "formula": "68",
+  "formula": "69",
   "level": 10,
   "cases": [
+    {"name":"Цена_тьмы","weapon":"sword","skills":["Gems/SkillGemPerforate"],"support":"Gems/SupportGemDarkTorture","config":{"initialDarkness":"30"},"stats":{"DarknessSpent":30,"DarknessRemaining":0,"AmbushingAttacks":1,"PeakAmbushMorePct":42}},
+    {"name":"Нехватка_тьмы","weapon":"sword","skills":["Gems/SkillGemPerforate"],"support":"Gems/SupportGemDarkTorture","config":{"initialDarkness":"29"},"stats":{"DarknessSpent":0,"DarknessRemaining":29}},
+    {"name":"Ярость_от_тьмы","weapon":"sword","skills":["Gems/SkillGemPerforate"],"support":"Gems/SupportGemInnerRage","config":{"initialDarkness":"30","currentRage":"0","inStealth":"true"},"stats":{"DarknessSpent":30,"RotationRageRemaining":30,"PeakAmbushMorePct":60}},
+    {"name":"Затмение","weapon":"mace","skills":["Gems/SkillGemEclipse","Gems/SkillGemArmourBreaker"],"config":{"initialDarkness":"30","initialGlory":"100"},"stats":{"DarknessSpent":0,"DarknessLost":30,"Group1GlorySpent":100,"Group1Uses":1}},
+    {"name":"Затмение_без_славы","weapon":"mace","skills":["Gems/SkillGemEclipse","Gems/SkillGemArmourBreaker"],"config":{"initialDarkness":"30","initialGlory":"99"},"stats":{"Group1Uses":0,"Group1GlorySpent":0,"DarknessRemaining":30}},
+    {"name":"Луч_от_заряда","weapon":"spear","skills":["Gem/SkillGemCullTheWeak"],"support":"Gems/SupportGemLunarBombardment","config":{"enemyLifePct":"5","grantedProjectilesOnTarget":"6"},"stats":{"FrenzyChargesGained":1,"Group1TriggeredLunarBombardmentPlayerTriggers":1,"Group1TriggeredLunarBombardmentPlayerStrikes":5}},
+    {"name":"Кровавый_луч","weapon":"mace","skills":["Gems/SkillGemBoneshatter"],"support":"Gems/SupportGemGreatwolfsBane","config":{"enemyPrimedForStun":"true","grantedProjectilesOnTarget":"5"},"stats":{"Group1TriggeredSevirasWrathBeamPlayerCooldown":2,"EnduranceChargesGained":3}},
     {"name":"Эхо_без_зарядов","weapon":"mace","skills":["Gems/SkillGemEchoingStrikes","Gems/SkillGemArmourBreaker"],"config":{"echoOverlaps":"3"},"stats":{"Group1Uses":0,"FrenzyChargesSpent":0}},
     {"name":"Эхо_с_зарядами","weapon":"mace","skills":["Gems/SkillGemEchoingStrikes","Gems/SkillGemArmourBreaker"],"config":{"echoOverlaps":"9","frenzyCharges":"3"},"stats":{"EchoImages":4,"EchoImageHits":4,"Group1Uses":1,"FrenzyChargesSpent":3}},
     {"name":"Мантра_с_нуля","weapon":"staff","skills":["Gem/SkillGemMantraOfDestruction","Gems/SkillGemIceStrike"],"config":{"mantraKills":"2"},"stats":{"MantraComboSpent":8,"MantraEmpowered":1,"PurpleFlamesGained":2}},

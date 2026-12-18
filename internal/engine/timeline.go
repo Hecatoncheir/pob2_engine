@@ -538,6 +538,7 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 	f.cascade.report(r)
 	f.perfection.report(s)
 	f.report(s)
+	f.gems.night.report(s)
 	f.finishDefence(s)
 	f.reportSequences(s)
 	f.recent.report(s)
@@ -791,7 +792,7 @@ func (f *fight) strikeRepeats(g *damageGroup, plan strikePlan, i, rapid int) {
 func (f *fight) planStrikes(g *damageGroup, cast float64) {
 	surge := f.charges.surge.use(g, f.now)
 	plan := f.charges.plan(g)
-	plan.factor *= 1 + g.magic.penalty/100
+	plan.factor *= (1 + g.magic.penalty/100) * (1 + g.magic.dark)
 	if g.basic != nil && g.basic.throw && f.charges.pools[frenzy].current >= 1 {
 		g.basic.charged = f.charges.consume(g, frenzy, 1) > 0
 	}
