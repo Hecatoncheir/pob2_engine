@@ -9,6 +9,7 @@ import (
 const battershout = "SupportBattershoutPlayer"
 
 type cryEffects struct {
+	echo                                   *cryEcho
 	base, perCost, perRecent, unique, paid float64
 	recent                                 []float64
 }
@@ -80,6 +81,7 @@ func (c *cryEffects) pay(at, life float64) {
 func (f *fight) completeCry(g *damageGroup, repeat int) {
 	if repeat == 0 {
 		f.finishCry(g)
+		f.queueCryEchoes(g)
 	}
 }
 
@@ -88,7 +90,7 @@ func (f *fight) finishCry(g *damageGroup) {
 	if c.base == 0 {
 		return
 	}
-	amount := c.base * f.charges.enemyPower
+	amount := c.base * g.cryPower(f.charges.enemyPower)
 	if f.gains.unique {
 		amount *= 1 + c.unique/100
 	}

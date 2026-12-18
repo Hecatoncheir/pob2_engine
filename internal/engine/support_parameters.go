@@ -12,6 +12,15 @@ import (
 // Каждая операция принадлежит усиленной группе. Параметры, зависящие от
 // нескольких строк одной поддержки, вычисляются после чтения всех строк.
 var parameterOps = map[string]supportOp{
+	"base_warcry_echo_X_times":                                                                              flat("CryRepeats"),
+	"support_echoing_cry_area_of_effect_+%_final":                                                           together(more("SkillArea"), flat("EchoArea")),
+	"support_echoing_cry_damage_+%_final":                                                                   more("Damage"),
+	"support_echoing_cry_warcry_monster_power_+%_final":                                                     flat("CryPowerMore"),
+	"warcry_echo_area_of_effect_+%_final_per_repeat":                                                        flat("CryAreaPerEcho"),
+	"warcry_echo_delay_ms_from_support":                                                                     flat("CryDelayMS"),
+	"support_warcries_empower_x_additional_per_5_total_ice_crystals_or_fragments_destroyed":                 flat("ExertOnIce"),
+	"support_warcries_explode_ice_crystals":                                                                 fixed("CryCrystals", 1),
+	"support_warcries_detonate_your_ice_fragments":                                                          fixed("CryFragments", 1),
 	"hoarfrost_cold_damage_to_deal_per_minute_per_1000_ice_crystal_life":                                    flat("HoarfrostPerMinute"),
 	"ice_crystals_are_hoarfrost":                                                                            fixed("ReplaceCrystals", 1),
 	"ice_crystal_explosion_impales_X_times_on_hit":                                                          flat("CrystalImpale"),

@@ -105,11 +105,12 @@ func (a *actionSeries) activateBuff(f *fight) {
 }
 
 func (a *actionSeries) empower(f *fight) {
-	power := f.cry.power
+	power := a.owner.cryPower(f.cry.power)
+	extra := f.breakCryIce(a.owner)
 	if a.kind == "fortify" {
 		step := a.root("shielding_cry_an_additional_empowered_attack_per_X_mp")
 		limit := a.root("shielding_cry_an_additional_empowered_attack_per_X_mp_mp_cap")
-		a.remaining = 1 + math.Floor(min(power, limit)/max(1, step))
+		a.remaining = 1 + math.Floor(min(power, limit)/max(1, step)) + extra
 		amount := a.root("shielding_cry_grant_X_guard_per_5_mp") * math.Floor(min(power, a.root("shielding_cry_grant_X_guard_per_5_mp_mp_cap"))/5)
 		a.guard += amount
 		a.guardSeconds = a.root("base_secondary_skill_effect_duration") / 1000
@@ -122,7 +123,7 @@ func (a *actionSeries) empower(f *fight) {
 	step := a.root("warcry_empowers_per_X_monster_power")
 	a.remaining = math.Floor(min(power, a.root("warcry_empowers_per_X_monster_power_mp_cap")) / max(1, step))
 	if power > 0 {
-		a.remaining = max(1, a.remaining)
+		a.remaining = max(1, a.remaining) + extra
 	}
 }
 

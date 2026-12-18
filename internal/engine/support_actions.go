@@ -333,15 +333,24 @@ func (a supportAction) apply(id string, rank int) bool {
 
 func (a supportAction) applyStats(p clientmeta.Part) {
 	for _, k := range actionKeys(p) {
-		if op := supportActions[k]; op != nil {
-			if k == "support_jagged_ground_base_duration_ms" && p.Has("aftershocks_create_jagged_ground") {
-				op = flat("JaggedAftershockMS")
-			}
-			v, found := p.Stats[k]
-			if !found {
-				v = 1
-			}
-			op(a, v)
+		op := parameterOperation(p, k)
+		if op == nil {
+			continue
 		}
+		v, found := p.Stats[k]
+		if !found {
+			v = 1
+		}
+		op(a, v)
 	}
+}
+
+func parameterOperation(p clientmeta.Part, k string) supportOp {
+	if k == "skill_unusable_until_moved_X_distance" && p.Stats["base_warcry_echo_X_times"] > 0 {
+		return flat("CryDistance")
+	}
+	if k == "support_jagged_ground_base_duration_ms" && p.Has("aftershocks_create_jagged_ground") {
+		return flat("JaggedAftershockMS")
+	}
+	return supportActions[k]
 }

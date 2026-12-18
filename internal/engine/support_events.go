@@ -79,7 +79,7 @@ func (f *fight) useSupport(g *damageGroup) {
 	f.losePools(g)
 	f.rally(g)
 	factor := f.comboFactor(g) * f.consumeRage(g) * f.stationaryFactor(g)
-	if n := g.bonus("WarcryRage"); n > 0 {
+	if n := f.warcryRage(g); n > 0 {
 		f.rage.restore(n)
 	}
 	if g.bonus("AncestralBlockCost") > 0 {
@@ -212,6 +212,7 @@ var rotationOps = map[string]supportOp{
 	"gain_x_rage_on_hit_bleeding_enemy":                      when("enemyBleeding", together(flat("BleedingRage"), fixed("UsesRage", 1))),
 	"warcry_grant_X_rage_per_5_power": func(a supportAction, v float64) {
 		flat("WarcryRage")(a, math.Floor(a.input("warcryPower")/5)*v)
+		flat("RagePerFivePower")(a, v)
 		fixed("UsesRage", 1)(a, v)
 	},
 	"support_slam_chance_for_one_additional_aftershock_%":    expectedRepeats(1),

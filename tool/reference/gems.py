@@ -344,6 +344,12 @@ def combat_conditions(doc, support):
 
 def support_conditions(doc, key):
     params = {}
+    if key == "EchoingCry":
+        params = {"warcryStartDistance": 0, "warcryMovementRate": 5, "warcryPower": 40}
+    if key == "VruunsAftermath":
+        params = {"warcryPower": 20, "wallSegments": 5}
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyPrimedForStun", boolean="true")
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemFrostWall")
     if key in {"EmpoweredSparks", "EmpoweredSparksTwo"}:
         extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
         params = {"enemyLifePct": 5, "grantedProjectilesOnTarget": 2}
@@ -471,6 +477,8 @@ def check(client, xml):
     paired = {"VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
               *granted_cases.SPELL_PAIRS, *granted_cases.GIFT_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
+    if active.endswith("/SkillGemSeismicCry") and doc.find(".//Input[@name='wallSegments']") is not None:
+        expected = 2
     if active.endswith("/SkillGemKillingPalm") and doc.find(".//Input[@name='grantedProjectilesOnTarget']") is not None:
         expected = 2
     if active.endswith("/SkillGemSanguineRevelry") and doc.find(".//Input[@name='remnantAllies']") is not None:

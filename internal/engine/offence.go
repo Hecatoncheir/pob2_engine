@@ -19,6 +19,8 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"warcryMovementRate", "Средняя скорость движения между кличами, м/с", "float", 0, 200},
+	{"warcryStartDistance", "Пройдено до первого клича, м", "float", 0, 1000},
 	{"beetleCorpsesOnKill", "Враги оставляют тела для жуков при гибели", "check", 0, 1},
 	{"squireLeapDistance", "Расстояние прыжка оруженосца, м", "float", 0, 25},
 	{"squireDualWield", "Оруженосец с парным оружием", "check", 0, 1},

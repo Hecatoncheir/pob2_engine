@@ -47,6 +47,9 @@ func (item terrainExample) run(t *testing.T, level int) calculation.Result {
 		if name == "Gems/SkillGemIceNova" {
 			data.Damage = map[int][]any{10: {"cold", 34., 51.}}
 		}
+		if name == "Gems/SkillGemFrostWall" {
+			data.Damage = map[int][]any{10: {"cold", 50., 76.}}
+		}
 		if name == "Gem/SkillGemFireball" {
 			data.Damage = map[int][]any{10: {"fire", 66., 99.}}
 		}

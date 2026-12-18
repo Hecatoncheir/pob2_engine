@@ -14,11 +14,11 @@ const glacialBoltID = "Metadata/Items/Gem/SkillGemGlacialBolt"
 
 type crystalPlan struct {
 	crystalSupportState
-	onlyOne       bool
-	last          float64
-	explosions    float64
-	count         int
-	delay, factor float64
+	onlyOne, cry, awaitCry bool
+	last                   float64
+	explosions             float64
+	count                  int
+	delay, factor          float64
 }
 
 // Ручное и автоматическое сотворение запускают одинаковые эффекты.
@@ -60,6 +60,14 @@ func (g *damageGroup) crystalPart() (clientmeta.Part, bool) {
 }
 func (g *damageGroup) crystalDelay(m build.Model, r *calculation.Result, stats map[string]float64, duration float64) {
 	delay := configured(m, "iceCrystalDelay", -1)
+	if hasIceCry(m) {
+		g.crystals.cry = true
+		if delay < 0 || delay > duration {
+			delay = duration
+			g.crystals.awaitCry = true
+			assumption(r, "rotation.crystalCry", "Кристаллы остаются до клича или до истечения их срока действия. Цель находится в области разрушения.")
+		}
+	}
 	if delay < 0 {
 		assumption(r, "rotation.crystals", "Не задан момент разрушения ледяных кристаллов. В ротации нет взрывов кристаллов. Для расчёта укажите задержку разрушения в условиях.")
 		return
@@ -74,10 +82,13 @@ func (g *damageGroup) crystalDelay(m build.Model, r *calculation.Result, stats m
 		g.crystals.count = 1
 	}
 	g.crystals.factor = 1
-	if delay < 0.5 && m.Config["iceCrystalSelf"].Value != "true" {
+	if !g.crystals.awaitCry && delay < 0.5 && m.Config["iceCrystalSelf"].Value != "true" {
 		g.crystals.factor += stats["ice_crystals_damage_+%_final_for_first_500_ms_when_not_killed_by_self"] / 100
 	}
 	g.damage.Stats["CrystalDamagePct"] = 100 * g.crystals.factor
+	if g.crystals.awaitCry {
+		return
+	}
 	assumption(r, "rotation.crystals", "От завершения сотворения до разрушения кристаллов проходит указанное время. Учитываются задевающие цель участки, без дополнительного взрыва от насыщения.")
 }
 
@@ -88,14 +99,14 @@ func (f *fight) placeCrystals(g *damageGroup, factor float64) {
 	plan.cover(f, g)
 	at := f.now + plan.delay
 	plan.last = at
-	if plan.count <= 0 || at > f.seconds+1e-9 {
+	if plan.count <= 0 || (!plan.cry && at > f.seconds+1e-9) {
 		return
 	}
 	hit := g
 	if g.shot != nil {
 		hit = g.shot.secondary.hit
 	}
-	p := pulseStream{crystal: plan, group: hit, at: at, count: plan.count, factor: plan.factor * factor}
+	p := pulseStream{selfFactor: factor, expire: plan.awaitCry, crystal: plan, group: hit, at: at, count: plan.count, factor: plan.factor * factor}
 	if at <= f.now+1e-9 {
 		f.deliver(p)
 		return

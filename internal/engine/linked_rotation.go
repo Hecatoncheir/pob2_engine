@@ -519,6 +519,9 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {
+	if at := g.cryWait(); at > f.now+timeEpsilon {
+		return at
+	}
 	if !g.support.combat.ready(f.now) || f.requiresCombo(g) {
 		return f.seconds
 	}

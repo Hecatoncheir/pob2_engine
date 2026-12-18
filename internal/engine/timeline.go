@@ -307,6 +307,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 		f.until(min(f.seconds, f.now+cast))
 		return false
 	}
+	g.resetCryTravel(f.now)
 	f.payReaction(g)
 	f.exertSquire(g)
 	f.applyGift(g, cast)
@@ -518,7 +519,7 @@ func (f *fight) readyFor(g *damageGroup) bool {
 		g.ready = f.seconds
 		return false
 	}
-	if f.blockedBySupport(g) {
+	if g.cryWait() > f.now+timeEpsilon || f.blockedBySupport(g) {
 		return false
 	}
 	if g.sequence != nil && g.sequence.earliest(f) > f.now+timeEpsilon {

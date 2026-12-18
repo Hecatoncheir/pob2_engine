@@ -73,8 +73,10 @@ type seismicCry struct {
 func (f *fight) seismicWaves(g *damageGroup, factor float64) {
 	c, s := &f.cry, g.damage.Stats
 	if step := s["CryPowerStep"]; step > 0 {
-		if c.eligible && c.power > 0 && g.damage.ExpectedHits() > 0 {
-			c.remaining = max(1, math.Floor(min(c.power, s["CryPowerLimit"])/step))
+		extra := f.breakCryIce(g)
+		power := g.cryPower(c.power)
+		if c.eligible && power > 0 && g.damage.ExpectedHits() > 0 {
+			c.remaining = max(1, math.Floor(min(power, s["CryPowerLimit"])/step)) + extra
 			c.waves = s["CryAftershocks"]
 			c.bonus = s["CryAftershockMorePct"]
 			c.savedChance = g.bonus("SaveExertion")

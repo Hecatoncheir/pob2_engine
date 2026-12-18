@@ -22,6 +22,8 @@ type followup struct {
 }
 
 type scheduledAttack struct {
+	cryEcho         int
+	iceFragment     bool
 	orderMultiplier float64
 	order           *minionOrder
 	anvil           bool
@@ -201,6 +203,10 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.cryEcho > 0 {
+		f.repeatCry(e.hit, e.cryEcho)
+		return
+	}
 	if e.order != nil {
 		f.resolveOrder(e.order)
 		return

@@ -109,6 +109,7 @@ func (p *rotationPlan) prepareCombatSupports(m build.Model, r *calculation.Resul
 		f.preparePower(m, r, g)
 		f.prepareBurn(m, r, g)
 		g.support.cry.setup(g)
+		f.prepareCryEcho(g, m, r)
 		if trackWeaponStates(g) {
 			f.gems.track = true
 		}

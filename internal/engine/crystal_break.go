@@ -19,8 +19,8 @@ func (v *crystalPlan) breakIce(f *fight, p pulseStream) bool {
 	for range n {
 		v.stock.take(f.now, v.cooldown)
 		v.shards.casts++
-		if !v.miss && f.now+v.fragmentDelay <= f.seconds+timeEpsilon {
-			f.queueAttack(scheduledAttack{hit: v.shards.hit, at: f.now + v.fragmentDelay, factor: 1})
+		if !v.miss && (v.cry || f.now+v.fragmentDelay <= f.seconds+timeEpsilon) {
+			f.queueAttack(scheduledAttack{iceFragment: true, hit: v.shards.hit, at: f.now + v.fragmentDelay, factor: 1})
 		}
 	}
 	f.gems.add("IceFragmentsCreated", float64(n))

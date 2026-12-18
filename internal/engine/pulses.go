@@ -13,6 +13,8 @@ type pulsePlan struct {
 	limit                     int
 }
 type pulseStream struct {
+	selfFactor      float64
+	expire          bool
 	crystal         *crystalPlan
 	start           float64
 	volley          int
@@ -93,6 +95,9 @@ func (f *fight) replaceStreams(g *damageGroup, start float64) {
 	}
 }
 func (p pulseStream) pending(seconds float64) bool {
+	if p.crystal != nil && p.crystal.cry {
+		return p.count > 0
+	}
 	return (p.count > 0 || p.at < p.end-1e-9) && p.at <= seconds+1e-9
 }
 func (f *fight) nextPulse(limit float64) float64 {
@@ -135,7 +140,7 @@ func (f *fight) processPulses() {
 
 func (f *fight) deliver(p pulseStream) {
 	if p.crystal != nil {
-		if !p.crystal.breakIce(f, p) {
+		if p.expire || !p.crystal.breakIce(f, p) {
 			return
 		}
 		p.group.explodingIce = true
@@ -145,6 +150,10 @@ func (f *fight) deliver(p pulseStream) {
 		f.volley(p, p.group.pulses.effigy)
 		return
 	}
+	f.pulseHits(p)
+}
+
+func (f *fight) pulseHits(p pulseStream) {
 	for range max(1, p.count) {
 		if f.steps >= eventLimit {
 			return
