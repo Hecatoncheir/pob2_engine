@@ -155,11 +155,10 @@ func (f *fight) passiveAdvance(to float64) {
 	}
 	for p.kills < int(math.Floor(to*p.killRate+timeEpsilon)) {
 		p.kills++
-		f.awardKill(p.bounty, true)
-		f.rage.restore(p.killRage)
-		f.life.restore(p.perKill)
+		f.playerKill(to)
 	}
 	if p.bountyLate > 0 {
+		f.delayedRepeat(to)
 		for p.delayedBounties < int(math.Floor((to-4)*p.killRate+timeEpsilon)) {
 			p.delayedBounties++
 			f.awardKill(p.bountyLate, false)
@@ -229,12 +228,7 @@ func (f *fight) passiveHit(g *damageGroup, scale float64) float64 {
 		crit = increased
 	}
 	p.surge.add(f.now+8, hit*crit/100*p.surgeOnCrit)
-	if p.intimidateChance > 0 {
-		active := p.intimidate.probability(f.now)
-		scale *= 1 + active*p.intimidatePct/100
-		p.stats["IntimidatedExpectedHits"] += hit * active
-		p.intimidate.add(f.now+4, p.intimidateChance*hit)
-	}
+	scale = f.intimidateHit(hit, scale)
 	return p.archonHit(g, f.now, scale)
 }
 
@@ -266,4 +260,19 @@ func (f *fight) ancestor(g *damageGroup, factor float64) float64 {
 		return factor * 1.6
 	}
 	return factor * 1.3
+}
+
+func (f *fight) intimidateHit(hit, scale float64) float64 {
+	p := &f.passive
+	if p.intimidateChance > 0 || f.now < f.gems.finishing.intimidated.end {
+		active := p.intimidate.probability(f.now)
+		if f.now < f.gems.finishing.intimidated.end {
+			active = 1
+		}
+		scale *= 1 + active*p.intimidatePct/100
+		p.stats["IntimidatedExpectedHits"] += hit * active
+		p.intimidate.add(f.now+4, p.intimidateChance*hit)
+	}
+
+	return scale
 }

@@ -19,6 +19,9 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"offeringOverlaps", "Шипы подношений в области попадания повторных чар", "integer", 0, 20},
+	{"furiousRemnantDelay", "Задержка подбора остатков Багрового пира, с", "float", 0, 120},
+	{"outsideStandardBuff", "Герой за пределами усиления штандарта", "check", 0, 1},
 	{"markedMissingLife", "Недостающее здоровье отмеченной цели", "integer", 0, 1000000000},
 	{"markedPhysicalDot", "Другой физический урон по отмеченной цели в секунду", "float", 0, 1000000000},
 	{"markDeathSeconds", "Время до гибели отмеченной цели, с", "float", 0, 120},

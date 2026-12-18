@@ -91,6 +91,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.damage = g.empoweredCritical(g.damage, factor)
 	g.damage = f.grantHit(g, g.lightningShot(g.damage))
 	f.applyChainBuffs(g, factor)
+	f.standardLightning(g)
 	f.rewards.fireAttack(g, f.now, factor)
 	f.strikeImpale(g)
 	boost := f.vampiricBoost(g, factor)
@@ -102,6 +103,8 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.applyRiven(g)
 	f.consumeGemStates(g)
 	ignited := f.burnBeforeHit(g)
+	f.trackFinishing(g, bleedChance, bleedMore)
+	f.revelryHit(g, bleedChance, bleedMore)
 	f.trackMarkedBleed(g, bleedChance, bleedMore)
 	f.recordPhysicalHit(g)
 	prior := f.stack(g)
@@ -117,6 +120,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	}
 	f.drainBoosted(g, g.damage, boost)
 	if g.automatic {
+		f.runeContact(g)
 		frozen := f.frost.hit(g.damage, f.now, f.seconds)
 		if frozen {
 			f.charges.frozen(f.now)
@@ -785,6 +789,7 @@ func (f *fight) readyWithCharges(g *damageGroup) bool {
 func (f *fight) strikeRepeats(g *damageGroup, plan strikePlan, i, rapid int) {
 	if i == 0 {
 		f.cascadeStrike(g, plan.factor)
+		f.cascadeOfferings(g, plan.factor)
 		f.repeatBarrage(g, plan.factor)
 		for range rapid {
 			f.strike(g, plan.factor*(1+g.bonus("RepeatDamage")/100))

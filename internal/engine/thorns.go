@@ -177,6 +177,9 @@ func (f *fight) barbedHit(g *damageGroup) {
 }
 
 func (b *barbSequence) strike(f *fight, g *damageGroup) {
+	if b.hit == nil {
+		return
+	}
 	n := b.charges(f, g.damage.ExpectedHits())
 	if n == 0 {
 		return

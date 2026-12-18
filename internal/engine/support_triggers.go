@@ -70,6 +70,7 @@ type combatGains struct {
 }
 
 type hitProcs struct {
+	aligned                        bool
 	igniteExtra, shockExtra        float64
 	enabled                        bool
 	crit, shock, opening, incision remainder
@@ -184,6 +185,10 @@ func (f *fight) buildStun(g *damageGroup) {
 	if g.damage.Stats["CannotStun"] > 0 || g.damage.Stats["CanPin"] > 0 {
 		return
 	}
+	if f.crushAligned(g) {
+		f.heavyStun(g)
+		return
+	}
 	w.stun += g.damage.HeavyStun(g.damage.DirectHits(), clientmeta.HasTag(g.id, "Melee"), clientmeta.HasTag(g.id, "Projectile"))
 	if w.stun < w.threshold {
 		return
@@ -195,6 +200,7 @@ func (f *fight) heavyStun(g *damageGroup) {
 	w := &f.gains
 	w.stun = 0
 	w.stuns++
+	f.intimidateAligned(g)
 	if a := f.chainState.bloodMark; a != nil {
 		a.consumeMark(f, true)
 	}

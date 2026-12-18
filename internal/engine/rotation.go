@@ -184,10 +184,13 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	if len(plan.groups) > 0 {
 		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
 		plan.fight.startDefence(m, &r)
+		plan.fight.setupStandards(c, m, &r)
 		plan.preparePets(&r)
 		plan.preparePillars(m, &r)
 		plan.fight.setupRevival(m, &r, plan.groups)
 		plan.prepareBarbs(m, &r)
+		plan.prepareSalvage(m, &r, target)
+		plan.prepareCascades(m, &r)
 		plan.prepareGround(&r)
 		plan.prepareSpectral(&r)
 	}

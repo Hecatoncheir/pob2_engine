@@ -18,6 +18,7 @@ const (
 )
 
 type offeringState struct {
+	overlap       int
 	available     int
 	spikeLife     float64
 	windows, pain []offeringWindow
@@ -36,6 +37,7 @@ type ritualEnd struct {
 }
 
 func (t *gemTimeline) setupOfferings(m build.Model) {
+	t.offers.overlap = int(configured(m, "offeringOverlaps", 0))
 	t.offers.available = int(configured(m, "offeringSkeletons", 0))
 	t.offers.spikeLife = configured(m, "offeringSpikeLifetime", math.Inf(1))
 }

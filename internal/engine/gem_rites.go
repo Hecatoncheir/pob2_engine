@@ -69,6 +69,8 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	finishing                   finishingState
+	standards                   standardState
 	chargeGifts                 []*chargeGift
 	night                       darknessState
 	gifts                       ritualGifts

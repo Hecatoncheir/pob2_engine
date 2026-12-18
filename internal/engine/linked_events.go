@@ -64,6 +64,10 @@ func (k *killEvents) process(f *fight) {
 		return
 	}
 	k.next += k.interval
+	k.reward(f)
+}
+
+func (k *killEvents) reward(f *fight) {
 	f.remnants.kill(f)
 	f.createWardDrop(true)
 	f.chainKill()

@@ -68,7 +68,9 @@ func (f *fight) receiveDefence() {
 	shield, hits := p.shield, d.hits
 	if p.life > 0 && f.now+1e-9 >= d.next {
 		life := p.life
+		restore := f.armourForHit(d.stats)
 		f.receiveAttack(d)
+		restore()
 		p.life = f.consumeSelfBlood(life, p.life)
 	}
 	f.lostFullShield(shield)
@@ -77,6 +79,7 @@ func (f *fight) receiveDefence() {
 	s["IncomingLifeLost"] += max(0, f.life.current+1-p.life)
 	f.mana.current, f.life.current = p.mana, max(0, p.life-1)
 	if p.life > 0 && d.hits > hits {
+		f.returnThorns()
 		f.fromIncoming(max(0, shield-p.shield))
 	}
 	if p.life <= 0 {

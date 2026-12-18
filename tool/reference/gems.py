@@ -78,6 +78,8 @@ def equip(doc, weapon, key=""):
     }
     if key == "LiguriumSelfSacrificePlayer":
         gear["Helmet"] += "\n+700 to maximum Energy Shield"
+    if key in {"ScavengedPlating", "CulturalBannerKarui"}:
+        gear["Helmet"] = gear["Helmet"].replace("Shabby Hood", "Iron Crown") + "\n+100 to Armour"
     if weapon in WEAPONS:
         gear["Weapon 1"] = WEAPONS[weapon]
     if weapon == "off_hand_spear":
@@ -343,6 +345,15 @@ def support_conditions(doc, key):
     if key in {"EmpoweredSparks", "EmpoweredSparksTwo"}:
         extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
         params = {"enemyLifePct": 5, "grantedProjectilesOnTarget": 2}
+    if key == "Syzygy":
+        for field in ("enemyBrokenArmour", "enemyIgnited", "enemyPrimedForStun"):
+            ET.SubElement(doc.find(".//ConfigSet"), "Input", name=field, boolean="true")
+        params = {"physicalHit": 100, "incomingInterval": 1}
+    if key == "Tear":
+        params["baseKills"] = 6
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyBleeding", boolean="true")
+    if key == "KulemaksDominion":
+        params["offeringOverlaps"] = 1
     if key == "GreatwolfsBane":
         params["grantedProjectilesOnTarget"] = 2
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyPrimedForStun", boolean="true")
@@ -419,7 +430,10 @@ def build(main, profile, support=None, level=10):
     if key == "AscendancyTimeSnap":
         extra_skill(doc, "Metadata/Items/Gems/SkillGemFrostBomb")
     if key in granted_cases.SPELL_PAIRS:
-        extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
+        partner = "Gem/SkillGemFireball"
+        if support and support["id"].endswith("SupportGemKulemaksDominion"):
+            partner = "Gems/SkillGemIceNova"
+        extra_skill(doc, "Metadata/Items/" + partner)
     if key == "Sacrifice":
         extra_skill(doc, "Metadata/Items/Gem/SkillGemProfaneRitual")
     if key in {"PainOffering", "Sacrifice", "EternalMarch"}:

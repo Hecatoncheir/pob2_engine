@@ -33,6 +33,7 @@ func (a *actionSeries) reactionPart(effect clientmeta.Action, part clientmeta.Pa
 	h := &damageGroup{id: part.ID, index: a.owner.index, automatic: true, grantedAttack: true}
 	h.damage = native.SkillDamage{Target: singleTarget(base.Target), Mods: slices.Clone(base.Mods), Stats: map[string]float64{"SequencePart": 1, "HitChance": 100}}
 	if a.kind == "pool" {
+		h.damage.DotType = "Physical"
 		scale := base.Mods.Resolve("Damage", modifier.Scope{"physical": true, "dot": true, "area": true})
 		dot := scale.Apply(part.Value(a.level, "base_physical_damage_to_deal_per_minute")/60, modifier.Exact)
 		h.actor = &actorHit{dot: dot * max(0, 1-base.Target.Resist["Physical"]/100)}
@@ -64,6 +65,9 @@ func (a *actionSeries) flatPart(d *native.SkillDamage, effect clientmeta.Action,
 	}
 	s := d.Stats
 	s["AshOnHit"] = p.Value(a.level, "cover_in_ash_on_hit_%")
+	if a.kind == "rune" {
+		a.runeEffect(d, p)
+	}
 	v := calculation.Result{Modifiers: d.Mods}
 	addCritical(&v, p.Critical[a.level]/100, "sequence."+p.ID)
 	d.Mods = v.Modifiers

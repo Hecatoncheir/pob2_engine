@@ -462,7 +462,7 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 }
 
 func (p *rotationPlan) prepareWithoutTraps(m build.Model, r *calculation.Result) {
-	if m.Config["engulfedKills"].Value == "true" || needsKillEvents(p.manual) || p.fight.chainState.kills || r.Stats["WardRemnantGain"] > 0 || r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
+	if r.Stats["FuriousRage"] > 0 || m.Config["engulfedKills"].Value == "true" || needsKillEvents(p.manual) || p.fight.chainState.kills || r.Stats["WardRemnantGain"] > 0 || r.Stats["ManaRecoveryOnKill"] > 0 || r.Stats["LifeRemnantGain"] > 0 || r.Stats["LifeOnKillPct"] > 0 || r.Stats["ManaOnCriticalKill"] > 0 || r.Modifiers.Resolve("LifeGainKill", nil).Known || r.Modifiers.Resolve("ManaGainKillPct", nil).Known {
 		r.Stats["LifeOnKill"] = math.Floor(r.Stats["Life"] * r.Stats["LifeOnKillPct"] / 100)
 		p.fight.hazards.kills.prepare(m, r, p.manual)
 	}

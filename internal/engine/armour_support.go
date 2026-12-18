@@ -139,6 +139,7 @@ func (f *fight) applyBreak(g *damageGroup, amount float64) {
 	if !a.apply(f.now, amount, b.duration) {
 		return
 	}
+	f.scavengePlating()
 	a.effects.Cold = b.cold
 	a.effects.Lightning = b.lightning
 	a.effects.SmeltingPct = min(20, a.effects.SmeltingPct+b.smelting)

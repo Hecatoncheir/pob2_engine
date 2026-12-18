@@ -12,6 +12,12 @@ import (
 // Каждая операция принадлежит усиленной группе. Параметры, зависящие от
 // нескольких строк одной поддержки, вычисляются после чтения всех строк.
 var parameterOps = map[string]supportOp{
+	"on_kill_effect_occur_twice_chance_%_vs_bleeding_enemies":                                               flat("BleedingKillRepeat"),
+	"crushing_blow_vs_ignited_and_fully_armour_broken":                                                      fixed("AlignedCrush", 1),
+	"intimidate_on_heavy_stun_vs_ignited_and_fully_armour_broken":                                           fixed("AlignedIntimidate", 1),
+	"active_skill_show_stars_aligned":                                                                       metric("StarsAlignedMarker"),
+	"cascadeable_spells_occur_from_offering":                                                                fixed("OfferingCascade", 1),
+	"cascadeable_offering_support_offering_casted_spell_damage_+%_final":                                    flat("OfferingCascadeMore"),
 	"support_deaths_fury_gain_x%_of_darkness_consumed_as_rage":                                              together(flat("DarkRagePct"), fixed("UsesRage", 1)),
 	"support_dark_torture_darkness_cost":                                                                    flat("DarkAmbushCost"),
 	"skill_count_as_consuming_darkness_amount_+%_final":                                                     flat("DarkAmbushMore"),

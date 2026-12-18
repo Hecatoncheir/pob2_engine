@@ -4,6 +4,8 @@ import xml.etree.ElementTree as ET
 
 # Ни одно внешнее событие не включается в пользовательских сборках автоматически.
 GIFT_PAIRS = {
+    "ScavengedPlating": ("mace", "Gems/SkillGemArmourBreaker"),
+    "SanguineRevelry": ("mace", "Gems/SkillGemArmourBreaker"),
     "CloakOfDarkness": ("mace", "Gems/SkillGemArmourBreaker"),
     "Eclipse": ("mace", "Gems/SkillGemArmourBreaker"),
     "EngulfInDarknessFromHitWithChaosSkills": ("mace", "Gems/SkillGemEssenceDrain"),
@@ -31,6 +33,8 @@ GUARDS = {
 }
 
 EVENTS = {
+    "ScavengedPlating": {"hitChance": 100, "enemyArmour": 30, "enemyRare": True, "physicalHit": 80, "incomingInterval": 1, "incomingMelee": True},
+    "SanguineRevelry": {"hitChance": 100, "enemyBleeding": True, "physicalHit": 100, "incomingInterval": 1},
     "NullTrap": {"trapKillsPerSecond": 1, "engulfedKills": True, "hitChance": 100},
     "GrimBargain": {"critChance": 100},
     "CloakOfDarkness": {"inStealth": True, "initialDarkness": 30, "incomingInterval": 1, "physicalHit": 100},

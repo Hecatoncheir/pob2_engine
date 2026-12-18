@@ -171,6 +171,7 @@ func (a *actionSeries) addFlat(g *damageGroup, factor float64) {
 
 func (f *fight) chainKill() {
 	f.explodeDarkness(true)
+	f.furiousRemnant(true)
 	for _, a := range f.chainState.active {
 		if a.kind == "infernal" && f.now < a.expires {
 			at := f.now + a.root("infernal_cry_explosion_delay_ms")/1000

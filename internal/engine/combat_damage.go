@@ -58,6 +58,9 @@ func (p *damageProfile) addEffects(g *damageGroup, dot, bleed, poison, ignite fl
 		if g.dot != nil {
 			parts = g.dot.parts
 		}
+		if g.actor != nil && g.damage.DotType != "" {
+			parts.Add(g.damage.DotType, g.actor.dot)
+		}
 		parts.Add(g.damage.DotType, g.damage.OngoingDPS())
 		p.ongoing.AddScaled(scaledParts(parts, dot), 1)
 	}

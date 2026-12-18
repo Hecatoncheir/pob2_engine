@@ -72,7 +72,7 @@ STANDARDS = {"CulturalBanner" + k for k in ("Maraketh", "Karui", "Vaal", "Kalguu
 for skill in STANDARDS:
     WEAPONS[skill] = "mace"
     ATTACKS[skill] = "Gem/SkillGemWarBanner"
-    INPUTS[skill] = {"initialGlory": 100, "enemyPower": 10}
+    INPUTS[skill] = {"initialGlory": 100, "enemyPower": 10, "physicalHit": 100, "incomingInterval": 1}
 INPUTS["CulturalBannerKalguur"]["runeContact"] = True
 INPUTS["CulturalBannerMaraketh"]["bannerCrossed"] = True
 INPUTS["CulturalBannerKarui"]["warcryPower"] = 30

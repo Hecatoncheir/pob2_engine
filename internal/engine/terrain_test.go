@@ -44,6 +44,9 @@ func (item terrainExample) run(t *testing.T, level int) calculation.Result {
 		id := "Metadata/Items/" + name
 		s := build.Gem{ID: id, Level: level, Enabled: true}
 		data := gem{ID: id}
+		if name == "Gems/SkillGemIceNova" {
+			data.Damage = map[int][]any{10: {"cold", 34., 51.}}
+		}
 		if name == "Gem/SkillGemFireball" {
 			data.Damage = map[int][]any{10: {"fire", 66., 99.}}
 		}
