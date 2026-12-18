@@ -39,6 +39,7 @@ type chargePool struct {
 }
 
 type chargeSet struct {
+	upkeep                                  chargeUpkeep
 	mana                                    *poolBudget
 	maxMana                                 float64
 	surge                                   surgeState
@@ -51,6 +52,7 @@ type chargeSet struct {
 
 func (c *chargeSet) setup(m build.Model, r *calculation.Result, groups []*damageGroup) {
 	c.surge.setup(m, r)
+	c.upkeep = newChargeUpkeep(r.Stats)
 	c.pools[frenzy].nextDeflect = r.Stats["StyleFirstDeflect"]
 	c.pools[frenzy].deflectPeriod = r.Stats["StyleDeflectPeriod"]
 	c.primed = m.Config["enemyPrimedForStun"].Value == "true"
@@ -153,13 +155,19 @@ func (p *chargePool) advanceWithSurge(now float64, v *surgeState) {
 
 func (c *chargeSet) advance(now float64) {
 	c.now = now
-	for i := range c.pools {
-		c.pools[i].advanceWithSurge(now, &c.surge)
-	}
+	c.upkeepUntil(now)
+	c.advancePools(now)
 	c.surge.expire(now)
 }
 
+func (c *chargeSet) advancePools(now float64) {
+	for i := range c.pools {
+		c.pools[i].advanceWithSurge(now, &c.surge)
+	}
+}
+
 func (c *chargeSet) report(s map[string]float64) {
+	c.upkeep.report(s)
 	for i, tag := range chargeNames {
 		p := c.pools[i]
 		key := tag + "Charges"

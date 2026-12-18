@@ -22,6 +22,7 @@ type followup struct {
 }
 
 type scheduledAttack struct {
+	rune            *conductiveRune
 	cryEcho         int
 	iceFragment     bool
 	orderMultiplier float64
@@ -41,7 +42,7 @@ func (g *damageGroup) areaFollowup(p clientmeta.Part) *damageGroup {
 	a := g.series
 	d := g.damage
 	d.Mods = slices.DeleteFunc(slices.Clone(d.Mods), func(x modifier.Modifier) bool {
-		return x.Stat == "Damage.attack" && strings.HasSuffix(x.Source, "."+a.id)
+		return x.Source == bloodHuntSkewer || x.Stat == "Damage.attack" && strings.HasSuffix(x.Source, "."+a.id)
 	})
 	for key, stat := range map[string]string{
 		"active_skill_shock_chance_+%_final":           "ShockChance",
@@ -203,6 +204,10 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.rune != nil {
+		e.rune.activate(f)
+		return
+	}
 	if e.cryEcho > 0 {
 		f.repeatCry(e.hit, e.cryEcho)
 		return

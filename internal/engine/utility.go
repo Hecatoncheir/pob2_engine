@@ -32,6 +32,9 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) > 0
 	case "HeraldOfAshPlayer", "HeraldOfBloodPlayer":
 		return a, len(a.Root.Parts) > 1
+	case "UniqueHeraldOfAshPlayer":
+		a.Root.ID = "HeraldOfAshPlayer"
+		return a, len(a.Root.Parts) > 1
 	}
 	return clientmeta.Chain{}, false
 }
@@ -48,14 +51,22 @@ func (c *Calculator) utilitySkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		source := gemSource(i+1, 1, g)
-		if seen[g.ID] {
+		key := utilityKey(chain, g.ID)
+		if seen[key] {
 			warn(r, source, "Повторное вспомогательное умение не складывается с первым.")
 			continue
 		}
-		seen[g.ID] = true
+		seen[key] = true
 		mods := c.utilitySupports(m, r, group.Gems, i+1, chain.Root.ID)
 		applyUtility(m, r, g, chain, mods, source)
 	}
+}
+
+func utilityKey(chain clientmeta.Chain, id string) string {
+	if chain.Root.ID == "HeraldOfAshPlayer" {
+		return chain.Root.ID
+	}
+	return id
 }
 
 // Прибавки от камней основной группы действуют только внутри неё.

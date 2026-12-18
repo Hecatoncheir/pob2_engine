@@ -44,7 +44,7 @@ func (f *fight) preparePoison(m build.Model, groups []*damageGroup) {
 			g.prepareAcid(int(s["AcidLevel"]))
 		case s["PoisonArrowLevel"] > 0 || s["GasGrenadeLevel"] > 0:
 			g.preparePoisonCloud(int(max(s["PoisonArrowLevel"], s["GasGrenadeLevel"])))
-		case s["GasSeconds"] <= 0:
+		case s["GasSeconds"] <= 0 && g.shattering == nil:
 			continue
 		}
 		f.poison = &poisonSeries{}

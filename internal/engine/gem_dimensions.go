@@ -81,6 +81,11 @@ func applyLimitSupport(r *calculation.Result, skill string, g build.Gem, source 
 		return false
 	}
 	p := chains[0].Root.Parts[0]
+	if p.Has("skill_has_double_limit") && p.Has("randomly_curse_self_on_skill_use") {
+		r.Modifiers.Add("DoubleOrbLimit", modifier.Base, 1, source)
+		warn(r, source, "Предел сфер удвоен. Случайное проклятие на персонаже при создании сферы не рассчитано.")
+		return true
+	}
 	n := p.Stats["base_limit_+"]
 	duration, ok := p.Stats["support_limit_skill_effect_duration_+%_final"]
 	if !ok || n <= 0 || len(p.Stats) != 2 || len(p.Flags)+len(p.Values) != 0 {

@@ -13,6 +13,7 @@ import (
 const (
 	stormfire = "SupportStormfirePlayer"
 	tempo     = "SupportUnsteadyTempoPlayer"
+	beheadOne = "SupportBeheadPlayer"
 	behead    = "SupportBeheadPlayerTwo"
 	crystals  = "SupportHaemocrystalsPlayer"
 	nova      = "SupportBloodNovaPlayer"
@@ -31,9 +32,10 @@ func (v *gemTrigger) prepareCombat(m build.Model, r *calculation.Result, source 
 	switch v.id {
 	case tempo:
 		warn(r, source, "Рассчитан цикл из трёх атак. В таблице нет величин замедления, усиления критического удара и урона.")
-	case behead:
+	case beheadOne, behead:
 		v.rareRate = configured(m, "rareKillsPerSecond", 0)
 		warn(r, source, "Учитываются срок и число похищенных свойств. Сами свойства убитых редких монстров неизвестны.")
+		assumption(r, source, "Заданный темп убийств редких врагов отсчитывается от первого успешного попадания усиленным умением.")
 	case crystals:
 		v.bleeding = m.Config["enemyBleeding"].Value == "true"
 		v.remaining = configured(m, "remainingBleedDamage", 0)
@@ -71,10 +73,12 @@ func (v *gemTrigger) payEvent(f *fight) {
 		key := [3]string{"TempoHobbleUses", "TempoCriticalUses", "TempoDamageUses"}
 		f.gems.add(key[v.phase], 1)
 		v.phase = (v.phase + 1) % 3
-	case behead:
-		if v.rareRate > 0 && v.rareFirst == 0 {
-			v.rareFirst = f.now + 1/v.rareRate
-		}
+	}
+}
+
+func (v *gemTrigger) startStealing(f *fight, g *damageGroup) {
+	if v.rareRate > 0 && v.rareFirst == 0 && g.damage.DamageOnHit() > 0 && v.credit.take(g.damage.ExpectedHits()) > 0 {
+		v.rareFirst = f.now + 1/v.rareRate
 	}
 }
 
@@ -100,10 +104,14 @@ func (v *gemTrigger) stealCount(now float64) float64 {
 	if v.rareFirst <= 0 || now+timeEpsilon < v.rareFirst {
 		return 0
 	}
-	window := v.value("support_executioner_gain_two_rare_monster_mod_on_kill_ms") / 1000
+	count, stat := 2., "support_executioner_gain_two_rare_monster_mod_on_kill_ms"
+	if v.id == beheadOne {
+		count, stat = 1, "support_executioner_gain_one_rare_monster_mod_on_kill_ms"
+	}
+	window := v.value(stat) / 1000
 	total := 1 + math.Floor((now-v.rareFirst)*v.rareRate+timeEpsilon)
 	expired := max(0, 1+math.Floor((now-window-v.rareFirst)*v.rareRate+timeEpsilon))
-	return 2 * (total - expired)
+	return count * (total - expired)
 }
 
 func (f *fight) triggerBlood(v *gemTrigger, g *damageGroup) {

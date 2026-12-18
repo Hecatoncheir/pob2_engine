@@ -14,7 +14,7 @@ import (
 type weaponSequence struct {
 	landed              remainder
 	hits, collapse      int
-	contact, blood      float64
+	contact             float64
 	missFinal, engulfed bool
 }
 
@@ -25,7 +25,7 @@ func hasWeaponSequence(id string) bool {
 	switch id {
 	case "FrozenLocusExplodePlayer", earthrendAction, rainSteelAction, "ShieldChargePlayer", "ShieldThrowPlayer", "ResonatingShieldPlayer":
 		return true
-	case "RapidAssaultPlayer", "BloodHuntPlayer", "GlacialCascadePlayer", "SiphoningStrikePlayer":
+	case "RapidAssaultPlayer", bloodHunt, "GlacialCascadePlayer", "SiphoningStrikePlayer":
 		return true
 	case "WhirlingSlashPlayer", "WhirlwindLancePlayer", "TwisterPlayer", "BladeConduitPlayer", "ThunderousLeapPlayer":
 		return true
@@ -50,6 +50,10 @@ func sequenceStats(r *calculation.Result, skill build.Gem, source, id string) {
 	case "GlacialCascadePlayer":
 		r.Stats["CannotFreeze"] = 1
 		r.Modifiers.Add("CannotFreeze", modifier.Base, 1, source)
+	case bloodHunt:
+		if p.Has("cannot_cause_bleeding") {
+			r.Modifiers.Add("CannotBleed", modifier.Base, 1, bloodHuntSkewer)
+		}
 	case "EtherealKnivesPlayer", "WhirlingBladesPlayer":
 		r.Modifiers.Add("SupportImpales", modifier.Base, val("inflict_impale_X_times_on_hit"), source)
 		r.Modifiers.Add("ImpaleMagnitude", modifier.More, val("active_skill_impale_magnitude_+%_final"), source)
@@ -105,9 +109,8 @@ func (q *weaponSequence) setup(m build.Model, g *damageGroup, a *attackSeries, r
 		assumption(r, source, "По умолчанию цель задевают один обычный всплеск и завершающий шип. Только последний расходует заморозку.")
 	case "SiphoningStrikePlayer":
 		assumption(r, source, "Шок расходуется при попадании один раз. Для повторной волны нужен новый шок. В общей оценке получаемого урона эффект шока усредняется.")
-	case "BloodHuntPlayer":
-		q.blood = configured(m, "initialBloodLoss", 0)
-		assumption(r, source, "Взрыв расходует заданную начальную потерю крови. Дополнительная потеря здоровья показана отдельно от урона попадания.")
+	case bloodHunt:
+		assumption(r, source, "Проверяется запас до пронзания. Взрыв расходует этот запас и снимает прежнее кровотечение. Дополнительная потеря здоровья показана отдельно от урона попадания.")
 	case "ThunderousLeapPlayer":
 		jumpSpeed(g.damage.Stats, a.part.Stats["skill_minimum_use_time_ms"])
 		assumption(r, source, "Ударная волна задевает цель один раз при приземлении.")
@@ -148,10 +151,12 @@ func (f *fight) weaponSequence(g *damageGroup, a *attackSeries, factor float64) 
 		f.rapidAssault(g, a, factor)
 	case "GlacialCascadePlayer":
 		f.cascadeSpike(g, a, factor)
-	case "SiphoningStrikePlayer", "BloodHuntPlayer":
+	case bloodHunt:
+		f.bloodHunt(g, a, factor)
+	case "SiphoningStrikePlayer":
 		f.strikeOnce(g, factor)
 		if q.landed.take(g.damage.ExpectedHits()) >= 1 {
-			f.consumeStrike(g, a, factor)
+			f.siphonStrike(g, a, factor)
 		}
 	case "BladeConduitPlayer":
 		f.strikeOnce(g, factor)
@@ -170,31 +175,15 @@ func sequenceDuration(g *damageGroup, p clientmeta.Part, level int) float64 {
 	return max(0, g.damage.Mods.Resolve("SkillDuration", nil).Apply(p.Value(level, "base_skill_effect_duration")/1000, modifier.Exact))
 }
 
-func (f *fight) consumeStrike(g *damageGroup, a *attackSeries, factor float64) {
-	if a.follow == nil {
+func (f *fight) siphonStrike(g *damageGroup, a *attackSeries, factor float64) {
+	if a.follow == nil || f.gems.shockUntil <= f.now+timeEpsilon {
 		return
 	}
-	if a.id == "SiphoningStrikePlayer" {
-		if f.gems.shockUntil <= f.now+timeEpsilon {
-			return
-		}
-		f.scavengeShards()
-		f.gems.shockUntil = 0
-		f.bolts.shockUntil = 0
-		f.charges.grant(f.now, g, power, 1)
-		f.gems.add("SiphonedShocks", 1)
-	} else {
-		loss := a.sequence.blood
-		if loss < a.part.Stats["blood_hunt_X_blood_loss_consumed_to_explode"] || loss <= 0 {
-			return
-		}
-		a.sequence.blood = 0
-		f.gems.add("BloodHuntLifeLoss", loss*a.other.Stats["blood_hunt_explosion_%_blood_loss_to_deal_as_life_loss"]/100)
-		step := a.other.Value(a.level, "blood_hunt_X_blood_loss_consumed_for_skill_area_of_effect_+%_final")
-		if step > 0 {
-			f.gems.add("BloodHuntAreaPct", min(500, math.Floor(loss/step)*a.other.Stats["blood_hunt_skill_area_of_effect_+%_final_per_X_blood_loss_consumed_up_to_500%"]))
-		}
-	}
+	f.scavengeShards()
+	f.gems.shockUntil = 0
+	f.bolts.shockUntil = 0
+	f.charges.grant(f.now, g, power, 1)
+	f.gems.add("SiphonedShocks", 1)
 	f.followupHit(g, a.follow.normal, factor)
 }
 

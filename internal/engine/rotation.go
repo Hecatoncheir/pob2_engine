@@ -17,6 +17,10 @@ import (
 )
 
 type damageGroup struct {
+	shattering                      *shatteringAttack
+	cyclone                         *cycloneRotation
+	regulationHits                  native.HitParts
+	conductive                      *conductiveRunes
 	squireFire                      float64
 	commandOrder                    *minionOrder
 	explodingIce                    bool
@@ -135,6 +139,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	plan := rotationPlan{fight: budget(m, r.Stats)}
 	plan.fight.gems.setup(m, r.Stats)
+	plan.fight.arena.prepare(m, &r, target)
 	if n := configured(m, "remnantAllies", 0); n > 0 {
 		r.Stats["RemnantAllies"] = n
 	}
@@ -157,6 +162,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.prepareLinked(m, &r, target)
 	plan.fight.frost.applyPresence(r.Stats)
 	plan.fight.prepareRecovery(m, &r, plan.groups)
+	plan.fight.bloodstone.setup(m, &r)
 	plan.fight.openPassives(m, &r, plan.groups)
 	openingDisables(m, &r, events)
 	plan.fight.expression.setup(m, &r)
@@ -396,6 +402,10 @@ func (p *rotationPlan) orderManual(m build.Model, r *calculation.Result) {
 
 func (p *rotationPlan) calculate(r *calculation.Result) {
 	if len(p.groups) == 0 {
+		if p.fight.charges.upkeep.interval > 0 {
+			p.fight.charges.advance(p.fight.seconds)
+			p.fight.charges.report(r.Stats)
+		}
 		return
 	}
 	seconds := cycle(p.manual)
@@ -490,14 +500,21 @@ func (g *damageGroup) prepare() bool {
 // За цикл применяем каждое выбранное умение один раз. Время восстановления
 // идёт и во время других действий. Срабатывания не занимают время ручного применения.
 func cycle(groups []*damageGroup) float64 {
-	var seconds, cooldown float64
+	var seconds float64
 	for _, g := range groups {
 		seconds += g.attackTime()
+	}
+	return rules.Number("cycle_time", seconds, cycleCooldown(groups))
+}
+
+func cycleCooldown(groups []*damageGroup) float64 {
+	var cooldown float64
+	for _, g := range groups {
 		if g.link == nil && g.charge.Kind != "warcry" {
 			cooldown = max(cooldown, g.damage.Stats["Cooldown"])
 		}
 	}
-	return rules.Number("cycle_time", seconds, cooldown)
+	return cooldown
 }
 
 type strongest struct {
@@ -539,7 +556,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 			s["FullPhysicalBonusDPS"] += parts[i].BreakBonus
 		}
 		ongoing := best["dot."+g.id].forGroup(i) * g.dotTaken(s, chaosMultiplier(dot, added, g.damage.DotType))
-		bleed, poison, ignite := best["Bleed"].forGroup(i), best["Poison"].forGroup(i), best["Ignite"].forGroup(i)
+		bleed, poison, ignite := groupBleed(s, g, best["Bleed"].forGroup(i)), best["Poison"].forGroup(i), best["Ignite"].forGroup(i)
 		poison += g.meanPoison(s["RotationSeconds"])
 		poison *= chaosMultiplier(dot, added, "Chaos")
 		ignite *= chaosMultiplier(dot, added, g.damage.IgniteType())
@@ -665,6 +682,10 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	g.applyBurnBonus(&p, s)
 	g.applyLinkedDamage(&p)
 	g.applyArmourToHits(&p, d)
+	if g.armour.seconds == 0 && g.regulationHits.Total() != 0 {
+		p.Hits += g.regulationHits.Total() / s["RotationSeconds"]
+		p.Parts.AddScaled(g.regulationHits, 1/s["RotationSeconds"])
+	}
 	g.barbs.contribute(&p, s["RotationSeconds"])
 	g.addTotemDeaths(&p, s)
 	g.applyExplosion(&p, s)
@@ -807,6 +828,7 @@ func (p *rotationPlan) scheduleDamage(ctx context.Context, c *Calculator, m buil
 	if part.rite != nil && part.rite.id == extraction {
 		part.prepareExtraction(m, r)
 	}
+	c.prepareConductiveRunes(m, r, &part)
 	part.prepareDot(m, r)
 	if part.series != nil && part.series.id == "EarthshatterPlayer" {
 		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)

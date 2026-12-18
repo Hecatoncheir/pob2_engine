@@ -24,6 +24,21 @@ func (d SkillDamage) Scaled(factor float64) SkillDamage {
 	return d
 }
 
+// WithCritical заменяет только средний урон попадания и сохраняет
+// самостоятельный постепенный урон и уже добавленный плоский урон.
+func (d SkillDamage) WithCritical(chance, bonus float64) SkillDamage {
+	old := 1 + d.Stats["CritChance"]*d.Stats["CritBonus"]/10000
+	factor := (1 + chance*bonus/10000) / old
+	d.Stats = maps.Clone(d.Stats)
+	for _, key := range hitTypes {
+		d.Stats[key+"Average"] *= factor
+	}
+	d.Stats["PhysicalAverage"] += d.fixedPhysical * (1 - factor)
+	d.Stats["AverageDamage"] = (d.Stats["AverageDamage"]-d.fixedPhysical)*factor + d.fixedPhysical
+	d.Stats["CritChance"], d.Stats["CritBonus"] = chance, bonus
+	return d
+}
+
 type LeechSource struct {
 	All, Physical, Amount, Speed        float64
 	Elemental, IncludeElemental, Retain bool

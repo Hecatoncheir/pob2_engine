@@ -104,6 +104,7 @@ func (g *damageGroup) hasHitProc() bool {
 func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 	f.bolts.observeShock(g.damage, f.now)
 	f.logHitEffects(g.damage, prior, frozen)
+	f.siphonHit(g, prior, frozen)
 	if frozen {
 		f.fangFrozen(g)
 		f.actionGlory(g, "Freeze")
@@ -120,6 +121,7 @@ func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 	if g.support.procs.enabled {
 		f.hitProcs(g, prior, frozen)
 	}
+	f.ringHollowBell(g)
 }
 
 func (f *fight) hitProcs(g *damageGroup, prior float64, frozen bool) {

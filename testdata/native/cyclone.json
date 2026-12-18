@@ -1,0 +1,73 @@
+{
+  "client": "27398086",
+  "formula": "80",
+  "gem": "SkillGemCyclone",
+  "level": 10,
+  "cases": [
+    {
+      "name": "Двуручный меч",
+      "expected": {
+        "CycloneSpinSeconds": 0.24242424242424242,
+        "Group1CycloneSpins": 41,
+        "Group1Uses": 1,
+        "Group1MainHandHits": 41,
+        "Group1OffHandHits": 0,
+        "FullDPS": 28.7,
+        "RotationManaSpent": 210.33333333333334,
+        "MovementDuringActionPct": 60
+      }
+    },
+    {
+      "name": "Качество 20",
+      "quality": 20,
+      "expected": {"FullDPS": 28.7, "MovementDuringActionPct": 68}
+    },
+    {
+      "name": "Два меча",
+      "weapon": "dual_sword",
+      "expected": {"Group1CycloneSpins": 32, "Group1Strikes": 64, "Group1MainHandHits": 32, "Group1OffHandHits": 32, "FullDPS": 19.2, "CycloneDualSpeedPct": -35}
+    },
+    {
+      "name": "Кровавая стойка",
+      "inputs": {"onBloodStance": true},
+      "expected": {"CycloneBloodWaveInterval": 0.62, "Group1ReadiedWaves": 9, "FullHitDPS": 53, "FullAilmentDPS": 7.5978}
+    },
+    {
+      "name": "Песчаная стойка",
+      "inputs": {"onSandStance": true},
+      "expected": {"CycloneSandDiskDuration": 1.2, "Group1ReadiedDiskHits": 144, "Group1ReadiedWaves": 0, "FullHitDPS": 86.3}
+    },
+    {
+      "name": "Обе стойки",
+      "inputs": {"onSandStance": true, "onBloodStance": true},
+      "expected": {"Group1ReadiedDiskHits": 144, "Group1ReadiedWaves": 9, "FullHitDPS": 110.6, "FullAilmentDPS": 7.5978}
+    },
+    {
+      "name": "Цель сразу покидает диски",
+      "inputs": {"onSandStance": true, "sandDiskContactSeconds": 0},
+      "expected": {"Group1ReadiedDiskHits": 0, "FullDPS": 28.7}
+    },
+    {
+      "name": "Кровавая земля",
+      "inputs": {"onCycloneBloodGround": true},
+      "expected": {"Group1ReadiedWaves": 16, "FullHitDPS": 71.9}
+    },
+    {
+      "name": "Огненная земля",
+      "inputs": {"cycloneGroundElement": 1},
+      "expected": {"CycloneGroundGainPct": 50, "FullHitDPS": 43.05}
+    },
+    {
+      "name": "Остановка канала и повторное начало",
+      "inputs": {"rotationSeconds": 3, "supportChannelSeconds": 1, "onBloodStance": true},
+      "expected": {"CycloneEndSeconds": 0.43636363636363634, "Group1Uses": 3, "Group1CycloneSpins": 8, "Group1ReadiedWaves": 1, "RotationManaSpent": 44.74363636363637}
+    },
+    {
+      "name": "Ожидание маны",
+      "inputs": {"initialMana": 0},
+      "expected": {"Group1CycloneSpins": 40, "Group1FirstHitSeconds": 0.3889469406710787}
+    },
+    {"name": "Один одноручный меч", "weapon": "one_hand_sword", "issues": ["unsupported"]},
+    {"name": "Без оружия", "weapon": "", "issues": ["missing"]}
+  ]
+}

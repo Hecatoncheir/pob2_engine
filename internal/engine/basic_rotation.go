@@ -155,21 +155,29 @@ func (g *damageGroup) handDamage(d native.SkillDamage, other bool, pct float64, 
 		return d
 	}
 	if pct > 0 {
-		d.Mods = slices.Clone(d.Mods)
-		d.Stats = maps.Clone(d.Stats)
-		d.Stats["AttackDamagePct"] = pct
-		for i, v := range d.Mods {
-			if v.Stat == "Damage.attack" && strings.HasSuffix(v.Source, "."+g.series.id) {
-				d.Mods[i].Value = pct - 100
-				break
-			}
-		}
+		d = g.coatingDamage(d, pct)
 	}
 	if ambush {
 		d.Mods = slices.Clone(d.Mods)
 		d.Mods.Add("Damage.attack", modifier.More, 100*(g.basic.ambushFactor-1), "attack.ambush")
 	}
 	return bladeHand(d, other, ambush)
+}
+
+func (g *damageGroup) coatingDamage(d native.SkillDamage, pct float64) native.SkillDamage {
+	d.Mods = slices.Clone(d.Mods)
+	d.Stats = maps.Clone(d.Stats)
+	d.Stats["AttackDamagePct"] = pct
+	if g.cyclone != nil && g.cyclone.bloodCold && g.basic.blood {
+		d.Mods.Add("ColdBleed", modifier.Base, 1, "attack.cyclone.wave")
+	}
+	for i, v := range d.Mods {
+		if v.Stat == "Damage.attack" && strings.HasSuffix(v.Source, "."+g.series.id) {
+			d.Mods[i].Value = pct - 100
+			break
+		}
+	}
+	return d
 }
 
 func (f *fight) strikeHand(g *damageGroup, other bool, factor, bleed, pct float64, ambush bool) {

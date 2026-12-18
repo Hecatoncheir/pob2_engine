@@ -360,6 +360,7 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 		// Средний урон вероятностного взрыва не создаёт гарантированное
 		// вторичное событие (похищение, заряд или запуск дротика).
 		a.addStrike(d, weight)
+		f.arenaHit(g, d, 0, 0, weight)
 		g.strikes += weight
 		g.weight += weight
 		return
@@ -370,6 +371,7 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 		d = guaranteedHit(d)
 	}
 	f.impale(g, &d, act.Parts[index], h)
+	f.arenaHit(g, d, 0, 0, weight)
 	electricUses := 1 + f.hazards.rareUses + int(d.Mods.Resolve("ExtraElectrocuteUses", nil).Base)
 	f.electricHit(g, d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
 	a.addStrike(d, weight)
@@ -519,6 +521,9 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {
+	if !g.shattering.ready(f.bloodstone.current) {
+		return f.seconds
+	}
 	if at := g.cryWait(); at > f.now+timeEpsilon {
 		return at
 	}
@@ -572,6 +577,9 @@ func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {
 }
 
 func (g *damageGroup) canElectrocute() bool {
+	if g.conductive != nil {
+		return g.conductive.hit.hit.damage.Stats["ElectrocuteMultiplier"] > 0
+	}
 	return (g.rite != nil && g.rite.id == voltaicAction) || g.damage.Stats["ElectrocuteMultiplier"]+g.damage.Stats["ElectrocutingRodMS"] > 0
 }
 

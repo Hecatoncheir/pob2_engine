@@ -158,9 +158,11 @@ func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*nat
 		return native.AllocatedWithConditions(m.Class, m.AscendancyID, nodes, choices, r.Modifiers, e.Conditions)
 	}
 	tree, err := allocate()
-	if err == nil && tree.Modifiers.Resolve("VirtuousBarrier", nil).Known {
-		addMotes(m, r)
-		tree, err = allocate()
+	if err == nil {
+		if gem := barrierSkill(m, tree.Modifiers.Resolve("VirtuousBarrier", nil).Known); gem.ID != "" {
+			addMotes(m, r, gem)
+			tree, err = allocate()
+		}
 	}
 	if err != nil || m.Config["combatMode"].Value != "opening" || tree.Totals.EnergyShield <= 0 {
 		return tree, err

@@ -85,7 +85,7 @@ func (p *stormPlan) reportGroups(s map[string]float64) {
 	s["FullHitDPS"] = s["FullDPS"]
 	s["FullDotDPS"], s["FullAilmentDPS"] = 0, 0
 	if p.orb != nil {
-		s["OrbLimit"] = 1 + p.orb.bonus("ElementalLimit") + p.orb.bonus("OrbLimit")
+		s["OrbLimit"] = float64(p.orb.limit())
 	}
 	if p.bolt != nil {
 		if p.bolt.index == 0 {
@@ -113,6 +113,15 @@ func (p *stormPlan) reportGroups(s map[string]float64) {
 		s[g.prefix+"Uses"] += 0
 		s["DPSGroups"]++
 	}
+	if g := p.start.hollowBell.hit; g != nil {
+		prefix := fmt.Sprintf("Group%d", g.index)
+		s[prefix+"ManaCost"] = g.damage.Stats["ManaCost"]
+		s[prefix+"DPS"] += 0
+		s[prefix+"Uses"] += 0
+		s[prefix+"Strikes"] += 0
+		s["TriggeredDPS"] += 0
+		s["DPSGroups"]++
+	}
 	s["RotationManaRegenerated"] = max(0, s["RotationManaRegenerated"]-s["RemnantManaRestored"])
 	if len(p.static) > 0 {
 		s["StaticShocksDPS"] += 0
@@ -125,6 +134,9 @@ func (p *stormPlan) reportGroups(s map[string]float64) {
 func (p *stormPlan) reportConditions(r *calculation.Result) {
 	s := r.Stats
 	assumption(r, "FullDPS", fmt.Sprintf("Одна цель, среднее за %d боёв. В начале печати заполнены. Приоритет умений задаётся в условиях. Срабатывания и повторы не занимают отдельного действия. Позиция, попадания Грозы и подбор сгустков задаются в условиях.", stormTrials))
+	if p.start.hollowBell.hit != nil {
+		assumption(r, "rotation.hollow", "В ротации грозы для волн колокола учитывается прямой урон, в том числе действующий шок цели. Состояния, оглушение и похищение от самих волн здесь остаются вне расчёта.")
+	}
 	if _, known := p.target.Chance["Shock"]; p.target.Threshold == 0 && !known && len(p.static) > 0 {
 		if p.target.Shocked {
 			missing(r, "enemyAilmentThreshold", "Для «Статического шока» укажите порог состояний или шанс наложить шок. Уже имеющийся шок цели не заменяет новое наложение.")
@@ -271,9 +283,11 @@ func (b *stormRun) castNext() {
 		return
 	}
 	speed := s.damage.Stats["Speed"]
+	extra := b.f.charges.speedBonus(s.damageGroup)
 	if b.f.now < b.critUntil {
-		speed *= 1 + b.effectsByStat["RecentCritCast"]/max(1, s.castInc)
+		extra += b.effectsByStat["RecentCritCast"]
 	}
+	speed *= 1 + extra/max(1, s.castInc)
 	cast := 1 / speed
 	if cast <= 0 || b.f.now+cast > b.f.seconds+timeEpsilon {
 		return
@@ -355,6 +369,14 @@ type stormOrb struct {
 	charges              int
 }
 
+func (s *stormSkill) limit() int {
+	limit := 1 + int(s.bonus("ElementalLimit")+s.bonus("OrbLimit"))
+	if s.bonus("DoubleOrbLimit") > 0 {
+		limit *= 2
+	}
+	return limit
+}
+
 func (b *stormRun) place(cast, boost float64) {
 	s := b.orb
 	seals := int(s.bonus("Seals"))
@@ -366,7 +388,7 @@ func (b *stormRun) place(cast, boost float64) {
 	b.lastOrb = b.f.now
 	b.out["UnleashRepeats"] += float64(seals)
 	b.out["OrbsCreated"] += float64(1 + seals)
-	limit := 1 + int(s.bonus("ElementalLimit")+s.bonus("OrbLimit"))
+	limit := s.limit()
 	for i := 0; i <= seals; i++ {
 		power := 1.0
 		if i > 0 {

@@ -24,16 +24,21 @@ func moteLimits(groups []build.Group, base float64) [3]float64 {
 			if !gem.Enabled || gem.ID == barrierGem {
 				continue
 			}
-			for i, n := range clientmeta.SkillAttributes(gem.ID) {
-				if n == 100 {
-					limits[i] += 2
-				} else if n > 0 {
-					limits[i]++
-				}
-			}
+			addMoteCapacity(&limits, clientmeta.SkillAttributes(gem.ID))
 		}
 	}
 	return limits
+}
+
+func addMoteCapacity(limits *[3]float64, attributes [3]int) {
+	for i, n := range attributes {
+		switch {
+		case n == 100:
+			limits[i] += 2
+		case n > 0:
+			limits[i]++
+		}
+	}
 }
 
 func moteCounts(m build.Model, r *calculation.Result, base float64) [3]float64 {
@@ -56,12 +61,28 @@ func moteCounts(m build.Model, r *calculation.Result, base float64) [3]float64 {
 		r.Stats[name] = values[i]
 	}
 	if estimated {
-		assumption(r, "barrier.motes", "Для Барьера добродетели принято максимальное число частиц, если оно не указано. Случайные потери и накопление в бою не моделируются.")
+		assumption(r, "barrier.motes", "Для Барьера добродетели принято максимальное число частиц, если оно не указано.")
 	}
 	return values
 }
 
-func addMotes(m build.Model, r *calculation.Result) {
+func barrierSkill(m build.Model, granted bool) build.Gem {
+	for _, group := range m.Groups {
+		if len(group.Gems) == 0 || group.Gems[0].ID != barrierGem {
+			continue
+		}
+		granted = false
+		if included(group, true) {
+			return group.Gems[0]
+		}
+	}
+	if granted {
+		return build.Gem{ID: barrierGem}
+	}
+	return build.Gem{}
+}
+
+func addMotes(m build.Model, r *calculation.Result, gem build.Gem) {
 	if m.Config["virtuousBarrier"].Value == "false" {
 		return
 	}
@@ -70,10 +91,17 @@ func addMotes(m build.Model, r *calculation.Result) {
 		warn(r, "skill.VirtuousBarrier", "Нет данных для расчёта частиц Барьера добродетели.")
 		return
 	}
-	stats := actions[0].Root.Parts[0].Stats
-	values := moteCounts(m, r, stats["skill_specific_stat_description_mode"])
+	a := actions[0].Root
+	p := a.Parts[0]
+	values := moteCounts(m, r, p.Stats["skill_specific_stat_description_mode"])
+	if interval := p.Value(gem.Level, "base_active_skill_buff_stack_gain_frequency_ms"); interval > 0 {
+		r.Stats["MoteGainInterval"] = interval / 1000
+	}
+	assumption(r, "barrier.motes", "Бонусы Барьера добродетели рассчитаны для этого количества частиц. Случайное получение частицы и потеря при попадании не изменяют их в ротации.")
 	add := func(key, stat string, count float64) {
-		r.Modifiers.Add(key, modifier.Increase, stats["gem_barrier_"+stat]*count, "skill.VirtuousBarrier")
+		stat = "gem_barrier_" + stat
+		value := p.Value(gem.Level, stat) + a.QualityBonus(gem.Quality, stat)
+		r.Modifiers.Add(key, modifier.Increase, value*count, "skill.VirtuousBarrier")
 	}
 	add("Life", "red_grants_maximum_life_+%", values[0])
 	add("Evasion", "green_grants_evasion_rating_+%", values[1])

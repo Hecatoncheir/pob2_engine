@@ -97,10 +97,19 @@ func finalSkillCosts(r *calculation.Result) {
 	if blood {
 		life += amount
 	}
+	continuous := s["CycloneSpinSeconds"] > 0
 	if life > 0 {
-		s["LifeCost"] = mods.Resolve("SkillLifeCost", nil).Apply(life/max(.01, 1+general/100), modifier.Floor)
+		rounding := modifier.Floor
+		if continuous {
+			rounding = modifier.Exact
+		}
+		s["LifeCost"] = mods.Resolve("SkillLifeCost", nil).Apply(life/max(.01, 1+general/100), rounding)
 	}
 	mana := max(0, amount*(1-convert)) / max(.01, 1+efficiency/100)
+	if continuous {
+		s["ManaCost"] = mana
+		return
+	}
 	s["ManaCost"] = math.Floor(math.Nextafter(mana, math.Inf(1)))
 }
 

@@ -40,15 +40,13 @@ func resourceCondition(r *calculation.Result, key, text string) bool {
 func addResources(m build.Model, r *calculation.Result) {
 	free := chosenKalguur(m, r)
 	for i, g := range m.Groups {
-		if i == free {
+		if i == free || !included(g, true) {
 			continue
 		}
-		if g.Enabled && len(g.Gems) > 0 && g.Gems[0].Enabled {
-			if hasSummon(g.Gems[0]) {
-				reserveSummons(m, r, i+1, g.Gems)
-			} else {
-				reserveGroup(r, i+1, g.Gems)
-			}
+		if resource.Skill(g.Gems[0].ID).Has("CreatesSkeletonMinion") {
+			reserveSummons(m, r, i+1, g.Gems)
+		} else {
+			reserveGroup(r, i+1, g.Gems)
 		}
 	}
 	if r.Modifiers.Resolve("EldritchBattery", nil).Known {
@@ -158,9 +156,6 @@ func variableReservation(r *calculation.Result, rule resource.Rule, source, id s
 	if rule.FreeMinions > 0 {
 		warn(r, source, fmt.Sprintf("Бесплатных приспешников — %d. Резерв остальных задайте в условиях расчёта.", rule.FreeMinions))
 		return true
-	}
-	if rule.Has("CreatesSkeletonMinion") {
-		warn(r, source, "Резерв рассчитан за одного приспешника. Для остальных укажите дополнительный резерв духа.")
 	}
 	return false
 }

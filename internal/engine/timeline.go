@@ -89,6 +89,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.applyMark(f.frost.mark.cold(f.now), factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
 	g.damage = g.empoweredCritical(g.damage, factor)
+	g.damage = f.charges.criticalHit(g, g.damage)
 	g.damage = f.grantHit(g, g.lightningShot(g.damage))
 	f.applyChainBuffs(g, factor)
 	f.standardLightning(g)
@@ -107,6 +108,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.trackFinishing(g, bleedChance, bleedMore)
 	f.revelryHit(g, bleedChance, bleedMore)
 	f.trackMarkedBleed(g, bleedChance, bleedMore)
+	f.bloodstone.hit(g)
 	f.recordPhysicalHit(g)
 	prior := f.stack(g)
 	f.recordBurn(g.damage, prior)
@@ -119,6 +121,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		g.damage = original
 		return
 	}
+	f.arenaHit(g, g.damage, bleedChance, bleedMore, 1)
 	f.drainBoosted(g, g.damage, boost)
 	if g.automatic {
 		f.runeContact(g)
@@ -265,6 +268,10 @@ func (f *fight) castTime(g *damageGroup) float64 {
 }
 
 func (f *fight) act(g *damageGroup) {
+	if g.cyclone != nil {
+		f.cycloneStep(g)
+		return
+	}
 	if g.damage.Stats["CoreSeconds"] > 0 {
 		f.castCore(g)
 		return
@@ -277,10 +284,12 @@ func (f *fight) act(g *damageGroup) {
 		f.perforateStep(g)
 		return
 	}
-	cast := f.castTime(g)
+	normal := f.castTime(g)
+	cast := f.charges.skillTime(g, normal)
 	if !f.beginStrike(g, cast) {
 		return
 	}
+	f.charges.upkeep.timeSaved += normal - cast
 	if g.sequence != nil {
 		f.completeSequence(g, cast)
 		return
@@ -449,6 +458,7 @@ func (f *fight) consumeAmmo(g *damageGroup) {
 
 func (f *fight) run(manual, summons []*damageGroup, period float64) {
 	slots := summonSlots(summons)
+	cooldown := cycleCooldown(manual)
 	nextCycle := f.seconds
 	if len(manual) > 0 {
 		nextCycle = 0
@@ -471,10 +481,13 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 		}
 		// Восстановление начинается при оплате. Ожидание маны перед
 		// единственным ручным умением сдвигает и начало следующего цикла.
-		before := f.manaWait
-		nextCycle = f.now + period
-		f.cycle(manual)
-		nextCycle += f.manaWait - before
+		before, start := f.manaWait, f.now
+		f.charges.upkeep.timeSaved = 0
+		skipped := f.cycle(manual)
+		nextCycle = start + max(cooldown, period-skipped-f.charges.upkeep.timeSaved) + (f.manaWait - before)
+		if skipped > 0 && nextCycle <= start+timeEpsilon {
+			nextCycle = f.seconds
+		}
 		if f.hazards.active || f.independent {
 			nextCycle = f.nextUse(manual)
 		}
@@ -501,17 +514,23 @@ func (f *fight) waitForCycle(manual []*damageGroup, summon *summonSlot, command 
 	return nextCycle
 }
 
-func (f *fight) cycle(manual []*damageGroup) {
+func (f *fight) cycle(manual []*damageGroup) float64 {
+	var skipped float64
 	for _, g := range manual {
 		if f.dead || f.now+1e-9 >= f.seconds || f.steps >= eventLimit {
-			return
+			break
 		}
 		f.steps++
+		if !g.shattering.ready(f.bloodstone.current) {
+			skipped += g.attackTime()
+			continue
+		}
 		if !g.bell.ready(f.now) || !f.readyFor(g) {
 			continue
 		}
 		f.act(g)
 	}
+	return skipped
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
@@ -602,7 +621,7 @@ func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	for _, v := range g.events {
-		if v.id == behead {
+		if v.id == behead || v.id == beheadOne {
 			s["BeheadActiveModifiers"] += v.stealCount(seconds)
 		}
 	}
@@ -668,6 +687,8 @@ func (g *damageGroup) reportActions(s map[string]float64, prefix string, seconds
 	if g.basic != nil {
 		g.basic.report(s, g.index)
 	}
+	g.cyclone.report(s, prefix, seconds)
+	g.shattering.report(s, g.index)
 	if g.blades != nil {
 		g.blades.report(s, g, seconds)
 	}

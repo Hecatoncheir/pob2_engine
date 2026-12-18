@@ -10,10 +10,10 @@ import (
 func TestBleedOutcomesAndExpiry(t *testing.T) {
 	var b BleedSeries
 	// Первый удар даёт 20 или 10 урона с равными шансами.
-	b.outcomes([]bleedRoll{{3, 20, .5, 0}, {3, 10, .5, 0}})
+	b.outcomes([]bleedRoll{{end: 3, strength: 20, chance: .5}, {end: 3, strength: 10, chance: .5}})
 	b.advance(1)
 	// Вторая рана слабее критической, но сильнее обычной.
-	b.outcomes([]bleedRoll{{4, 14, 1, 0}})
+	b.outcomes([]bleedRoll{{end: 4, strength: 14, chance: 1}})
 	if got := b.Mean(5); math.Abs(got-(15+17*2+14)/5.) > 1e-8 {
 		t.Fatal(got)
 	}
@@ -21,8 +21,8 @@ func TestBleedOutcomesAndExpiry(t *testing.T) {
 
 func TestBleedMissAndOverlap(t *testing.T) {
 	var b BleedSeries
-	b.outcomes([]bleedRoll{{4, 10, .5, 0}})
-	b.outcomes([]bleedRoll{{4, 10, .5, 0}})
+	b.outcomes([]bleedRoll{{end: 4, strength: 10, chance: .5}})
+	b.outcomes([]bleedRoll{{end: 4, strength: 10, chance: .5}})
 	if got := b.Mean(4); got != 7.5 {
 		t.Fatal(got)
 	}
@@ -48,7 +48,7 @@ func TestBleedEventsRequirePhysicalHit(t *testing.T) {
 
 func TestAggravateOnlyRemainingBleed(t *testing.T) {
 	var b BleedSeries
-	b.outcomes([]bleedRoll{{4, 10, 1, 20}})
+	b.outcomes([]bleedRoll{{end: 4, strength: 10, chance: 1, maximum: 20}})
 	b.advance(1)
 	b.aggravate(.5)
 	b.advance(2)

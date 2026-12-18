@@ -19,6 +19,7 @@ type Item struct {
 type Attack struct {
 	Label, Effect, Weapon, Element string
 	Conversion, Speed              float64
+	SplitConversion                map[string]float64 `json:"-"`
 	Shield                         map[int][5]int
 	Damage                         map[int]int
 }

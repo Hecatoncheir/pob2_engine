@@ -36,9 +36,14 @@ func (b *stormRun) debuff(duration, shock, exposure float64) {
 }
 
 func (b *stormRun) hit(s *stormSkill, power float64, direct bool) {
-	crit := b.roll(s.crit)
+	chance, bonus := s.crit, s.critBonus
+	if b.f.charges.criticalBonus(s.damageGroup) > 0 {
+		pct, effect := b.f.charges.criticalStats(s.damageGroup)
+		chance, bonus = pct/100, effect/100
+	}
+	crit := b.roll(chance)
 	shock, exposure := b.effects()
-	impact := b.damage(s, crit, power*(1+shock/100)*(1+s.mysticMore/100), exposure)
+	impact := b.damage(s, crit, bonus, power*(1+shock/100)*(1+s.mysticMore/100), exposure)
 	b.addDamage(s, impact, direct)
 	lightning := impact.lightning
 	if impact.total() > 0 {
@@ -48,6 +53,7 @@ func (b *stormRun) hit(s *stormSkill, power float64, direct bool) {
 		b.livingBolt(s)
 	}
 	if crit {
+		b.ringHollowBell(s, shock, exposure)
 		b.critical(direct, shock > 0 || b.electrocutedUntil > b.f.now)
 	}
 	if b.shocks(s, lightning) {
@@ -85,7 +91,7 @@ func (b *stormRun) addDamage(s *stormSkill, impact stormImpact, direct bool) {
 	}
 }
 
-func (b *stormRun) damage(s *stormSkill, crit bool, power, exposure float64) stormImpact {
+func (b *stormRun) damage(s *stormSkill, crit bool, bonus, power, exposure float64) stormImpact {
 	extra := 0.0
 	if b.f.now < b.critUntil {
 		extra += b.effectsByStat["RecentCritSpell"]
@@ -97,7 +103,7 @@ func (b *stormRun) damage(s *stormSkill, crit bool, power, exposure float64) sto
 		extra += b.effectsByStat["RecentInfusionSpell"]
 	}
 	if crit {
-		power *= 1 + s.critBonus
+		power *= 1 + bonus
 	}
 	resist := b.target.Resist["Lightning"] - max(0, exposure-b.target.ExposurePct)
 	if crit && s.ignoreCrit {
@@ -163,6 +169,9 @@ func (b *stormRun) applyShock(s *stormSkill) {
 		b.f.effectWindow("shock", b.f.now, b.f.now+s.shockDuration, 1)
 	}
 	b.out["ShocksApplied"]++
+	if !s.minion {
+		siphonRemnant(b.out, "Lightning", 1, b.stats["SiphonLightningChancePct"])
+	}
 	b.out["PeakShockPct"] = max(b.out["PeakShockPct"], s.shock)
 	if duration := s.bonus("ShockExposure"); duration > 0 {
 		b.debuff(duration, 0, s.exposure)

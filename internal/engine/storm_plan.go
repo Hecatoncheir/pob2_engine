@@ -133,6 +133,9 @@ func (p *rotationPlan) setupStorms(ctx context.Context, c *Calculator, m build.M
 }
 
 func (p *stormPlan) accept(g *damageGroup) bool {
+	if p.start.hollowBell.hit == g {
+		return true
+	}
 	if g.minion || g.damage.DotType != "" || !clientmeta.IsSpell(g.id) {
 		return false
 	}

@@ -1,0 +1,94 @@
+{
+  "client": "27398086",
+  "formula": "80",
+  "cases": [
+    {
+      "name": "Нет копий",
+      "expected": {"FullDPS": 0, "Group1Strikes": 0, "Group1ShatteringExplosions": 0, "BloodstoneLancesGained": 0}
+    },
+    {
+      "name": "Четыре копья",
+      "inputs": {"initialBloodstoneLances": 4},
+      "expected": {"FullHitDPS": 21.15, "Group1ShatteringLastAreaPct": 0, "Group1ShatteringLastRadiusMetres": 1.5, "BloodstoneLancesConsumed": 4}
+    },
+    {
+      "name": "Пять копий",
+      "inputs": {"initialBloodstoneLances": 5},
+      "expected": {"FullHitDPS": 23.5, "Group1ShatteringLastAreaPct": 25, "Group1ShatteringLastRadiusMetres": 1.6770509831248424}
+    },
+    {
+      "name": "Девять копий без похищения",
+      "inputs": {"initialBloodstoneLances": 9, "rotationSeconds": 2},
+      "expected": {"FullHitDPS": 164.5, "Group1ShatteringLeechExplosions": 0, "RotationLifeLeechGenerated": 0}
+    },
+    {
+      "name": "Десять копий с похищением",
+      "inputs": {"initialBloodstoneLances": 10, "rotationSeconds": 2},
+      "expected": {"FullHitDPS": 176.25, "PhysicalAverage": 23.5, "FireAverage": 47, "LightningAverage": 47, "ConversionPct.fire": 40, "ConversionPct.lightning": 40, "Group1ShatteringLeechExplosions": 1, "RotationLifeLeechGenerated": 35.25}
+    },
+    {
+      "name": "Половина силы отравления",
+      "inputs": {"initialBloodstoneLances": 10, "poisonChance": 100},
+      "expected": {"FullHitDPS": 35.25, "FullAilmentDPS": 2.82}
+    },
+    {
+      "name": "Качество 20 и предел 30",
+      "quality": 20,
+      "inputs": {"initialBloodstoneLances": 31},
+      "expected": {"FullHitDPS": 82.25, "BloodstoneLancesInitial": 30, "BloodstoneLancesConsumed": 30, "Group1ShatteringBaseRadiusMetres": 1.7, "Group1ShatteringLastAreaPct": 150, "Group1ShatteringLastRadiusMetres": 2.6879360111431225}
+    },
+    {
+      "name": "Промах с расходом копий",
+      "inputs": {"initialBloodstoneLances": 10, "hitChance": 0},
+      "expected": {"Group1ShatteringExplosions": 1, "BloodstoneLancesConsumed": 10, "FullDPS": 0, "RotationLifeLeechGenerated": 0}
+    },
+    {
+      "name": "Граница радиуса",
+      "inputs": {"initialBloodstoneLances": 10, "presenceDistance": 8},
+      "expected": {"Group1ShatteringReachMetres": 8, "Group1ShatteringExplosions": 1}
+    },
+    {
+      "name": "За пределом радиуса",
+      "inputs": {"initialBloodstoneLances": 10, "presenceDistance": 8.01},
+      "expected": {"Group1ShatteringExplosions": 0, "BloodstoneLancesRemaining": 10, "FullDPS": 0}
+    },
+    {
+      "name": "Область присутствия копья",
+      "presence": 60,
+      "inputs": {"initialBloodstoneLances": 10, "presenceDistance": 10},
+      "expected": {"Group1ShatteringReachMetres": 10.119288512538814, "Group1ShatteringExplosions": 1}
+    },
+    {
+      "name": "Без источника копий",
+      "weapon": false,
+      "inputs": {"initialBloodstoneLances": 10},
+      "issues": ["missing"],
+      "expected": {"FullDPS": 0, "Group1ShatteringExplosions": 0}
+    },
+    {
+      "name": "Порог запрещает пустое применение",
+      "inputs": {"shatteringMinLances": 10},
+      "expected": {"FullDPS": 0, "Group1Uses": 0, "Group1ShatteringExplosions": 0}
+    },
+    {
+      "name": "Бросок наполняет цель до предела",
+      "main": "SkillGemPlayerDefaultSpearThrow",
+      "inputs": {"initialBloodstoneLances": 30, "rotationSeconds": 2},
+      "expected": {"BloodstoneLancesGained": 0, "BloodstoneLancesRemaining": 30, "BloodstoneLanceOverflow": 2}
+    },
+    {
+      "name": "Половина попаданий броска",
+      "main": "SkillGemPlayerDefaultSpearThrow",
+      "appendSpite": true,
+      "inputs": {"hitChance": 50},
+      "expected": {"BloodstoneLancesGained": 2, "BloodstoneLancesConsumed": 2, "Group2ShatteringExplosions": 2}
+    },
+    {
+      "name": "Ротация с порогом в десять копий",
+      "main": "SkillGemPlayerDefaultSpearThrow",
+      "appendSpite": true,
+      "inputs": {"rotationSeconds": 12, "shatteringMinLances": 10},
+      "expected": {"BloodstoneLancesGained": 11, "BloodstoneLancesConsumed": 10, "BloodstoneLancesRemaining": 1, "Group2ShatteringExplosions": 1, "Group2ShatteringLastLances": 10}
+    }
+  ]
+}

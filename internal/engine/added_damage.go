@@ -2,6 +2,7 @@ package engine
 
 import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"regexp"
 	"strings"
@@ -67,14 +68,18 @@ func addedRange(mods modifier.List, element string) (float64, float64) {
 	return mods.Resolve("AddedMin", scope).Base, mods.Resolve("AddedMax", scope).Base
 }
 
-func addAttackRanges(r *calculation.Result, w weaponStats, element string, conversion float64, source, item string) {
+func addAttackRanges(r *calculation.Result, w weaponStats, attack clientmeta.Attack, source, item string) {
 	lo, hi := addedRange(r.Modifiers, "physical")
 	w.Min += lo
 	w.Max += hi
-	addRange(r, "physical", w, 1-conversion/100, item)
-	if conversion > 0 {
-		r.Stats["ConversionPct"] = conversion
-		addRange(r, element, w, conversion/100, source+".conversion")
+	converted := attack.Conversion
+	for _, pct := range attack.SplitConversion {
+		converted += pct
+	}
+	addRange(r, "physical", w, 1-converted/100, item)
+	if converted > 0 {
+		r.Stats["ConversionPct"] = converted
+		addConversions(r, w, attack, source)
 	}
 	for _, part := range []string{"cold", "lightning", "fire", "chaos"} {
 		low, high := addedRange(r.Modifiers, part)
@@ -83,5 +88,18 @@ func addAttackRanges(r *calculation.Result, w weaponStats, element string, conve
 		}
 		addRange(r, part, weaponStats{Min: low, Max: high}, 1, source+".added")
 		r.Stats["AddedAttackDamage"] += (low + high) / 2
+	}
+}
+
+func addConversions(r *calculation.Result, w weaponStats, attack clientmeta.Attack, source string) {
+	if attack.Conversion > 0 {
+		addRange(r, attack.Element, w, attack.Conversion/100, source+".conversion")
+	}
+	for _, element := range []string{"fire", "cold", "lightning", "chaos"} {
+		pct := attack.SplitConversion[element]
+		if pct > 0 {
+			addRange(r, element, w, pct/100, source+".conversion")
+			r.Stats["ConversionPct."+element] = pct
+		}
 	}
 }

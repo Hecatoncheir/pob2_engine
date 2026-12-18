@@ -114,11 +114,7 @@ func (d SkillDamage) Calculate(uses float64, out map[string]float64) Contributio
 	d = d.withStacks(rate, out)
 	ignite := d.effect("Ignite", d.IgniteBase(), rules.IgniteSeconds, rules.FlammabilityStep)
 	poison := d.effect("Poison", d.Stats["PhysicalAverage"]+d.Stats["ChaosAverage"], rules.PoisonSeconds, 0)
-	bleedBase := d.Stats["PhysicalAverage"]
-	if d.Mods.Resolve("ElementalBleed", nil).Known {
-		bleedBase += d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
-	}
-	bleed := d.bleed(bleedBase, rules.BleedSeconds)
+	bleed := d.bleed(d.bleedBase(), rules.BleedSeconds)
 	if faster := d.scale("BleedFaster", 1); faster > 1 {
 		bleed.magnitude *= faster
 		bleed.seconds /= faster

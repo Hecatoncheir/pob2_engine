@@ -1,0 +1,115 @@
+{
+  "client": "27398086",
+  "formula": "80",
+  "cases": [
+    {
+      "name": "На границе двух метров",
+      "expected": {"Group1Level": 10, "Group1HollowRadiusMetres": 2, "Group1HollowCooldown": 0.5, "Group1HollowStoredUses": 3, "Group1HollowAverage": 21.85, "Group1HollowStunMultiplier": 2.5, "Group1Uses": 10, "Group1Strikes": 10, "TriggeredDPS": 21.85, "FullDPS": 106.85}
+    },
+    {
+      "name": "Без критических попаданий",
+      "inputs": {"critChance": 0},
+      "expected": {"Group1Uses": 0, "Group1Strikes": 0, "Group1HollowCooldownBlocked": 0, "TriggeredDPS": 0, "FullDPS": 42.5}
+    },
+    {
+      "name": "Пять критов из десяти",
+      "inputs": {"critChance": 50},
+      "expected": {"Group1Uses": 5, "Group1Strikes": 5, "Group1HollowCooldownBlocked": 0, "TriggeredDPS": 8.19375, "FullDPS": 71.94375}
+    },
+    {
+      "name": "Промах волны после крита чарами",
+      "inputs": {"hitChance": 0},
+      "expected": {"Group1Uses": 10, "Group1HollowOutsideRadius": 0, "TriggeredDPS": 0, "FullDPS": 85}
+    },
+    {
+      "name": "Промахи атаки не расходуют применения",
+      "source": "IceStrike",
+      "inputs": {"hitChance": 0},
+      "expected": {"Group1Uses": 0, "Group1Strikes": 0, "TriggeredDPS": 0, "FullDPS": 0}
+    },
+    {
+      "name": "Полный начальный запас",
+      "inputs": {"hitsPerUse": 8, "rotationSeconds": 1},
+      "expected": {"Group1Uses": 3, "Group1Strikes": 3, "Group1HollowCooldownBlocked": 5, "TriggeredDPS": 65.55}
+    },
+    {
+      "name": "Два применения восстанавливаются за секунду",
+      "inputs": {"hitsPerUse": 8, "rotationSeconds": 2},
+      "expected": {"Group1Uses": 5, "Group1Strikes": 5, "Group1HollowCooldownBlocked": 11, "TriggeredDPS": 54.625}
+    },
+    {
+      "name": "Восемь критов в секунду",
+      "inputs": {"hitsPerUse": 8},
+      "expected": {"Group1Uses": 21, "Group1Strikes": 21, "Group1HollowCooldownBlocked": 59, "TriggeredDPS": 45.885, "FullDPS": 725.885}
+    },
+    {
+      "name": "Волны расходуют запас за пределом радиуса",
+      "inputs": {"hitsPerUse": 8, "enemyDistance": 2.01},
+      "expected": {"Group1Uses": 21, "Group1Strikes": 0, "Group1HollowOutsideRadius": 21, "Group1HollowCooldownBlocked": 59, "TriggeredDPS": 0, "FullDPS": 680}
+    },
+    {
+      "name": "Поддержка восстановления I",
+      "support": "Ingenuity",
+      "inputs": {"hitsPerUse": 8},
+      "expected": {"Group1HollowCooldown": 0.3846153846153846, "Group1Uses": 25, "Group1HollowCooldownBlocked": 55, "TriggeredDPS": 54.625}
+    },
+    {
+      "name": "Поддержка восстановления II",
+      "support": "IngenuityTwo",
+      "inputs": {"hitsPerUse": 8},
+      "expected": {"Group1HollowCooldown": 0.35714285714285715, "Group1Uses": 25, "Group1HollowCooldownBlocked": 55, "TriggeredDPS": 54.625}
+    },
+    {
+      "name": "Качество 20 усиливает накопление оглушения",
+      "quality": 20,
+      "expected": {"Group1HollowStunMultiplier": 2.8, "Group1HeavyStunPerSecond": 91.77, "Group1HollowAverage": 21.85, "TriggeredDPS": 21.85, "FullDPS": 106.85}
+    },
+    {
+      "name": "Уменьшенная область не достаёт до цели",
+      "support": "ConcentratedEffect",
+      "inputs": {"enemyDistance": 1.65},
+      "expected": {"Group1HollowRadiusMetres": 1.4142135623730951, "Group1Uses": 10, "Group1HollowOutsideRadius": 10, "TriggeredDPS": 0}
+    },
+    {
+      "name": "Уменьшенная область повышает урон внутри",
+      "support": "ConcentratedEffect",
+      "inputs": {"enemyDistance": 1.4},
+      "expected": {"Group1HollowRadiusMetres": 1.4142135623730951, "Group1HollowOutsideRadius": 0, "Group1Strikes": 10, "TriggeredDPS": 28.405}
+    },
+    {
+      "name": "Колокол без второго умения",
+      "source": null,
+      "expected": {"Group1Uses": 0, "Group1Strikes": 0, "TriggeredDPS": 0, "FullDPS": 0}
+    },
+    {
+      "name": "Талисман не подходит",
+      "weapon": "talisman",
+      "issues": ["missing"],
+      "expected": {"DPSGroups": 1, "FullDPS": 85}
+    },
+    {
+      "name": "Лук не подходит",
+      "weapon": "bow",
+      "issues": ["missing"],
+      "expected": {"DPSGroups": 1, "FullDPS": 85}
+    },
+    {
+      "name": "Криты атак с боевым посохом",
+      "source": "IceStrike",
+      "expected": {"Group1Uses": 14, "Group1Strikes": 14, "TriggeredDPS": 30.59}
+    },
+    {
+      "name": "Криты в отдельной ротации грозы",
+      "source": "OrbOfStorms",
+      "extraSkill": "Arc",
+      "expected": {"StormTrials": 128, "DPSGroups": 3, "Group1Uses": 15, "Group1Strikes": 15, "TriggeredDPS": 32.8125546875, "FullDPS": 208.2178671875}
+    },
+    {
+      "name": "Гроза за пределом радиуса волны",
+      "source": "OrbOfStorms",
+      "extraSkill": "Arc",
+      "inputs": {"enemyDistance": 2.01},
+      "expected": {"StormTrials": 128, "Group1Uses": 15, "Group1Strikes": 0, "Group1HollowOutsideRadius": 15, "TriggeredDPS": 0, "FullDPS": 175.4053125}
+    }
+  ]
+}

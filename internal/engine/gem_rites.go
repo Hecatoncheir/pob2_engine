@@ -30,6 +30,8 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	case eclipseAction, refutationAction, selfSacrificeAction, contingencyAction, echoAction, triskelionAction, mantraAction:
 	case tempestAction, sealAction, voltaicAction, exchangeAction:
 	case riftAction, mirageAction, freezeAction, snapAction, jadeAction:
+	case conductiveRunesAction, stolenRunesAction:
+		describeConductiveRunes(r, skill, a, source)
 	case demonAction, feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
 	case "BoneOfferingPlayer":
 		warn(r, source+".shield", "Защита одного приспешника рассчитана при наличии скелета и заданных ударах. Взрыв щита и гибель шипа не рассчитаны.")
@@ -170,6 +172,8 @@ func (f *fight) castRite(g *damageGroup) {
 		return
 	}
 	switch g.rite.id {
+	case conductiveRunesAction, stolenRunesAction:
+		f.placeConductiveRunes(g.conductive)
 	case demonAction:
 		f.enterDemon(g)
 	case feast, bloodRage, bloodSacrifice, hollowShell:

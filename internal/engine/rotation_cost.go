@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	conductiveLive                         []*conductiveRune
 	gems                                   gemTimeline
 	shieldMisses                           float64
 	rewards                                combatRewards
@@ -93,6 +94,9 @@ type fight struct {
 	manaWait                               float64
 	hazards                                hazardState
 	charges                                chargeSet
+	bloodstone                             bloodstoneLances
+	hollowBell                             hollowBell
+	arena                                  arenaBloodLoss
 	resistance                             float64
 	specials                               []*specialAttack
 
@@ -161,6 +165,7 @@ func (f *fight) advanceResources(now float64) {
 	f.advanceDarkness(now)
 	f.gems.offeringHits(now)
 	f.passiveAdvance(now)
+	f.arena.advance(now)
 	f.now = now
 	f.gems.khatal.expire(now, f.gems.stats)
 	f.gems.khatal.collect(f)
@@ -227,6 +232,9 @@ func (f *fight) report(s map[string]float64) {
 	f.gems.finish(f.seconds)
 	s["RotationSeconds"] = f.seconds
 	f.pulse.report(s)
+	f.bloodstone.report(s)
+	f.hollowBell.report(s)
+	f.arena.report(s, f.seconds)
 	f.flasks.report(s)
 	f.finishPoison(s)
 	f.ground.report(s, f.seconds)

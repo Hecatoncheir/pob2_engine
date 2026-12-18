@@ -141,8 +141,8 @@ func reserveSummons(m build.Model, r *calculation.Result, index int, gems []buil
 	g := leveledSummon(gems, r.Modifiers)
 	count := int(summonCount(m, index, g.ID))
 	rule := resource.Skill(g.ID)
-	if !rule.Has("CreatesSkeletonMinion") {
-		reserveGroup(r, index, gems)
+	if len(resource.Reservations(g.ID)) == 0 {
+		warn(r, gemSource(index, 1, g), "В снимке клиента нет шкалы резерва для этого приспешника. Укажите его резерв дополнительно.")
 		return
 	}
 	list := slices.Clone(gems)

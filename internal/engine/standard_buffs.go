@@ -24,7 +24,7 @@ func (f *fight) setupStandards(c *Calculator, m build.Model, r *calculation.Resu
 	v := &f.gems.standards
 	v.outside = m.Config["outsideStandardBuff"].Value == "true"
 	v.level, v.mods = m.Level, r.Modifiers
-	if r.Stats["PlatingLimit"] > 0 {
+	if r.Stats["PlatingLimit"] > 0 || r.Stats["ChargeRegulationDefenceMorePct"] > 0 {
 		v.encounter, _ = c.encounter(m, &calculation.Result{})
 		return
 	}
@@ -94,6 +94,10 @@ func (a *actionSeries) runeEffect(d *native.SkillDamage, p clientmeta.Part) {
 }
 func (f *fight) runeContact(g *damageGroup) {
 	s := g.damage.Stats
+	if s["ConductiveRuneStrike"] > 0 {
+		f.electricHit(g, g.damage, s["ElectrocuteMultiplier"], 1+f.hazards.rareUses)
+		return
+	}
 	if s["RuneDurationMS"] <= 0 {
 		return
 	}

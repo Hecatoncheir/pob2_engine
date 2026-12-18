@@ -19,7 +19,7 @@ func loadArmourActions() {
 			registerMace(gem, action, "Раскол", "accuracy_range_penalty_+%", "rangePenalty")
 		case "SupportArmourDemolisherPlayer", "SupportArmourDemolisherPlayerTwo":
 			registerArmourSupport(gem, part, "ArmourDemolisher", "breakMore", "support_increased_armour_break_armour_break_amount_+%_final")
-		case "SupportEnduranceChargeOnArmourBreak", "SupportArmourBreakPlayer":
+		case "SupportEnduranceChargeOnArmourBreak", "SupportArmourBreakPlayer", "SupportArmourBreakPlayerTwo", "SupportArmourBreakPlayerThree":
 			registerArmourSupport(gem, part, "EnduranceOnBreak", "breakCharge", "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break")
 		case "SupportExploitWeaknessPlayer":
 			registerArmourSupport(gem, part, "ExploitWeakness", "consumeBreak", "support_gem_consume_enemy_fully_broken_armour_to_gain_damage_+%_final")

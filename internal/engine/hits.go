@@ -67,6 +67,11 @@ func attackDetails(add func(string), id string, level int) {
 			if a.Conversion > 0 {
 				add(fmt.Sprintf("Преобразование физического урона — %g%% · %s", a.Conversion, damageLabel(a.Element)))
 			}
+			for _, element := range []string{"fire", "cold", "lightning", "chaos"} {
+				if pct := a.SplitConversion[element]; pct > 0 {
+					add(fmt.Sprintf("Преобразование физического урона — %g%% · %s", pct, damageLabel(element)))
+				}
+			}
 		}
 	}
 }
@@ -107,6 +112,9 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		warn(r, source, "Оценка одного снаряда при наличии заряда. Использованы шкала основного удара и суммарное преобразование в молнию. Урон самого удара не добавлен.")
 	}
 	main, off := c.held(m, "Weapon 1"), c.held(m, "Weapon 2")
+	if isCyclone(action.Effect) {
+		return cycloneWeapon(m, r, source, g, action, main, off)
+	}
 	if basic, ok := basicLoadouts[action.Weapon]; ok {
 		return basic.hit(m, r, source, g, action, main, off)
 	}
@@ -201,9 +209,10 @@ func passiveWeapon(m build.Model, main, off equipment, kind, skill string) bool 
 }
 
 var weaponNames = map[string]string{
-	"talisman":   "талисман",
-	"concoction": "флакон маны",
-	"dual_axe":   "два одноручных топора", "dual_claw": "два когтя", "dual_mace": "две одноручные булавы",
+	"cyclone_swords": "двуручный меч или два меча",
+	"talisman":       "талисман",
+	"concoction":     "флакон маны",
+	"dual_axe":       "два одноручных топора", "dual_claw": "два когтя", "dual_mace": "две одноручные булавы",
 	"dual_sword": "два одноручных меча", "dual_dagger": "два кинжала", "one_hand_sword": "одноручный меч без щита",
 	"two_hand_sword": "двуручный меч", "sword_shield": "одноручный меч и щит", "off_hand_spear": "копьё во второй руке",
 	"unarmed": "свободная основная рука", "flail": "кистень", "claw": "коготь", "two_hand_axe": "двуручный топор",
@@ -309,7 +318,10 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	addCritical(r, w.Crit, item)
 	r.Stats["AttackDamagePct"] = multiplier
 	r.Stats["AttackSeconds"] = r.Modifiers.Resolve("Seconds", nil).Base
-	addAttackRanges(r, w, a.Element, a.Conversion, source, item)
+	addAttackRanges(r, w, a, source, item)
+	if a.Effect == shatteringSpite {
+		shatteringStats(g, r, source)
+	}
 	if a.Weapon == "crossbow" {
 		return
 	}

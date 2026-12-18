@@ -80,8 +80,16 @@ def equip(doc, weapon, key=""):
         gear["Helmet"] += "\n+700 to maximum Energy Shield"
     if key in {"ScavengedPlating", "CulturalBannerKarui"}:
         gear["Helmet"] = gear["Helmet"].replace("Shabby Hood", "Iron Crown") + "\n+100 to Armour"
+    if weapon == "cyclone_swords":
+        weapon = "two_hand_sword"
     if weapon in WEAPONS:
         gear["Weapon 1"] = WEAPONS[weapon]
+    if key == "ShatteringSpite":
+        gear["Weapon 1"] = (
+            "Rarity: UNIQUE\nAtziri's Contempt\nPronged Spear\n--------\n"
+            "Grants Skill: Level 17 Shattering Spite\n"
+            "Spear Skills inflict a Bloodstone Lance on Hit, up to a maximum of 30 on each target"
+        )
     if weapon == "off_hand_spear":
         gear["Weapon 2"] = WEAPONS["spear"]
     if weapon == "sword_shield":
@@ -149,6 +157,10 @@ FORM_CASES = {
 
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
+    if key == "AscendancyHollowResonance":
+        c["critChance"] = 100
+    if key == "ShatteringSpite":
+        c["initialBloodstoneLances"] = 10
     if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike",
                "GasArrow", "PoisonBurstArrow", "DetonatingArrow"}:
         c["hitChance"] = 100
@@ -216,6 +228,8 @@ def dart_trigger(doc):
 
 
 def weapon_for(key, profile):
+    if key == "AscendancyHollowResonance":
+        return "staff"
     if key == "FrozenLocus":
         return "staff"
     if key in granted_cases.GIFT_PAIRS:
@@ -255,7 +269,7 @@ def prepare_equipment(doc, key, tags, weapon):
     if key == "ScrapCollector":
         weapon = "crossbow"
         extra_skill(doc, "Metadata/Items/Gem/SkillGemGasGrenade")
-    if key == "TempestBell":
+    if key in {"TempestBell", "AscendancyHollowResonance"}:
         extra_skill(doc, "Metadata/Items/Gems/SkillGemIceStrike")
     equip(doc, weapon, key)
 
@@ -474,7 +488,7 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
+    paired = {"VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "AscendancyHollowResonance", "TempestBell", "ScrapCollector", "PainOffering",
               *granted_cases.SPELL_PAIRS, *granted_cases.GIFT_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith("/SkillGemSeismicCry") and doc.find(".//Input[@name='wallSegments']") is not None:

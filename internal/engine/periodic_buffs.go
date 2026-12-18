@@ -21,7 +21,9 @@ func passiveBuff(c clientmeta.Chain) bool {
 		return true
 	case "MetaRemnantsOfKalguurPlayer", "AscendancyMetaRemnantsOfKalguurPlayer":
 		return true
-	case "SorceryWardPlayer", "SirensScalesPlayer", "LeylinesPlayer", "PowerLeylinesPlayer", "AscendancyLeylinesPlayer":
+	case "SorceryWardPlayer", "SirensScalesPlayer", "LeylinesPlayer", "PowerLeylinesPlayer", "AscendancyLeylinesPlayer", "OakswornFlamePlayer":
+		return true
+	case "SiphonElementsPlayer", "BastionOfLightPlayer", "VirtuousBarrierPlayer", "ChargeRegulationPlayer", arenaBlood:
 		return true
 	case "BarkskinPlayer", "MalicePlayer", "AttritionPlayer", "OverwhelmingPresencePlayer", "JaggedEdgePlayer", "CeaselessRagePlayer", "EternalRagePlayer":
 		return true
@@ -57,6 +59,23 @@ func applyPassiveBuff(m build.Model, r *calculation.Result, g build.Gem, a clien
 		wardRemnants(m, r, g, a, local, source)
 	case "SorceryWardPlayer", "SirensScalesPlayer", "LeylinesPlayer", "PowerLeylinesPlayer", "AscendancyLeylinesPlayer":
 		wardBuff(m, r, g, a, source)
+	case "OakswornFlamePlayer":
+		key := "skill_leylines_all_damage_%_to_gain_as_fire"
+		s["OakswornGainFirePct"] = value(key)
+		s["OakswornPathSeconds"] = value("skill_leylines_lifetime_ms") / 1000
+		s["OakswornRespawnSeconds"] = value("skill_leylines_respawn_time_ms") / 1000
+		if m.Config["onOakswornRoots"].Value == "true" {
+			r.Modifiers.Add("GainFire", modifier.Base, value(key), source)
+			assumption(r, source, "Во всех учтённых попаданиях персонаж находится над корнями. Перемещение между корнями задаётся выбором сценария.")
+		}
+	case "SiphonElementsPlayer":
+		siphonElements(r, value, source)
+	case "BastionOfLightPlayer":
+		bastionLight(m, r, value, duration, source)
+	case "ChargeRegulationPlayer":
+		chargeRegulation(r, value, source)
+	case arenaBlood:
+		arenaBloodBuff(r, value, source)
 	case "BarkskinPlayer":
 		applyBarkskin(m, r, duration, value("barkskin_armour_to_gain_as_%_of_energy_shield_lost_to_enemy_hits"), source)
 	case "JaggedEdgePlayer":

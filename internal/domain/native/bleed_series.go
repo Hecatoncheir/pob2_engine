@@ -12,19 +12,23 @@ import (
 type BleedSeries struct {
 	active                     []bleedRoll
 	last, total, activeSeconds float64
+	groups                     map[int]float64
 }
-type bleedRoll struct{ end, strength, chance, maximum float64 }
+type bleedRoll struct {
+	end, strength, chance, maximum float64
+	group                          int
+}
 
 func (b *BleedSeries) Add(d SkillDamage, at, guaranteed, more float64) {
+	b.AddFrom(d, at, guaranteed, more, 0)
+}
+
+func (b *BleedSeries) AddFrom(d SkillDamage, at, guaranteed, more float64, group int) {
 	if d.Mods.Resolve("WitherHitsOnly", nil).Known || d.Mods.Resolve("CannotBleed", nil).Known {
 		return
 	}
 	rules := clientmeta.Ailments()
-	base := d.Stats["PhysicalAverage"]
-	if d.Mods.Resolve("ElementalBleed", nil).Known {
-		base += d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
-	}
-	a := d.bleed(base, rules.BleedSeconds)
+	a := d.bleed(d.bleedBase(), rules.BleedSeconds)
 	if a.seconds <= 0 {
 		return
 	}
@@ -44,10 +48,10 @@ func (b *BleedSeries) Add(d SkillDamage, at, guaranteed, more float64) {
 	end := at + a.seconds
 	high := strength * (1 + rules.MovingBonus/100)
 	b.outcomes([]bleedRoll{
-		{end, a.normal * strength, a.normalChance * (1 - aggravated), a.normal * high},
-		{end, a.normal * high, a.normalChance * aggravated, a.normal * high},
-		{end, a.critical * strength, a.criticalChance * (1 - aggravated), a.critical * high},
-		{end, a.critical * high, a.criticalChance * aggravated, a.critical * high},
+		{end, a.normal * strength, a.normalChance * (1 - aggravated), a.normal * high, group},
+		{end, a.normal * high, a.normalChance * aggravated, a.normal * high, group},
+		{end, a.critical * strength, a.criticalChance * (1 - aggravated), a.critical * high, group},
+		{end, a.critical * high, a.criticalChance * aggravated, a.critical * high, group},
 	})
 }
 
@@ -76,10 +80,35 @@ func (b *BleedSeries) advance(to float64) {
 		next, none, dps := b.window(to)
 		b.activeSeconds += (1 - none) * (next - b.last)
 		b.total += dps * (next - b.last)
+		if b.groups != nil {
+			b.attribute(next - b.last)
+		}
 		b.last = next
 		b.active = slices.DeleteFunc(b.active, func(v bleedRoll) bool { return v.end <= next })
 	}
 	b.last = to
+}
+
+func (b *BleedSeries) attribute(seconds float64) {
+	left := 1.
+	for _, v := range b.active {
+		b.groups[v.group] += v.strength * v.chance * left * seconds
+		left *= 1 - v.chance
+	}
+}
+
+func (b *BleedSeries) TrackGroups() { b.groups = make(map[int]float64) }
+
+func (b *BleedSeries) GroupDamage() map[int]float64 { return b.groups }
+
+func (b *BleedSeries) Consume(now float64) {
+	b.advance(now)
+	b.active = b.active[:0]
+}
+
+func (b *BleedSeries) Damage(now float64) float64 {
+	b.advance(now)
+	return b.total
 }
 
 func (b *BleedSeries) window(stop float64) (next, none, dps float64) {
@@ -132,11 +161,7 @@ func (d SkillDamage) ExpectedBleeds(chance float64) float64 {
 	if d.Mods.Resolve("WitherHitsOnly", nil).Known || d.Mods.Resolve("CannotBleed", nil).Known {
 		return 0
 	}
-	base := d.Stats["PhysicalAverage"]
-	if d.Mods.Resolve("ElementalBleed", nil).Known {
-		base += d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
-	}
-	a := d.bleed(base, clientmeta.Ailments().BleedSeconds)
+	a := d.bleed(d.bleedBase(), clientmeta.Ailments().BleedSeconds)
 	if a.seconds <= 0 {
 		return 0
 	}
@@ -144,6 +169,17 @@ func (d SkillDamage) ExpectedBleeds(chance float64) float64 {
 		return d.ExpectedHits() * min(1, chance/100)
 	}
 	return d.applicationRate(1) * (a.normalChance + a.criticalChance)
+}
+
+func (d SkillDamage) bleedBase() float64 {
+	base := d.Stats["PhysicalAverage"]
+	if d.Mods.Resolve("ElementalBleed", nil).Known {
+		return base + d.Stats["FireAverage"] + d.Stats["LightningAverage"] + d.Stats["ColdAverage"]
+	}
+	if d.Mods.Resolve("ColdBleed", nil).Known {
+		base += d.Stats["ColdAverage"]
+	}
+	return base
 }
 
 // Серия уже продвинута до текущего попадания. Усугубление меняет

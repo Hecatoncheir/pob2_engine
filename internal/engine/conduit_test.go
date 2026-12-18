@@ -76,11 +76,11 @@ func TestStormConduitChaosIsSeparate(t *testing.T) {
 	skill := stormProfile(&damageGroup{damage: native.SkillDamage{Stats: stats}})
 	run := stormRun{stormPlan: &stormPlan{target: native.Target{Resist: map[string]float64{"Chaos": 50}}}}
 	run.f.mana.current = 36
-	if impact := run.damage(skill, false, 1, 0); impact.total() != 120 || impact.lightning != 100 {
+	if impact := run.damage(skill, false, skill.critBonus, 1, 0); impact.total() != 120 || impact.lightning != 100 {
 		t.Fatal(impact)
 	}
 	run.f.mana.current = 35
-	if impact := run.damage(skill, true, 1, 0); impact.total() != 210 || impact.lightning != 200 {
+	if impact := run.damage(skill, true, skill.critBonus, 1, 0); impact.total() != 210 || impact.lightning != 200 {
 		t.Fatal(impact)
 	}
 }

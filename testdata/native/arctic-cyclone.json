@@ -1,0 +1,132 @@
+{
+  "client": "27398086",
+  "formula": "80",
+  "gem": "SkillGemArcticCyclone",
+  "level": 10,
+  "inputs": {
+    "rotationSeconds": 10,
+    "enemyColdResist": 0,
+    "enemyFireResist": 0,
+    "enemyLightningResist": 0,
+    "shockChance": 0,
+    "igniteChance": 0
+  },
+  "cases": [
+    {
+      "name": "Северный вихрь с двуручным мечом",
+      "expected": {"WeaponPhysicalMin": 15, "WeaponPhysicalMax": 25, "CycloneSpinSeconds": 0.24242424242424242, "Group1CycloneSpins": 41, "Group1MainHandHits": 41, "Group1OffHandHits": 0, "ConversionPct": 50, "CycloneBaseColdGainPct": 56, "PhysicalAverage": 3.5, "ColdAverage": 7, "RotationManaSpent": 0, "FullDPS": 43.05}
+    },
+    {
+      "name": "Северный вихрь 20-го уровня",
+      "level": 20,
+      "expected": {"CycloneBaseColdGainPct": 96, "PhysicalAverage": 5.5, "ColdAverage": 16, "Group1CycloneSpins": 41, "FullDPS": 88.15}
+    },
+    {
+      "name": "Северный вихрь с качеством 20",
+      "quality": 20,
+      "expected": {"FullDPS": 43.05, "MovementDuringActionPct": 68}
+    },
+    {
+      "name": "Северный вихрь с локальным холодом меча",
+      "localCold": [15,30],
+      "expected": {"PhysicalAverage": 3.5, "ColdAverage": 19, "FullDPS": 92.25}
+    },
+    {
+      "name": "Северный вихрь с пустым запасом маны",
+      "inputs": {"initialMana": 0},
+      "expected": {"Group1CycloneHeldSeconds": 10, "Group1CycloneSpins": 41, "RotationManaSpent": 0, "FullDPS": 43.05}
+    },
+    {
+      "name": "Северный вихрь в стойке крови",
+      "inputs": {"onBloodStance": true},
+      "expected": {"CycloneBloodWaveInterval": 0.62, "Group1ReadiedWaves": 9, "FullHitDPS": 80.85, "FullAilmentDPS": 11.8188, "FullDPS": 92.6688}
+    },
+    {
+      "name": "Северный вихрь в стойке песка",
+      "inputs": {"onSandStance": true},
+      "expected": {"CycloneSandDiskInterval": 0.333, "CycloneSandDiskHitInterval": 0.15, "CycloneSandDiskDuration": 1.2, "Group1ReadiedDiskHits": 144, "Group1ReadiedWaves": 0, "FullDPS": 122.25}
+    },
+    {
+      "name": "Северный вихрь с обеими стойками в сценарии",
+      "inputs": {"onSandStance": true, "onBloodStance": true},
+      "expected": {"Group1ReadiedDiskHits": 144, "Group1ReadiedWaves": 9, "FullDPS": 171.8688}
+    },
+    {
+      "name": "Северный вихрь с целью вне песчаных дисков",
+      "inputs": {"onSandStance": true, "sandDiskContactSeconds": 0},
+      "expected": {"Group1ReadiedDiskHits": 0, "FullDPS": 43.05}
+    },
+    {
+      "name": "Северный вихрь на кровавой земле без стойки",
+      "inputs": {"onCycloneBloodGround": true},
+      "expected": {"Group1ReadiedWaves": 0, "FullAilmentDPS": 0, "FullDPS": 43.05}
+    },
+    {
+      "name": "Северный вихрь на охлаждённой земле",
+      "inputs": {"cycloneGroundElement": 2},
+      "expected": {"CycloneGroundGainPct": 50, "CycloneBaseColdGainPct": 56, "PhysicalAverage": 3.5, "ColdAverage": 10.5, "FullDPS": 57.4}
+    },
+    {
+      "name": "Северный вихрь на горящей земле",
+      "inputs": {"cycloneGroundElement": 1},
+      "expected": {"CycloneGroundGainPct": 50, "PhysicalAverage": 3.5, "ColdAverage": 7, "FireAverage": 3.5, "FullDPS": 57.4}
+    },
+    {
+      "name": "Северный вихрь на электризованной земле",
+      "inputs": {"cycloneGroundElement": 3},
+      "expected": {"CycloneGroundGainPct": 50, "PhysicalAverage": 3.5, "ColdAverage": 7, "LightningAverage": 3.5, "FullDPS": 57.4}
+    },
+    {
+      "name": "Северный вихрь на электризованной земле при заданном шоке",
+      "inputs": {"cycloneGroundElement": 3, "enemyShocked": true},
+      "expected": {"CycloneGroundGainPct": 50, "LightningAverage": 3.5, "FullDPS": 68.88}
+    },
+    {
+      "name": "Кровавые волны Северного вихря на охлаждённой земле",
+      "inputs": {"onBloodStance": true, "cycloneGroundElement": 2},
+      "expected": {"Group1ReadiedWaves": 9, "FullHitDPS": 106.9, "FullAilmentDPS": 15.477, "FullDPS": 122.377}
+    },
+    {
+      "name": "Кровавые волны Северного вихря на горящей земле",
+      "inputs": {"onBloodStance": true, "cycloneGroundElement": 1},
+      "expected": {"Group1ReadiedWaves": 9, "FullHitDPS": 107.35, "FullAilmentDPS": 11.8188, "FullDPS": 119.1688}
+    },
+    {
+      "name": "Кровавые волны Северного вихря против сопротивления холоду",
+      "inputs": {"onBloodStance": true, "enemyColdResist": 50},
+      "expected": {"Group1ReadiedWaves": 9, "FullHitDPS": 53.675, "FullAilmentDPS": 11.8188, "FullDPS": 65.4938}
+    },
+    {
+      "name": "Кровавые волны Северного вихря на электризованной земле",
+      "inputs": {"onBloodStance": true, "cycloneGroundElement": 3},
+      "expected": {"Group1ReadiedWaves": 9, "FullHitDPS": 107.35, "FullAilmentDPS": 11.8188, "FullDPS": 119.1688}
+    },
+    {
+      "name": "Песчаные диски Северного вихря на охлаждённой земле",
+      "inputs": {"onSandStance": true, "cycloneGroundElement": 2},
+      "expected": {"Group1ReadiedDiskHits": 144, "FullHitDPS": 158.2, "FullAilmentDPS": 0}
+    },
+    {
+      "name": "Песчаные диски Северного вихря на горящей земле",
+      "inputs": {"onSandStance": true, "cycloneGroundElement": 1},
+      "expected": {"Group1ReadiedDiskHits": 144, "FullHitDPS": 158.2, "FullAilmentDPS": 0}
+    },
+    {
+      "name": "Песчаные диски Северного вихря на электризованной земле",
+      "inputs": {"onSandStance": true, "cycloneGroundElement": 3},
+      "expected": {"Group1ReadiedDiskHits": 144, "FullHitDPS": 158.2, "FullAilmentDPS": 0}
+    },
+    {
+      "name": "Северный вихрь после остановки поддержания",
+      "inputs": {"onBloodStance": true, "supportChannelSeconds": 1, "rotationSeconds": 3},
+      "expected": {"Group1CycloneSpins": 8, "Group1Uses": 3, "Group1ReadiedWaves": 1, "RotationManaSpent": 0, "FullDPS": 51.996}
+    },
+    {
+      "name": "Северный вихрь при всех промахах",
+      "inputs": {"onBloodStance": true, "hitChance": 0},
+      "expected": {"Group1ReadiedWaves": 9, "FullHitDPS": 0, "FullAilmentDPS": 0, "FullDPS": 0}
+    },
+    {"name": "Северный вихрь с двумя одноручными мечами", "weapon": "dual_sword", "issues": ["unsupported"]},
+    {"name": "Северный вихрь без оружия", "weapon": "", "issues": ["missing"]}
+  ]
+}

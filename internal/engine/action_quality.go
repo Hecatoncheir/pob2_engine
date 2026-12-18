@@ -33,6 +33,9 @@ var eventQuality = map[string]string{
 // Для простых прибавок берём масштаб качества непосредственно из действия
 // GGG. Радиус выводится в единицах клиента без подмены его площади.
 func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
+	if conductiveSkill(g.ID) {
+		return true
+	}
 	if specialQuality(r, g, source) {
 		return true
 	}
@@ -44,6 +47,9 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	a := chains[0].Root
+	if a.ID == arenaBlood {
+		return true
+	}
 	if weaponQuality(a.ID) || spellEffectQuality(a.ID) || petQuality(a.ID) {
 		return true
 	}
@@ -57,7 +63,7 @@ func weaponQuality(id string) bool {
 	switch id {
 	case grimAction, eclipseAction, refutationAction, mantraAction, triskelionAction, selfSacrificeAction, stormLance, volcanicFissure, shockChain, windSerpent, emergencyReload, pinnacleAction:
 		return true
-	case "DetonatingArrowPlayer", "PoisonBurstArrowPlayer", "TempestBellPlayer", "SnipePlayer", "GatheringStormPlayer", "PerfectStrikePlayer":
+	case cycloneAction, arcticCyclone, hollowResonance, "DetonatingArrowPlayer", "PoisonBurstArrowPlayer", "TempestBellPlayer", "SnipePlayer", "GatheringStormPlayer", "PerfectStrikePlayer":
 		return true
 	case "ExplosiveConcoctionPlayer", "ShatteringConcoctionPlayer", "FulminatingConcoctionPlayer", "EarthquakePlayer", "StormcallerArrowPlayer", "FangsOfFrostPlayer", "DisengagePlayer", "EscapeShotPlayer", "LightningSpearPlayer":
 		return true

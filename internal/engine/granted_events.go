@@ -18,6 +18,7 @@ type grantedRule struct {
 }
 
 var grantedRules = map[string]grantedRule{
+	hollowResonance:                                    {"", ""},
 	engulfAction:                                       {"", ""},
 	blackguardAction:                                   {"slamEventRate", ""},
 	frenzyPillarAction:                                 {"spentFrenzyHitRate", ""},
@@ -106,6 +107,9 @@ func (c *Calculator) grantedWeapon(m build.Model, r *calculation.Result, gem bui
 		}
 	} else {
 		w := c.held(m, "Weapon 1")
+		if a.ID == hollowResonance {
+			return hollowWeapon(r, w, gem, a, source)
+		}
 		if w.weapon == nil || w.unverified {
 			missing(r, source, "Для дарованной атаки требуется оружие с известным базовым уроном в правой руке.")
 			return false
@@ -137,6 +141,8 @@ func grantedModifiers(r *calculation.Result, p clientmeta.Part, level int, sourc
 
 func describeGranted(r *calculation.Result, source, id string) {
 	switch id {
+	case hollowResonance:
+		assumption(r, source, "Критические попадания других умений персонажа запускают колокол. В обычной ротации дробный шанс накапливается до целого события. Волна тратит применение при срабатывании, даже если цель за пределом радиуса.")
 	case "ByrnabasTornadoColdPlayer", "ByrnabasTornadoLightningPlayer":
 		assumption(r, source, "Первый вихрь появляется в начале боя. Цель остаётся в зоне заданное время. Следующий вихрь заменяет предыдущий.")
 	case "EternalScreamsPlayer":
@@ -193,6 +199,10 @@ func (p *rotationPlan) addGranted(m build.Model, r *calculation.Result, g *damag
 		return
 	}
 	v.stock = stock.stock
+	if a.ID == hollowResonance {
+		p.prepareHollowBell(m, r, v)
+		return
+	}
 	v.setup(m, c, rule)
 	key := fmt.Sprintf("Group%dGranted", g.index)
 	r.Stats[key+"Average"] = g.damage.Stats["AverageDamage"]

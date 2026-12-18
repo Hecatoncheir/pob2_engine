@@ -7,8 +7,11 @@ from collections import Counter
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+from chain_cases import grant_ward
 from gems import Client, ROOT
 from support_scenarios import report, with_conditions
+
+CONDUCTIVE_RUNES = {"SkillGemConductiveRunes", "SkillGemAscendancyConductiveRunes"}
 
 
 def reason(row, actions):
@@ -119,8 +122,21 @@ def classify(row, actions, totals):
         return
     category = reason(row, actions)
     totals[category] += 1
-    if category == "нужны условия" and not settings(row["ID"].split("/")[-1]):
+    gem = row["ID"].split("/")[-1]
+    if category == "нужны условия" and not settings(gem) and gem not in CONDUCTIVE_RUNES:
         raise ValueError(f"Не заданы условия для {row['ID']}")
+
+
+def check_conductive_runes(client, gem, path):
+    doc = ET.parse(path).getroot()
+    _, issues = report(client, doc)
+    if issues != ["missing"]:
+        raise ValueError((gem, issues))
+    grant_ward(doc)
+    stats, issues = report(client, doc)
+    if issues or stats.get("ConductiveRunesActivated", 0) <= 0 or stats.get("FullDPS", 0) <= 0:
+        raise ValueError((gem, issues, stats))
+    print(gem, "с рунической защитой", stats["FullDPS"])
 
 
 def run(engine, folder):
@@ -138,6 +154,8 @@ def run(engine, folder):
             classify(row, actions, totals)
             if settings(gem):
                 check_scenario(client, gem, files)
+            if gem in CONDUCTIVE_RUNES:
+                check_conductive_runes(client, gem, files[gem])
     finally:
         client.p.stdin.close()
         client.p.wait(15)

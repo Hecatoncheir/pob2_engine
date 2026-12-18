@@ -88,6 +88,7 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 	}
 	attacks := clientmeta.Attacks(primaryGem(m).ID)
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
+	linked = linked || conductiveSkill(primaryGem(m).ID)
 	_, herald := heraldHit(primaryGem(m).ID)
 	_, chain, sequenceAttack := attackSequence(primaryGem(m))
 	attack := len(attacks) > 0 || linked || herald || sequenceAttack
@@ -235,7 +236,11 @@ func recordHitRate(r *calculation.Result, result *native.Damage, attack, valid b
 		return
 	}
 	rate := boltRate(r, result.Rate)
-	rate = finishChannelCost(r, rate)
+	if r.Stats["CycloneSustainTimePct"] > 0 {
+		rate = finishCycloneRate(r, rate)
+	} else {
+		rate = finishChannelCost(r, rate)
+	}
 	if rate <= 0 {
 		return
 	}

@@ -53,7 +53,7 @@ func (f *fight) recordPhysicalHit(g *damageGroup) {
 	switch {
 	case f.armour != nil:
 		f.hitArmour(g, g.damage, 1)
-	case g.support.dazzle || g.basic != nil:
+	case g.support.dazzle || g.basic != nil || g.shattering != nil:
 		// Урон гарантированного удара может отличаться от остальных в серии.
 		g.armour.record(g.damage, f.seconds)
 	default:

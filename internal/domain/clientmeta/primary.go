@@ -22,11 +22,15 @@ func directWeapon(c Chain) string {
 	}
 	a := c.Root
 	switch a.ID {
+	case "CyclonePlayer":
+		return "cyclone_swords"
+	case "ArcticCyclonePlayer":
+		return "two_hand_sword"
 	case "FrozenLocusPlayer":
 		return "staff"
 	case "SandblastPlayer":
 		return "sword"
-	case "RighteousDescentPlayer":
+	case "RighteousDescentPlayer", "ShatteringSpitePlayer":
 		return "spear"
 	case "PhantasmalArrowPlayer":
 		return "bow"
@@ -70,20 +74,35 @@ func primaryAttack(c Chain) []Attack {
 	}
 	a := Attack{Label: "Основное попадание", Weapon: weapon, Effect: p.ID, Damage: map[int]int{},
 		Speed: p.Stats["supplementary_stat_container_attack_speed_+%_final"]}
+	if !attackConversion(&a, p) {
+		return nil
+	}
+	for level, damage := range p.Damage {
+		a.Damage[level] = int(damage)
+	}
+	return []Attack{a}
+}
+
+func attackConversion(a *Attack, p Part) bool {
+	if p.ID == "ShatteringSpitePlayer" {
+		a.Label = "Взрыв кровавых копий"
+		a.SplitConversion = map[string]float64{
+			"fire":      p.Stats["active_skill_base_physical_damage_%_to_convert_to_fire"],
+			"lightning": p.Stats["active_skill_base_physical_damage_%_to_convert_to_lightning"],
+		}
+		return true
+	}
 	for _, element := range []string{"cold", "lightning", "fire", "chaos"} {
 		pct := p.Stats["active_skill_base_physical_damage_%_to_convert_to_"+element]
 		if pct <= 0 {
 			continue
 		}
 		if a.Element != "" || pct > 100 {
-			return nil
+			return false
 		}
 		a.Element, a.Conversion = element, pct
 	}
-	for level, damage := range p.Damage {
-		a.Damage[level] = int(damage)
-	}
-	return []Attack{a}
+	return true
 }
 
 func (a Action) primaryPart() Part {

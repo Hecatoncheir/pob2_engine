@@ -38,7 +38,7 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
-	case "LeapSlamPlayer", "RainOfArrowsPlayer", "FreezingSalvoPlayer":
+	case cycloneAction, arcticCyclone, shatteringSpite, "LeapSlamPlayer", "RainOfArrowsPlayer", "FreezingSalvoPlayer":
 		return true
 	case "EarthquakePlayer", "StormcallerArrowPlayer", "ExplosiveSpearPlayer", "EngagePlayer", "DisengagePlayer", "FangsOfFrostPlayer", "EscapeShotPlayer", "LightningSpearPlayer":
 		return true
@@ -119,6 +119,14 @@ func (a *attackSeries) prepareCombo(r *calculation.Result, parts []clientmeta.Pa
 }
 
 func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem build.Gem, choice clientmeta.Attack, a *attackSeries, parts []clientmeta.Part) {
+	if a.id == shatteringSpite {
+		g.prepareShattering(m, r, gem, a)
+		return
+	}
+	if isCyclone(a.id) {
+		g.prepareCyclone(m, r, a, parts)
+		return
+	}
 	a.ratio = a.other.Damage[gem.Level] / a.part.Damage[gem.Level]
 	a.wallDelay = configured(m, "wallBreakDelay", a.part.Stats["base_skill_effect_duration"]/1000)
 	if choice.Weapon == "dagger" {
@@ -238,7 +246,7 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 }
 
 func (g *damageGroup) attackTime() float64 {
-	if g.basic != nil && g.basic.otherHand(g.uses) {
+	if g.cyclone == nil && g.basic != nil && g.basic.otherHand(g.uses) {
 		return 1 / g.basic.off.Stats["Speed"]
 	}
 	if seconds := g.damage.Stats["TotemPlacementSeconds"]; seconds > 0 {
@@ -264,6 +272,10 @@ func (g *damageGroup) attackTime() float64 {
 }
 
 func (f *fight) deliverAttack(g *damageGroup, factor float64) {
+	if g.shattering != nil {
+		f.shatterLances(g, factor)
+		return
+	}
 	if g.timing != nil {
 		f.releaseTimed(g, factor)
 		return

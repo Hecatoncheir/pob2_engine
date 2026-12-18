@@ -45,7 +45,7 @@ func chosenKalguur(m build.Model, r *calculation.Result) int {
 	r.Stats["WardCostFactor"] = 100 / (100 + cost)
 	if skill.ID == "AscendancyMetaRemnantsOfKalguurPlayer" {
 		remnantSources(m, r, skill)
-	} else if skill.ID != "AscendancyFragmentsOfThePastPlayer" && skill.ID != "AscendancyLeylinesPlayer" {
+	} else if skill.ID != "AscendancyFragmentsOfThePastPlayer" && skill.ID != "AscendancyLeylinesPlayer" && skill.ID != stolenRunesAction {
 		warn(r, "tree.kalguur", "Убран резерв выбранного умения кузницы. Для его активных эффектов пока нет полного расчёта.")
 	}
 	return chosen

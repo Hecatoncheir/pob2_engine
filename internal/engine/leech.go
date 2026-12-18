@@ -129,7 +129,7 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 	table := clientmeta.Recovery().EstimatedResistance
 	level := min(len(table), max(1, int(r.Stats["EnemyLevel"])))
 	f.resistance = configured(m, "enemyLeechResistance", table[level-1]/100)
-	anyLeech := f.hazards.kills.bloodLoss > 0
+	anyLeech := f.hazards.kills.bloodLoss > 0 || f.arena.consumePct+f.arena.killPct > 0
 	for _, g := range groups {
 		if g.minion {
 			continue
@@ -137,7 +137,7 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 		attack, spell := g.link != nil || len(clientmeta.Attacks(g.id)) > 0, clientmeta.IsSpell(g.id)
 		g.life = g.damage.LeechSource("Life", configured(m, "lifeLeechPct", 0), attack, spell)
 		g.mana = g.damage.LeechSource("Mana", configured(m, "manaLeechPct", 0), attack, spell)
-		anyLeech = anyLeech || g.damage.Stats["FontOfBloodPct"]+g.damage.Stats["FontOfManaPct"] > 0 || g.bonus("VampiricInterval")+g.bonus("VampiricEveryStrike") > 0 || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
+		anyLeech = anyLeech || g.shattering != nil || g.damage.Stats["FontOfBloodPct"]+g.damage.Stats["FontOfManaPct"] > 0 || g.bonus("VampiricInterval")+g.bonus("VampiricEveryStrike") > 0 || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
 	}
 	if !anyLeech {
 		return
@@ -159,6 +159,9 @@ func (f *fight) drain(g *damageGroup, d native.SkillDamage) {
 
 func (f *fight) drainBoosted(g *damageGroup, d native.SkillDamage, boost bool) {
 	life, mana := g.life, g.mana
+	if g.shattering != nil {
+		life.Physical += g.shattering.leechActive
+	}
 	if !g.minion {
 		life.Physical += f.gains.bloodFont.at(f.now)
 		mana.Physical += f.gains.manaFont.at(f.now)

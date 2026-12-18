@@ -1,0 +1,317 @@
+"""Контрольные сценарии механик через MCP, снимок GGG 27398086."""
+
+import argparse
+import json
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from chain_cases import grant_ward
+from gems import Client, ROOT, equip
+from persistent_scenarios import Checks, expect, increases
+from support_scenarios import report, with_conditions
+
+
+def audit(cases, doc, inputs, issues):
+    with_conditions(doc, inputs)
+    stats, got = report(cases.client, doc)
+    if got != issues:
+        raise ValueError((doc.find(".//Gem").get("gemId"), inputs, issues, got))
+    return stats
+
+
+def runes(cases, prefix, cost):
+    gem = prefix + "ConductiveRunes"
+    hit = "Group1" + prefix.removeprefix("SkillGem") + "ConductiveRunesExplosionPlayer"
+    conditions = {"rotationSeconds": 3, "hitChance": 100, "critChance": 0}
+    empty = audit(cases, cases.build(gem), conditions, ["missing"])
+    expect(gem + " без защиты", empty, FullDPS=0, SkillWardSpent=0)
+
+    def run(quality=0, **extra):
+        doc = cases.build(gem)
+        grant_ward(doc)
+        doc.find(".//Gem").set("quality", str(quality))
+        return cases.evaluate(doc, **(conditions | extra))
+
+    live = run()
+    expect(gem, live, WardCost=cost, SkillWardSpent=3*cost,
+           ConductiveRunesPlaced=30, ConductiveRunesReplaced=8,
+           **{hit+"Strikes": 2, hit+"FirstHitSeconds": 1.7, hit+"Average": (6+118)/2*1.03})
+    for label, inputs in [
+        ("нет контакта", {"conductiveRuneContacts": 0}),
+        ("контакт после исчезновения", {"conductiveRuneContactSeconds": 20}),
+        ("ещё не взорвалась", {"rotationSeconds": 1.69}),
+        ("промах", {"hitChance": 0}),
+    ]:
+        expect(gem + " " + label, run(**inputs), FullDPS=0)
+    expect(gem + " три контакта", run(conductiveRuneContacts=3), **{hit+"Strikes": 6})
+    expect(gem + " качество 20", run(quality=20), ConductiveRuneArmingSeconds=.3,
+           ConductiveRuneDetonationSeconds=.2, **{hit+"FirstHitSeconds": 1.5})
+
+
+def combat_supports(cases):
+    for name, count, duration in [("Behead", 1, 30), ("BeheadTwo", 2, 20)]:
+        for seconds, chance, expected in [(10, 0, 0), (10, 100, 9*count), (40, 100, duration*count)]:
+            doc = cases.build("SupportGem" + name)
+            stats = audit(cases, doc, dict(rotationSeconds=seconds, hitChance=chance, rareKillsPerSecond=1), ["unsupported"])
+            expect(f"{name} {seconds} с, {chance}%", stats, BeheadActiveModifiers=expected)
+    for suffix in ("", "Two", "Three"):
+        doc = cases.build("SkillGemArmourBreaker")
+        support = cases.build("SupportGemSplinter" + suffix).find(".//Skill")[-1]
+        doc.find(".//Skill").append(support)
+        issues = ["unsupported"] if suffix else []
+        inputs = dict(enemyPower=10, enemyArmour=1, hitChance=100)
+        expect("Заряд " + suffix, audit(cases, doc, inputs, issues), EnduranceChargesGained=1)
+        inputs["enemyArmour"] = 100000
+        expect("Броня цела " + suffix, audit(cases, doc, inputs, issues), EnduranceChargesGained=0)
+
+
+def persistent_buffs(cases):
+    doc = cases.build("SkillGemIceNova", "OakswornFlame")
+    doc.findall(".//Gem")[1].set("quality", "20")
+    off = cases.evaluate(doc, onOakswornRoots=False)
+    on = cases.evaluate(doc, onOakswornRoots=True)
+    expect("Пламя Старого дуба", on, OakswornGainFirePct=50, OakswornPathSeconds=4, OakswornRespawnSeconds=8)
+    increases("Попадание над корнями", "FullDPS", off, on)
+    herald = cases.evaluate(cases.build("UniqueSkillGemHeraldOfAsh"))
+    expect("Вестник пепла с предмета", herald, HeraldOverkillThresholdPct=20, HeraldOverkillAsFirePct=39)
+    doc = cases.build("SkillGemSkeletalCleric")
+    doc.find(".//Skill").set("minionCount", "3")
+    expect("Три скелета-священника", audit(cases, doc, {}, ["unsupported"]), SpiritReserved=66)
+
+
+def siphon(cases):
+    doc = cases.build("SkillGemIceNova", "SiphonElements")
+    doc.findall(".//Gem")[1].set("quality", "20")
+    config = doc.find(".//ConfigSet")
+    ET.SubElement(config, "Input", name="thresholdMode", string="manual")
+    cold = audit(cases, doc, {"freezeThreshold": 1}, ["unsupported"])
+    expect("Вытягивание стихий, холод", cold, FreezeCount=3, SiphonColdChancePct=7,
+           SiphonColdExpectedRemnants=3*.07)
+    for skill, value, chance in [("Fireball", "Fire", "igniteChance"), ("Arc", "Lightning", "shockChance")]:
+        doc = cases.build("SkillGem"+skill, "SiphonElements")
+        stats = audit(cases, doc, {chance: 100, "rotationSeconds": 4}, ["unsupported"])
+        expect(skill, stats, **{"Siphon"+value+"ExpectedRemnants": 3*.05})
+    doc = cases.build("SkillGemOrbOfStorms", "Arc")
+    doc.find(".//SkillSet").append(cases.build("SkillGemSiphonElements").find(".//Skill"))
+    stats = audit(cases, doc, {"shockChance": 100, "rotationSeconds": 8}, ["unsupported"])
+    expect("Сферы с шоком", stats, ShocksApplied=11, SiphonLightningExpectedRemnants=11*.05)
+
+
+def bastion(cases):
+    def run(elapsed, quality=0):
+        doc = cases.build("SkillGemBastionOfLight")
+        doc.find(".//Gem").set("quality", str(quality))
+        return cases.evaluate(doc, bastionSecondsSinceStopped=elapsed, incomingDuration=4,
+                              incomingHits=5, physicalHit=50)
+
+    waiting = run(1.99)
+    active = run(2)
+    expect("Бастион заряжается", waiting, BastionChargeSeconds=2, IncomingIgniteDuration=4, ExpectedLightStuns=5)
+    expect("Бастион действует", active, BastionActive=1, BastionDuration=8,
+           LifeRegenPerSecond=waiting["LifeRegenPerSecond"]+738/60,
+           MovementSpeedPct=waiting["MovementSpeedPct"]+20,
+           IncomingIgniteDuration=0, IncomingElectrocuteDuration=0, ExpectedLightStuns=0)
+    expect("Бастион истёк", run(10), IncomingIgniteDuration=4)
+    expect("Качество продлевает Бастион", run(10, quality=20), BastionActive=1, BastionDuration=10)
+    expect("Бастион истёк с качеством", run(12, quality=20), IncomingIgniteDuration=4)
+
+
+def orb(cases):
+    support = cases.build("SupportGemOverabundanceThree").find(".//Skill")[-1]
+    doc = cases.build("SkillGemOrbOfStorms", "Arc")
+    doc.find(".//Skill").append(support)
+    stats = audit(cases, doc, {}, ["unsupported"])
+    expect("Переизбыток III", stats, OrbLimit=2)
+    support.set("enabled", "false")
+    expect("Переизбыток III отключён", cases.evaluate(doc), OrbLimit=1)
+
+
+def equipped_buff(cases, name, quality):
+    doc = cases.build("SkillGemIceNova", name)
+    doc.findall(".//Gem")[1].set("quality", str(quality))
+    doc.find("Items/Item").text += "\n+500 to maximum Energy Shield\n+400 to Armour\n+100 to Evasion Rating"
+    return doc
+
+
+def regulation_damage(cases):
+    def run(**inputs):
+        return cases.evaluate(equipped_buff(cases, "ChargeInfusion", 0), **inputs)
+
+    plain = run(rotationSeconds=9)
+    frenzy = run(rotationSeconds=9, frenzyCharges=1)
+    expect("Скорость без заряда", plain, Group1FirstHitSeconds=1, Group1Uses=9)
+    expect("Скорость с зарядом ярости", frenzy, Group1FirstHitSeconds=1/1.17, Group1Uses=10)
+    critical = run(rotationSeconds=4, powerCharges=1)
+    expect("Критический удар с зарядом энергии", critical, FullDPS=42.5*1.15)
+    fixed = run(rotationSeconds=4, powerCharges=1, critChance=50)
+    expect("Явный итоговый шанс критического удара", fixed, FullDPS=42.5*1.50)
+
+    incoming = dict(rotationSeconds=12, physicalHit=70, incomingInterval=1)
+    defence = run(**incoming, enduranceCharges=1)
+    expect("Заряд выносливости", defence, DefenceHits=12, PeakTemporaryArmour=468,
+           PeakTemporaryEvasion=147, ChargeRegulationShieldWithEndurance=585,
+           ChargeRegulationEnduranceSpent=1)
+    increases("Предотвращённый урон", "IncomingLifeLost", defence, run(**incoming))
+
+
+def regulation_timing(cases):
+    def run(seconds, quality=0, **inputs):
+        return cases.evaluate(equipped_buff(cases, "ChargeInfusion", quality),
+                              rotationSeconds=seconds, **inputs)
+
+    held = dict(powerCharges=1, frenzyCharges=1, enduranceCharges=2)
+    expect("До списания", run(9.99, **held), SpiritReserved=30, ChargeRegulationTicks=0)
+    expect("Все типы в момент списания", run(10, **held), ChargeRegulationTicks=1,
+           ChargeRegulationPowerSpent=1, ChargeRegulationFrenzySpent=1,
+           ChargeRegulationEnduranceSpent=1, EnduranceChargesRemaining=1)
+    expect("До списания с качеством", run(12.39, 20, **held), ChargeRegulationInterval=12.4, ChargeRegulationTicks=0)
+    expect("Списание с качеством", run(12.4, 20, **held), ChargeRegulationTicks=1, EnduranceChargesLastSpent=12.4)
+    expect("Естественное истечение", run(21, **held), ChargeRegulationTicks=2,
+           ChargeRegulationEnduranceSpent=1, EnduranceChargesExpired=1, EnduranceChargesRemaining=0)
+    expect("Получение заряда одновременно с импульсом", run(10, powerChargeRate=.1),
+           PowerChargesGained=1, ChargeRegulationPowerSpent=1, PowerChargesRemaining=0)
+    alone = cases.evaluate(cases.build("SkillGemChargeInfusion"), rotationSeconds=10, powerCharges=1)
+    expect("Только постоянное умение", alone, ChargeRegulationPowerSpent=1, ChargeRegulationFrenzySpent=0)
+
+    inactive = equipped_buff(cases, "ChargeInfusion", 0)
+    stats = audit(cases, inactive, dict(campaignSpirit=0, rotationSeconds=11, powerCharges=1), ["unsupported"])
+    expect("Дефицит духа", stats, PowerChargesSpent=0, FullDPS=47.6, SpiritReservationDeficit=30)
+    inactive.findall(".//Skill")[1].set("enabled", "false")
+    expect("Умение выключено", cases.evaluate(inactive), SpiritReserved=0, FullDPS=47.6)
+
+
+def regulation_storm(cases):
+    doc = cases.build("SkillGemOrbOfStorms", "Arc")
+    doc.find(".//SkillSet").append(cases.build("SkillGemChargeInfusion").find(".//Skill"))
+    base = cases.evaluate(doc, rotationSeconds=11)
+    power = cases.evaluate(doc, powerCharges=1)
+    frenzy = cases.evaluate(doc, powerCharges=0, frenzyCharges=1)
+    expect("Списание в расчёте грозы", power, StormTrials=128, ChargeRegulationPowerSpent=1)
+    increases("Критический удар грозы", "FullDPS", base, power)
+    increases("Скорость чар в расчёте грозы", "Group2Uses", base, frenzy)
+
+
+def barrier(cases):
+    motes = dict(strengthMotes=2, dexterityMotes=1, intelligenceMotes=2)
+    doc = equipped_buff(cases, "AscendancyVirtuousBarrier", 0)
+    active = cases.evaluate(doc, **motes)
+    expect("Барьер с заданными частицами", active, MoteGainInterval=1.775, Life=1466, Armour=420,
+           Evasion=132, EnergyShield=525, ManaRegenPerSecond=34.8*1.10,
+           StrengthMotesMax=3, DexterityMotesMax=3, IntelligenceMotesMax=5)
+
+    quality = equipped_buff(cases, "AscendancyVirtuousBarrier", 20)
+    expect("Качество Барьера", cases.evaluate(quality, **motes), ManaRegenPerSecond=34.8*1.15)
+    quality.find(".//SkillSet").append(cases.build("SkillGemAscendancyVirtuousBarrier").find(".//Skill"))
+    expect("Дубликат Барьера", audit(cases, quality, motes, ["unsupported"]),
+           ManaRegenPerSecond=34.8*1.15, Armour=420)
+
+    empty = cases.evaluate(doc, strengthMotes=0, dexterityMotes=0, intelligenceMotes=0)
+    expect("Барьер без частиц", empty, Life=1410, Armour=400, Evasion=126, EnergyShield=500, ManaRegenPerSecond=34.8)
+    doc.findall(".//Skill")[1].set("enabled", "false")
+    expect("Барьер выключен", cases.evaluate(doc, **motes), Life=1410, EnergyShield=500)
+
+
+def cyclone(cases, fixture):
+    suite = json.loads((ROOT / "testdata/native" / fixture).read_bytes())
+    defaults = dict(hitChance=100, critChance=0, enemyArmour=0) | suite.get("inputs", {})
+    for row in suite["cases"]:
+        doc = cases.build(suite["gem"])
+        items = doc.find("Items")
+        for node in list(items):
+            items.remove(node)
+        ET.SubElement(items, "ItemSet", id="1")
+        equip(doc, row.get("weapon", "two_hand_sword"))
+        if cold := row.get("localCold"):
+            items.find("Item[@id='2']").text += f"\nAdds {cold[0]} to {cold[1]} Cold Damage"
+        gem = doc.find(".//Gem")
+        gem.set("level", str(row.get("level", suite["level"])))
+        gem.set("quality", str(row.get("quality", 0)))
+        inputs = defaults | row.get("inputs", {})
+        stats = audit(cases, doc, inputs, row.get("issues", []))
+        expect(row["name"], stats, **row.get("expected", {}))
+        if row.get("issues") and stats.get("FullDPS", 0):
+            raise ValueError((row["name"], stats["FullDPS"]))
+
+
+def bloodstone(cases):
+    suite = json.loads((ROOT / "testdata/native/bloodstone-lances.json").read_bytes())
+    spite = "SkillGemShatteringSpite"
+    for row in suite["cases"]:
+        doc = cases.build(row.get("main", spite))
+        items = doc.find("Items")
+        for node in list(items):
+            items.remove(node)
+        ET.SubElement(items, "ItemSet", id="1")
+        equip(doc, "spear", "ShatteringSpite" if row.get("weapon", True) else "")
+        if row.get("presence"):
+            items.find("Item[@id='2']").text += f"\n{row['presence']}% increased Presence Area of Effect"
+        doc.find(".//Gem").set("quality", str(row.get("quality", 0)))
+        if row.get("appendSpite"):
+            doc.find(".//SkillSet").append(cases.build(spite).find(".//Skill"))
+        inputs = dict(hitChance=100, critChance=0, enemyArmour=0, enemyLeechResistance=0,
+                      initialLife=1, igniteChance=0, shockChance=0, initialBloodstoneLances=0)
+        stats = audit(cases, doc, inputs | row.get("inputs", {}), row.get("issues", []))
+        expect(row["name"], stats, **row["expected"])
+
+
+def hollow_case(cases, row):
+    bell = "SkillGemAscendancyHollowResonance"
+    doc = cases.build(bell)
+    group_set = doc.find(".//SkillSet")
+    for paired in group_set.findall("Skill")[1:]:
+        group_set.remove(paired)
+    if source := row.get("source", "IceNova"):
+        group_set.append(cases.build("SkillGem" + source).find(".//Skill"))
+    items = doc.find("Items")
+    items.clear()
+    items.set("activeItemSet", "1")
+    ET.SubElement(items, "ItemSet", id="1")
+    equip(doc, row.get("weapon", "staff"))
+    doc.find(".//Gem").set("quality", str(row.get("quality", 0)))
+    if extra := row.get("extraSkill"):
+        group_set.append(cases.build("SkillGem" + extra).find(".//Skill"))
+    if support := row.get("support"):
+        doc.find(".//Skill").append(cases.build("SupportGem" + support).find(".//Skill")[-1])
+    return doc
+
+
+def hollow(cases):
+    fixture = ROOT / "testdata/native/hollow-resonance.json"
+    suite = json.loads(fixture.read_text(encoding="utf-8"))
+    inputs = dict(rotationSeconds=10, critChance=100, hitChance=100, enemyArmour=0, enemyDistance=2)
+    for row in suite["cases"]:
+        doc = hollow_case(cases, row)
+        stats = audit(cases, doc, inputs | row.get("inputs", {}), row.get("issues", []))
+        expect(row["name"], stats, **row["expected"])
+
+
+def main(engine, folder):
+    client = Client(str(engine.resolve()))
+    try:
+        cases = Checks(client, folder)
+        runes(cases, "SkillGem", 38)
+        runes(cases, "SkillGemAscendancy", 19)
+        combat_supports(cases)
+        persistent_buffs(cases)
+        siphon(cases)
+        bastion(cases)
+        orb(cases)
+        regulation_damage(cases)
+        regulation_timing(cases)
+        regulation_storm(cases)
+        barrier(cases)
+        cyclone(cases, "cyclone.json")
+        cyclone(cases, "arctic-cyclone.json")
+        bloodstone(cases)
+        hollow(cases)
+    finally:
+        client.p.stdin.close()
+        client.p.wait(15)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("engine", type=Path)
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    main(args.engine, args.folder)

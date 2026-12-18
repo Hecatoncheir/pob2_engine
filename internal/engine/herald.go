@@ -68,7 +68,7 @@ func (c *Calculator) addHerald(m build.Model, r *calculation.Result, g build.Gem
 	r.Modifiers.Add("AlwaysHit", modifier.Base, 1, source)
 	r.Modifiers.Add("AreaHit", modifier.Base, 1, source)
 	addCritical(r, w.Crit, source)
-	addAttackRanges(r, w, kind, conversion, source, "weapon."+weapon.definition.ID)
+	addAttackRanges(r, w, clientmeta.Attack{Element: kind, Conversion: conversion}, source, "weapon."+weapon.definition.ID)
 	assumption(r, source, "Для вестника заданы события за весь бой. Укажите число задевающих цель взрывов или убийств под шоком и последующих попаданий атак. Без этих событий вклад равен нулю. Используется оружие основной руки.")
 	return kind
 }

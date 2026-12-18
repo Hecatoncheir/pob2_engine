@@ -68,7 +68,7 @@ func TestMoteCountsRespectRequirementsAndOverrides(t *testing.T) {
 		{Gems: []build.Gem{{ID: "Metadata/Items/Gems/SkillGemArc", Enabled: true}}},
 	}, Config: map[string]build.ConfigValue{"dexterityMotes": {Value: "1"}, "strengthMotes": {Value: "4"}}}
 	r := calculation.Result{Stats: map[string]float64{}}
-	addMotes(m, &r)
+	addMotes(m, &r, build.Gem{ID: barrierGem})
 	if r.Stats["IntelligenceMotes"] != 6 || r.Stats["StrengthMotes"] != 0 || r.Stats["DexterityMotesMax"] != 4 || r.Stats["DexterityMotes"] != 1 || len(messages(r.Issues)) != 1 {
 		t.Fatal(r.Stats, r.Issues)
 	}

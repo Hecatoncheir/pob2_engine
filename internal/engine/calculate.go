@@ -389,6 +389,9 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 
 func specialItemLines(m build.Model, r *calculation.Result, source string, e equipment, linked bool) {
 	for _, line := range e.unknown {
+		if shatteringItemLine(m, r, line.Line, source+"."+line.Source, e) {
+			continue
+		}
 		if grantFeastingBlade(m, r, line.Line, source+"."+line.Source) || grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
 			continue
 		}
