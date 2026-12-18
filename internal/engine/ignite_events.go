@@ -88,6 +88,7 @@ func (f *fight) igniteEvent(g *damageGroup, prior float64) {
 	}
 	base := g.damage.IgnitePotency(prior)
 	dps := base * f.frostfire(g)
+	f.breakByIgnite(g, dps, duration)
 	if t.igniteUntil <= f.now || t.igniteDPS <= dps {
 		t.igniteDPS, t.igniteUntil, t.igniteDuration = dps, f.now+duration, duration
 	}

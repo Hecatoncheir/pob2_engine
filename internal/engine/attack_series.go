@@ -16,6 +16,7 @@ import (
 const bloodiedBlade = "ChannelledBloodiedBladePlayer"
 
 type attackSeries struct {
+	terrain                                           *terrainAttack
 	sequence                                          *weaponSequence
 	volley                                            volleyState
 	form                                              *formSeries

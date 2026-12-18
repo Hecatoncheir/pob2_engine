@@ -19,11 +19,11 @@ type weaponSequence struct {
 }
 
 func hasWeaponSequence(id string) bool {
-	if distantAttack(id) {
+	if seriesTerrain(id) || distantAttack(id) {
 		return true
 	}
 	switch id {
-	case "ShieldChargePlayer", "ShieldThrowPlayer", "ResonatingShieldPlayer":
+	case earthrendAction, rainSteelAction, "ShieldChargePlayer", "ShieldThrowPlayer", "ResonatingShieldPlayer":
 		return true
 	case "RapidAssaultPlayer", "BloodHuntPlayer", "GlacialCascadePlayer", "SiphoningStrikePlayer":
 		return true
@@ -60,6 +60,12 @@ func (a *attackSeries) setupSequence(m build.Model, g *damageGroup, r *calculati
 		return
 	}
 	a.sequence = &weaponSequence{}
+	if a.setupTerrain(m, g, r, parts) {
+		return
+	}
+	if pillarAttack(a.id) {
+		return
+	}
 	if distantAttack(a.id) {
 		a.setupDistant(m, g, r, parts)
 		return
@@ -73,6 +79,9 @@ func (a *attackSeries) setupSequence(m build.Model, g *damageGroup, r *calculati
 		return
 	}
 	a.follow = &followup{normal: g.areaFollowup(a.other)}
+	a.setupRapid(g, parts)
+}
+func (a *attackSeries) setupRapid(g *damageGroup, parts []clientmeta.Part) {
 	if a.id == "RapidAssaultPlayer" && len(parts) > 2 {
 		a.follow.charged = g.areaFollowup(parts[2])
 		for _, hit := range []*damageGroup{a.follow.normal, a.follow.charged} {
@@ -116,12 +125,18 @@ func (q *weaponSequence) setup(m build.Model, g *damageGroup, a *attackSeries, r
 }
 
 func (f *fight) weaponSequence(g *damageGroup, a *attackSeries, factor float64) {
+	if seriesTerrain(a.id) {
+		f.terrainStrike(g, a, factor)
+		return
+	}
 	if distantAttack(a.id) {
 		f.distantStrike(g, a, factor)
 		return
 	}
 	q := a.sequence
 	switch a.id {
+	case earthrendAction, rainSteelAction:
+		f.createPillars(g, factor)
 	case "ShieldChargePlayer":
 		f.shieldImpact(g, a, factor)
 	case "ShieldThrowPlayer":

@@ -38,7 +38,7 @@ func (g *damageGroup) prepareBreakSupport(mult float64) bool {
 	b.smelting = g.bonus("SmeltingOnBreak")
 	b.cold = g.bonus("BreakCold") > 0
 	b.lightning = g.bonus("BreakLightning") > 0
-	return b.diskLoss+b.maimPct+b.finalFlat+b.frenzy+b.poison+b.crushMS+b.frozen+b.immobilise > 0
+	return g.damage.Stats["BreakFromIgnitePct"]+b.diskLoss+b.maimPct+b.finalFlat+b.frenzy+b.poison+b.crushMS+b.frozen+b.immobilise > 0
 }
 
 func (f *fight) finalStrike(g *damageGroup, factor float64) {

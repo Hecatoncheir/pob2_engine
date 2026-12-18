@@ -109,7 +109,7 @@ func (p *rotationPlan) prepareCombatSupports(m build.Model, r *calculation.Resul
 		f.preparePower(m, r, g)
 		f.prepareBurn(m, r, g)
 		g.support.cry.setup(g)
-		if g.series != nil && (g.series.id == "SiphoningStrikePlayer" || g.series.id == "SpearOfSolarisImpactPlayer") {
+		if trackWeaponStates(g) {
 			f.gems.track = true
 		}
 		f.prepareWardCost(r, g)

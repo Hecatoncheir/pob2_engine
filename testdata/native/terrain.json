@@ -1,0 +1,21 @@
+{
+  "client": "27398086",
+  "tree": "1.0.0",
+  "formula": "67",
+  "level": 10,
+  "cases": [
+    {"name":"Цена_залпа","weapon":"sword","skills":["Gems/SkillGemRainOfSteel"],"config":{"initialGlory":"39"},"stats":{"Group1Uses":0,"FullDPS":0,"Group1GloryRequired":40}},
+    {"name":"Пять_разрядов","weapon":"sword","skills":["Gems/SkillGemRainOfSteel"],"config":{"initialGlory":"40","bladeBeamContact":"true"},"stats":{"Group1GlorySpent":40,"BuriedBladesCreated":15,"Group1BladeBeamHits":75,"BladeRays":225}},
+    {"name":"Заряд_на_клинок","weapon":"sword","skills":["Gems/SkillGemEarthrend"],"support":"Gems/SupportGemQuench","config":{"frenzyCharges":"3"},"stats":{"BladeColdUses":3,"FrenzyChargesSpent":3,"BladeChillMaximumRadius":4.2}},
+    {"name":"Перезарядка_клинков","weapon":"sword","skills":["Gems/SkillGemWeaponmasterTriggeredBladePillar"],"config":{"slamEventRate":"3"},"stats":{"GrantedCooldownBlocked":6,"Group1BladeHits":24}},
+    {"name":"Потраченный_заряд","weapon":"sword","skills":["Gems/SkillGemTriggeredBuriedBladeFromFrenzyCharge"],"config":{"spentFrenzyHitRate":"1"},"stats":{"Group1BladeHits":10}},
+    {"name":"Осколки","weapon":"spear","skills":["Gems/SkillGemGlacialLance"],"config":{"frenzyCharges":"1","lanceShrapnelHits":"3"},"stats":{"FrenzyChargesSpent":1,"Group1Followups":3,"FreezeMultiplier":2.27}},
+    {"name":"Без_зарядов","weapon":"spear","skills":["Gem/SkillGemWindSerpentsFury"],"stats":{"Group1Uses":0,"RotationManaSpent":0,"FullDPS":0}},
+    {"name":"Три_змея","weapon":"spear","skills":["Gem/SkillGemWindSerpentsFury"],"config":{"frenzyCharges":"3"},"stats":{"FrenzyChargesSpent":3,"WindSerpents":3,"Group1Uses":1,"Group1Followups":3,"RotationManaSpent":29}},
+    {"name":"Детонация","weapon":"spear","skills":["Gem/SkillGemStormLance"],"config":{"frenzyCharges":"1"},"stats":{"FrenzyChargesSpent":1,"LanceDetonations":1,"LanceBeams":16,"StormLanceLimit":3}},
+    {"name":"Одна_цепь","weapon":"bow","skills":["Gem/SkillGemShockchainArrow"],"config":{"enemyShocked":"true","shockChance":"0","nearbyEnemies":"3","shockWaveOverlaps":"1"},"stats":{"ArrowShockChains":3,"ArrowShockWaves":2,"ArrowShocksConsumed":1}},
+    {"name":"Разлом","weapon":"mace","skills":["Gems/SkillGemVolcanicFissure","Gems/SkillGemEarthshatter"],"stats":{"FissureAftershocks":6,"FissuresCreated":6}},
+    {"name":"Наковальня","weapon":"mace","skills":["Gem/SkillGemMoltenForge","Gems/SkillGemArmourBreaker"],"config":{"strikeAnvil":"true","anvilKnockback":"1"},"stats":{"AnvilsLanded":2,"ForgedInFlameGained":1,"AnvilWaveAreaPct":300}},
+    {"name":"Разрушение_от_поджога","weapon":"mace","skills":["Gem/SkillGemMoltenBlast"],"config":{"igniteChance":"100","enemyArmour":"5"},"stats":{"IgniteDuration":10,"ArmourBreakCount":1,"FinalEnemyArmour":0}}
+  ]
+}

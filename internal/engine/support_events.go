@@ -57,6 +57,9 @@ func (f *fight) availableCombo(g *damageGroup) float64 {
 }
 
 func (f *fight) supportReady(g *damageGroup) bool {
+	if !f.frenzyReady(g) {
+		return false
+	}
 	stationary := g.bonus("StationaryMinMS") > 1000*f.stationaryTime(g)+timeEpsilon
 	if f.blockedBySupport(g) || stationary || g.bonus("MissingTravel") > 0 || g.bonus("FinisherNeed") > f.availableCombo(g) || g.bonus("AncestralBlockCost") > g.bonus("SupportBlocks")-g.support.blocks {
 		g.support.denied++

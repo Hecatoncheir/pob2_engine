@@ -12,6 +12,14 @@ import (
 // Каждая операция принадлежит усиленной группе. Параметры, зависящие от
 // нескольких строк одной поддержки, вычисляются после чтения всех строк.
 var parameterOps = map[string]supportOp{
+	"support_trigger_buried_blade_on_hit_%":                                                          flat("BladeOnHit"),
+	"support_trigger_buried_blade_on_hit_base_minimum_interval_ms":                                   flat("BladeInterval"),
+	"support_consume_X_frenzy_charge_to_create_chilled_ground_around_buried_blades":                  flat("BladeFrenzy"),
+	"support_chilly_blades_chilled_ground_duration_ms":                                               flat("BladeGroundDuration"),
+	"support_chilly_blades_chilled_ground_radius":                                                    flat("BladeGroundRadius"),
+	"support_chilly_blade_ground_effect_radius_+%_max":                                               flat("BladeGrowthLimit"),
+	"support_chilly_blade_ground_effect_radius_+%_per_second":                                        flat("BladeGrowthRate"),
+	"support_buried_blade_%_damage_to_gain_as_cold_when_consuming_frenzy_charges_for_chilled_ground": flat("BladeGainCold"),
 	"minions_are_gigantic": giganticMinion,
 	"support_loyalty_parent_damage_takes_%_from_companion_life":                                             flat("LoyaltyIntercept"),
 	"support_trusty_companion_minion_life_+%_final":                                                         more("MinionLife"),

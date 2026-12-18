@@ -223,6 +223,7 @@ func (f *fight) thrill(g *damageGroup) {
 // прибавки могут находиться в разных группах умений.
 func (f *fight) grantHit(g *damageGroup, d native.SkillDamage) native.SkillDamage {
 	w := &f.gains
+	d = g.chillyBlade(d)
 	if g.minion {
 		return d
 	}

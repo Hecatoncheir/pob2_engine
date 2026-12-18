@@ -18,6 +18,8 @@ type grantedRule struct {
 }
 
 var grantedRules = map[string]grantedRule{
+	blackguardAction:                                   {"slamEventRate", ""},
+	frenzyPillarAction:                                 {"spentFrenzyHitRate", ""},
 	"ByrnabasTornadoColdPlayer":                        {"", "Cold"},
 	"ByrnabasTornadoLightningPlayer":                   {"", "Lightning"},
 	"ChayulaCloneBodySwapPlayer":                       {"keeperSacrificeRate", "Chaos"},
@@ -46,7 +48,7 @@ func grantedAction(id string) (clientmeta.Chain, bool) {
 	if len(list) != 1 || list[0].Unused || len(list[0].Root.Parts) == 0 {
 		return clientmeta.Chain{}, false
 	}
-	if activeGuard(list[0].Root.ID) {
+	if activeGuard(list[0].Root.ID) || list[0].Root.ID == blackguardAction {
 		return list[0], true
 	}
 	_, ok := grantedRules[list[0].Root.ID]
@@ -164,7 +166,13 @@ func (p *rotationPlan) addGranted(m build.Model, r *calculation.Result, g *damag
 	level := int(g.damage.Stats["GrantedEventLevel"])
 	rule := grantedRules[a.ID]
 	v := &grantedClock{action: a, part: gemRite{id: a.ID, part: a.Parts[0], level: level}, hit: g, charge: -1, chance: 1, projectileCount: 1, tick: math.Inf(1)}
+	if specialPillar(a.ID) {
+		g.pillar = newBladeSource(m, r, g, a, level)
+	}
 	v.buildDamage(rule.element)
+	if g.pillar != nil {
+		r.Stats[fmt.Sprintf("Group%dBladeHit", g.index)] = g.damage.Stats["AverageDamage"]
+	}
 	if g.damage.Stats["AverageDamage"] <= 0 {
 		warn(r, gemSource(g.index, 1, m.Groups[g.index-1].Gems[0]), "Нет базового урона дарованного попадания этого уровня.")
 		return
@@ -183,6 +191,11 @@ func (p *rotationPlan) addGranted(m build.Model, r *calculation.Result, g *damag
 	key := fmt.Sprintf("Group%dGranted", g.index)
 	r.Stats[key+"Average"] = g.damage.Stats["AverageDamage"]
 	r.Stats[key+"Cooldown"] = g.damage.Stats["Cooldown"]
+	if specialPillar(a.ID) && v.period <= 0 {
+		p.fight.gems.pillars.reactions = append(p.fight.gems.pillars.reactions, v)
+		p.groups = append(p.groups, g)
+		return
+	}
 	if v.period <= 0 || math.IsInf(v.period, 0) {
 		diagnostic(r, "info", key, "Источник срабатывания за время боя отсутствует. Урон одного попадания показан отдельно.")
 		return
@@ -311,6 +324,9 @@ func (v *grantedClock) trigger(f *fight) {
 func (v *grantedClock) fire(f *fight) {
 	val := v.part.value
 	switch v.part.id {
+	case blackguardAction, frenzyPillarAction:
+		f.createPillars(v.hit, 1)
+		return
 	case "ByrnabasTornadoColdPlayer", "ByrnabasTornadoLightningPlayer":
 		v.end = min(f.seconds, f.now+v.contact)
 		v.tick = f.now

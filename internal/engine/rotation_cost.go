@@ -305,6 +305,8 @@ func (f *fight) nextStep(next float64) float64 {
 	limit = f.stormBoundary(limit)
 	limit = f.gems.timeMagic.boundary(limit)
 	limit = f.gems.revival.boundary(limit)
+	limit = f.gems.pillars.boundary(limit)
+	limit = f.gems.terrain.boundary(limit)
 	if p := &f.gems.powerEffects; p.amount > 0 {
 		limit = min(limit, p.detonate)
 	}
@@ -374,6 +376,8 @@ func (f *fight) until(next float64) {
 		f.expireWalls()
 		f.collectWardDrops()
 		f.tickOfferings()
+		f.gems.pillars.pulse(f)
+		f.tickLances(false)
 		f.grantedEvents()
 		f.releaseAttacks(false)
 		f.launchSpectral()

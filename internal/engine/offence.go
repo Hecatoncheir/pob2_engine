@@ -19,6 +19,22 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"moltenShrapnelHits", "Попаданий осколками расплавленной породы", "integer", 0, 8},
+	{"strikeAnvil", "Удары ближнего боя направлены в наковальню", "check", 0, 1},
+	{"anvilKnockback", "Дальность отбрасывания наковальни, м", "float", 0, 50},
+	{"anvilIgnited", "Наковальня подожжена", "check", 0, 1},
+	{"fissuresInRange", "Разломов, задевающих цель при другом сотрясении", "integer", 0, 50},
+	{"shockWaveOverlaps", "Дополнительных волн соседних противников по цели", "integer", 0, 30},
+	{"rodChainContacts", "Возвратов молнии через громоотвод по цели", "integer", 0, 8},
+	{"stormLanceHits", "Лучей детонации штормового копья по цели", "integer", 0, 16},
+	{"lanceShrapnelHits", "Осколков леденящего копья по цели", "integer", 0, 50},
+	{"spentFrenzyHitRate", "Попаданий с расходом заряда ярости в секунду из внешнего источника", "float", 0, 100},
+	{"slamEventRate", "Ударов сотрясением в секунду из внешнего источника", "float", 0, 100},
+	{"bladeOverlaps", "Клинков, задевающих цель при появлении", "integer", 0, 50},
+	{"readyBladeCount", "Клинков в разломе из стойки готовности", "integer", 1, 50},
+	{"buriedBladeDistance", "Расстояние от героя до клинков, м", "float", 0, 200},
+	{"bladeBeamContact", "Цепная молния от клинка достигает цели", "check", 0, 1},
+	{"bladeChargeDelay", "Время до зарядки клинка цепной молнией, с", "float", 0, 120},
 	{"initialDeadMinions", "Погибшие скелеты в начале боя", "integer", 0, 100},
 	{"companionDistance", "Расстояние от спутника до цели, м", "float", 0, 200},
 	{"revivedSecondsAgo", "Сколько секунд прошло после возрождения", "float", 0, 120},

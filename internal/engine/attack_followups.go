@@ -16,12 +16,13 @@ import (
 )
 
 type followup struct {
-	normal, charged         *damageGroup
+	normal, charged, burst  *damageGroup
 	delay, extra, retain    float64
 	limit, pending, skipped int
 }
 
 type scheduledAttack struct {
+	anvil       bool
 	falling     bool
 	core        bool
 	rain        bool
@@ -198,6 +199,10 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.anvil {
+		f.dropAnvil(e)
+		return
+	}
 	if e.falling {
 		f.fallingHit(e.hit, e.factor)
 		return
@@ -240,7 +245,7 @@ func (p *rotationPlan) finishFollowups(r *calculation.Result) {
 		prefix := fmt.Sprintf("Group%d", g.index)
 		r.Stats[prefix+"PendingHits"] = float64(b.pending)
 		r.Stats[prefix+"SkippedGrounds"] = float64(b.skipped)
-		for _, hit := range []*damageGroup{b.normal, b.charged} {
+		for _, hit := range []*damageGroup{b.normal, b.charged, b.burst} {
 			if hit == nil || hit.strikes == 0 {
 				continue
 			}

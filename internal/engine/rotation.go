@@ -51,6 +51,9 @@ type damageGroup struct {
 	basic                           *basicSeries
 	children                        []*childAttack
 	grantedAttack                   bool
+	pillar                          *bladeSource
+	bladeCold                       float64
+	bladeBeam                       bool
 	seals                           *sealBank
 	extraParts, exposureParts       native.HitParts
 	support                         useEffects
@@ -178,6 +181,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
 		plan.fight.startDefence(m, &r)
 		plan.preparePets(&r)
+		plan.preparePillars(m, &r)
 		plan.fight.setupRevival(m, &r, plan.groups)
 		plan.prepareBarbs(m, &r)
 		plan.prepareGround(&r)
@@ -395,6 +399,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
 	p.fight.expression.report(r, p.groups, p.fight.seconds)
 	p.finishChildren(r)
+	p.finishPillars(r)
 	p.fight.triggerStorm(0, false)
 	p.reportBoltEffects(r)
 	profiles := rotation(p.groups, cycleWithReloads(p.manual, seconds), r)

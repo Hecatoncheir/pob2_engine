@@ -12,7 +12,11 @@ import (
 )
 
 func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id string) {
-	if distantAttack(id) {
+	if seriesTerrain(id) {
+		terrainStats(r, g, source, id)
+		return
+	}
+	if id == rainSteelAction || distantAttack(id) {
 		distantStats(m, r, g, source)
 		return
 	}

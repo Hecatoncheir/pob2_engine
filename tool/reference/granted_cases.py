@@ -18,6 +18,15 @@ GUARDS = {
 }
 
 EVENTS = {
+    "WindSerpentsFury": {"frenzyCharges": 3},
+    "StormLance": {"frenzyCharges": 3},
+    "GlacialLance": {"frenzyCharges": 1, "lanceShrapnelHits": 3},
+    "ShockchainArrow": {"enemyShocked": True, "shockChance": 0, "nearbyEnemies": 3, "shockWaveOverlaps": 1},
+    "MoltenForge": {"strikeAnvil": True, "anvilIgnited": True},
+    "MoltenBlast": {"enemyArmour": 100, "hitChance": 100, "igniteChance": 100},
+    "RainOfSteel": {"initialGlory": 40, "bladeBeamContact": True},
+    "WeaponmasterTriggeredBladePillar": {"slamEventRate": 3, "bladeBeamContact": True},
+    "TriggeredBuriedBladeFromFrenzyCharge": {"spentFrenzyHitRate": 1},
     "AscendancyManifestWeapon": {"baseCompanionLife": 500, "recentAttackCriticals": 7},
     "EternalMarch": {"initialDeadMinions": 1, "minionLifeBase": 350},
     "TameBeast": {"rareBeast": True, "beastKillSeconds": 3},

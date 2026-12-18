@@ -218,7 +218,7 @@ def weapon_for(key, profile):
         return "spear"
     if key in {"PhantasmalArrow", "ElectrocutingArrow"}:
         return "bow"
-    if key == "Sandblast":
+    if key in {"Sandblast", "WeaponmasterTriggeredBladePillar", "TriggeredBuriedBladeFromFrenzyCharge"}:
         return "sword"
     if key in {"ShieldCharge", "ShieldThrowParryDash", "ResonatingShield"}:
         return "shield"
@@ -349,6 +349,8 @@ def support_conditions(doc, key):
     if key in THORNS_CASES:
         params = {"baseThorns": 20, "hitChance": 100, "enemyArmour": 0, "incomingHits": 1}
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="incomingMelee", boolean="true")
+    if key == "Quench":
+        params["frenzyCharges"] = 3
     if key == "CrazedMinionsTwo":
         params["freezeThreshold"] = 40
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="minionsRevivedRecently", boolean="true")
@@ -388,6 +390,10 @@ def build(main, profile, support=None, level=10):
     granted_cases.prepare(doc, event_key)
     if key in {"EternalMarch", "AnimusExchange", "Leylines", "AscendancyLeylines", "HollowShell", "RemnantsOfKalguur", "AscendancyRemnantsOfKalguur"}:
         chain_cases.grant_ward(doc)
+    if key == "VolcanicFissure":
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemEarthshatter")
+    if key == "MoltenForge":
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemArmourBreaker")
     if key == "VoltaicMark":
         extra_skill(doc, "Metadata/Items/Gems/SkillGemArc")
         add(doc.findall(".//Skill")[-1], {"id": "Metadata/Items/Gems/SupportGemElectrocute", "levels": [1]})
@@ -417,7 +423,7 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
+    paired = {"VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
               *granted_cases.SPELL_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith(("/SkillGemCulturalBannerKarui", "/SkillGemSacrifice")):

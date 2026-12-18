@@ -55,6 +55,8 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 
 func weaponQuality(id string) bool {
 	switch id {
+	case stormLance, volcanicFissure, shockChain, windSerpent:
+		return true
 	case "DetonatingArrowPlayer", "PoisonBurstArrowPlayer", "TempestBellPlayer", "SnipePlayer", "GatheringStormPlayer", "PerfectStrikePlayer":
 		return true
 	case "ExplosiveConcoctionPlayer", "ShatteringConcoctionPlayer", "FulminatingConcoctionPlayer", "EarthquakePlayer", "StormcallerArrowPlayer", "FangsOfFrostPlayer", "DisengagePlayer", "EscapeShotPlayer", "LightningSpearPlayer":
@@ -67,6 +69,14 @@ func weaponQuality(id string) bool {
 
 func otherQuality(r *calculation.Result, g build.Gem, source string, a clientmeta.Action, key string) bool {
 	value := a.QualityBonus(g.Quality, key)
+	if a.ID == earthrendAction && key == "base_skill_area_of_effect_+%" {
+		r.Modifiers.Add("SkillArea", modifier.Increase, value, source+".quality")
+		return true
+	}
+	if a.ID == rainSteelAction && key == "base_number_of_projectiles" {
+		r.Modifiers.Add("AdditionalProjectiles", modifier.Base, value, source+".quality")
+		return true
+	}
 	if key == "active_skill_base_area_of_effect_radius" && len(a.Parts) > 0 {
 		return radiusQuality(r, source, a, key, value)
 	}

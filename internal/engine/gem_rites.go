@@ -70,6 +70,8 @@ func (g *damageGroup) prepareRite() bool {
 type gemTimeline struct {
 	revival                     reviveClock
 	elements                    elementalState
+	terrain                     battleTerrain
+	pillars                     bladeField
 	timeMagic                   timeMagic
 	magic                       spellEffects
 	demon                       demonState

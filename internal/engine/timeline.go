@@ -144,6 +144,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.expression.trigger(f.now, g)
 	f.charges.onHit(f.now, g)
 	f.supportHit(g)
+	f.bladeTriggers(g)
 	f.bellContact(g)
 	f.barbedHit(g)
 	f.directControl(g)
@@ -341,6 +342,7 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition bool) {
 	f.activateDetonators(g)
 	f.breakObjects(g)
+	f.terrainContact(g)
 	f.strike(g, plan.factor)
 	f.placeChargedGround(g)
 	f.aftershocks(g, plan.factor)
@@ -372,7 +374,7 @@ func (f *fight) aftershocks(g *damageGroup, factor float64) {
 	}
 	hits := g.aftershock.take(chance / 100)
 	for range int(hits) {
-		f.strikeOnce(g, factor)
+		f.strikeOnce(g, factor*g.aftershockFactor())
 		f.placeAftershockGround(g)
 	}
 	g.aftershocks += hits
@@ -695,6 +697,7 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 }
 
 func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float64) float64 {
+	factor *= f.gems.pillars.meleeFactor(g, f.now)
 	factor *= f.leylineFactor(g) * f.mountainHit(g) * f.demonFactor(g)
 
 	factor *= f.gems.spellFactor(g, f.now) * f.gems.offers.spellFactor(g, f.now)
@@ -740,6 +743,7 @@ func (f *fight) activateDetonators(g *damageGroup) {
 	detonator := s["GrenadeDetonator"] > 0 || clientmeta.HasTag(g.id, "Detonator")
 	if detonator {
 		f.detonateTips(g)
+		f.tickLances(true)
 		f.igniteOil()
 	}
 	if detonator && len(f.bolts.armed) > 0 {
