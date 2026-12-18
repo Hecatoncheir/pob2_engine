@@ -540,7 +540,7 @@ func (p *rotationPlan) prepareElectric(m build.Model, r *calculation.Result) {
 		}
 	}
 	for _, g := range p.groups {
-		if g.damage.Stats["ElectrocuteMultiplier"] > 0 {
+		if g.damage.Stats["ElectrocuteMultiplier"]+g.damage.Stats["ElectrocutingRodMS"] > 0 {
 			h.electric.prepare(m, r)
 			r.Stats["ElectrocuteUses"] = 1 + float64(h.rareUses) + g.bonus("ExtraElectrocuteUses")
 			break

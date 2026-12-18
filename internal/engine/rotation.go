@@ -301,7 +301,7 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 }
 
 func (p *rotationPlan) setIndependent(part *damageGroup) {
-	if part.basic != nil && part.basic.off.Stats != nil {
+	if (part.basic != nil && part.basic.off.Stats != nil) || part.damage.Stats["NearbyDivineFragments"] > 0 || part.damage.Stats["ShieldFlightSeconds"] > 0 {
 		p.fight.independent = true
 	}
 	if part.damage.Stats["OilDurationMS"] > 0 {
@@ -651,6 +651,7 @@ func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contri
 	for i, g := range groups {
 		p := g.contribution(s)
 		g.addFateDamage(s, &p)
+		g.addReturnDamage(s, &p)
 		if g.special != nil && g.special.gasDPS > best["gas"].value {
 			best["gas"] = strongest{i, g.special.gasDPS}
 		}

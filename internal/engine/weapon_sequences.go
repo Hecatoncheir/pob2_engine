@@ -19,7 +19,12 @@ type weaponSequence struct {
 }
 
 func hasWeaponSequence(id string) bool {
+	if distantAttack(id) {
+		return true
+	}
 	switch id {
+	case "ShieldChargePlayer", "ShieldThrowPlayer", "ResonatingShieldPlayer":
+		return true
 	case "RapidAssaultPlayer", "BloodHuntPlayer", "GlacialCascadePlayer", "SiphoningStrikePlayer":
 		return true
 	case "WhirlingSlashPlayer", "WhirlwindLancePlayer", "TwisterPlayer", "BladeConduitPlayer", "ThunderousLeapPlayer":
@@ -55,8 +60,16 @@ func (a *attackSeries) setupSequence(m build.Model, g *damageGroup, r *calculati
 		return
 	}
 	a.sequence = &weaponSequence{}
+	if distantAttack(a.id) {
+		a.setupDistant(m, g, r, parts)
+		return
+	}
 	a.sequence.setup(m, g, a, r)
 	if a.other.Damage[a.level] <= 0 || g.blades != nil {
+		return
+	}
+	if a.id == "ShieldChargePlayer" {
+		a.follow = &followup{normal: g.shieldCone()}
 		return
 	}
 	a.follow = &followup{normal: g.areaFollowup(a.other)}
@@ -103,8 +116,16 @@ func (q *weaponSequence) setup(m build.Model, g *damageGroup, a *attackSeries, r
 }
 
 func (f *fight) weaponSequence(g *damageGroup, a *attackSeries, factor float64) {
+	if distantAttack(a.id) {
+		f.distantStrike(g, a, factor)
+		return
+	}
 	q := a.sequence
 	switch a.id {
+	case "ShieldChargePlayer":
+		f.shieldImpact(g, a, factor)
+	case "ShieldThrowPlayer":
+		f.throwShield(g, a, factor)
 	case "RapidAssaultPlayer":
 		f.rapidAssault(g, a, factor)
 	case "GlacialCascadePlayer":

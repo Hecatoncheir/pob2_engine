@@ -11,6 +11,7 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
+	hideGuard, hideUntil, lastTaken                       float64
 	sorceryReady, wardAdvanced                            float64
 	shieldStart                                           float64
 	uninterrupted                                         float64
@@ -83,6 +84,7 @@ func (p *defenceSeries) applyDot(at float64, s map[string]float64) {
 }
 
 func (p *defenceSeries) take(s map[string]float64) {
+	p.lastTaken = 0
 	hit := p.adaptedHit(s) * s["DefenceRollFactor"]
 	hit = p.adjustIncoming(hit, s)
 	hit = p.redirectIncoming(hit, s)
@@ -94,6 +96,7 @@ func (p *defenceSeries) take(s map[string]float64) {
 	if delayed := s["PhasedDamage"]; delayed > 0 && s["PhasedDelay"] > 0 {
 		p.phased = append(p.phased, delayedDamage{p.at + s["PhasedDelay"], delayed * hit / s["EstimatedHitTaken"]})
 	}
+	p.lastTaken = hit
 	p.recoupHit(s, hit)
 	p.spendHit(hit, s["EstimatedChaosHitTaken"], s)
 }
@@ -219,6 +222,12 @@ func (p *defenceSeries) reserveNightguard(hit float64, s map[string]float64) flo
 }
 
 func (p *defenceSeries) guardHit(hit float64, s map[string]float64) float64 {
+	if p.hideGuard > 0 && p.at < p.hideUntil {
+		n := min(hit, p.hideGuard)
+		hit -= n
+		p.hideGuard -= n
+		s["ComposureAbsorbed"] += n
+	}
 	if p.chainGuard > 0 && p.at < p.guardEnd {
 		blocked := min(p.chainGuard, hit)
 		hit -= blocked

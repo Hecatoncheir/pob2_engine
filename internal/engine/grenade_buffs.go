@@ -68,7 +68,7 @@ func prepareFlash(r *calculation.Result, e native.Encounter, m build.Model) {
 		if !group.Enabled || len(group.Gems) == 0 || !group.Gems[0].Enabled {
 			continue
 		}
-		if a, ok := clientmeta.Grenade(group.Gems[0].ID); ok && a.ID == "FlashGrenadePlayer" {
+		if a, ok := clientmeta.Grenade(group.Gems[0].ID); ok && a.ID == "FlashGrenadePlayer" || redirection(group.Gems[0].ID) {
 			s["FlashTargetEvasion"] = s["EnemyEvasion"]
 			return
 		}

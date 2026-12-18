@@ -43,10 +43,14 @@ var grantedRules = map[string]grantedRule{
 
 func grantedAction(id string) (clientmeta.Chain, bool) {
 	list := clientmeta.Actions(id)
-	if len(list) != 1 || list[0].Unused || len(list[0].Root.Parts) != 1 {
+	if len(list) != 1 || list[0].Unused || len(list[0].Root.Parts) == 0 {
 		return clientmeta.Chain{}, false
 	}
+	if activeGuard(list[0].Root.ID) {
+		return list[0], true
+	}
 	_, ok := grantedRules[list[0].Root.ID]
+	ok = ok && len(list[0].Root.Parts) == 1
 	return list[0], ok
 }
 
@@ -84,6 +88,9 @@ func (c *Calculator) prepareGrantedHit(m build.Model, r *calculation.Result, gem
 func (c *Calculator) grantedWeapon(m build.Model, r *calculation.Result, gem build.Gem, a clientmeta.Action, source string) bool {
 	p := a.Parts[0]
 	s := r.Stats
+	if activeGuard(a.ID) {
+		return c.guardWeapon(m, r, gem, a, source)
+	}
 	if a.Has("NonWeaponAttack") {
 		addCritical(r, p.Critical[gem.Level]/100, source)
 		for _, element := range []string{"physical", "cold", "fire", "lightning", "chaos"} {
@@ -162,6 +169,10 @@ func (p *rotationPlan) addGranted(m build.Model, r *calculation.Result, g *damag
 		warn(r, gemSource(g.index, 1, m.Groups[g.index-1].Gems[0]), "Нет базового урона дарованного попадания этого уровня.")
 		return
 	}
+	if activeGuard(a.ID) {
+		p.addGuard(m, r, v)
+		return
+	}
 	stock := childAttack{hit: g}
 	if !stock.prepareCooldown(a, level) {
 		warn(r, "rotation.granted", "Неизвестны параметры перезарядки дарованного умения.")
@@ -187,6 +198,9 @@ func (v *grantedClock) buildDamage(element string) {
 	g.grantedAttack = element == ""
 	d := g.damage
 	if element == "" {
+		if v.action.Parts[0].Has("global_always_hit") {
+			d.Stats["HitChance"] = 100
+		}
 		g.damage = partDamage(d, v.action, v.part.level)
 		return
 	}

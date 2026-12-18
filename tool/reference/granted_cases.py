@@ -4,9 +4,23 @@ import xml.etree.ElementTree as ET
 
 # Ни одно внешнее событие не включается в пользовательских сборках автоматически.
 SPELL_PAIRS = {"RemnantsOfKalguur","AscendancyRemnantsOfKalguur","SoulOffering", "Leylines", "PowerLeylines", "AscendancyLeylines",
-               "AscendancySorceryWard", "SirensScales", "BloodSacrifice"}
+               "AscendancySorceryWard", "SirensScales", "BloodSacrifice","AscendancyDemonForm"}
+
+GUARDS = {
+    "Parry": "parryshield",
+    "ParrySword": "dual_sword",
+    "ParryDagger": "dual_dagger",
+    "ParrySwordTwoHand": "two_hand_sword",
+    "Redirection": "staff",
+    "ShieldBlock": "shield",
+}
 
 EVENTS = {
+    "HammerOfTheGods": {"initialGlory": 20},
+    "SpearOfSolaris": {"initialGlory": 20},
+    "Sandblast": {"initialGlory": 100},
+    "RighteousDescent": {"divineFragments": 1},
+    **{key: {"physicalHit": 20, "incomingInterval": 1, "enemyDistance": .5} for key in GUARDS},
     "RemnantsOfKalguur": {"trapKillsPerSecond": 2},
     "AscendancyRemnantsOfKalguur": {"trapKillsPerSecond": 2},
     "FeastOfFlesh": {"nearbyCorpses": 6, "initialLife": 500, "initialMana": 200},

@@ -1,12 +1,14 @@
 package engine
 
 import (
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 )
 
 type useEffects struct {
+	thornOnChannel, channelReturns       native.HitParts
 	burn                                 burnEffects
 	forge                                forgingStrike
 	cry                                  cryEffects
@@ -141,6 +143,7 @@ func (f *fight) retort(g *damageGroup, hits float64) {
 	if n <= 0 || g.support.parryHits.take(hits) == 0 {
 		return
 	}
+	f.consumedParry(g, f.parriedChance)
 	g.support.parriesConsumed += f.parriedChance
 	f.charges.grant(f.now, g, frenzy, n*f.parriedChance)
 	f.parriedChance = 0

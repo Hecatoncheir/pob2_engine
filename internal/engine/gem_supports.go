@@ -375,6 +375,7 @@ func (f *fight) observeGemStates(g *damageGroup, prior float64, electrocuted boo
 	chance, duration := g.damage.ShockWindow()
 	shocked := t.shocks.take(chance) > 0
 	if shocked {
+		f.actionGlory(g, "Shock")
 		t.shockUntil = f.now + duration
 	}
 	f.fireElectricEvents(g, shocked, electrocuted, duration)

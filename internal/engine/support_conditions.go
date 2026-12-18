@@ -149,7 +149,7 @@ var conditionalOps = map[string]supportOp{
 }
 
 func init() {
-	for _, ops := range []map[string]supportOp{combatOps, windowOps, impactOps, projectileOps, battlefieldOps, targetOps, attackOps, hazardOps, controlOps, paymentOps, rotationOps, timedOps, conditionalOps, parameterOps, powerOps} {
+	for _, ops := range []map[string]supportOp{combatOps, windowOps, impactOps, projectileOps, battlefieldOps, targetOps, attackOps, hazardOps, controlOps, paymentOps, rotationOps, timedOps, conditionalOps, parameterOps, powerOps, guardOps} {
 		maps.Copy(supportActions, ops)
 	}
 }

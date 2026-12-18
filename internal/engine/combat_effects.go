@@ -52,13 +52,14 @@ func (f *fight) logHitEffects(d native.SkillDamage, prior float64, frozen bool) 
 }
 
 func (f *fight) electricHit(g *damageGroup, d native.SkillDamage, multiplier float64, uses int) {
-	if multiplier == 0 && f.now < f.hazards.voltaic.end && !d.Mods.Resolve("CannotElectrocute", nil).Known {
+	if multiplier == 0 && f.conductiveTarget() && !d.Mods.Resolve("CannotElectrocute", nil).Known {
 		multiplier = d.Mods.Resolve("ElectrocuteBuildup", nil).Apply(1, modifier.Exact)
 	}
 	v := &f.hazards.electric
 	before := v.count
 	v.hit(f.now, d, multiplier, uses)
 	if v.count > before {
+		f.removeRod()
 		f.effectWindow("electrocute", f.now, v.expires, 1)
 		f.immobiliseBreak(g, false)
 	}

@@ -19,6 +19,16 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"sandVortexDisks", "Дополнительные диски во время песчаного вихря", "integer", 0, 100},
+	{"divineFragments", "Доступные фрагменты божественности", "integer", 0, 50},
+	{"shieldChargeDistancePct", "Доля полного разгона щитом, %", "float", 0, 100},
+	{"shieldDash", "Рывок вместо броска при подготовленном блоке", "check", 0, 1},
+	{"shieldChains", "Число переходов щита между целями", "integer", 0, 50},
+	{"shieldReturnHit", "Возвращающийся щит задевает ту же цель", "check", 0, 1},
+	{"shieldCollisionMiss", "Удар щитом задевает цель только конусом", "check", 0, 1},
+	{"guardStunSeconds", "Длительность тяжёлого оглушения при блоке, с", "float", 0, 30},
+	{"guardReadyPct", "Доля входящих ударов с подготовленным блоком, %", "float", 0, 100},
+	{"guardProjectile", "Парируется снаряд", "check", 0, 1},
 	{"initialIgniteDuration", "Полная длительность исходного поджога, с", "float", 0, 120},
 	{"initialForgedInFlame", "Зарядов ковки в огне в начале боя", "integer", 0, 10},
 	{"heavyStunDuration", "Длительность тяжёлого оглушения цели, с", "float", 0, 120},

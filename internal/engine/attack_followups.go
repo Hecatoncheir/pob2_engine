@@ -22,6 +22,7 @@ type followup struct {
 }
 
 type scheduledAttack struct {
+	falling     bool
 	core        bool
 	rain        bool
 	owner, hit  *damageGroup
@@ -151,6 +152,7 @@ func (f *fight) parriedFollowup(g *damageGroup, factor float64) {
 		return
 	}
 	proc := f.parriedChance * chance
+	f.consumedParry(g, proc*(1-b.retain))
 	f.parriedChance = max(0, f.parriedChance-proc*(1-b.retain))
 	f.charges.grant(f.now, g, frenzy, proc*a.part.Value(a.level, "consume_parry_debuff_on_hit_to_gain_X_frenzy_charges"))
 	if proc < 1e-8 {
@@ -196,6 +198,10 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.falling {
+		f.fallingHit(e.hit, e.factor)
+		return
+	}
 	if e.core {
 		f.gems.add("VolatileExplosions", 1)
 	}

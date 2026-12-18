@@ -89,6 +89,8 @@ def equip(doc, weapon, key=""):
             "sword": "Broadsword", "claw": "Pict Claw", "axe": "Hook Axe",
             "mace": "Smithing Hammer", "dagger": "Crone Knife",
         }[kind]
+    if weapon == "parryshield":
+        gear.update({"Weapon 1": "Shortsword", "Weapon 2": "Hardwood Targe"})
     if weapon == "shield":
         gear.update({"Weapon 1": "Wooden Club", "Weapon 2": "Splintered Tower Shield"})
     flask_gear(gear, key)
@@ -210,6 +212,18 @@ def dart_trigger(doc):
 
 
 def weapon_for(key, profile):
+    if key in {"HammerOfTheGods", "GuillotineDrop"}:
+        return "mace"
+    if key in {"SpearOfSolaris", "RighteousDescent"}:
+        return "spear"
+    if key in {"PhantasmalArrow", "ElectrocutingArrow"}:
+        return "bow"
+    if key == "Sandblast":
+        return "sword"
+    if key in {"ShieldCharge", "ShieldThrowParryDash", "ResonatingShield"}:
+        return "shield"
+    if key in granted_cases.GUARDS:
+        return granted_cases.GUARDS[key]
     if key in granted_cases.ARMED:
         return "mace"
     if key in FORM_CASES:
@@ -280,6 +294,10 @@ def combat_conditions(doc, support):
         "Battershout": {"enemyArmour": 1000, "enemyArmourBreak": 1000, "enemyArmourBreakRemaining": 5},
         "Stunforged": {"enemyHeavyStunThreshold": 10, "heavyStunDuration": 2},
         "GloriousCarnage": {"trapKillsPerSecond": 5},
+        "BhatairsVengeance": {"currentRage": 20, "freezeThreshold": 5},
+        "HelbrymsHide": {"physicalHit": 60, "incomingInterval": .5},
+        "AncestralAdvantage": {"hitChance": 100},
+        "CracklingBarrier": {"physicalHit": 20, "incomingInterval": .5},
         "Frostfire": {"igniteChance": 100},
         "EternalFlameThree": {"critChance": 100, "igniteChance": 50},
         "Volatility": {"critChance": 20},
@@ -306,7 +324,7 @@ def combat_conditions(doc, support):
     }
     if key in {"InfernalLegion", "InfernalLegionTwo", "InfernalLegionThree"}:
         inputs[key] = {"minionLifeBase": 1000, "nearbyCorpses": 4, "minionLifetime": 3}
-    checks = {"Frostfire": "enemyFrozen", "Commandment": "minionSpecial", "KurgalsLeash": "minionSpecial", "VolatilePower": "empoweredAttack"}
+    checks = {"AncestralAdvantage":"enemyParried","CracklingBarrier":"incomingMelee","Frostfire": "enemyFrozen", "Commandment": "minionSpecial", "KurgalsLeash": "minionSpecial", "VolatilePower": "empoweredAttack"}
     if key in checks:
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=checks[key], boolean="true")
     if key in {"MorrigansInsight", "FlamePillar"}:
@@ -434,6 +452,9 @@ def baseline_pairs():
 
 PAIRS = {
     **baseline_pairs(),
+    "ShatteringParry": "Parry",
+    "StyrnsMountain": "Parry",
+    "BhatairsVengeance": "IceStrike",
     "GloriousCarnage": "ShockAndAwe",
     **dict.fromkeys(("Commandment", "KurgalsLeash"), "SkeletalSniper"),
     **dict.fromkeys(("Dissipate", "DissipateTwo", "Magnetism", "Interlude", "InterludeTwo",

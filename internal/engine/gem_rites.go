@@ -27,7 +27,7 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	}
 	a := chains[0].Root
 	switch a.ID {
-	case feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
+	case demonAction, feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
 	case "BoneOfferingPlayer":
 		warn(r, source+".shield", "Защита одного приспешника рассчитана при наличии скелета и заданных ударах. Взрыв щита и гибель шипа не рассчитаны.")
 	default:
@@ -65,6 +65,10 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	demon                       demonState
+	soak                        formSoak
+	guardEffects                guardEffects
+	divine                      divineRecovery
 	burns                       burnHistory
 	igniteDuration              float64
 	forge                       forgePower
@@ -78,6 +82,9 @@ type gemTimeline struct {
 	decay                       decayPool
 	offers                      offeringState
 	manaReturns                 []manaReturn
+	shieldUntil                 float64
+	shieldBlockable             bool
+	guard                       *activeGuardState
 	granted                     []*grantedClock
 	tips                        []spearTip
 	whirlwind                   *windStorm
@@ -131,6 +138,8 @@ func (f *fight) castRite(g *damageGroup) {
 	}
 	g.uses++
 	switch g.rite.id {
+	case demonAction:
+		f.enterDemon(g)
 	case feast, bloodRage, bloodSacrifice, hollowShell:
 		f.useRiteResource(g)
 	case soulOffering, painOffering:
@@ -242,6 +251,7 @@ func (w *witherWindow) apply(now, duration float64, limit int) {
 }
 
 func (t *gemTimeline) finish(seconds float64) {
+	t.finishGuardEffects()
 	t.burns.advance(seconds)
 	if t.stats == nil || seconds <= 0 {
 		return
@@ -287,6 +297,9 @@ func addedWither(c native.Contribution, external float64, s map[string]float64) 
 }
 
 func (t *gemTimeline) regenerate(f *fight, from, to float64) {
+	f.finishSoak(to)
+	f.drainDemon(from, to)
+	t.divineTick(f, from, to)
 	t.decay.advance(t, from, to)
 	t.feastTick(f, from, to)
 	t.returnMana(f, from, to)

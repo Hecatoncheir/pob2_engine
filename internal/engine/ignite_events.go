@@ -82,6 +82,7 @@ func (f *fight) igniteEvent(g *damageGroup, prior float64) {
 	if duration <= 0 || t.ignites.take(chance) < 1 {
 		return
 	}
+	f.actionGlory(g, "Ignite")
 	if x := &g.support.power; x.onIgnite > 0 && x.archon.take(x.onIgnite) > 0 {
 		f.passive.gainArchon(f.now)
 	}

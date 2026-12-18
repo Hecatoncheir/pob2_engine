@@ -111,7 +111,7 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		return basic.hit(m, r, source, g, action, main, off)
 	}
 	if action.Weapon == "shield" {
-		return shieldHit(r, main, off, source, g, action)
+		return shieldHit(m, r, main, off, source, g, action)
 	}
 	if main.name == "" && off.name == "" && action.Weapon == "staff" {
 		if w, ok := hollowPalm(m, r, g.Level); ok {
@@ -129,7 +129,7 @@ func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, 
 		return ""
 	}
 	if (r.Modifiers.Resolve("RequiresBow", nil).Known && action.Weapon != "bow") || !attackEquipment(m, main, off, action.Weapon, g.ID) {
-		warn(r, source, "Проверьте предметы в руках активного набора. Для этого умения требуется "+weaponNames[action.Weapon]+".")
+		reportAttackWeapon(r, source, action.Weapon, main, off)
 		return ""
 	}
 	if action.Weapon == "crossbow" && !setupRanged(m, r, main, g, source, index) {
@@ -137,7 +137,7 @@ func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, 
 	}
 	item := "weapon." + main.definition.ID
 	w := main.weapon
-	if (action.Effect == "PerfectStrikePlayer" || action.Effect == "LeapSlamPlayer") && off.matchesWeapon("mace") {
+	if pairedHammer(g.ID) && off.matchesWeapon("mace") {
 		w = pairedStrike(*w, *off.weapon, r, source, g)
 	}
 	r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"] = w.Min, w.Max
@@ -147,6 +147,15 @@ func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, 
 	}
 	attackHit(r, *w, source, item, g, action)
 	return "physical"
+}
+
+func reportAttackWeapon(r *calculation.Result, source, kind string, main, off equipment) {
+	name := weaponNames[kind]
+	if main.name == "" && off.name == "" && name != "" {
+		diagnostic(r, "missing", source, "В активном наборе нет оружия. Для этого умения требуется "+name+".")
+		return
+	}
+	warn(r, source, "Проверьте предметы в руках активного набора. Для этого умения требуется "+name+".")
 }
 
 func validBasicWeapon(effect string, main, off equipment) bool {
@@ -247,7 +256,10 @@ func (e equipment) acceptsOffHand(other equipment, kind string) bool {
 	return strings.Contains(e.definition.ID, "/OneHandMaces/") && strings.Contains(other.definition.ID, "/Shields/")
 }
 
-func shieldHit(r *calculation.Result, main, off equipment, source string, g build.Gem, a clientmeta.Attack) string {
+func shieldHit(m build.Model, r *calculation.Result, main, off equipment, source string, g build.Gem, a clientmeta.Attack) string {
+	if a.Shield == nil {
+		return shieldSkill(m, r, source, g, a, main, off)
+	}
 	base := clientmeta.Level(g.ID, g.Level).BaseTime
 	stats, ok := a.Shield[g.Level]
 	if !ok || base <= 0 || off.unverified || !strings.Contains(off.definition.ID, "/Shields/") || strings.Contains(main.definition.ID, "/TwoHandWeapons/") {

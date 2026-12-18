@@ -91,6 +91,10 @@ func finishChannelCost(r *calculation.Result, rate float64) float64 {
 	s["ChannelHeldSeconds"] = held
 	scaled := s["ChannelBaseManaPerMinute"] / 60 * rate * s["AttackSeconds"] / s["ChannelSpeedFactor"]
 	s["ChannelManaPerSecond"] = scaled
+	if s["ShieldCharge"] > 0 {
+		scaled = s["ChannelBaseManaPerMinute"] / 60
+		s["ChannelManaPerSecond"] = scaled
+	}
 	base := scaled * held
 	s["BaseManaCost"] = base
 	s["ManaCost"] = math.Floor(base)
@@ -112,5 +116,5 @@ func chooseTimedPart(m build.Model, r *calculation.Result, g build.Gem, action c
 }
 
 func canPairStrike(main, off equipment, skill string) bool {
-	return (strings.HasSuffix(skill, "/SkillGemPerfectStrike") || strings.HasSuffix(skill, "/SkillGemLeapSlam")) && main.matchesWeapon("mace") && off.matchesWeapon("mace") && strings.Contains(main.definition.ID, "/OneHandMaces/") && strings.Contains(off.definition.ID, "/OneHandMaces/")
+	return pairedHammer(skill) && main.matchesWeapon("mace") && off.matchesWeapon("mace") && strings.Contains(main.definition.ID, "/OneHandMaces/") && strings.Contains(off.definition.ID, "/OneHandMaces/")
 }

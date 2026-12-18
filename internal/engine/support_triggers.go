@@ -56,6 +56,7 @@ func (w buffWindow) at(now float64) float64 {
 }
 
 type combatGains struct {
+	rod                                                         buffWindow
 	bloodFont, manaFont, angerFont                              buffWindow
 	rend                                                        buffWindow
 	cold, fire, lightning, physical, spell, thrill, shockChance buffWindow
@@ -101,6 +102,8 @@ func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 	f.bolts.observeShock(g.damage, f.now)
 	f.logHitEffects(g.damage, prior, frozen)
 	if frozen {
+		f.fangFrozen(g)
+		f.actionGlory(g, "Freeze")
 		f.immobiliseBreak(g, true)
 	}
 	f.retort(g, g.damage.ExpectedHits())
@@ -190,6 +193,7 @@ func (f *fight) heavyStun(g *damageGroup) {
 	w := &f.gains
 	w.stun = 0
 	w.stuns++
+	f.actionGlory(g, "Stun")
 	if g.support.forge.gain > 0 {
 		f.gems.forge.marked = true
 		f.gems.forge.until = f.now + f.gems.forge.duration
@@ -239,7 +243,7 @@ func (f *fight) grantHit(g *damageGroup, d native.SkillDamage) native.SkillDamag
 func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDamage {
 	w := &f.gains
 	spell := w.spell.at(f.now)
-	gain := [5]float64{w.physical.at(f.now) + f.rewards.edgeAt(f.now), w.cold.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire + g.support.forge.fire, w.lightning.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
+	gain := [5]float64{w.physical.at(f.now) + f.rewards.edgeAt(f.now), w.cold.at(f.now) + f.gems.guardEffects.fang.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire + g.support.forge.fire, w.lightning.at(f.now) + w.rod.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
 	if p := &f.gems.powerEffects; f.now < p.until {
 		gain[4] += p.chaos
 	}

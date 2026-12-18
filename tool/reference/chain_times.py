@@ -48,6 +48,23 @@ def add_levels(rows, result):
             entry["levels"][level] = timing + amounts
 
 
+def shield_crit(table, graph):
+    # Удар щитом берёт критический шанс второй руки, отдельно от чар.
+    names = {part["id"] for chains in graph.values() for chain in chains
+             if not chain.get("unused") and "ShieldSkill" in chain["root"].get("tags", [])
+             for part in chain["root"]["parts"]}
+    groups = table("grantedeffectstatsets", 125)
+    levels = table("grantedeffectstatsetsperlevel", 180)
+    selected = {i: groups.text(i) for i in range(groups.count) if groups.text(i) in names}
+    result = {}
+    for i in range(levels.count):
+        key = selected.get(levels.get(i, 0))
+        chance = levels.get(i, 24, "i")
+        if key and chance > 0:
+            result.setdefault(key, {})[levels.get(i, 16)] = chance
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tools", type=Path)
@@ -64,7 +81,7 @@ def main():
     entries = read_effects(table, set(effects_in(graph["actions"])))
     add_levels(table("grantedeffectsperlevel", 120), entries)
     times = {item.pop("id"): item for item in entries.values()}
-    data = dict(build=graph["build"], times=times)
+    data = dict(build=graph["build"], times=times, shieldCrit=shield_crit(table, graph["actions"]))
     (META / "chain_times.json").write_text(json.dumps(data, sort_keys=True, separators=(",", ":")) + "\n")
 
 

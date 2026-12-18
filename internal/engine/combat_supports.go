@@ -104,10 +104,12 @@ func (p *rotationPlan) prepareCombatSupports(m build.Model, r *calculation.Resul
 	f := p.fight
 	for _, g := range p.groups {
 		f.setupCosts(g, r)
+		f.prepareGuardSupport(m, r, g)
+		f.allyGuard(g)
 		f.preparePower(m, r, g)
 		f.prepareBurn(m, r, g)
 		g.support.cry.setup(g)
-		if g.series != nil && g.series.id == "SiphoningStrikePlayer" {
+		if g.series != nil && (g.series.id == "SiphoningStrikePlayer" || g.series.id == "SpearOfSolarisImpactPlayer") {
 			f.gems.track = true
 		}
 		f.prepareWardCost(r, g)

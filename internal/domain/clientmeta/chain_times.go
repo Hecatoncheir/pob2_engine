@@ -17,8 +17,9 @@ type actionTimes struct {
 }
 
 var schedule struct {
-	Build string
-	Times map[string]actionTimes
+	Build      string
+	ShieldCrit map[string]map[int]float64
+	Times      map[string]actionTimes
 }
 
 func loadChainTimes() {
@@ -60,3 +61,6 @@ func (a Action) Timing(level int) ActionTime {
 	}
 	return t
 }
+
+// ShieldCrit возвращает шанс из столбца второй руки таблицы уровней.
+func (p Part) ShieldCrit(level int) float64 { return float64(schedule.ShieldCrit[p.ID][level]) / 100 }

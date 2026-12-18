@@ -131,8 +131,6 @@ func supportLimitation(id string) string {
 	switch id {
 	case "Metadata/Items/Gems/SupportGemFontofRage":
 		return "Купель свирепости не рассчитана. В параметрах камня есть радиус, но нет величины восстановления свирепости."
-	case "Metadata/Items/Gem/SupportGemArbitersReach":
-		return "Охват Арбитра не рассчитан. Указана длительность обороны, но неизвестны величина и интервал её получения."
 	case "Metadata/Items/Gem/SupportGemTangmazuLineage", "Metadata/Items/Gem/SupportGemTimerot":
 		return "В описании клиента эта поддержка помечена как неиспользуемая. Эффект пропущен. " + id
 	}

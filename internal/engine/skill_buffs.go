@@ -84,6 +84,9 @@ var demonCastSpeed = [...]float64{
 }
 
 func demonForm(m build.Model, r *calculation.Result) {
+	if manualDemon(m) {
+		return
+	}
 	level := buffCount(m, r, "demonFormLevel", len(demonCastSpeed))
 	if level == 0 {
 		return
@@ -127,4 +130,16 @@ func presenceExposure(m build.Model, r *calculation.Result, t *native.Target) {
 	if m.Config["presenceExposureBase"].Value == "" {
 		assumption(r, "target.presenceExposure", "Для восприимчивости в присутствии принят базовый эффект из подсказки клиента (30%). Отдельное значение этого узла не подтверждено.")
 	}
+}
+
+func manualDemon(m build.Model) bool {
+	for i, group := range m.Groups {
+		if !included(group, i+1 == m.MainGroup) || len(group.Gems) == 0 {
+			continue
+		}
+		if group.Gems[0].Enabled && group.Gems[0].ID == "Metadata/Items/Gem/SkillGemAscendancyDemonForm" {
+			return true
+		}
+	}
+	return false
 }

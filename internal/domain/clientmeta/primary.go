@@ -21,6 +21,18 @@ func directWeapon(c Chain) string {
 		return "concoction"
 	}
 	a := c.Root
+	switch a.ID {
+	case "SandblastPlayer":
+		return "sword"
+	case "RighteousDescentPlayer":
+		return "spear"
+	case "PhantasmalArrowPlayer":
+		return "bow"
+	case "GuillotineDropPlayer":
+		return "mace"
+	case "ShieldChargePlayer", "ResonatingShieldPlayer", "ShieldThrowPlayer":
+		return "shield"
+	}
 	if FormAttack(a.ID) {
 		return formWeapon(c)
 	}
@@ -30,6 +42,10 @@ func directWeapon(c Chain) string {
 	if a.Has("PerfectTiming") {
 		return TimedWeapon(a.ID)
 	}
+	return categoryWeapon(c)
+}
+func categoryWeapon(c Chain) string {
+	a := c.Root
 	if a.Kind != "attack" || len(c.Categories) != 1 || len(a.Parts) == 0 {
 		return ""
 	}
@@ -47,7 +63,7 @@ func primaryAttack(c Chain) []Attack {
 		return nil
 	}
 	p := c.Root.primaryPart()
-	if len(p.Damage) == 0 || p.Has("base_deal_no_damage") {
+	if !c.Root.canDealDamage(p) {
 		return nil
 	}
 	a := Attack{Label: "Основное попадание", Weapon: weapon, Effect: p.ID, Damage: map[int]int{},
@@ -73,4 +89,8 @@ func (a Action) primaryPart() Part {
 		return a.Parts[1]
 	}
 	return a.Parts[0]
+}
+
+func (a Action) canDealDamage(p Part) bool {
+	return len(p.Damage) > 0 && (!p.Has("base_deal_no_damage") || a.ID == "SandblastPlayer")
 }

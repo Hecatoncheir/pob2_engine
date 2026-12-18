@@ -68,7 +68,7 @@ type timedRelease struct {
 func (g *damageGroup) prepareTiming(m build.Model, r *calculation.Result) {
 	s := g.damage.Stats
 	level := int(s["ChannelLevel"])
-	if level <= 0 || s["DetonatingStageLimit"] > 0 {
+	if level <= 0 || s["DetonatingStageLimit"] > 0 || s["RaisedShield"] > 0 {
 		return
 	}
 	a := clientmeta.Actions(g.id)[0].Root
@@ -122,6 +122,7 @@ func (g *damageGroup) childPart(part clientmeta.Part, level int, extra modifier.
 
 func (f *fight) releaseTimed(g *damageGroup, factor float64) {
 	v := g.timing
+	factor *= f.tasalio(g, v.perfect)
 	f.perfection.release(f.now, v.perfect, int(g.bonus("GainPerfection")))
 	f.strikeOnce(g, factor)
 	if !v.perfect {

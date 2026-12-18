@@ -73,6 +73,9 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 	if factor <= 0 {
 		return
 	}
+	if f.parriedAttack(g, factor, bleedChance, bleedMore) {
+		return
+	}
 	if g.support.dazzle && f.now < f.control.dazedUntil {
 		f.dazzlingStrike(g, factor, bleedChance, bleedMore)
 		return
@@ -232,7 +235,7 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 
 func (f *fight) castTime(g *damageGroup) float64 {
 	cast := f.passivePeriod(g, g.attackTime()) / f.bannerSpeed(g)
-	cast = f.formTime(g, cast)
+	cast = f.demonTime(g, f.formTime(g, cast))
 	if g.sequence != nil && g.sequence.kind == "wolf" {
 		cast /= g.sequence.clawSpeed()
 	}
@@ -292,7 +295,8 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 		f.until(min(f.seconds, f.now+cast))
 		return false
 	}
-	f.beginForm(g)
+	f.raiseChannelShield(g, cast)
+	f.shiftAction(g)
 	f.consumeAmmo(g)
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
 		g.ready = f.now + g.damage.Stats["Cooldown"]
@@ -684,7 +688,7 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 }
 
 func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float64) float64 {
-	factor *= f.leylineFactor(g)
+	factor *= f.leylineFactor(g) * f.mountainHit(g) * f.demonFactor(g)
 
 	factor *= f.gems.spellFactor(g, f.now) * f.gems.offers.spellFactor(g, f.now)
 	factor *= f.sniperFactor(g) * f.morriganFactor(g)

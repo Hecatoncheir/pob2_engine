@@ -151,7 +151,7 @@ func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem buil
 func (a *attackSeries) configure(g *damageGroup, r *calculation.Result) {
 	s := g.damage.Stats
 	switch a.id {
-	case "ArmourBreakerPlayer":
+	case "ArmourBreakerPlayer", "ResonatingShieldPlayer":
 		s["BaseArmourBreak"] = a.part.Values[a.level]["apply_X_armour_break_on_hit"]
 	case "SunderPlayer":
 		assumption(r, "attack.sunder", "Раскол задевает основную цель волной один раз. Ударные волны по соседним противникам в её DPS не входят.")
@@ -502,6 +502,7 @@ func (f *fight) bloodiedStrike(g *damageGroup, factor float64) {
 	if !charged && f.parriedChance <= 0 {
 		return
 	}
+	f.consumedParry(g, f.parriedChance)
 	f.parriedChance = 0
 	f.resolveStrike(g, factor*a.ratio, 100, 0)
 	a.secondaryHits++

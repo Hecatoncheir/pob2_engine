@@ -22,6 +22,7 @@ func (f *fight) startDefence(m build.Model, r *calculation.Result) {
 	if !known || interval < .1 || interval > 120 || s["LifeUnreserved"] <= 0 || s["ReferencePhysicalHit"] > 0 {
 		return
 	}
+	f.gems.shieldBlockable = m.Config["unblockable"].Value != "true"
 	p := initialDefenceSeries(m, s)
 	p.shared = true
 	p.sorcery = configured(m, "baseWard", s["SorceryWardMaximum"])
@@ -115,11 +116,15 @@ func (f *fight) receiveAttack(d *sharedDefence) {
 		s["FrozenAttacksPrevented"]++
 		return
 	}
-	if f.counterHit() {
+	if f.shieldBlock(d) || f.guardHit(d) || f.counterHit() {
 		return
 	}
+	f.channelAttacked()
 	d.hits++
 	d.series.take(s)
+	if f.gems.soak.end > f.now {
+		f.gems.soak.amount += d.series.lastTaken
+	}
 	f.storeDamage(d)
 	d.recentUntil = f.now + 4
 	s["DefenceHits"] = float64(d.hits)

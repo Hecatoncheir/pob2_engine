@@ -12,6 +12,10 @@ import (
 )
 
 func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id string) {
+	if distantAttack(id) {
+		distantStats(m, r, g, source)
+		return
+	}
 	if hasWeaponSequence(id) {
 		sequenceStats(r, g, source, id)
 		return

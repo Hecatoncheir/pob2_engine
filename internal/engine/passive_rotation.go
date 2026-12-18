@@ -83,7 +83,7 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 	}
 	p.rage = base("RageWhenHit")+base("RageOnTotem")+base("LifeFlaskRage")+base("HumanRageHeal")+p.killRage > 0
 	for _, g := range groups {
-		if g.bonus("RageOnMeleeHit") > 0 || g.bonus("UsesRage") > 0 {
+		if g.bonus("RageOnMeleeHit")+g.bonus("UsesRage")+g.bonus("FangDurationMS")+g.bonus("RageFromDamage") > 0 {
 			p.rage = true
 			break
 		}
@@ -247,7 +247,7 @@ func (f *fight) ancestor(g *damageGroup, factor float64) float64 {
 		return factor
 	}
 	periodic := g.periodicBoost(f.now)
-	boost := periodic || p.window > f.now
+	boost := f.nextParryBoost(g) || periodic || p.window > f.now
 	p.window = 0
 	if clientmeta.HasTag(g.id, "Slam") {
 		p.slams++

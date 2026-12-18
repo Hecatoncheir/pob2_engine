@@ -158,7 +158,7 @@ func (g *damageGroup) breakRule(mult float64) bool {
 	normal := g.damage.Mods.Resolve("ArmourBreak", nil).Apply(1, modifier.Exact)
 	critical := g.damage.Mods.Resolve("ArmourBreak", modifier.Scope{"critical": true}).Apply(1, modifier.Exact)
 	mult *= normal + (critical-normal)*g.damage.Stats["CritChance"]/100
-	b.flat = mult * (g.damage.Stats["BaseArmourBreak"] + g.bonus("PinBreak"))
+	b.flat = mult * (g.damage.Stats["BaseArmourBreak"] + g.bonus("PinBreak") + g.damage.Stats["AppliedParryBreak"])
 	b.fromPhysical = mult * g.bonus("ParriedBreak") / 100
 	b.fromFire = mult * g.bonus("BreakFromFire") / 100
 	b.fromChaos = mult * g.bonus("ChaosBreak") / 100
