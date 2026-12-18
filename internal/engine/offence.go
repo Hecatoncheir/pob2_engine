@@ -19,6 +19,17 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"rareKillsPerSecond", "Убийств редких противников усиленной атакой в секунду", "float", 0, 100},
+	{"remainingBleedDamage", "Оставшийся урон внешнего кровотечения", "float", 0, 1e12},
+	{"sniperFrenzyCharges", "Зарядов ярости при срабатывании метки снайпера", "integer", 1, 10},
+	{"offeringMinionLife", "Максимум здоровья защищаемого приспешника", "integer", 0, 100000000},
+	{"offeringHitDamage", "Урон удара по защищаемому приспешнику", "float", 0, 1e9},
+	{"offeringHitInterval", "Интервал ударов по приспешнику, с", "float", 0.05, 600},
+	{"nearbyDrenchedEnemies", "Промокшие цели рядом с противником", "integer", 0, 100},
+	{"rainHitPercent", "Доля стрел дождя, попадающих в цель, %", "float", 0, 100},
+	{"initialSalvoSeals", "Печати холодного залпа в начале боя", "integer", 0, 10},
+	{"salvoIceFragments", "Фрагменты льда для подрыва за бой", "integer", 0, 1000},
+	{"outsideSigil", "Герой вне печатей", "check", 0, 1},
 	{"initialAnguish", "Муки в начале боя", "integer", 0, 100},
 	{"initialHailBolts", "Болты града в начале боя", "integer", 0, 100},
 	{"hailMinBolts", "Минимальный запас града перед залпом", "integer", 1, 100},

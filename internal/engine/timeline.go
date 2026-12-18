@@ -99,6 +99,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	}
 	f.applyStance(g)
 	f.applyRiven(g)
+	f.consumeGemStates(g)
 	ignited := f.burnBeforeHit(g)
 	f.recordPhysicalHit(g)
 	prior := f.stack(g)
@@ -122,7 +123,9 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		f.hitWindows(g, prior, frozen)
 	} else {
 		f.burstFireball(g, factor)
+		electricBefore := f.hazards.electric.count
 		f.direct(g, prior)
+		f.observeGemStates(g, prior, f.hazards.electric.count > electricBefore)
 		f.childHits(g, ignited, bleedChance)
 		f.grenadeBuffs(g)
 	}
@@ -247,6 +250,14 @@ func (f *fight) castTime(g *damageGroup) float64 {
 }
 
 func (f *fight) act(g *damageGroup) {
+	if g.damage.Stats["CoreSeconds"] > 0 {
+		f.castCore(g)
+		return
+	}
+	if g.rite != nil {
+		f.castRite(g)
+		return
+	}
 	if g.drill != nil {
 		f.perforateStep(g)
 		return
@@ -548,6 +559,11 @@ func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
 }
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
+	for _, v := range g.events {
+		if v.id == behead {
+			s["BeheadActiveModifiers"] += v.stealCount(seconds)
+		}
+	}
 	if g.actor != nil {
 		g.rate = g.weight / seconds
 		return
@@ -665,6 +681,8 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 }
 
 func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float64) float64 {
+	factor *= f.gems.spellFactor(g, f.now)
+	factor *= f.sniperFactor(g)
 	if g.dot != nil {
 		g.dot.apply(f.now, g.damage.Stats["Duration"], f.seconds)
 		ms := g.damage.Stats["Duration"] * 1000
@@ -732,6 +750,7 @@ func (f *fight) readyWithCharges(g *damageGroup) bool {
 func (f *fight) strikeRepeats(g *damageGroup, plan strikePlan, i, rapid int) {
 	if i == 0 {
 		f.cascadeStrike(g, plan.factor)
+		f.repeatBarrage(g, plan.factor)
 		for range rapid {
 			f.strike(g, plan.factor*(1+g.bonus("RepeatDamage")/100))
 		}

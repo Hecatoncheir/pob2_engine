@@ -679,6 +679,12 @@ func (c *Calculator) NormalizeProgression(ctx context.Context, d *build.Document
 }
 
 func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill build.Gem, source string, i int) string {
+	if element := addVolatileCore(m, r, skill, source); element != "" {
+		return element
+	}
+	if prepareRiteBase(r, skill, source) {
+		return ""
+	}
 	if c.prepareSequence(m, r, skill, source) {
 		return ""
 	}

@@ -137,7 +137,7 @@ func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, 
 	}
 	item := "weapon." + main.definition.ID
 	w := main.weapon
-	if action.Effect == "PerfectStrikePlayer" && off.matchesWeapon("mace") {
+	if (action.Effect == "PerfectStrikePlayer" || action.Effect == "LeapSlamPlayer") && off.matchesWeapon("mace") {
 		w = pairedStrike(*w, *off.weapon, r, source, g)
 	}
 	r.Stats["WeaponPhysicalMin"], r.Stats["WeaponPhysicalMax"] = w.Min, w.Max

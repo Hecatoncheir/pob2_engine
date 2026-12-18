@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	gems                                   gemTimeline
 	shieldMisses                           float64
 	rewards                                combatRewards
 	conditional                            []*damageGroup
@@ -151,6 +152,8 @@ func (f *fight) advanceResources(now float64) {
 	f.advanceBuffs(now)
 	f.refillFlasks(now)
 	f.sacrifice.advance(f.now, now)
+	f.gems.regenerate(f, f.now, now)
+	f.gems.offeringHits(now)
 	f.passiveAdvance(now)
 	f.now = now
 	f.scrap.collect(now)
@@ -180,7 +183,9 @@ func (f *fight) pay(g *damageGroup) bool {
 	f.payExtraShield(g)
 	f.spendRage(g, s)
 	g.zenith = g.bonus("ZenithDamage") > 0 && f.mana.current > 0.9*s["Mana"]
+	beforeMana := f.mana.current
 	f.payMana(g, mana)
+	f.paidGemEvents(g, beforeMana, mana)
 	f.manaSurge(g, mana)
 	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
@@ -210,6 +215,7 @@ func (f *fight) warcryRecovery(g *damageGroup, s map[string]float64) {
 }
 
 func (f *fight) report(s map[string]float64) {
+	f.gems.finish(f.seconds)
 	s["RotationSeconds"] = f.seconds
 	f.pulse.report(s)
 	f.flasks.report(s)

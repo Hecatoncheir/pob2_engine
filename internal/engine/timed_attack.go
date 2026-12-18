@@ -112,5 +112,5 @@ func chooseTimedPart(m build.Model, r *calculation.Result, g build.Gem, action c
 }
 
 func canPairStrike(main, off equipment, skill string) bool {
-	return strings.HasSuffix(skill, "/SkillGemPerfectStrike") && main.matchesWeapon("mace") && off.matchesWeapon("mace") && strings.Contains(main.definition.ID, "/OneHandMaces/") && strings.Contains(off.definition.ID, "/OneHandMaces/")
+	return (strings.HasSuffix(skill, "/SkillGemPerfectStrike") || strings.HasSuffix(skill, "/SkillGemLeapSlam")) && main.matchesWeapon("mace") && off.matchesWeapon("mace") && strings.Contains(main.definition.ID, "/OneHandMaces/") && strings.Contains(off.definition.ID, "/OneHandMaces/")
 }

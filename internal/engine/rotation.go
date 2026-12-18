@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	events                          []*gemTrigger
+	rite                            *gemRite
 	mysticMore                      float64
 	deaths, deathDamage             float64
 	actor                           *actorHit
@@ -116,6 +118,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		return r, nil
 	}
 	plan := rotationPlan{fight: budget(m, r.Stats)}
+	plan.fight.gems.setup(m, r.Stats)
 	plan.fight.cry.eligible = m.Config["enemyHeavyStunned"].Value == "true" || m.Config["enemyPrimedForStun"].Value == "true"
 	plan.fight.cry.power = max(configured(m, "warcryPower", 0), r.Stats["WarcryPower"])
 	if err := plan.collectGroups(ctx, c, m, &r, target); err != nil {
@@ -464,10 +467,13 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 	parts, best, common := contributions(groups, s)
 	wound := woundEffect(groups, parts, s)
 	withered := groups[0].damage.Target.Withered
+
 	common.Shock = groundShock(common.Shock, s)
 	ordinary, dot := common.Multipliers(withered)
-	dot += s["JaggedMeanTakenPct"] / 100
 	witherTaken := common.WitheredTaken(withered)
+	added := addedWither(common, withered, s)
+	witherTaken += added
+	dot += s["JaggedMeanTakenPct"] / 100
 	if witherTaken > 0 {
 		s["RotationWitheredTakenPct"] = witherTaken
 	}
@@ -486,13 +492,20 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 		if parts[i].BreakBonus > 0 {
 			s["FullPhysicalBonusDPS"] += parts[i].BreakBonus
 		}
-		ongoing := best["dot."+g.id].forGroup(i) * g.dotTaken(s, dot)
+		ongoing := best["dot."+g.id].forGroup(i) * g.dotTaken(s, chaosMultiplier(dot, added, g.damage.DotType))
 		bleed, poison, ignite := best["Bleed"].forGroup(i), best["Poison"].forGroup(i), best["Ignite"].forGroup(i)
 		poison += g.meanPoison(s["RotationSeconds"])
-		ailments := (bleed + poison + ignite) * dot
+		poison *= chaosMultiplier(dot, added, "Chaos")
+		ignite *= chaosMultiplier(dot, added, g.damage.IgniteType())
+		ailments := bleed*dot + poison + ignite
+		lightning := g.stormfireDamage(ignite, s["RotationSeconds"])
+		if lightning > 0 {
+			s["StormfireDPS"] += lightning
+			ailments += lightning
+		}
 		bleedBonus := wound + s["SmeltingMeanTakenPct"]/100
 		ailments += bleed * bleedBonus
-		gas := best["gas"].forGroup(i) * dot
+		gas := best["gas"].forGroup(i) * chaosMultiplier(dot, added, "Chaos")
 		if g.special != nil {
 			ailments += gas
 			s["MinionSpecialDPS"] += g.special.extra.hits*hit + gas + g.special.extra.bonus
@@ -503,7 +516,10 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 		profile.totalDPS += hits + ongoing + ailments
 		profile.impactDPS += hits
 		profile.addHits(g, parts[i], hit, woundHits, parts[i].ChaosHitsOnly*witherTaken/100)
-		profile.addEffects(g, ongoing, bleed*(dot+bleedBonus), poison*dot+gas, ignite*dot)
+		profile.addEffects(g, ongoing, bleed*(dot+bleedBonus), poison+gas, ignite)
+		if lightning > 0 {
+			profile.ongoing.Add("Lightning", lightning)
+		}
 		g.splitExplosion(&profile, profiles, s, hit)
 		profiles[key] = profile
 		g.reportControl(s, parts[i].Hits*hit+parts[i].BreakBonus+parts[i].ChaosHitsOnly*witherTaken/100)
@@ -574,6 +590,9 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 }
 
 func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
+	if g.rite != nil {
+		return native.Contribution{}
+	}
 	if g.actor != nil {
 		return g.actor.contribution(g.weight, s["RotationSeconds"])
 	}
@@ -722,6 +741,9 @@ func (p *rotationPlan) scheduleDamage(ctx context.Context, c *Calculator, m buil
 	part.prepareUses()
 	part.prepareSeals()
 	p.setIndependent(&part)
+	if part.rite != nil || part.damage.Stats["CoreSeconds"] > 0 {
+		p.fight.independent = true
+	}
 	part.prepareDot(m, r)
 	if part.series != nil && part.series.id == "EarthshatterPlayer" {
 		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)
@@ -746,6 +768,9 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 	if v, ok := clientmeta.Summon(g.id); ok {
 		ok = g.summon(m, r, v)
 		return g, ok, nil
+	}
+	if g.prepareRite() {
+		return g, true, nil
 	}
 	if !g.prepare() {
 		return g, false, nil

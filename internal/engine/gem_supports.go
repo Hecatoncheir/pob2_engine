@@ -1,0 +1,413 @@
+package engine
+
+import (
+	"cmp"
+	"math"
+	"strings"
+
+	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+)
+
+const (
+	flareTwo     = "SupportManaFlareTwoPlayer"
+	discharge    = "SupportElementalDischargePlayer"
+	staticShocks = "SupportStaticShocksPlayer"
+	currentChain = "SupportDeadlyCurrentPlayer"
+	malice       = "SupportSevirasMalicePlayer"
+)
+
+type gemTrigger struct {
+	hitEventState
+	id     string
+	part   clientmeta.Part
+	level  int
+	pulse  pulseSource
+	hit    *childAttack
+	extra  [3]*childAttack
+	credit remainder
+}
+
+func (a supportAction) eventSlot(gems []build.Gem, slot int) bool {
+	id := gems[slot].ID
+	chains := clientmeta.Actions(id)
+	if len(chains) != 1 || chains[0].Unused || len(chains[0].Root.Parts) != 1 {
+		return false
+	}
+	switch chains[0].Root.ID {
+	case staticShocks:
+		if usesStormTimeline(a.m, gems) {
+			return false
+		}
+	case discharge:
+		for _, key := range []string{"CannotIgnite", "CannotFreeze", "CannotShock"} {
+			flat(key)(a, 1)
+		}
+		metric("CannotFreeze")(a, 1)
+	case malice:
+		metric("CannotFreeze")(a, 1)
+		flat("CannotFreeze")(a, 1)
+	case crystals:
+		flat("CannotBleed")(a, 1)
+	case flareTwo, currentChain, stormfire, behead, tempo, nova:
+	default:
+		return false
+	}
+	flat("GemEventSlot")(a, float64(slot))
+	return true
+}
+
+// В ротации сфер импульсами уже управляет общий план чар молнии.
+func usesStormTimeline(m build.Model, gems []build.Gem) bool {
+	for _, gem := range gems {
+		if gem.Enabled && strings.Contains(gem.ID, "SupportGemLivingLightning") {
+			return true
+		}
+	}
+	return hasGroup(m, orbID) || hasGroup(m, rainID) || hasGroup(m, stormID)
+}
+
+func linkedEventAction(c clientmeta.Chain, attack bool) (clientmeta.Action, bool) {
+	for _, a := range c.Linked {
+		if len(a.Parts) == 0 {
+			continue
+		}
+		if len(c.Linked) == 1 || attack == (a.Kind == "attack") {
+			return a, true
+		}
+	}
+	return clientmeta.Action{}, false
+}
+
+func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *damageGroup, mod modifier.Modifier, storms bool) {
+	if storms || g.minion || g.automatic || g.link != nil {
+		warn(r, mod.Source, "Это срабатывание поддерживается только в обычной ротации самостоятельно применяемых умений.")
+		return
+	}
+	gems := m.Groups[g.index-1].Gems
+	support := gems[int(mod.Value)]
+	c := clientmeta.Actions(support.ID)[0]
+	v := &gemTrigger{id: c.Root.ID, part: c.Root.Parts[0], level: support.Level}
+	switch v.id {
+	case malice, stormfire, behead, tempo:
+	default:
+		a, ok := linkedEventAction(c, clientmeta.HasTag(g.id, "Attack"))
+		level := cmp.Or(int(g.damage.Stats["EffectiveGemLevel"]), gems[0].Level)
+		if !ok || !v.prepareHit(g, a, level) {
+			warn(r, mod.Source, "В данных GGG нет параметров срабатывания этого уровня.")
+			return
+		}
+	}
+	p.fight.gems.track = true
+	g.events = append(g.events, v)
+	v.describe(r, mod.Source)
+	v.prepareCombat(m, r, mod.Source)
+}
+
+func (v *gemTrigger) describe(r *calculation.Result, source string) {
+	switch v.id {
+	case flareTwo:
+		assumption(r, source, "Взрыв проверяет полную ману до оплаты и расходует долю остатка после неё. За единицу израсходованной маны принят один базовый урон огнём.")
+	case discharge:
+		assumption(r, source, "Разряд расходует состояния до текущего попадания. Одно срабатывание имеет общую перезарядку для всех трёх стихий. Средний урон поджога в сводке не обрывается при расходовании.")
+	case currentChain, staticShocks:
+		assumption(r, source, "Считаются новые шоки и электризации от этого умения. Удары по соседним целям показаны отдельно от урона по основной цели.")
+	case malice:
+		assumption(r, source, "Осквернённая кровь расходуется последующими попаданиями других умений. Потеря здоровья цели учитывается отдельно от урона удара. Ограничение запаса действует при заданном здоровье противника.")
+	}
+}
+
+func triggeredPart(g *damageGroup, a clientmeta.Action, level int, element string, base float64) *childAttack {
+	kind := a.Kind
+	if kind == "action" {
+		kind = "secondary"
+	}
+	d := triggeredDamage(g.damage, a.Parts[0], level, base, element, kind)
+	if a.Kind == "attack" && element == "Lightning" && !a.Has("NonWeaponAttack") {
+		d = childDamage(g.damage, a, level, false)
+	}
+	return &childAttack{hit: &damageGroup{index: g.index, id: a.ID, damage: d, automatic: true, grantedAttack: true}}
+}
+
+func (v *gemTrigger) prepareHit(g *damageGroup, a clientmeta.Action, level int) bool {
+	if v.id == crystals || v.id == nova {
+		return v.startCombatHit(g, a, level)
+	}
+	if a.Cooldown[level][1] == 0 && len(a.Cooldown) == 1 {
+		level = 1
+	}
+	v.part, v.level = a.Parts[0], level
+	if !v.matchHit(g, a, level) {
+		return false
+	}
+	if a.Cooldown[level][1] <= 0 || !v.hit.prepareCooldown(a, level) {
+		return false
+	}
+	switch v.id {
+	case flareTwo:
+		g.children = append(g.children, v.hit)
+	case discharge:
+		g.children = append(g.children, v.extra[:]...)
+	}
+	return true
+}
+
+func (v *gemTrigger) matchHit(g *damageGroup, a clientmeta.Action, level int) bool {
+	switch v.id {
+	case flareTwo:
+		v.hit = triggeredPart(g, a, level, "Fire", 1)
+		v.hit.manaPct = v.value("support_mana_flare_%_of_current_mana_consumed") / 100
+		return v.hit.manaPct > 0
+	case discharge:
+		return v.elementHits(g, a, level)
+	default:
+		v.hit = triggeredPart(g, a, level, "Lightning", v.average("Lightning"))
+		return v.hit.hit.damage.Stats["AverageDamage"] > 0
+	}
+}
+
+func (v *gemTrigger) elementHits(g *damageGroup, a clientmeta.Action, level int) bool {
+	for i, name := range []string{"Fire", "Cold", "Lightning"} {
+		base := v.average(name)
+		if base <= 0 {
+			return false
+		}
+		v.extra[i] = triggeredPart(g, a, level, name, base)
+		v.extra[i].hit.id += name
+	}
+	v.hit = v.extra[0]
+	return true
+}
+
+func (v *gemTrigger) value(key string) float64 { return v.part.Value(v.level, key) }
+
+func (v *gemTrigger) average(element string) float64 {
+	if v.value("main_hand_weapon_maximum_lightning_damage") > 0 {
+		return (v.value("main_hand_weapon_minimum_lightning_damage") + v.value("main_hand_weapon_maximum_lightning_damage")) / 2
+	}
+	k := strings.ToLower(element) + "_damage"
+	return (v.value("spell_minimum_base_"+k) + v.value("spell_maximum_base_"+k)) / 2
+}
+
+func (v *gemTrigger) ready(now float64) bool {
+	s := v.hit.hit.damage.Stats
+	v.hit.stock.refill(now, s)
+	if v.hit.stock.stock <= 0 {
+		return false
+	}
+	v.hit.stock.take(now, s)
+	return true
+}
+
+func (v *gemTrigger) manaFlare(f *fight, g *damageGroup, before, cost float64) {
+	if g.minion || cost <= 0 || before < cost || before != g.damage.Stats["Mana"] || f.mana.current >= before || !v.ready(f.now) {
+		return
+	}
+	balance := f.mana.current
+	amount := balance * v.hit.manaPct
+	f.mana.current -= amount
+	f.mana.lost += amount
+	f.air.crossing(balance, f.mana.current, f.now)
+	v.hit.manaConsumed += amount
+	v.hit.casts++
+	f.extraStrike(v.hit.hit, amount)
+}
+
+func (f *fight) paidGemEvents(g *damageGroup, before, cost float64) {
+	f.gems.spend(f.now, cost)
+	for _, v := range g.events {
+		v.payEvent(f)
+		if v.id == flareTwo {
+			v.manaFlare(f, g, before, cost)
+		}
+	}
+}
+
+// Состояния одного противника общие для всех умений. Источник нового
+// шока важен для цепи и импульсов, уже имеющийся шок их не запускает.
+type targetStates struct {
+	blood, bloodCap         float64
+	track, initialFreeze    bool
+	igniteUntil, shockUntil float64
+	ignites, shocks         remainder
+	nearby, wet             int
+	pulses                  []*gemTrigger
+}
+
+func (t *targetStates) setup(m build.Model) {
+	t.bloodCap = configured(m, "enemyMaxLife", 0) / 2
+	if m.Config["enemyIgnited"].Value == "true" {
+		t.igniteUntil = math.Inf(1)
+	}
+	if m.Config["enemyShocked"].Value == "true" {
+		t.shockUntil = math.Inf(1)
+	}
+	t.initialFreeze = m.Config["enemyFrozen"].Value == "true"
+	t.nearby = int(configured(m, "nearbyEnemies", 0))
+	t.wet = int(configured(m, "nearbyDrenchedEnemies", 0))
+}
+
+func (f *fight) consumeGemStates(g *damageGroup) {
+	if f.gems.blood > 0 {
+		f.spendCorruptedBlood(g)
+	}
+	for _, v := range g.events {
+		switch v.id {
+		case nova, crystals:
+			f.triggerBlood(v, g)
+		case discharge, malice:
+			if v.credit.take(g.damage.ExpectedHits()) >= 1 {
+				f.useAilments(v, g.damage.DamageOnHit())
+			}
+		}
+	}
+}
+
+func (f *fight) useAilments(v *gemTrigger, damage float64) {
+	frozen := f.frost.until > f.now+timeEpsilon || f.gems.initialFreeze && !f.usedInitialFreeze
+	if v.id == discharge {
+		f.dischargeElements(v, [3]bool{f.gems.igniteUntil > f.now+timeEpsilon, frozen, f.gems.shockUntil > f.now+timeEpsilon})
+		return
+	}
+	if !frozen {
+		return
+	}
+	f.takeGemFreeze()
+	f.gems.add("MaliceApplications", 1)
+	amount := damage * v.value("consume_freeze_on_hit_to_inflict_corrupted_blood_%_damage_dealt") / 100
+	t := &f.gems
+	t.add("MaliceBaseDamage", amount)
+	t.blood += amount
+	if t.bloodCap > 0 {
+		t.blood = min(t.blood, t.bloodCap)
+	}
+}
+
+// Свойство hits_cannot_consume_corrupted_blood действует только на
+// усиленные удары. Потеря здоровья от расхода не создаёт ещё одно попадание.
+func (f *fight) spendCorruptedBlood(g *damageGroup) {
+	for _, v := range g.events {
+		if v.id == malice {
+			return
+		}
+	}
+	loss := min(f.gems.blood, g.damage.DamageOnHit()*g.damage.ExpectedHits())
+	f.gems.blood -= loss
+	f.gems.add("MaliceLifeLoss", loss)
+}
+
+func (f *fight) takeGemFreeze() {
+	if f.frost.until > f.now+timeEpsilon {
+		f.consumeFreeze()
+		return
+	}
+	f.usedInitialFreeze = true
+}
+
+func (f *fight) dischargeElements(v *gemTrigger, present [3]bool) {
+	if present == [3]bool{} || !v.ready(f.now) {
+		return
+	}
+	if present[0] {
+		f.gems.igniteUntil = 0
+		f.hazards.burns = nil
+	}
+	if present[1] {
+		f.takeGemFreeze()
+	}
+	if present[2] {
+		f.gems.shockUntil = 0
+		f.bolts.shockUntil = 0
+	}
+	f.gems.add("ElementalDischarges", 1)
+	for i, yes := range present {
+		if yes {
+			f.gems.add("DischargedAilments", 1)
+			child := v.extra[i]
+			child.casts++
+			f.extraStrike(child.hit, 1)
+		}
+	}
+}
+
+func (f *fight) observeGemStates(g *damageGroup, prior float64, electrocuted bool) {
+	t := &f.gems
+	if !t.track {
+		return
+	}
+	chance, duration := g.damage.IgniteWindow(prior)
+	if t.ignites.take(chance) > 0 {
+		t.igniteUntil = f.now + duration
+	}
+	chance, duration = g.damage.ShockWindow()
+	shocked := t.shocks.take(chance) > 0
+	if shocked {
+		t.shockUntil = f.now + duration
+	}
+	f.fireElectricEvents(g, shocked, electrocuted, duration)
+}
+
+func (f *fight) fireElectricEvents(g *damageGroup, shocked, electrocuted bool, duration float64) {
+	if !shocked && !electrocuted {
+		return
+	}
+	for _, v := range g.events {
+		f.electricEvent(v, shocked, duration)
+	}
+}
+
+func (f *fight) electricEvent(v *gemTrigger, shocked bool, duration float64) {
+	t := &f.gems
+	switch v.id {
+	case stormfire:
+		if shocked {
+			v.recordShock(f.now, duration, f.seconds)
+		}
+	case currentChain:
+		targets := min(t.wet, 1+int(v.value("number_of_chains")))
+		if targets > 0 && v.ready(f.now) {
+			t.nearbyHits(v, "DeadlyCurrent", targets)
+		}
+	case staticShocks:
+		if v.ready(f.now) {
+			t.openPulses(v, f.now)
+		}
+	}
+}
+
+type pulseSource struct{ next, until, step float64 }
+
+func (t *gemTimeline) openPulses(v *gemTrigger, now float64) {
+	step := v.value("grounding_shocks_pulse_delay_ms") / 1000
+	if step <= 0 {
+		return
+	}
+	if v.pulse.step == 0 {
+		t.pulses = append(t.pulses, v)
+	} else {
+		t.emit(v, now)
+		if now+timeEpsilon < v.pulse.until {
+			v.pulse.until = now + v.value("base_skill_effect_duration")/1000
+			return
+		}
+	}
+	v.pulse = pulseSource{now + step, now + v.value("base_skill_effect_duration")/1000, step}
+	t.add("StaticShockSources", 1)
+}
+
+func (t *gemTimeline) emit(v *gemTrigger, now float64) {
+	p := &v.pulse
+	targets := min(t.nearby, int(v.value("grounding_shocks_maximum_targets_per_aoe")))
+	for p.step > 0 && p.next <= now+timeEpsilon && p.next+timeEpsilon < p.until {
+		t.nearbyHits(v, "StaticShock", targets)
+		p.next += p.step
+	}
+}
+
+func (t *gemTimeline) nearbyHits(v *gemTrigger, prefix string, n int) {
+	t.add(prefix+"NearbyHits", float64(n))
+	d := v.hit.hit.damage
+	t.add(prefix+"NearbyDamage", d.Calculate(float64(n), nil).Hits)
+}

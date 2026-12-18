@@ -101,6 +101,9 @@ func childSupport(r *calculation.Result, gems []build.Gem, slot int, source stri
 func (p *rotationPlan) prepareChildren(m build.Model, r *calculation.Result, storms bool) {
 	for _, g := range p.groups {
 		for _, mod := range g.damage.Mods {
+			if mod.Stat == "GemEventSlot" {
+				p.prepareGemEvent(m, r, g, mod, storms)
+			}
 			if mod.Stat == "BurstSlot" {
 				p.prepareBurst(m, r, g, mod, storms)
 			}

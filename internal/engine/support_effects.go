@@ -89,6 +89,9 @@ func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Suppor
 	if reservedEffect(r, gems[0].ID, g.ID, source) {
 		return
 	}
+	if a.eventSlot(gems, slot) {
+		return
+	}
 	if a.linked(gems, slot) {
 		return
 	}

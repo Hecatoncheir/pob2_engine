@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "60"
+const formulaVersion = "61"
 
 const gemFormat = 2
 
@@ -64,7 +64,12 @@ func formulaRevision(number string) string {
 		hashes = append(hashes, clientmeta.CompanionSHA256())
 	}
 	if edition, _ := strconv.Atoi(number); edition >= 56 {
-		hashes = append(hashes, clientmeta.ChainTimeSHA256())
+		// В редакции 61 добавлено время самостоятельных действий.
+		timing := clientmeta.ChainTimeSHA256()
+		if edition <= 60 {
+			timing = "4a52f73fe87223a67cc34437340a6e53b7611a870a413849216ae17d08470320"
+		}
+		hashes = append(hashes, timing)
 	}
 	return league.Hash(hashes)
 }
@@ -136,7 +141,7 @@ func previousSnapshot(rev string) bool {
 	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
 		return false
 	}
-	for _, number := range []string{"50", "51", "52", "53", "54", "55", "56", "57", "58", "59"} {
+	for _, number := range []string{"50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60"} {
 		if rev == formulaRevision(number) {
 			return true
 		}

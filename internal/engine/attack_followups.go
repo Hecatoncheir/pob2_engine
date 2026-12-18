@@ -22,6 +22,8 @@ type followup struct {
 }
 
 type scheduledAttack struct {
+	core        bool
+	rain        bool
 	owner, hit  *damageGroup
 	at, factor  float64
 	disk, siege bool
@@ -194,6 +196,12 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.core {
+		f.gems.add("VolatileExplosions", 1)
+	}
+	if e.rain {
+		f.gems.add("RainArrowsLanded", 1)
+	}
 	if e.hit.actor != nil {
 		f.actorStrike(e.hit, e.factor)
 		return

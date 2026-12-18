@@ -16,6 +16,7 @@ import (
 const bloodiedBlade = "ChannelledBloodiedBladePlayer"
 
 type attackSeries struct {
+	volley                                            volleyState
 	form                                              *formSeries
 	follow                                            *followup
 	final                                             clientmeta.Part
@@ -35,6 +36,8 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
+	case "LeapSlamPlayer", "RainOfArrowsPlayer", "FreezingSalvoPlayer":
+		return true
 	case "EarthquakePlayer", "StormcallerArrowPlayer", "ExplosiveSpearPlayer", "EngagePlayer", "DisengagePlayer", "FangsOfFrostPlayer", "EscapeShotPlayer", "LightningSpearPlayer":
 		return true
 	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer":
@@ -138,6 +141,7 @@ func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem buil
 		g.prepareForm(m, r)
 		return
 	}
+	a.setupVolley(m, r)
 	a.configure(g, r)
 	a.setupFollowup(g, r, gem, clientmeta.Actions(g.id)[0].Root)
 }
@@ -298,6 +302,14 @@ func (f *fight) deliverAttack(g *damageGroup, factor float64) {
 }
 
 func (f *fight) seriesStrike(g *damageGroup, a *attackSeries, factor float64) {
+	switch a.id {
+	case "RainOfArrowsPlayer":
+		f.launchRain(g, a, factor)
+		return
+	case "FreezingSalvoPlayer":
+		f.fireSalvo(g, a, factor)
+		return
+	}
 	if a.id == "LightningRodPlayer" {
 		bursts := a.spread + int(g.proc.take(g.damage.Stats["RodExtraBurstChance"]/100))
 		for range bursts {

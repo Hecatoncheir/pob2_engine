@@ -125,16 +125,19 @@ func (rule burstRule) qualifies(m build.Model) bool {
 }
 
 func (rule burstRule) damage(d native.SkillDamage, p clientmeta.Part, level int, base float64) native.SkillDamage {
+	kind := "secondary"
+	if rule.event == onPinnedHit || rule.event == onManaCrit || rule.event == onShieldBreak {
+		kind = "spell"
+	}
+	return triggeredDamage(d, p, level, base, rule.element, kind)
+}
+func triggeredDamage(d native.SkillDamage, p clientmeta.Part, level int, base float64, element, kind string) native.SkillDamage {
 	// Используем параметры самого срабатывания. Урон и базовый критический
 	// шанс основной атаки не переносятся на заклинание или вторичный взрыв.
 	mods := slices.DeleteFunc(slices.Clone(d.Mods), func(m modifier.Modifier) bool {
 		return strings.HasPrefix(m.Source, "gem.") || m.Stat == "CritChance" && m.Kind == modifier.Base && strings.HasSuffix(m.Source, ".critical")
 	})
-	kind := "secondary"
-	if rule.event == onPinnedHit || rule.event == onManaCrit || rule.event == onShieldBreak {
-		kind = "spell"
-	}
-	scope := native.HitScope(kind, strings.ToLower(rule.element))
+	scope := native.HitScope(kind, strings.ToLower(element))
 	scope["area"] = true
 	mods.Add("CritChance", modifier.Base, p.Critical[level]/100, p.ID)
 	if p.Has("never_freeze") {
@@ -145,7 +148,7 @@ func (rule burstRule) damage(d native.SkillDamage, p clientmeta.Part, level int,
 	}
 	crit, bonus := native.CriticalStats(mods, scope)
 	average := mods.Resolve("Damage", scope).Apply(base, modifier.Exact) * (1 + crit*bonus/10000)
-	s := map[string]float64{"HitChance": 100, "CritChance": crit, "CritBonus": bonus, "SupportLevel": float64(level), "AverageDamage": average, rule.element + "Average": average, "HitDPS": average}
+	s := map[string]float64{"HitChance": 100, "CritChance": crit, "CritBonus": bonus, "SupportLevel": float64(level), "AverageDamage": average, element + "Average": average, "HitDPS": average}
 	return native.SkillDamage{Target: singleTarget(d.Target), Mods: mods, Stats: s}
 }
 

@@ -256,9 +256,9 @@ func (c clientScenario) bloodAndRetaliation() {
 	s := c.s
 	if s["BloodFeverLifePerSecond"] > 0 {
 		available := s["BloodFeverLifePerSecond"] * c.seconds
-		loss := min(available, s["FullHitDPS"]*c.seconds)
-		s["CorruptedBloodLossPerSecond"] = loss / c.seconds
-		s["TargetCorruptedBloodLeft"] = min(c.input("enemyMaxLife")/2, available-loss)
+		loss := min(available, max(0, s["FullHitDPS"]*c.seconds-s["MaliceLifeLoss"]))
+		s["CorruptedBloodLossPerSecond"] = (loss + s["MaliceLifeLoss"]) / c.seconds
+		s["TargetCorruptedBloodLeft"] = min(c.input("enemyMaxLife")/2, s["TargetCorruptedBloodLeft"]+available-loss)
 	}
 	if c.flags["incomingMelee"] && s["ThornsHit"] > 0 {
 		n := configured(c.m, "incomingHits", s["SharedDefence"]*s["DefenceHits"])
