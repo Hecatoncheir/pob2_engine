@@ -10,9 +10,11 @@ import xml.etree.ElementTree as ET
 
 from gems import Client, ROOT, check
 from support_scenarios import with_conditions
+from zero_scenarios import CONTROL
 
 # Для каждой исполняемой цепочки меняем условие, оставляя тот же камень.
 CASES = {
+    "TheStarsAnswer": ("Group1RelatedObjects", {"starObservationSeconds": 0.1}),
     "WolfShred": ("Group1IceFragmentsPlayerStrikes", {"enemyFrozen": False}),
     "GravenStakes": ("Group1GravenStakesExplosionPlayerStrikes", {"rotationSeconds": 2}),
     "ShockwaveTotem": ("Group1ShockwaveTotemJaggedQuakePlayerStrikes", {"onJaggedGround": False}),
@@ -35,6 +37,22 @@ CASES = {
     "Intimidate": ("Group1Strikes", {"warcryPower": 0}),
     "FortifyingCry": ("Group1GuardGranted", {"warcryPower": 0}),
 }
+# Контроль меняет то же условие, что и при проверке нулевого урона.
+# Дополнительно проверяем событие связанного действия.
+for key, field in {
+    "BlackPowderBlitz": "FlashBlindActiveSeconds",
+    "BloodhoundsMark": "BloodMarkExplosions",
+    "AncestralCry": "Group1GlorySpent",
+    "IceTippedArrows": "Group1RelatedEvents",
+    "AscendancyApocalypse": "Group1GlorySpent",
+    "AscendancyBloodstalker": "PreyKilled",
+    "SummonSpiritOfNgamahu": "CoveredInAshActiveSeconds",
+    "Nightmare": "ShadesTransformed",
+    "Duplicity": "DuplicityDodges",
+    "WeaverTrap": "Group1DPS",
+    "SpiritsOfSolerai": "Group1RelatedEvents",
+}.items():
+    CASES[key] = (field, CONTROL[key])
 for name in ("WarBanner", "DefianceBanner", "DreadBanner"):
     CASES[name] = ("Group1BannerSeconds", {"initialGlory": 0, "enemyPower": 0})
 for name in ("ShadowIllusion", "AscendancyVoidIllusion"):
