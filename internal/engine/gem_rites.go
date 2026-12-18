@@ -27,6 +27,7 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	}
 	a := chains[0].Root
 	switch a.ID {
+	case refutationAction, selfSacrificeAction, contingencyAction, echoAction, triskelionAction, mantraAction:
 	case tempestAction, sealAction, voltaicAction, exchangeAction:
 	case riftAction, mirageAction, freezeAction, snapAction, jadeAction:
 	case demonAction, feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
@@ -68,6 +69,8 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	gifts                       ritualGifts
+	instant                     instantState
 	revival                     reviveClock
 	elements                    elementalState
 	terrain                     battleTerrain
@@ -152,7 +155,7 @@ func (f *fight) castRite(g *damageGroup) {
 		f.captureBeast(g)
 		return
 	}
-	if f.castMagic(g) || f.castTimeMagic(g) {
+	if f.castMagic(g) || f.castTimeMagic(g) || f.castGift(g) {
 		return
 	}
 	switch g.rite.id {
@@ -321,6 +324,7 @@ func (t *gemTimeline) regenerate(f *fight, from, to float64) {
 	t.decay.advance(t, from, to)
 	t.feastTick(f, from, to)
 	t.returnMana(f, from, to)
+	f.restoreSacrifice(from, to)
 	t.offeringRecovery(f, from, to)
 	if t.outside || !t.life.active(from) {
 		return

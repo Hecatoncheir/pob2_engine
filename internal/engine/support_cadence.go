@@ -46,7 +46,7 @@ func (f *fight) blockedBySupport(g *damageGroup) bool {
 }
 
 func (f *fight) requiresCombo(g *damageGroup) bool {
-	return g.bonus("BifurcateCrit") > 0 && g.bonus("FinisherNeed") > f.availableCombo(g)
+	return f.waitingForGift(g) || g.bonus("BifurcateCrit") > 0 && g.bonus("FinisherNeed") > f.availableCombo(g)
 }
 
 func (f *fight) setupCosts(g *damageGroup, r *calculation.Result) {

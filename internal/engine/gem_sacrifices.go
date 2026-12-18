@@ -25,6 +25,11 @@ func (g *damageGroup) prepareSacrifice(r *calculation.Result) {
 	}
 	s := g.damage.Stats
 	switch g.rite.id {
+	case selfSacrificeAction:
+		s["LifeSacrifice"] = math.Floor(s["Life"] * g.rite.value("self_sacrifice_%_of_maximum_life_to_sacrifice") / 100)
+		if s["EnergyShield"] <= 0 {
+			missing(r, g.id, "Для Самопожертвования нужен ненулевой максимум энергетического щита.")
+		}
 	case bloodRage:
 		cost := clientmeta.Actions(g.id)[0].Root.Timing(g.rite.level).Cost
 		s["LifeCost"] = max(s["LifeCost"], cost["Life"])
@@ -40,6 +45,8 @@ func (g *damageGroup) prepareSacrifice(r *calculation.Result) {
 
 func (f *fight) hasRiteResources(g *damageGroup) bool {
 	switch g.rite.id {
+	case refutationAction:
+		return *f.chainState.pool(f) >= max(1, g.damage.Stats["RefutationMinimum"])
 	case jadeAction:
 		return f.jadeReady()
 	case exchangeAction:

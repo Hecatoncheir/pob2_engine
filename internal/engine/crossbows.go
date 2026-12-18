@@ -95,6 +95,9 @@ func (f *fight) loadBolt(g *damageGroup) bool {
 	if s["HailInterval"] > 0 || s["BoltCount"] == 0 || f.magazine.group == g.index && f.magazine.left > 0 {
 		return true
 	}
+	if f.emergencyLoad(g) {
+		return true
+	}
 	if g.stock.free > 0 {
 		f.magazine = magazine{group: g.index, left: g.stock.free}
 		g.stock.free = 0

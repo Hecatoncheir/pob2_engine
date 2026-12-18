@@ -246,25 +246,39 @@ func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 	if g.link.hit.Has("Detonator") {
 		f.explodeClouds()
 	}
+	f.secondaryTraps(g, h, weight)
+	state.darts.trigger(f)
+}
+func (f *fight) secondaryTraps(g *damageGroup, h linkedHit, weight float64) {
 	h.opening = false
 	for i, p := range g.link.hit.Parts[1:] {
 		switch p.ID {
-		case "ConcussiveTrapFrozenExplosionPlayer":
-			if h.frozen && g.damage.Stats["HitChance"] > 0 {
-				f.linkedStrike(g, h, i+1, weight)
-				g.link.ice += weight
-				f.consumeFreeze()
-			}
-		case "ConcussiveTrapFireExplosionPlayer":
-			if chance := state.ignition(f.now); chance > 0 && g.damage.Stats["HitChance"] > 0 {
-				f.linkedStrike(g, h, i+1, weight*chance)
-				g.link.fire += weight * chance
-			}
+		case "ClusterTrapBombletPlayer":
+			f.scheduleCluster(g, h, weight)
 		case "FreezingTrapSecondaryPlayer":
 			f.scheduleSecondary(g, h, weight)
+		case "ConcussiveTrapFrozenExplosionPlayer", "ConcussiveTrapFireExplosionPlayer":
+			f.concussivePart(g, h, i+1, weight)
 		}
 	}
-	state.darts.trigger(f)
+}
+
+func (f *fight) concussivePart(g *damageGroup, h linkedHit, index int, weight float64) {
+	if g.damage.Stats["HitChance"] <= 0 {
+		return
+	}
+	if g.link.hit.Parts[index].ID == "ConcussiveTrapFrozenExplosionPlayer" {
+		if h.frozen {
+			f.linkedStrike(g, h, index, weight)
+			g.link.ice += weight
+			f.consumeFreeze()
+		}
+		return
+	}
+	if chance := f.hazards.ignition(f.now); chance > 0 {
+		f.linkedStrike(g, h, index, weight*chance)
+		g.link.fire += weight * chance
+	}
 }
 
 func (f *fight) consumeFreeze() {
@@ -276,6 +290,7 @@ func (f *fight) consumeFreeze() {
 		return
 	}
 	f.frost.uptime = max(0, f.frost.uptime-(min(f.seconds, f.frost.until)-f.now))
+	f.scavengeShards()
 	f.frost.until = f.now
 	f.endEffect("freeze")
 }

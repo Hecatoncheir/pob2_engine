@@ -76,6 +76,8 @@ def equip(doc, weapon, key=""):
     gear = {
         "Helmet": "Rarity: RARE\nTest\nShabby Hood\n--------\n+150 to Strength\n+150 to Dexterity\n+150 to Intelligence\n+150 to maximum Mana"
     }
+    if key == "LiguriumSelfSacrificePlayer":
+        gear["Helmet"] += "\n+700 to maximum Energy Shield"
     if weapon in WEAPONS:
         gear["Weapon 1"] = WEAPONS[weapon]
     if weapon == "off_hand_spear":
@@ -212,6 +214,8 @@ def dart_trigger(doc):
 
 
 def weapon_for(key, profile):
+    if key in granted_cases.GIFT_PAIRS:
+        return granted_cases.GIFT_PAIRS[key][0]
     if key in {"HammerOfTheGods", "GuillotineDrop", "AscendancyManifestWeapon"}:
         return "mace"
     if key in {"SpearOfSolaris", "RighteousDescent"}:
@@ -388,7 +392,9 @@ def build(main, profile, support=None, level=10):
     chain_cases.prepare(doc, key, extra_skill)
     event_key = "TamedCompanion" if key == "TameBeast" and support else key
     granted_cases.prepare(doc, event_key)
-    if key in {"EternalMarch", "AnimusExchange", "Leylines", "AscendancyLeylines", "HollowShell", "RemnantsOfKalguur", "AscendancyRemnantsOfKalguur"}:
+    if key in granted_cases.GIFT_PAIRS:
+        extra_skill(doc, "Metadata/Items/" + granted_cases.GIFT_PAIRS[key][1])
+    if key in {"TriskelionCascade", "Refutation", "EternalMarch", "AnimusExchange", "Leylines", "AscendancyLeylines", "HollowShell", "RemnantsOfKalguur", "AscendancyRemnantsOfKalguur"}:
         chain_cases.grant_ward(doc)
     if key == "VolcanicFissure":
         extra_skill(doc, "Metadata/Items/Gems/SkillGemEarthshatter")
@@ -424,7 +430,7 @@ def check(client, xml):
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
     paired = {"VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
-              *granted_cases.SPELL_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
+              *granted_cases.SPELL_PAIRS, *granted_cases.GIFT_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith(("/SkillGemCulturalBannerKarui", "/SkillGemSacrifice")):
         expected = 3

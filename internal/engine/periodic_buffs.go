@@ -15,6 +15,8 @@ func passiveBuff(c clientmeta.Chain) bool {
 		return false
 	}
 	switch c.Root.ID {
+	case emergencyReload, shardScavenger, pinnacleAction:
+		return true
 	case pactAction, batteryAction, avatarAction, trinityAction, sacrificeAction, marchAction:
 		return true
 	case "MetaRemnantsOfKalguurPlayer", "AscendancyMetaRemnantsOfKalguurPlayer":
@@ -35,6 +37,8 @@ func applyPassiveBuff(m build.Model, r *calculation.Result, g build.Gem, a clien
 	mods := append(utilityModifiers(r), local...)
 	duration := mods.Resolve("SkillDuration", nil).Apply(value("base_skill_effect_duration")/1000, modifier.Exact)
 	switch a.ID {
+	case emergencyReload, shardScavenger, pinnacleAction:
+		instantBuff(r, g, a, mods, value, duration, source)
 	case sacrificeAction, marchAction:
 		revivalAura(r, a, g, value, source)
 	case avatarAction, trinityAction:

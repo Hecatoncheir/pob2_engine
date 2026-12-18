@@ -28,6 +28,7 @@ func (f *fight) place(g *damageGroup) {
 	if lifetime > 0 {
 		expires = f.now + lifetime
 	}
+	f.makeTrapRoom(g)
 	h.pending = append(h.pending, placedTrap{g, f.now + delay, expires, manual})
 }
 func (h *hazardState) trapBoundary(end float64) float64 {

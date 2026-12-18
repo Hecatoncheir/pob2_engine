@@ -114,6 +114,7 @@ func (f *fight) fragment(g *damageGroup, factor float64) {
 	b := g.shot
 	shatter := (f.bolts.frozen || f.frost.until > f.now) && b.landed.take(g.damage.ExpectedHits()) > 0
 	if shatter {
+		f.scavengeShards()
 		f.consumeFreeze()
 	}
 	f.strikeOnce(g, factor)

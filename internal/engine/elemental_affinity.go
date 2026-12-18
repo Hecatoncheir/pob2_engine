@@ -147,14 +147,14 @@ func (v *elementalState) more(s map[string]float64, now float64) float64 {
 
 func (f *fight) elementalHit(g *damageGroup, d native.SkillDamage) native.SkillDamage {
 	s, v := f.gems.stats, &f.gems.elements
-	if s["AffinityGain"]+s["UnboundRequired"] <= 0 {
+	if s["AffinityGain"]+s["UnboundRequired"]+s["PinnaclePerCharge"] <= 0 {
 		return d
 	}
 	if s["UnboundRequired"] > 0 && v.fury >= s["UnboundRequired"] {
 		f.activateAvatar()
 	}
-	unbound := f.now < v.until
-	more := v.more(s, f.now)
+	unbound := f.now < v.until || f.now < f.gems.instant.pinnacleEnd
+	more := f.pinnacleMultiplier()*(1+v.more(s, f.now)) - 1
 	if more > 0 || unbound {
 		d.Stats = maps.Clone(d.Stats)
 		g.addElemental(d, more, unbound)

@@ -157,6 +157,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.prepareGains(m, &r)
 	plan.prepareCombatSupports(m, &r)
 	plan.prepareAmmo(m, &r)
+	plan.setupInstant(&r)
 	plan.prepareBoltEffects(m)
 	storms, err := plan.setupStorms(ctx, c, m, &r, target)
 	if err != nil {

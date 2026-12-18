@@ -10,6 +10,8 @@ import (
 
 type boltStock struct {
 	free, onKill, onStun, reloads int
+	empowered                     int
+	until, bonus                  float64
 }
 
 type ammoEvents struct {

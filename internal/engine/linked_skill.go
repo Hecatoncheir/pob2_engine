@@ -161,6 +161,19 @@ func addLinkedProperties(r *calculation.Result, a clientmeta.Action, g build.Gem
 			s["SecondaryCount"] = part.Values[g.Level][key] + math.Floor(amount)
 		}
 	}
+	linkedEffects(r, a, g, source)
+}
+func linkedEffects(r *calculation.Result, a clientmeta.Action, g build.Gem, source string) {
+	s, part := r.Stats, a.Parts[0]
+	if a.ID == "ClusterTrapPlayer" && len(a.Parts) > 1 {
+		b := a.Parts[1]
+		s["SecondaryCount"] = b.Value(g.Level, "base_number_of_projectiles")
+		s["ClusterFirst"] = b.Value(g.Level, "cluster_trap_bomblet_minimum_detonation_time_ms") / 1000
+		s["ClusterLast"] = b.Value(g.Level, "base_skill_detonation_time") / 1000
+		s["ClusterQuality"] = a.QualityBonus(g.Quality, "active_skill_impale_magnitude_+%_final")
+		assumption(r, source, "Малые взрывы по одной цели распределены равномерно по интервалу клиента. Детонатор подрывает оставшиеся бомбы сразу.")
+		return
+	}
 	if a.ID == "FireTrapPlayer" || a.ID == "PoisonTrapPlayer" {
 		elementalTrap(r, a, g, source)
 		return

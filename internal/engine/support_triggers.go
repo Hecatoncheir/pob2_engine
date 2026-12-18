@@ -255,6 +255,7 @@ func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDam
 	if g.armour.disk {
 		gain[3] += g.bonus("DiskLightning")
 	}
+	gain[4] += g.magic.mantra + f.flameGain(g)
 	gain[3] += g.magic.lightning + f.gems.magic.voltaic.at(f.now)
 	if g.magic.fire == 0 && spell == 0 && gain == [5]float64{} {
 		return d

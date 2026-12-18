@@ -1,5 +1,5 @@
 {
-  "client": "27398086", "tree": "1.0.0", "formula": "67",
+  "client": "27398086", "tree": "1.0.0", "formula": "68",
   "class": "Witch", "level": 90, "tolerance": 1e-9,
   "conditions": {"useEnemyArmour": "false", "minionCritChance": "0", "campaignSpirit": "200", "minionBaseHit": "100", "minionSpecial": "true", "critChance": "0", "hitChance": "100", "rotationSeconds": "8", "lifeLeechPct": "10", "enemyLeechResistance": "0"},
   "cases": [

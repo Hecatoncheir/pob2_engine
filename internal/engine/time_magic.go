@@ -34,6 +34,7 @@ func (f *fight) startTimeMagic(m build.Model, r *calculation.Result, groups []*d
 			continue
 		}
 		f.setupTimeRite(m, r, g, groups)
+		f.setupGift(m, r, g, groups)
 	}
 	if len(v.past) > 0 {
 		f.snapshotRift()

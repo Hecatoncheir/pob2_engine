@@ -28,6 +28,8 @@ func (item terrainExample) run(t *testing.T, level int) calculation.Result {
 		w.Items[0] = baseItem{Name: "Hardwood Spear", Slots: []string{"Weapon 1"}, Item: clientmeta.Item{ID: "Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear1", Weapon: [4]int{5, 9, 625, 500}}}
 	case "bow":
 		w.Items[0] = baseItem{Name: "Crude Bow", Slots: []string{"Weapon 1"}, Item: clientmeta.Item{ID: "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow1", Weapon: [4]int{6, 9, 833, 500}}}
+	case "staff":
+		w.Items[0] = baseItem{Name: "Wrapped Quarterstaff", Slots: []string{"Weapon 1"}, Item: clientmeta.Item{ID: "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff1", Weapon: [4]int{7, 12, 714, 1000}}}
 	case "mace":
 	default:
 		t.Fatal("Неизвестный тип оружия", item.Weapon)

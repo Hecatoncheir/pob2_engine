@@ -1,9 +1,12 @@
 {
   "client": "27398086",
   "tree": "1.0.0",
-  "formula": "67",
+  "formula": "68",
   "level": 10,
   "cases": [
+    {"name":"Эхо_без_зарядов","weapon":"mace","skills":["Gems/SkillGemEchoingStrikes","Gems/SkillGemArmourBreaker"],"config":{"echoOverlaps":"3"},"stats":{"Group1Uses":0,"FrenzyChargesSpent":0}},
+    {"name":"Эхо_с_зарядами","weapon":"mace","skills":["Gems/SkillGemEchoingStrikes","Gems/SkillGemArmourBreaker"],"config":{"echoOverlaps":"9","frenzyCharges":"3"},"stats":{"EchoImages":4,"EchoImageHits":4,"Group1Uses":1,"FrenzyChargesSpent":3}},
+    {"name":"Мантра_с_нуля","weapon":"staff","skills":["Gem/SkillGemMantraOfDestruction","Gems/SkillGemIceStrike"],"config":{"mantraKills":"2"},"stats":{"MantraComboSpent":8,"MantraEmpowered":1,"PurpleFlamesGained":2}},
     {"name":"Цена_залпа","weapon":"sword","skills":["Gems/SkillGemRainOfSteel"],"config":{"initialGlory":"39"},"stats":{"Group1Uses":0,"FullDPS":0,"Group1GloryRequired":40}},
     {"name":"Пять_разрядов","weapon":"sword","skills":["Gems/SkillGemRainOfSteel"],"config":{"initialGlory":"40","bladeBeamContact":"true"},"stats":{"Group1GlorySpent":40,"BuriedBladesCreated":15,"Group1BladeBeamHits":75,"BladeRays":225}},
     {"name":"Заряд_на_клинок","weapon":"sword","skills":["Gems/SkillGemEarthrend"],"support":"Gems/SupportGemQuench","config":{"frenzyCharges":"3"},"stats":{"BladeColdUses":3,"FrenzyChargesSpent":3,"BladeChillMaximumRadius":4.2}},

@@ -175,6 +175,7 @@ func (f *fight) consumeStrike(g *damageGroup, a *attackSeries, factor float64) {
 		if f.gems.shockUntil <= f.now+timeEpsilon {
 			return
 		}
+		f.scavengeShards()
 		f.gems.shockUntil = 0
 		f.bolts.shockUntil = 0
 		f.charges.grant(f.now, g, power, 1)

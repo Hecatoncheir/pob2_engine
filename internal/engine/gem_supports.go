@@ -339,6 +339,7 @@ func (f *fight) takeGemFreeze() {
 		f.consumeFreeze()
 		return
 	}
+	f.scavengeShards()
 	f.usedInitialFreeze = true
 }
 
@@ -347,6 +348,7 @@ func (f *fight) dischargeElements(v *gemTrigger, present [3]bool) {
 		return
 	}
 	if present[0] {
+		f.scavengeShards()
 		f.gems.extinguish(f.now)
 		f.hazards.burns = nil
 	}
@@ -354,6 +356,7 @@ func (f *fight) dischargeElements(v *gemTrigger, present [3]bool) {
 		f.takeGemFreeze()
 	}
 	if present[2] {
+		f.scavengeShards()
 		f.gems.shockUntil = 0
 		f.bolts.shockUntil = 0
 	}

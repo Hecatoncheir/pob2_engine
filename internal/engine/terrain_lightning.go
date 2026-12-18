@@ -90,6 +90,7 @@ func (f *fight) arrowChain(g *damageGroup, a *attackSeries, factor float64) {
 	active := shocked || f.hazards.electric.expires > f.now || f.gains.electrocuted
 	landed := q.landed.take(g.damage.ExpectedHits()) >= 1
 	if shocked && landed {
+		f.scavengeShards()
 		f.gems.shockUntil = 0
 		f.bolts.shockUntil = 0
 		f.gems.add("ArrowShocksConsumed", 1)

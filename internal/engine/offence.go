@@ -19,6 +19,9 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"mantraKills", "Убийств усиленной атакой мантры", "integer", 0, 100},
+	{"echoOverlaps", "Попаданий от двойников по исходной цели", "integer", 0, 100},
+	{"triskelionOverlaps", "Дополнительных областей трискелиона по цели", "integer", 0, 6},
 	{"moltenShrapnelHits", "Попаданий осколками расплавленной породы", "integer", 0, 8},
 	{"strikeAnvil", "Удары ближнего боя направлены в наковальню", "check", 0, 1},
 	{"anvilKnockback", "Дальность отбрасывания наковальни, м", "float", 0, 50},

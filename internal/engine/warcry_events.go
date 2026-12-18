@@ -138,6 +138,7 @@ func (f *fight) detonateBreak(v *gemTrigger) {
 	}
 	broken := a.base - a.left
 	a.consumed++
+	f.scavengeShards()
 	a.restore()
 	a.record(f.now)
 	factor := 1 + broken*v.value("support_battershout_physical_damage_equal_to_%_of_broken_armour")/(100*v.batterBase())

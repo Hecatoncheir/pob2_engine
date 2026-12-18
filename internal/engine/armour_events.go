@@ -278,6 +278,7 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 	switch {
 	case b.implode && a.broken:
 		a.consumed++
+		f.scavengeShards()
 		a.restore()
 		f.childArmour(g, onArmourConsumed)
 	case b.sunder && a.broken:
@@ -286,6 +287,7 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 		a.until = f.now + b.duration
 	case b.consume > 0 && a.broken:
 		a.consumed++
+		f.scavengeShards()
 		a.restore()
 	default:
 		f.applyBreak(g, f.breakAmount(b, d, n))

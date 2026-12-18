@@ -227,10 +227,13 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 		return
 	}
 	paid := g.spendUse(f)
+	extra := f.extraTraps(g, paid)
 	f.until(min(f.seconds, end))
 	if paid && !f.dead {
 		g.uses++
-		f.place(g)
+		for range extra + 1 {
+			f.place(g)
+		}
 	}
 }
 
@@ -300,6 +303,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 		f.until(min(f.seconds, f.now+cast))
 		return false
 	}
+	f.applyGift(g, cast)
 	f.raiseChannelShield(g, cast)
 	f.shiftAction(g)
 	f.consumeAmmo(g)
@@ -344,6 +348,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 	f.breakObjects(g)
 	f.terrainContact(g)
 	f.strike(g, plan.factor)
+	f.finishGift(g, plan.factor)
 	f.placeChargedGround(g)
 	f.aftershocks(g, plan.factor)
 	f.cascadeSupport(g, plan.factor)
@@ -422,6 +427,9 @@ func (f *fight) consumeAmmo(g *damageGroup) {
 		f.useOrdnance(g.grenade, g.damage.Stats)
 	}
 	if g.damage.Stats["BoltCount"] > 0 && g.damage.Stats["HailInterval"] == 0 {
+		if f.freeBolt(g) {
+			return
+		}
 		g.ammoCredit += g.damage.Stats["AmmoSaveChance"]
 		if g.ammoCredit >= 100 {
 			g.ammoCredit -= 100
@@ -697,7 +705,7 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 }
 
 func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float64) float64 {
-	factor *= f.gems.pillars.meleeFactor(g, f.now)
+	factor *= f.gems.pillars.meleeFactor(g, f.now) * (1 + g.stock.bonus/100)
 	factor *= f.leylineFactor(g) * f.mountainHit(g) * f.demonFactor(g)
 
 	factor *= f.gems.spellFactor(g, f.now) * f.gems.offers.spellFactor(g, f.now)
@@ -742,6 +750,7 @@ func (f *fight) activateDetonators(g *damageGroup) {
 	}
 	detonator := s["GrenadeDetonator"] > 0 || clientmeta.HasTag(g.id, "Detonator")
 	if detonator {
+		f.detonateCluster()
 		f.detonateTips(g)
 		f.tickLances(true)
 		f.igniteOil()
@@ -782,6 +791,7 @@ func (f *fight) strikeRepeats(g *damageGroup, plan strikePlan, i, rapid int) {
 func (f *fight) planStrikes(g *damageGroup, cast float64) {
 	surge := f.charges.surge.use(g, f.now)
 	plan := f.charges.plan(g)
+	plan.factor *= 1 + g.magic.penalty/100
 	if g.basic != nil && g.basic.throw && f.charges.pools[frenzy].current >= 1 {
 		g.basic.charged = f.charges.consume(g, frenzy, 1) > 0
 	}

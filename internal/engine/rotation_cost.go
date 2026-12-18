@@ -357,6 +357,7 @@ func (f *fight) until(next float64) {
 		f.advance(min(next, f.now+dt))
 		f.receiveDefence()
 		f.snapshotRift()
+		f.activatePinnacle()
 		f.reviveStep()
 		f.detonateVolatility()
 		f.chainEvents()

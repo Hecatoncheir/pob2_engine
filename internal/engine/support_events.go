@@ -159,6 +159,7 @@ func (f *fight) supportHit(g *damageGroup) {
 	if clientmeta.HasTag(g.id, "Melee") && clientmeta.HasTag(g.id, "Strike") {
 		landed := g.support.landed.take(hits)
 		f.meleeHits += landed
+		f.gainMantra(landed)
 		g.support.extra += g.support.extraCombo.take(landed * g.bonus("ExtraCombo") / 100)
 		g.support.ignored += landed
 	}

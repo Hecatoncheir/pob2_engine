@@ -57,8 +57,8 @@ func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part,
 	}
 	v := &f.hazards.impales
 	level := int(g.damage.Stats["LinkedLevel"])
-	if count := int(p.Values[level]["inflict_impale_X_times_on_hit"] + g.bonus("SupportImpales")); count > 0 {
-		scale := 1 + p.Stats["active_skill_impale_magnitude_+%_final"]/100
+	if count := int(p.Value(level, "inflict_impale_X_times_on_hit") + g.bonus("SupportImpales")); count > 0 {
+		scale := 1 + (p.Value(level, "active_skill_impale_magnitude_+%_final")+g.damage.Stats["ClusterQuality"])/100
 		v.extraLimit = int(g.bonus("MaxImpales"))
 		magnitude := d.Mods.Resolve("ImpaleMagnitude", nil)
 		if clientmeta.IsSpell(g.id) {
@@ -68,6 +68,10 @@ func (f *fight) impale(g *damageGroup, d *native.SkillDamage, p clientmeta.Part,
 		v.add(d.Stats["PhysicalAverage"]*clientmeta.Hazards().ImpalePct/100*scale, count)
 		return
 	}
+	f.extractImpales(g, d, p, h)
+}
+func (f *fight) extractImpales(g *damageGroup, d *native.SkillDamage, p clientmeta.Part, h linkedHit) {
+	v := &f.hazards.impales
 	limit := 1 + int(p.Stats["extract_up_to_X_additional_impale_stacks_on_hit"])
 	if len(v.stored) > 0 {
 		limit += int(v.bonus.take(g.bonus("ExtraImpaleChance") / 100))

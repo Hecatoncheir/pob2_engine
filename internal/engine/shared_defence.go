@@ -117,7 +117,7 @@ func (f *fight) receiveAttack(d *sharedDefence) {
 		s["FrozenAttacksPrevented"]++
 		return
 	}
-	if f.shieldBlock(d) || f.guardHit(d) || f.counterHit() {
+	if f.fortressBlock(d) || f.shieldBlock(d) || f.guardHit(d) || f.counterHit() {
 		return
 	}
 	f.channelAttacked()

@@ -3,7 +3,17 @@
 import xml.etree.ElementTree as ET
 
 # Ни одно внешнее событие не включается в пользовательских сборках автоматически.
-SPELL_PAIRS = {"ManaTempest", "EternalManaTempest", "StaffUnleash", "AscendancyUnleash",
+GIFT_PAIRS = {
+    "ContingencyPlan": ("trap", "Gems/SkillGemFireTrap"),
+    "EchoingStrikes": ("mace", "Gems/SkillGemArmourBreaker"),
+    "Refutation": ("mace", "Gems/SkillGemArmourBreaker"),
+    "TriskelionCascade": (None, "Gems/SkillGemIceNova"),
+    "MantraOfDestruction": ("staff", "Gems/SkillGemIceStrike"),
+    "EmergencyReload": ("crossbow", "Gem/SkillGemRapidShot"),
+    "ShardScavenger": ("crossbow", "Gem/SkillGemFragmentationRounds"),
+}
+
+SPELL_PAIRS = {"PinnacleOfPower", "ManaTempest", "EternalManaTempest", "StaffUnleash", "AscendancyUnleash",
                "AscendancyUnboundAvatar", "Trinity", "AscendancyPyromanticPact", "DancingMirages",
                "AscendancyTemporalRift", "RemnantsOfKalguur","AscendancyRemnantsOfKalguur","SoulOffering", "Leylines", "PowerLeylines", "AscendancyLeylines",
                "AscendancySorceryWard", "SirensScales", "BloodSacrifice","AscendancyDemonForm"}
@@ -18,6 +28,13 @@ GUARDS = {
 }
 
 EVENTS = {
+    "Refutation": {"physicalHit": 50, "incomingInterval": 1},
+    "TriskelionCascade": {"triskelionOverlaps": 1},
+    "MantraOfDestruction": {"baseCombo": 8, "mantraKills": 1, "hitChance": 100},
+    "EchoingStrikes": {"frenzyCharges": 3, "echoOverlaps": 1, "hitChance": 100},
+    "LiguriumSelfSacrificePlayer": {"initialShield": 0, "hitRecently": True},
+    "PinnacleOfPower": {"powerCharges": 3},
+    "ShardScavenger": {"enemyFrozen": True},
     "WindSerpentsFury": {"frenzyCharges": 3},
     "StormLance": {"frenzyCharges": 3},
     "GlacialLance": {"frenzyCharges": 1, "lanceShrapnelHits": 3},

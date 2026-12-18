@@ -18,7 +18,10 @@ const (
 	exchangeAction = "AnimusExchangePlayer"
 )
 
-type spellBonus struct{ lightning, fire float64 }
+type spellBonus struct {
+	lightning, fire, mantra, penalty, echoFactor float64
+	echoes, areas                                int
+}
 type spellEffects struct {
 	storm          manaStorm
 	stay, overflow float64
@@ -47,6 +50,16 @@ func spellAura(m build.Model, r *calculation.Result, a clientmeta.Action, g buil
 func spellParameters(r *calculation.Result, a clientmeta.Action, g build.Gem) {
 	s := r.Stats
 	switch a.ID {
+	case refutationAction:
+		s["RefutationQuality"] = a.QualityBonus(g.Quality, "runic_fortress_stun_threshold_+%_final")
+		s["RefutationMinimum"] = a.Timing(g.Level).Cost["Ward"]
+	case mantraAction:
+		s["MantraComboQuality"] = a.QualityBonus(g.Quality, "active_skill_required_number_of_combo_stacks")
+	case triskelionAction:
+		s["TriskelionQuality"] = a.QualityBonus(g.Quality, "triskelion_cascade_next_skill_damage_+%_final")
+		s["WardCost"] = max(s["WardCost"], a.Timing(g.Level).Cost["Ward"])
+	case selfSacrificeAction:
+		s["SacrificeRecoveryQuality"] = a.QualityBonus(g.Quality, "self_sacrifice_recover_%_of_sacrificed_life_as_energy_shield")
 	case tempestAction:
 		stormStats(s, a, g)
 	case jadeAction:
