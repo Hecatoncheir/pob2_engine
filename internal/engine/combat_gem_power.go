@@ -9,20 +9,20 @@ import (
 )
 
 var powerOps = map[string]supportOp{
- "refresh_ignite_duration_on_critical_strike_chance_%":flat("IgniteRefresh"),
- "ignite_effect_+%_final_against_frozen_enemies":flat("FrostfireBoost"),
- "support_frostfire_ignite_effect_+%_final_per_freeze_consumption":flat("FrostfireExtra"),
- "consume_all_freeze_on_ignite":preventFreeze,
- "gain_X_glory_when_an_enemy_is_killed":flat("SupportKillGlory"),
- "support_stunforged_forged_in_flame_base_gain_cooldown_ms":flat("ForgeGainCooldownMS"),
- "support_stunforged_gain_X_forged_in_flame_on_striking_anvil_enemy":flat("ForgeGain"),
- "support_stunforged_gain_X_forged_in_flame_on_striking_rare_anvil_enemy":flat("ForgeRare"),
- "support_stunforged_gain_X_forged_in_flame_on_striking_unique_anvil_enemy":flat("ForgeUnique"),
-	"instability_on_critical_%_chance":                     flat("VolatileCrit"),
-	"gain_X_volatility_on_empowered_skill_use":             flat("VolatileEmpower"),
-	"gain_archon_elemental_when_you_ignite_enemy_chance_%": flat("IgniteArchon"),
-	"gain_corrupted_blood_%_maximum_life_on_hit":           flat("SelfBloodPct"),
-	"your_strikes_are_vampirically_boosted":                flat("VampiricEveryStrike"),
+	"refresh_ignite_duration_on_critical_strike_chance_%":                      flat("IgniteRefresh"),
+	"ignite_effect_+%_final_against_frozen_enemies":                            flat("FrostfireBoost"),
+	"support_frostfire_ignite_effect_+%_final_per_freeze_consumption":          flat("FrostfireExtra"),
+	"consume_all_freeze_on_ignite":                                             preventFreeze,
+	"gain_X_glory_when_an_enemy_is_killed":                                     flat("SupportKillGlory"),
+	"support_stunforged_forged_in_flame_base_gain_cooldown_ms":                 flat("ForgeGainCooldownMS"),
+	"support_stunforged_gain_X_forged_in_flame_on_striking_anvil_enemy":        flat("ForgeGain"),
+	"support_stunforged_gain_X_forged_in_flame_on_striking_rare_anvil_enemy":   flat("ForgeRare"),
+	"support_stunforged_gain_X_forged_in_flame_on_striking_unique_anvil_enemy": flat("ForgeUnique"),
+	"instability_on_critical_%_chance":                                         flat("VolatileCrit"),
+	"gain_X_volatility_on_empowered_skill_use":                                 flat("VolatileEmpower"),
+	"gain_archon_elemental_when_you_ignite_enemy_chance_%":                     flat("IgniteArchon"),
+	"gain_corrupted_blood_%_maximum_life_on_hit":                               flat("SelfBloodPct"),
+	"your_strikes_are_vampirically_boosted":                                    flat("VampiricEveryStrike"),
 }
 
 // Счётчики попыток принадлежат конкретному умению. Нестабильность и
