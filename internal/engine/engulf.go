@@ -6,6 +6,7 @@ import (
 )
 
 type engulfState struct {
+	counter                *actionSeries
 	trigger                *grantedClock
 	trap                   *damageGroup
 	linked                 clientmeta.Action
@@ -48,6 +49,7 @@ func (f *fight) engulfTarget(trap *damageGroup, a gemRite) {
 	if v.exploding {
 		return
 	}
+	v.counter = nil
 	v.trap = trap
 	v.until = f.now + a.value("base_skill_effect_duration")/1000
 	v.lifetime = a.value("base_remnant_duration_ms") / 1000
@@ -64,7 +66,9 @@ func (f *fight) explodeDarkness(killed bool) {
 	if v.charges <= 0 || killed {
 		v.until = 0
 	}
-	if v.trap != nil {
+	if v.counter != nil {
+		v.counter.react(f, 1, f.now, 1)
+	} else if v.trap != nil {
 		f.strikePart(v.trap, f.hitState(v.trap), v.linked, 0, 1)
 		v.trap.link.secondary++
 	} else if v.trigger != nil {
@@ -107,5 +111,5 @@ func (f *fight) darkImpales(physical float64, count int) {
 }
 
 func grantsBlind(id string) bool {
-	return id == "Metadata/Items/Gems/SkillGemNullTrap" || id == "Metadata/Items/Gem/SkillGemEngulfInDarknessFromHitWithChaosSkills"
+	return id == "Metadata/Items/Gem/SkillGemBlackPowderBlitz" || id == "Metadata/Items/Gems/SkillGemDuplicity" || id == "Metadata/Items/Gems/SkillGemNullTrap" || id == "Metadata/Items/Gem/SkillGemEngulfInDarknessFromHitWithChaosSkills"
 }

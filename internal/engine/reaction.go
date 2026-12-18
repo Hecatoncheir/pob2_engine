@@ -23,25 +23,31 @@ var reactionRules = map[string]sequenceRule{
 // Эти ограничения не снимаются по одному факту ненулевого DPS.
 var reactionLimits = map[string]string{
 	"pounce":     "Рассчитан прыжок. Отдельная метка и прыжки волков не включены в урон.",
-	"powder":     "Взрыв запускается при уклонении. Ослепление и принудительный взрыв соседних гранат не рассчитаны.",
-	"mark":       "Взрыв по отмеченной цели учитывает заданное время оглушения. Накопление от кровопотери и срабатывание при смерти не рассчитаны.",
-	"ancestral":  "Учтены начальная слава, шаги и извержения. Усиление исходного удара и получение славы от поджога не рассчитаны.",
-	"arrows":     "Рассчитаны осколки. Преобразование урона исходной атаки и сброс перезарядки зарядом ярости не рассчитаны.",
-	"stars":      "Для расчёта времени действия звёзд нужен интервал наблюдения. При достаточной мане считается одно применение до конца боя.",
-	"apocalypse": "Стихии чередуются с одинаковым весом. Слава учитывается по начальному запасу.",
-	"prey":       "Кинжал требует убийства добычи в заданное время. Исцеление и цепь между другими целями не рассчитаны.",
 	"wind":       "Учитывается пересечение вихря в области установленного знамени. Усиления союзников не рассчитаны.",
 	"stoneBurst": "Учитывается разрушение камней кличем рядом с установленным знаменем. Усиления союзников не рассчитаны.",
 	"pool":       "Урон кровавой земли учитывается на одной цели во время действия знамени. Защита союзников не рассчитана.",
 	"rune":       "Урон руны учитывается при приближении цели. Накопление электризации и усиления союзников не рассчитаны.",
-	"ngamahu":    "Духи срабатывают от попаданий усиленных чар огня. Покрытие пеплом не применяется к остальным умениям.",
-	"solerai":    "Духи произносят чары по одной цели в пределах досягаемости. Поджог от отдельных духов не суммируется.",
-	"nightmare":  "Превращённые тени атакуют одну цель. Учитывается начальная слава. Расход тьмы не рассчитан.",
-	"counter":    "Ответ тени учитывается при ближайшем входящем ударе. Накопление оглушения и скрытность не рассчитаны.",
-	"weaver":     "Учитываются готовые вложенные ловушки по порядку гнёзд. Дополнительные броски требуют отдельной проверки.",
+}
+
+var reactionModels = map[string]string{
+	"mark":       "Метка учитывает ожидаемый урон сильнейшего кровотечения и дополнительный физический урон со временем. Тяжёлое оглушение или гибель цели расходует метку. Накопление ограничено заданной потерей здоровья цели.",
+	"stars":      "Падение звёзд длится в течение заданного времени наблюдения после активации. Если оно не задано, цель остаётся в области до конца боя.",
+	"solerai":    "Духи направляют чары на одну цель. Учитывается усиление воспламеняемости каждого попадания. Одновременные поджоги подчиняются общему пределу.",
+	"ngamahu":    "Дух появляется один раз за применение усиленных чар огня при попадании. Считаем, что цель находится в пределах досягаемости. Пепел действует четыре секунды.",
+	"weaver":     "Ловушки бросаются в порядке гнёзд. При нехватке применений бросок получает следующая готовая ловушка. Лимит активных ловушек общий.",
+	"prey":       "Время убийства задаётся от выбора добычи. В урон по одной цели входит один переход кинжала. Остальные переходы между отмеченными целями показаны отдельно.",
+	"apocalypse": "Слава пополняется при попадании стихией с учётом силы цели. Стихии чередуются с одинаковым весом.",
+	"arrows":     "Число усилений ограничивает применения, а не попадания. Осколки попадают в одну цель с заданным перекрытием.",
+	"ancestral":  "Клич усиливает удары и мощные удары. Две копии бьют ту же цель. Дополнительные противники учитываются отдельно от урона по одной цели.",
+	"powder":     "Ослепление и поджог приходятся на начало прыжка. Для подрыва все уже брошенные гранаты считаются в области взрыва.",
+	"nightmare":  "Тени сражаются рядом с одной целью. Усиление от каждой траты мрака действует отдельно. Темп ударов зависит от оружия.",
+	"counter":    "Подмена рассчитана для ближайшей цели. Накопление оглушения учитывает ожидаемый урон и уклонение. Дальность зависит от типа входящего удара.",
 }
 
 func (q sequence) describeReaction(r *calculation.Result, source, kind string) {
+	if text := reactionModels[kind]; text != "" {
+		assumption(r, source, text)
+	}
 	if msg := reactionLimits[kind]; msg != "" {
 		warn(r, source, msg)
 	}
@@ -70,6 +76,11 @@ func prepareReaction(r *calculation.Result, g build.Gem, source string) bool {
 }
 
 type reactionState struct {
+	blood                                                                         bloodMark
+	triggered                                                                     *damageGroup
+	triggerUse                                                                    float64
+	counter                                                                       activeGuardState
+	initialShades                                                                 float64
 	armed, contact, boosted, stunned                                              bool
 	remaining, ready, objects, events, travel, shades, nearby, interval, deadline float64
 	spirits                                                                       []float64
@@ -79,18 +90,21 @@ func (a *actionSeries) prepareReaction(m build.Model, r *calculation.Result) boo
 	if rule, ok := reactionRules[a.Root.ID]; ok {
 		a.kind = rule.kind
 	}
-	if _, ok := reactionLimits[a.kind]; !ok {
+	if reactionLimits[a.kind] == "" && reactionModels[a.kind] == "" {
 		return false
 	}
 	v := &reactionState{
 		boosted: m.Config["ancestralFireSpell"].Value == "true", stunned: m.Config["heavyStunned"].Value == "true",
-		nearby: max(0, configured(m, "nearbyEnemies", 0)), shades: 1 + math.Floor(max(0, configured(m, "nightmareShades", 0))),
+		nearby: max(0, configured(m, "nearbyEnemies", 0)), initialShades: math.Floor(max(0, configured(m, "nightmareShades", 0))),
 		travel: max(0, configured(m, "stepsPerSecond", 0))}
 	a.reaction = v
 	a.gated = true
 	a.required = a.root("active_skill_requires_X_glory")
 	a.glory = min(a.required, max(0, configured(m, "initialGlory", 0)))
 	a.duration = max(a.duration, a.root("base_osm_duration")/1000)
+	if a.kind == "stars" {
+		v.deadline = configured(m, "starObservationSeconds", 0)
+	}
 	a.reactionTiming(m)
 	a.reactionParts()
 	return true
@@ -110,8 +124,12 @@ func (a *actionSeries) reactionTiming(m build.Model) {
 		v.contact = m.Config[map[string]string{"wind": "bannerCrossed", "rune": "runeContact"}[a.kind]].Value == "true"
 	case "prey":
 		a.delay = configured(m, "preyKillSeconds", 0)
+		v.nearby = configured(m, "nearbyEnemies", 1)
 	case "mark":
 		a.delay = configured(m, "enemyHeavyStunSeconds", 0)
+		v.blood.death = configured(m, "markDeathSeconds", 0)
+		v.blood.external = configured(m, "markedPhysicalDot", 0)
+		v.blood.limit = configured(m, "markedMissingLife", math.Inf(1))
 	case "arrows":
 		a.delay = a.child("base_skill_detonation_time") / 1000
 	case "ancestral":
@@ -119,13 +137,21 @@ func (a *actionSeries) reactionTiming(m build.Model) {
 			v.interval = a.root("ancestral_cry_triggers_shockwave_every_X_units_travelled") / v.travel
 		}
 	case "nightmare":
-		v.interval = max(.05, 1/max(.01, a.owner.damage.Stats["WeaponSpeed"]))
+		a.nightmareTiming()
+	case "counter":
+		a.prepareCounter(m)
 	}
 }
 
 func (a *actionSeries) reactionReady(f *fight) float64 {
 	if a.required > 0 {
 		return a.gloryReady(f)
+	}
+	if a.kind == "arrows" && a.remaining > 0 && f.now < a.expires {
+		return a.expires
+	}
+	if a.kind == "counter" && a.reaction.counter.stunnedUntil > f.now {
+		return a.reaction.counter.stunnedUntil
 	}
 	if a.kind == "counter" && a.reaction.armed {
 		if f.defence != nil && f.defence.next > f.now+timeEpsilon {
@@ -142,6 +168,9 @@ func (a *actionSeries) reportReaction(s map[string]float64, key string) {
 	}
 	s[key+"RelatedEvents"] = a.reaction.events
 	s[key+"RelatedObjects"] = a.reaction.objects
+	if a.kind == "arrows" {
+		s[key+"EmpoweredArrows"] = a.empowered
+	}
 }
 
 func (a *actionSeries) react(f *fight, part int, at, weight float64) {

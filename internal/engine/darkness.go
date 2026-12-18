@@ -16,6 +16,9 @@ const (
 )
 
 type darknessState struct {
+	infusions                                                      []darkInfusion
+	illusions                                                      []float64
+	nightmare                                                      *actionSeries
 	pool                                                           poolBudget
 	stealth, enabled                                               bool
 	critUntil, regen, bonus, guard, duration, decayFrom, decayRate float64
@@ -62,6 +65,7 @@ func (v *darknessState) register(m build.Model, r *calculation.Result, g *damage
 		v.enabled = true
 		assumption(r, g.id, "Затмение усиливает нападения из засады за счёт текущего мрака. Во время действия учитывается постепенная потеря вместо обычного списания всего запаса. Длительность теней приостанавливается.")
 	}
+	v.observeShades(g.sequence)
 	if g.blades != nil {
 		v.shades = append(v.shades, g.blades)
 	}
@@ -78,7 +82,10 @@ func (v *darknessState) register(m build.Model, r *calculation.Result, g *damage
 
 func (f *fight) darkAmbush(g *damageGroup) {
 	v := &f.gems.night
-	if !v.enabled || g.automatic || g.minion || g.link != nil || !clientmeta.HasTag(g.id, "Attack") {
+	if !v.enabled || g.automatic || g.minion || g.link != nil || g.defensivePreparation() {
+		return
+	}
+	if !v.breakStealth(g.id) {
 		return
 	}
 	paid := g.bonus("DarkAmbushCost")
@@ -107,6 +114,7 @@ func (f *fight) consumeDarkness(g *damageGroup, amount float64) {
 		return
 	}
 	v.pool.spend(amount)
+	v.infuse(f.now, amount)
 	f.rage.restore(amount * g.bonus("DarkRagePct") / 100)
 	if v.guard <= 0 {
 		return

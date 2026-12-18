@@ -5,6 +5,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -46,15 +47,28 @@ func (a *actionSeries) flatPart(d *native.SkillDamage, effect clientmeta.Action,
 	switch a.kind {
 	case "powder":
 		origin, kind = "secondary", "secondary"
+		if p.Has("always_ignite") {
+			chances := map[string]float64{}
+			maps.Copy(chances, d.Target.Chance)
+			chances["Ignite"] = 100
+			d.Target.Chance = chances
+		}
 	case "mark", "rune":
+		if p.Has("cannot_cause_bleeding") {
+			d.Mods.Add("CannotBleed", modifier.Base, 1, p.ID)
+		}
 		origin, kind = "main_hand_weapon", "melee"
 	}
+	if pct := p.Value(a.level, "active_skill_ignite_chance_+%_final"); pct != 0 {
+		d.Mods.Add("IgniteChance", modifier.More, pct, p.ID)
+	}
+	s := d.Stats
+	s["AshOnHit"] = p.Value(a.level, "cover_in_ash_on_hit_%")
 	v := calculation.Result{Modifiers: d.Mods}
 	addCritical(&v, p.Critical[a.level]/100, "sequence."+p.ID)
 	d.Mods = v.Modifiers
 	scope := native.HitScope(kind, "physical")
 	crit, bonus := native.CriticalStats(d.Mods, scope)
-	s := d.Stats
 	s["CritChance"], s["CritBonus"] = crit, bonus
 	amounts := a.partAmounts(p, origin)
 	for _, typ := range damageElements {

@@ -86,21 +86,42 @@ func (c *Calculator) socketedDamage(ctx context.Context, m build.Model, r *calcu
 }
 
 func (a *actionSeries) throwSocketed(f *fight) {
-	next := f.seconds
-	for _, g := range a.hits {
-		s := g.damage.Stats
-		g.link.refill(f.now, s)
-		if g.link.stock > 0 {
-			g.link.take(f.now, s)
-			g.uses++
-			f.place(g)
-			a.reaction.events++
+	count := len(a.hits)
+	if f.now < f.gems.gifts.trapEnd {
+		count += f.gems.gifts.trapExtra
+	}
+	slot := 0
+	for i := range count {
+		h := a.nextSocket(f, &slot)
+		if h == nil {
+			break
 		}
-		if g.link.stock > 0 {
-			next = f.now
-		} else {
-			next = min(next, g.link.next)
+		f.useOrdnance(&h.link.useStock, h.damage.Stats)
+		h.uses++
+		f.place(h)
+		a.reaction.events++
+		if i >= len(a.hits) {
+			f.gems.add("ContingencyExtra", 1)
 		}
 	}
+	next := f.seconds
+	for _, h := range a.hits {
+		if f.stockReady(&h.link.useStock, h.damage.Stats) {
+			next = f.now
+			break
+		}
+		next = min(next, h.link.next)
+	}
 	a.owner.ready = max(next, a.owner.ready)
+}
+
+func (a *actionSeries) nextSocket(f *fight, slot *int) *damageGroup {
+	for range a.hits {
+		h := a.hits[*slot]
+		*slot = (*slot + 1) % len(a.hits)
+		if f.stockReady(&h.link.useStock, h.damage.Stats) {
+			return h
+		}
+	}
+	return nil
 }

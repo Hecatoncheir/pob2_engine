@@ -247,7 +247,7 @@ func (f *fight) ancestor(g *damageGroup, factor float64) float64 {
 		return factor
 	}
 	periodic := g.periodicBoost(f.now)
-	boost := f.nextParryBoost(g) || periodic || p.window > f.now
+	boost := f.nextParryBoost(g) || periodic || p.window > f.now || f.kaomBoost(g)
 	p.window = 0
 	if clientmeta.HasTag(g.id, "Slam") {
 		p.slams++

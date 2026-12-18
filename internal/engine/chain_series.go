@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"maps"
 	"math"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -11,6 +12,7 @@ import (
 )
 
 type sequenceState struct {
+	bloodMark                                 *actionSeries
 	kills                                     bool
 	frozenUntil, freezeReady                  float64
 	active                                    []*actionSeries
@@ -169,6 +171,12 @@ func (a *actionSeries) addHits(effect clientmeta.Action) {
 		d := partDamage(base, effect, a.level)
 		d.Stats["AttackDamagePct"] = part.Damage[a.level] / 100
 		d.Stats["SequencePart"] = 1
+		if a.kind == "prey" && effect.ID != a.Root.ID {
+			d.Stats["HitChance"] = 100
+			d.Target.Armour = 0
+			d.Target.Resist = maps.Clone(d.Target.Resist)
+			delete(d.Target.Resist, "Physical")
+		}
 		hit := &damageGroup{id: part.ID, index: a.owner.index, damage: d, automatic: true, grantedAttack: true}
 		a.hits = append(a.hits, hit)
 	}
@@ -228,6 +236,9 @@ func (p *rotationPlan) registerSequence(g *damageGroup, a *actionSeries, r *calc
 	v.capacity, v.regen = r.Stats["MaxRunicWard"], r.Stats["RunicWardRegen"]
 	v.ward = v.capacity
 	v.active = append(v.active, a)
+	if a.kind == "mark" {
+		v.bloodMark = a
+	}
 	v.kills = v.kills || a.kind == "infernal"
 	p.groups = append(p.groups, g)
 	p.groups = append(p.groups, a.hits...)

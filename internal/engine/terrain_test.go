@@ -24,6 +24,8 @@ func (item terrainExample) run(t *testing.T, level int) calculation.Result {
 	switch item.Weapon {
 	case "sword":
 		w, m = perforateModel(t)
+	case "dagger":
+		w.Items[0] = baseItem{Name: "Honed Dagger", Slots: []string{"Weapon 1", "Weapon 2"}, Item: clientmeta.Item{ID: "Metadata/Items/Weapons/OneHandWeapons/Daggers/FourDagger3Endgame", Weapon: [4]int{10, 10, 1000, 1500}}}
 	case "spear":
 		w.Items[0] = baseItem{Name: "Hardwood Spear", Slots: []string{"Weapon 1"}, Item: clientmeta.Item{ID: "Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear1", Weapon: [4]int{5, 9, 625, 500}}}
 	case "bow":

@@ -525,6 +525,12 @@ func (f *fight) groupReadyAt(g *damageGroup) float64 {
 	if until := g.support.combat.until; until > f.now+timeEpsilon {
 		return max(until, g.ready)
 	}
+	if t := g.wakeReaction(); t > f.now+timeEpsilon {
+		return min(g.ready, t)
+	}
+	if f.canBypassArrows(g) {
+		return g.sequence.earliest(f)
+	}
 	if g.sequence != nil && g.sequence.gated {
 		return max(g.ready, g.sequence.earliest(f))
 	}

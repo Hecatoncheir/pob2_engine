@@ -8,6 +8,9 @@ import (
 
 func (a *actionSeries) beginReaction(f *fight) {
 	v := a.reaction
+	if a.kind == "ancestral" {
+		a.expires += a.duration * a.committed * a.root("ancestral_cry_duration_+%_final_per_removable_endurance_charge") / 100
+	}
 	if a.required > 0 {
 		a.used += a.required
 		a.glory = max(0, a.glory-a.required)
@@ -17,12 +20,12 @@ func (a *actionSeries) beginReaction(f *fight) {
 	case "pounce":
 		a.react(f, 0, f.now, 1)
 	case "arrows":
-		v.remaining = a.root("shearing_bolts_number_of_empowered_attacks")
-	case "mark", "prey":
-		a.owner.ready = max(a.expires, a.owner.ready)
-		if a.delay > 0 && a.delay <= a.duration {
-			a.react(f, 0, f.now+a.delay, 1)
-		}
+		a.remaining = a.root("shearing_bolts_number_of_empowered_attacks")
+		a.last = nil
+	case "prey":
+		a.stalk(f)
+	case "mark":
+		a.markPrey(f)
 	case "counter":
 		v.armed = true
 	case "weaver":
@@ -41,10 +44,13 @@ func (a *actionSeries) periodicReaction(f *fight) {
 		v.interval = a.root("walking_calamity_spawn_meteor_every_ms") / 1000 / (1 + rate/100)
 		a.owner.ready = f.seconds
 		a.expires = f.seconds
+		if v.deadline > 0 {
+			a.expires = min(f.seconds, f.now+v.deadline)
+		}
 	case "apocalypse":
 		v.interval = a.root("unleash_the_elements_base_trigger_frequency_ms") / 1000
 	case "nightmare":
-		a.react(f, 0, f.now, 1)
+		a.transformShades(f)
 	}
 	if v.interval > 0 {
 		a.period = max(.02, v.interval)
@@ -53,10 +59,19 @@ func (a *actionSeries) periodicReaction(f *fight) {
 }
 
 func (a *actionSeries) tickReaction(f *fight) {
+	if a.kind == "mark" {
+		a.markTick(f)
+		return
+	}
 	if a.kind == "powder" {
 		if a.cooldown != nil && a.available(f.now) {
 			a.stock.take(f.now, a.cooldown)
+			a.owner.uses++
 			a.react(f, 0, f.now, 1)
+			if a.child("global_chance_to_blind_on_hit_%") >= 100 {
+				f.gains.blind.start(f.now, f.seconds, 4000, 20)
+			}
+			f.explodeGrenades(true)
 		}
 		return
 	}
@@ -65,12 +80,14 @@ func (a *actionSeries) tickReaction(f *fight) {
 		return
 	}
 	switch a.kind {
+	case "prey":
+		a.hunt(f)
 	case "stars":
 		a.fallingStar(f)
 	case "apocalypse":
 		a.elementalStorm(f)
 	case "nightmare":
-		a.react(f, 1, f.now, a.reaction.shades)
+		a.nightmareStrike(f)
 	case "ancestral":
 		a.react(f, 0, f.now, 1)
 	default:
@@ -122,13 +139,7 @@ func (f *fight) counterHit() bool {
 		if a.kind != "counter" || !a.reaction.armed {
 			continue
 		}
-		a.reaction.armed = false
-		if a.reaction.stunned {
-			return false
-		}
-		a.react(f, 0, f.now, 1)
-		a.react(f, 1, f.now, 1)
-		return true
+		return a.intercept(f)
 	}
 	return false
 }
@@ -148,7 +159,7 @@ func (f *fight) reactToUse(g *damageGroup) {
 
 func (a *actionSeries) onOtherUse(f *fight, g *damageGroup, cry bool) {
 	switch a.kind {
-	case "solerai", "ngamahu":
+	case "solerai":
 		a.spirit(f, g)
 	case "stoneBurst":
 		if cry {
@@ -162,7 +173,7 @@ func (a *actionSeries) spirit(f *fight, g *damageGroup) {
 		return
 	}
 	v := a.reaction
-	if a.kind == "ngamahu" && (!v.boosted || g.damage.ExpectedHits() <= 0) {
+	if a.kind == "ngamahu" && !a.ancestralSpell(g) {
 		return
 	}
 	v.spirits = slices.DeleteFunc(v.spirits, func(end float64) bool { return end <= f.now })
@@ -179,24 +190,28 @@ func (a *actionSeries) spirit(f *fight, g *damageGroup) {
 }
 
 func (a *actionSeries) onRelatedHit(f *fight, g *damageGroup) {
+	if a.kind == "ngamahu" {
+		a.spirit(f, g)
+		return
+	}
 	v := a.reaction
 	if g.automatic || f.now >= a.expires || f.now < v.ready {
 		return
 	}
 	switch a.kind {
 	case "arrows":
-		if v.remaining <= 0 || !clientmeta.HasTag(g.id, "Projectile") || !clientmeta.HasTag(g.id, "Attack") {
+		if !a.fragmentReady(g) {
 			return
 		}
-		v.remaining--
+		v.triggered, v.triggerUse = g, g.uses
 		n := min(a.overlap, a.child("base_number_of_projectiles"))
 		a.react(f, 0, f.now+a.delay, n*min(1, g.damage.ExpectedHits()))
 		v.ready = f.now + float64(a.Linked[0].Cooldown[a.level][1])/1000
 	case "ancestral":
-		if len(a.Linked) < 2 || !clientmeta.HasTag(g.id, "Melee") {
+		if len(a.Linked) < 2 || !clientmeta.HasTag(g.id, "Strike") {
 			return
 		}
-		a.react(f, 1, f.now, min(1, g.damage.ExpectedHits()))
+		a.react(f, 1, f.now, min(a.overlap, a.value(a.Linked[1], "base_number_of_projectiles"))*min(1, g.damage.ExpectedHits()))
 		v.ready = f.now + float64(a.Linked[1].Cooldown[a.level][1])/1000
 	}
 }

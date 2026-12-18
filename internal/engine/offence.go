@@ -19,6 +19,10 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"markedMissingLife", "Недостающее здоровье отмеченной цели", "integer", 0, 1000000000},
+	{"markedPhysicalDot", "Другой физический урон по отмеченной цели в секунду", "float", 0, 1000000000},
+	{"markDeathSeconds", "Время до гибели отмеченной цели, с", "float", 0, 120},
+	{"starObservationSeconds", "Время нахождения цели под звёздами, с", "float", 0, 120},
 	{"engulfedKills", "Убийства в ротации происходят на целях, поглощённых тьмой", "check", 0, 1},
 	{"darkRemnantDelay", "Время до подбора осколка мрака, с", "float", 0, 60},
 	{"darknessDecayPerSecond", "Потеря мрака в секунду после 30 с без получения", "float", 0, 100},

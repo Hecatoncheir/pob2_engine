@@ -73,18 +73,30 @@ func (b *BleedSeries) outcomes(rolls []bleedRoll) {
 
 func (b *BleedSeries) advance(to float64) {
 	for b.last < to && len(b.active) > 0 {
-		next, none, dps := to, 1.0, 0.0
-		for _, v := range b.active {
-			dps += v.strength * v.chance * none
-			none *= 1 - v.chance
-			next = min(next, v.end)
-		}
+		next, none, dps := b.window(to)
 		b.activeSeconds += (1 - none) * (next - b.last)
 		b.total += dps * (next - b.last)
 		b.last = next
 		b.active = slices.DeleteFunc(b.active, func(v bleedRoll) bool { return v.end <= next })
 	}
 	b.last = to
+}
+
+func (b *BleedSeries) window(stop float64) (next, none, dps float64) {
+	next, none = stop, 1
+	for _, v := range b.active {
+		dps += v.strength * v.chance * none
+		none *= 1 - v.chance
+		next = min(next, v.end)
+	}
+	return
+}
+
+// Window возвращает ожидаемый урон в секунду до ближайшего истечения кровотечения.
+func (b *BleedSeries) Window(now, stop float64) (float64, float64) {
+	b.advance(now)
+	end, _, rate := b.window(stop)
+	return rate, end
 }
 
 func (b *BleedSeries) Mean(seconds float64) float64 {

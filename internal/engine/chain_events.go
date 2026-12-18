@@ -203,6 +203,7 @@ func (a *actionSeries) shade(f *fight) {
 	}
 	a.stock.take(f.now, a.cooldown)
 	a.owner.uses++
+	f.mirrorShade(a)
 	if a.death > 0 && a.death < a.duration {
 		a.attack(f, 0, f.now+a.death, 1)
 	}
@@ -228,6 +229,7 @@ func (f *fight) triggerSequences(g *damageGroup, prior float64) {
 	}
 	for _, a := range f.chainState.active {
 		if a.reaction != nil {
+			a.reactionGlory(f, g, prior)
 			a.onRelatedHit(f, g)
 			continue
 		}

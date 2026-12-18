@@ -140,6 +140,7 @@ func (f *fight) advance(now float64) {
 		v.restore(f)
 	}
 	f.advanceResources(now)
+	f.accumulateLoss()
 }
 
 func (f *fight) advanceResources(now float64) {

@@ -56,6 +56,7 @@ func (w buffWindow) at(now float64) float64 {
 }
 
 type combatGains struct {
+	ash                                                         buffWindow
 	rod                                                         buffWindow
 	bloodFont, manaFont, angerFont                              buffWindow
 	rend                                                        buffWindow
@@ -194,6 +195,9 @@ func (f *fight) heavyStun(g *damageGroup) {
 	w := &f.gains
 	w.stun = 0
 	w.stuns++
+	if a := f.chainState.bloodMark; a != nil {
+		a.consumeMark(f, true)
+	}
 	f.actionGlory(g, "Stun")
 	if g.support.forge.gain > 0 {
 		f.gems.forge.marked = true
@@ -331,7 +335,7 @@ func (u *hitProcs) mean(d native.SkillDamage, strikes float64) native.SkillDamag
 func (w *combatGains) report(s map[string]float64) {
 	for name, window := range map[string]buffWindow{
 		"FontOfBlood": w.bloodFont, "FontOfMana": w.manaFont, "FontOfAnger": w.angerFont,
-		"Sulphite": w.sulphite, "FlashBlind": w.blind,
+		"Sulphite": w.sulphite, "FlashBlind": w.blind, "CoveredInAsh": w.ash,
 		"IceBite": w.cold, "WyvernRend": w.rend, "Innervate": w.lightning, "BlazingCritical": w.fire,
 		"OverpoweringFury": w.physical, "PracticalMagic": w.spell, "Thrill": w.thrill,
 		"ChilledGround": w.chilled, "ConsecratedGround": w.consecrated, "ShockedGround": w.shocked,

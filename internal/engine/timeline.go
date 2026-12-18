@@ -19,9 +19,7 @@ func (f *fight) stack(g *damageGroup) float64 {
 	}
 	prior := max(0, f.currentFire)
 	amount := g.damage.FireStack()
-	if f.oil.covered(f.now) {
-		amount *= 3
-	}
+	amount *= f.flammabilityFactor(g)
 	if amount <= 0 {
 		return prior
 	}
@@ -104,6 +102,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.applyRiven(g)
 	f.consumeGemStates(g)
 	ignited := f.burnBeforeHit(g)
+	f.trackMarkedBleed(g, bleedChance, bleedMore)
 	f.recordPhysicalHit(g)
 	prior := f.stack(g)
 	f.recordBurn(g.damage, prior)
@@ -303,6 +302,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 		f.until(min(f.seconds, f.now+cast))
 		return false
 	}
+	f.payReaction(g)
 	f.applyGift(g, cast)
 	f.raiseChannelShield(g, cast)
 	f.shiftAction(g)
@@ -770,6 +770,9 @@ func (f *fight) activateDetonators(g *damageGroup) {
 }
 
 func (f *fight) readyWithCharges(g *damageGroup) bool {
+	if f.canBypassArrows(g) {
+		return true
+	}
 	if g.charge.Kind == "warcry" && f.independent && g.bonus("CryRageCost") > 0 {
 		return f.now+timeEpsilon >= g.ready || f.rage.current >= g.bonus("CryRageCost")+f.rageCost
 	}

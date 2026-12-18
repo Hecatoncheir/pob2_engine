@@ -150,6 +150,7 @@ func (f *fight) applyChainBuffs(g *damageGroup, factor float64) {
 		if a.kind == "war" {
 			g.damage = g.addTimedDamage(g.damage, [5]float64{}, a.child("base_skill_buff_attack_damage_+%_final_to_apply"))
 		}
+		a.empowerReaction(g)
 		a.applyAttack(g, factor)
 	}
 }
