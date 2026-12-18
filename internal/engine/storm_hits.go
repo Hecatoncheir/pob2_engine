@@ -263,7 +263,7 @@ func (b *stormRun) trigger(s *stormSkill, ready *float64) bool {
 		}
 		return false
 	}
-	*ready = b.f.now + s.damage.Stats["Cooldown"]
+	*ready = b.f.now + b.stormCooldown(s)
 	b.out[s.prefix+"Uses"]++
 	b.out[s.prefix+"TriggeredCasts"]++
 	b.out["TriggeredCasts"]++
@@ -307,6 +307,9 @@ func (b *stormRun) pickup(mana bool) {
 	n := 1
 	if b.roll(b.effectsByStat["DoubleRemnant"] / 100) {
 		n++
+	}
+	if !b.stormRemnant(mana, float64(n)*b.stats["ManaPerRemnant"]) {
+		return
 	}
 	if mana {
 		pool := &b.f.mana

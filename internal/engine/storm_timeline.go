@@ -21,6 +21,7 @@ type moment struct {
 	run func()
 }
 type stormRun struct {
+	khatal                                       khatalClock
 	shieldNow, lastHit, rechargeAt, targetDamage float64
 	rainPower                                    float64
 	dead, opening                                bool
@@ -283,7 +284,7 @@ func (b *stormRun) castNext() {
 	}
 	apparition := b.f.apparition(s.damageGroup)
 	power := b.sacrifice(s.damageGroup)
-	b.ready[s] = b.f.now + s.damage.Stats["Cooldown"]
+	b.ready[s] = b.f.now + b.stormCooldown(s)
 	infused := s.id == arcID && s.bonus("KeepInfusion")+s.bonus("KeepLightningInfusion") == 0 && b.consume()
 	b.after(cast, func() {
 		b.out[s.prefix+"Uses"]++

@@ -12,6 +12,16 @@ import (
 // Каждая операция принадлежит усиленной группе. Параметры, зависящие от
 // нескольких строк одной поддержки, вычисляются после чтения всех строк.
 var parameterOps = map[string]supportOp{
+	"hoarfrost_cold_damage_to_deal_per_minute_per_1000_ice_crystal_life":                                    flat("HoarfrostPerMinute"),
+	"ice_crystals_are_hoarfrost":                                                                            fixed("ReplaceCrystals", 1),
+	"ice_crystal_explosion_impales_X_times_on_hit":                                                          flat("CrystalImpale"),
+	"cannot_extract_impale":                                                                                 fixed("NoImpaleExtraction", 1),
+	"ice_crystal_explosion_cold_damage_can_impale":                                                          fixed("CrystalColdImpale", 1),
+	"impale_visuals_are_ice":                                                                                metric("IceImpaleVisual"),
+	"support_creeping_chill_consume_X_power_charges_to_trigger_on_ice_crystals":                             flat("CrystalPowerCost"),
+	"support_frozen_fragments_create_ice_fragment_every_X_life_lost":                                        flat("CrystalFragmentLife"),
+	"remnants_affect_allies_in_presence_instead":                                                            fixed("RemnantToAllies", 1),
+	"support_lineage_remnants_grant_cdr_buff_on_collection":                                                 fixed("RemnantKhatal", 1),
 	"on_kill_effect_occur_twice_chance_%_vs_bleeding_enemies":                                               flat("BleedingKillRepeat"),
 	"crushing_blow_vs_ignited_and_fully_armour_broken":                                                      fixed("AlignedCrush", 1),
 	"intimidate_on_heavy_stun_vs_ignited_and_fully_armour_broken":                                           fixed("AlignedIntimidate", 1),

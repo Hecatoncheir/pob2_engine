@@ -162,6 +162,8 @@ func (f *fight) advanceResources(now float64) {
 	f.gems.offeringHits(now)
 	f.passiveAdvance(now)
 	f.now = now
+	f.gems.khatal.expire(now, f.gems.stats)
+	f.gems.khatal.collect(f)
 	f.scrap.collect(now)
 	f.rewards.infusions.advance(now)
 	f.hazards.electric.jolt.advance(now)
@@ -307,6 +309,7 @@ func (f *fight) nextStep(next float64) float64 {
 	limit = f.stormBoundary(limit)
 	limit = f.gems.night.boundary(limit)
 	limit = f.gems.standards.feast.boundary(limit)
+	limit = f.gems.khatal.boundary(limit)
 	limit = f.gems.timeMagic.boundary(limit)
 	limit = f.gems.revival.boundary(limit)
 	limit = f.gems.pillars.boundary(limit)

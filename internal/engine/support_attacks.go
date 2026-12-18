@@ -45,6 +45,10 @@ func (g *damageGroup) empoweredCritical(d native.SkillDamage, weight float64) na
 
 func (f *fight) strikeImpale(g *damageGroup) {
 	d := &g.damage
+	if g.bonus("NoImpaleExtraction") > 0 {
+		f.crystalImpale(g)
+		return
+	}
 	count := int(g.bonus("SupportImpales"))
 	v := &f.hazards.impales
 	if count == 0 && len(v.stored) == 0 {

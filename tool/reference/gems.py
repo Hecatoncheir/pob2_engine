@@ -216,6 +216,8 @@ def dart_trigger(doc):
 
 
 def weapon_for(key, profile):
+    if key == "FrozenLocus":
+        return "staff"
     if key in granted_cases.GIFT_PAIRS:
         return granted_cases.GIFT_PAIRS[key][0]
     if key in {"HammerOfTheGods", "GuillotineDrop", "AscendancyManifestWeapon"}:
@@ -345,6 +347,11 @@ def support_conditions(doc, key):
     if key in {"EmpoweredSparks", "EmpoweredSparksTwo"}:
         extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
         params = {"enemyLifePct": 5, "grantedProjectilesOnTarget": 2}
+    if key in {"Figurehead", "KhatalsRejuvenation"}:
+        params = {"remnantAllies": 2, "trapKillsPerSecond": 4, "iceCrystalDelay": 1}
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemFrostWall")
+    if key == "CreepingChill":
+        params["powerCharges"] = 3
     if key == "Syzygy":
         for field in ("enemyBrokenArmour", "enemyIgnited", "enemyPrimedForStun"):
             ET.SubElement(doc.find(".//ConfigSet"), "Input", name=field, boolean="true")
@@ -440,6 +447,9 @@ def build(main, profile, support=None, level=10):
         extra_skill(doc, "Metadata/Items/Gems/SkillGemSkeletalReaver")
     combat_conditions(doc, support)
     params = conditions(key, tags)
+    if key == "GlacialBolt" and support and support["id"].endswith(
+            ("GemHoarfrost", "GemCreepingChill", "GemCrystallineShards", "GemSplinteringIce")):
+        params["iceCrystalDelay"] = 1
     if key == "Sacrifice":
         params["minionCount"] = 1
     if support and support["id"].endswith("/SupportGemCorruptingCryThree"):
@@ -461,6 +471,8 @@ def check(client, xml):
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith("/SkillGemKillingPalm") and doc.find(".//Input[@name='grantedProjectilesOnTarget']") is not None:
         expected = 2
+    if active.endswith("/SkillGemSanguineRevelry") and doc.find(".//Input[@name='remnantAllies']") is not None:
+        expected = 3
     if active.endswith(("/SkillGemCulturalBannerKarui", "/SkillGemSacrifice")):
         expected = 3
     if r["groups"] != expected or len(groups) != expected:
@@ -506,6 +518,7 @@ def baseline_pairs():
 
 PAIRS = {
     **baseline_pairs(),
+    **dict.fromkeys(("KhatalsRejuvenation", "Figurehead"), "SanguineRevelry"),
     "EmpoweredSparks": "KillingPalm",
     "EmpoweredSparksTwo": "KillingPalm",
     "LunarBombardment": "CullTheWeak",

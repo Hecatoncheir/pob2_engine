@@ -19,6 +19,8 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"crystalFragmentMiss", "Куски льда не попадают в цель", "check", 0, 1},
+	{"remnantAllies", "Союзников в присутствии при подборе остатков", "integer", 0, 100},
 	{"offeringOverlaps", "Шипы подношений в области попадания повторных чар", "integer", 0, 20},
 	{"furiousRemnantDelay", "Задержка подбора остатков Багрового пира, с", "float", 0, 120},
 	{"outsideStandardBuff", "Герой за пределами усиления штандарта", "check", 0, 1},
@@ -233,8 +235,8 @@ var offenceFields = []offenceField{
 	{"rodChains", "Цепных разрядов на один Громоотвод за время его действия", "integer", 0, 8},
 	{"spikeDetonateEvery", "Разломов до внешнего клича для взрыва шипов", "integer", 0, 100},
 	{"wallSegments", "Участков стены, задевающих цель", "integer", 1, 100},
-	{"iceCrystalDelay", "До разрушения кристаллов Стены льда, с", "float", 0, 120},
-	{"iceCrystalSelf", "Кристаллы Стены льда разрушает герой", "check", 0, 1},
+	{"iceCrystalDelay", "До разрушения ледяных кристаллов, с", "float", 0, 120},
+	{"iceCrystalSelf", "Ледяные кристаллы разрушает герой", "check", 0, 1},
 	{"wallBreakDelay", "До разрушения стены противником, с", "float", 0, 120},
 	{"wallSlam", "Стена разрушена собственным мощным ударом", "check", 0, 1},
 	{"meleeHitsPerSecond", "Входящих попаданий в ближнем бою в секунду", "float", 0, 100},

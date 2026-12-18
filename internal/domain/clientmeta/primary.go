@@ -22,6 +22,8 @@ func directWeapon(c Chain) string {
 	}
 	a := c.Root
 	switch a.ID {
+	case "FrozenLocusPlayer":
+		return "staff"
 	case "SandblastPlayer":
 		return "sword"
 	case "RighteousDescentPlayer":
@@ -85,6 +87,9 @@ func primaryAttack(c Chain) []Attack {
 }
 
 func (a Action) primaryPart() Part {
+	if a.ID == "FrozenLocusPlayer" && len(a.Parts) == 2 && a.Parts[1].ID == "FrozenLocusExplodePlayer" {
+		return a.Parts[1]
+	}
 	if a.ID == "TempestBellPlayer" && len(a.Parts) == 3 {
 		return a.Parts[1]
 	}

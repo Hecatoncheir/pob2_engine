@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	explodingIce                    bool
 	chargeGifts                     []*chargeGift
 	bloodOnHit                      float64
 	pack                            *minionPack
@@ -132,6 +133,9 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	plan := rotationPlan{fight: budget(m, r.Stats)}
 	plan.fight.gems.setup(m, r.Stats)
+	if n := configured(m, "remnantAllies", 0); n > 0 {
+		r.Stats["RemnantAllies"] = n
+	}
 	plan.fight.openStorm()
 	plan.fight.openElements()
 	plan.fight.cry.eligible = m.Config["enemyHeavyStunned"].Value == "true" || m.Config["enemyPrimedForStun"].Value == "true"
@@ -190,6 +194,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		plan.fight.setupRevival(m, &r, plan.groups)
 		plan.prepareBarbs(m, &r)
 		plan.prepareSalvage(m, &r, target)
+		plan.prepareRemnantBuffs(m, &r)
 		plan.prepareCascades(m, &r)
 		plan.prepareGround(&r)
 		plan.prepareSpectral(&r)
@@ -663,6 +668,9 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	g.applyBleeding(&p, s)
 	if g.dot != nil {
 		p.Dot = g.dotDPS(s)
+	}
+	if g.crystals != nil && g.crystals.ground.seconds > 0 {
+		p.Dot = g.damage.OngoingDPS() * g.crystals.ground.seconds / s["RotationSeconds"]
 	}
 	g.filterAilments(&p, d)
 	if g.oilDamage > 0 && s["RotationSeconds"] > 0 {

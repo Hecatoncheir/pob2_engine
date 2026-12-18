@@ -225,6 +225,9 @@ func (list barbSequences) report(s map[string]float64, prefix string) {
 
 // Проверяем действие поддержки и все параметры запуска из одного снимка.
 func supportedLink(c clientmeta.Chain) bool {
+	if crystalSupport(c) {
+		return true
+	}
 	if c.Root.ID == eruptionSupport {
 		return len(c.Linked) == 1 && c.Linked[0].ID == "TriggeredBladePillarOnHitPlayer" && len(c.Linked[0].Parts) == 2
 	}

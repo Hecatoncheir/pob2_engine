@@ -151,7 +151,7 @@ func (f *fight) resetCooldowns(self *damageGroup) {
 	}
 }
 
-func (g *damageGroup) resetStock(now float64) bool {
+func (g *damageGroup) cooldownStock() *useStock {
 	stock := g.reserve
 	if g.link != nil {
 		stock = &g.link.useStock
@@ -159,6 +159,11 @@ func (g *damageGroup) resetStock(now float64) bool {
 	if g.grenade != nil {
 		stock = g.grenade
 	}
+	return stock
+}
+
+func (g *damageGroup) resetStock(now float64) bool {
+	stock := g.cooldownStock()
 	if stock != nil {
 		full := int(max(1, g.damage.Stats["StoredUses"]))
 		if stock.stock >= full {

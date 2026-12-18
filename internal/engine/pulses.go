@@ -13,6 +13,7 @@ type pulsePlan struct {
 	limit                     int
 }
 type pulseStream struct {
+	crystal         *crystalPlan
 	start           float64
 	volley          int
 	drill           bool
@@ -133,6 +134,13 @@ func (f *fight) processPulses() {
 }
 
 func (f *fight) deliver(p pulseStream) {
+	if p.crystal != nil {
+		if !p.crystal.breakIce(f, p) {
+			return
+		}
+		p.group.explodingIce = true
+		defer func() { p.group.explodingIce = false }()
+	}
 	if p.group.pulses != nil && p.group.pulses.effigy != nil {
 		f.volley(p, p.group.pulses.effigy)
 		return

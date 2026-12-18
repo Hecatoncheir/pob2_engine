@@ -462,15 +462,8 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 			f.command(command)
 			continue
 		}
-		if f.now+1e-9 < nextCycle {
-			at := min(f.seconds, nextCycle)
-			if g != nil {
-				at = min(at, g.ready)
-			}
-			if command != nil {
-				at = min(at, command.ready)
-			}
-			f.until(at)
+		if f.now+timeEpsilon < nextCycle {
+			nextCycle = f.waitForCycle(manual, g, command, nextCycle)
 			continue
 		}
 		// Восстановление начинается при оплате. Ожидание маны перед
@@ -487,6 +480,22 @@ func (f *fight) run(manual, summons []*damageGroup, period float64) {
 	for _, g := range manual {
 		g.rate = rules.Number("pulse_rate", g.strikes, f.seconds)
 	}
+}
+
+func (f *fight) waitForCycle(manual []*damageGroup, summon *summonSlot, command *specialAttack, nextCycle float64) float64 {
+	at := min(f.seconds, nextCycle)
+	if summon != nil {
+		at = min(at, summon.ready)
+	}
+	if command != nil {
+		at = min(at, command.ready)
+	}
+	if len(f.gems.khatal.timers) > 0 {
+		f.until(f.nextCooldownEvent(at))
+		return f.nextUse(manual)
+	}
+	f.until(at)
+	return nextCycle
 }
 
 func (f *fight) cycle(manual []*damageGroup) {
@@ -692,8 +701,7 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 		s[prefix+"DotSeconds"] += g.dot.seconds
 	}
 	if g.crystals != nil {
-		s["CrystalExplosions"] += g.strikes
-		s[prefix+"CrystalExplosions"] += g.strikes
+		g.crystals.report(s, prefix)
 	}
 	_, hit := g.damage.Stats["HitDPS"]
 	if !hit || g.link != nil || g.minion || g.blades != nil {

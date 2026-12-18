@@ -69,6 +69,9 @@ func (f *fight) collectWardDrops() {
 	v := &f.gems.wardDrops
 	for len(v.queue) > 0 && v.queue[0] <= f.now+timeEpsilon {
 		v.queue = v.queue[1:]
+		if !f.takeRemnant("Ward", v.gain) {
+			continue
+		}
 		ward := f.chainState.pool(f)
 		amount := min(v.gain, math.Max(0, v.limit-*ward))
 		*ward += amount

@@ -77,6 +77,12 @@ func (f *fight) fireBolt(g *damageGroup, factor float64) {
 	b, v, s := g.shot, &f.bolts, g.damage.Stats
 	factor *= max(1, s["MergedFragments"])
 	switch b.id {
+	case "GlacialBoltPlayer":
+		f.strikeOnce(g, factor)
+		if g.crystals != nil && b.secondary != nil {
+			f.placeCrystals(g, factor)
+		}
+		return
 	case "HailstormRoundsPlayer":
 		f.hail(g, factor)
 		return

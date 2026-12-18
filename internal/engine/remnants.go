@@ -33,7 +33,7 @@ func prepareRemnants(m build.Model, r *calculation.Result, g build.Gem, a client
 		diagnostic(r, "info", source, "Сгустки жизни за пределами дальности подбора.")
 		return
 	}
-	if m.Config["collectLifeRemnants"].Value == "true" {
+	if m.Config["collectLifeRemnants"].Value == "true" && m.Config["skipRemnants"].Value != "true" {
 		s["CollectLifeRemnants"] = 1
 		assumption(r, source, "Сгустки подбираются сразу. Для попаданий используется одна цель, для убийств — заданная частота.")
 	} else {
@@ -99,6 +99,9 @@ func (v *lifeRemnants) pickup(f *fight) {
 }
 
 func (v *lifeRemnants) restore(f *fight) {
+	if !f.takeRemnant("Life", v.gain) {
+		return
+	}
 	// Бюджет исключает последнюю единицу жизни, которую нельзя потратить.
 	n := min(v.gain, max(0, v.limit-1-f.life.current))
 	f.life.current += n

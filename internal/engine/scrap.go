@@ -36,6 +36,7 @@ func prepareScrap(m build.Model, r *calculation.Result, g build.Gem, a clientmet
 }
 
 type scrapStock struct {
+	pickup                                                    func(string, float64) bool
 	chance, extra, delay, cost, limit, effect                 float64
 	available, parts, gained, spent, created, collected, lost float64
 	skip                                                      bool
@@ -82,6 +83,13 @@ func (v *scrapStock) collect(now float64) {
 }
 
 func (v *scrapStock) convert(n float64) {
+	if v.pickup != nil {
+		for range int(n) {
+			if !v.pickup("Scrap", v.effect) {
+				n--
+			}
+		}
+	}
 	v.parts += n * v.effect
 	units := math.Floor((v.parts + timeEpsilon) / v.cost)
 	v.parts = max(0, v.parts-units*v.cost)

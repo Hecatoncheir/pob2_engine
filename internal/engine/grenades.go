@@ -65,7 +65,9 @@ func boltProperties(m build.Model, r *calculation.Result, a clientmeta.Ammunitio
 		s["BoltRecoilLimit"] = p.Stats["crossbow_barrage_total_recoil_buff_count"]
 		s["BoltRecoilSeconds"] = p.Stats["crossbow_barrage_debuff_duration_ms"] / 1000
 		assumption(r, source+".aim", "Выстрел направлен в одну цель. Отклонение прицела от отдачи не меняет заданную вероятность попадания.")
-	case "ExplosiveShotPlayer", "GlacialBoltPlayer", "ArmourPiercingBoltsPlayer":
+	case "GlacialBoltPlayer":
+		s["SpecialBoltLevel"] = float64(g.Level)
+	case "ExplosiveShotPlayer", "ArmourPiercingBoltsPlayer":
 	default:
 		if specialBolt(m, r, a, g, p, source) {
 			return

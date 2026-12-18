@@ -59,6 +59,7 @@ func (c *Calculator) persistentSkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		amount += 2 * float64(active.Quality)
+		remnantAux(r.Stats, aux.Modifiers)
 		r.Stats["ManaPerRemnant"] = remnantGain(aux.Modifiers, r.Modifiers, amount)
 		if pct := aux.Modifiers.Resolve("Clarity", nil).Base; pct > 0 {
 			r.Modifiers.Add("ManaRegenRate", modifier.Increase, pct, fmt.Sprintf("gem.%d.clarity", i+1))

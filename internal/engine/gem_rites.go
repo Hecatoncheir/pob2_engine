@@ -69,6 +69,7 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	khatal                      khatalClock
 	finishing                   finishingState
 	standards                   standardState
 	chargeGifts                 []*chargeGift

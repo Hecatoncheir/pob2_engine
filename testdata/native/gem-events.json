@@ -1,4 +1,4 @@
-{"client":"27398086","formula":"71","level":1,"cases":[
+{"client":"27398086","formula":"72","level":1,"cases":[
 {"id":"Metadata/Items/Gems/SupportGemStormfire","args":[100,1,1],"expected":[25]},
 {"id":"Metadata/Items/Gems/SupportGemStormfire","args":[99,2,1],"expected":[0]},
 {"id":"Metadata/Items/Gems/SupportGemStormfire","args":[60,0,1],"expected":[0]},

@@ -23,7 +23,7 @@ func hasWeaponSequence(id string) bool {
 		return true
 	}
 	switch id {
-	case earthrendAction, rainSteelAction, "ShieldChargePlayer", "ShieldThrowPlayer", "ResonatingShieldPlayer":
+	case "FrozenLocusExplodePlayer", earthrendAction, rainSteelAction, "ShieldChargePlayer", "ShieldThrowPlayer", "ResonatingShieldPlayer":
 		return true
 	case "RapidAssaultPlayer", "BloodHuntPlayer", "GlacialCascadePlayer", "SiphoningStrikePlayer":
 		return true
@@ -39,6 +39,9 @@ func sequenceStats(r *calculation.Result, skill build.Gem, source, id string) {
 	p := clientmeta.Actions(skill.ID)[0].Root.Parts[0]
 	val := func(key string) float64 { return p.Value(skill.Level, key) }
 	switch id {
+	case "FrozenLocusExplodePlayer":
+		p = clientmeta.Actions(skill.ID)[0].Root.Parts[1]
+		r.Modifiers.Add("FreezeBuildup", modifier.More, val("active_skill_hit_damage_freeze_multiplier_+%_final"), source)
 	case "ThunderousLeapPlayer":
 		r.Modifiers.Add("ShockChance", modifier.More, val("active_skill_shock_chance_+%_final"), source)
 	case "SiphoningStrikePlayer":

@@ -25,6 +25,9 @@ func (f *fight) setupRevelry(m build.Model, r *calculation.Result) {
 	v.life = s["Life"] * s["FuriousLifePct"] / 100
 	v.delay = configured(m, "furiousRemnantDelay", 0)
 	v.lifetime, v.chance = s["FuriousLifetime"], s["FuriousKillPct"]/100
+	if m.Config["skipRemnants"].Value == "true" {
+		v.delay = v.lifetime
+	}
 	if f.rage.cap == 0 {
 		f.rage.cap = 30 + r.Modifiers.Resolve("MaxRageBonus", nil).Base
 		f.rage.current = min(f.rage.cap, configured(m, "currentRage", 0))
@@ -76,6 +79,9 @@ func (f *fight) collectFury() {
 	v := &f.gems.standards.feast
 	for len(v.pickups) > 0 && v.pickups[0] <= f.now+timeEpsilon {
 		v.pickups = v.pickups[1:]
+		if !f.takeRemnant("Furious", v.rage) {
+			continue
+		}
 		before, life := f.rage.current, f.life.current
 		f.rage.restore(v.rage)
 		f.darkLimit()

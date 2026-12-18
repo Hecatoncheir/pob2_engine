@@ -250,6 +250,9 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 		return false
 	}
 	p := chains[0].Root.Parts[0]
+	if remnantFlags(r, p, action, source) {
+		return true
+	}
 	if _, ok := curseFields[action]; ok {
 		return curseSupport(local, p, source)
 	}
