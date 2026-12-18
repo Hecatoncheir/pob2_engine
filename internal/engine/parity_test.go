@@ -111,6 +111,20 @@ func TestPreviousRevisionUsesSameGGGSource(t *testing.T) {
 	}
 }
 
+func TestReopenBuildFromEngine7130(t *testing.T) {
+	const input = `<PathOfBuilding2><Build level="90" className="Witch" dataRevision="dbb0818615ee72877edacc4130e726987f02439e87dc28bcdf255a73ef03f6ed"/></PathOfBuilding2>`
+	doc, err := build.Parse([]byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := checkVersion(doc, "1.0.0", "1.0.0", revision()); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkVersion(doc, "0.5.5", "1.0.0", revision()); err == nil {
+		t.Fatal("Несовместимая версия дерева принята")
+	}
+}
+
 func TestTemporaryBuffsAreOptIn(t *testing.T) {
 	m := build.Model{Config: map[string]build.ConfigValue{}}
 	r := calculation.Result{Stats: map[string]float64{}}
