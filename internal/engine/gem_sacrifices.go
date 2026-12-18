@@ -45,7 +45,7 @@ func (f *fight) hasRiteResources(g *damageGroup) bool {
 	case exchangeAction:
 		return f.life.current > 0 && f.gems.stats["MaxRunicWard"] > 0
 	case feast:
-		return f.gems.corpses > 0
+		return f.gems.availableCorpses() > 0
 	case hollowShell:
 		return *f.chainState.pool(f) >= max(1, g.damage.Stats["ShellWardRequired"])
 	case bloodRage:
@@ -96,12 +96,12 @@ func (f *fight) sacramentBleed(g *damageGroup, factor, chance, more float64) flo
 	return chance
 }
 func (f *fight) eatCorpses(a *gemRite) {
-	n := min(f.gems.corpses, int(a.value("feast_of_flesh_number_of_corpses")))
+	n := min(f.gems.availableCorpses(), int(a.value("feast_of_flesh_number_of_corpses")))
 	duration := a.value("feast_of_flesh_recovery_duration") / 1000
 	if n <= 0 || duration <= 0 {
 		return
 	}
-	f.gems.corpses -= n
+	f.spendCorpses(n)
 	f.gems.add("FeastCorpses", float64(n))
 	f.gems.feasts = append(f.gems.feasts, feastRecovery{
 		start: f.now, end: f.now + duration,

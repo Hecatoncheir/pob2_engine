@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	pack                            *minionPack
+	pet                             *fightingPet
 	magic                           spellBonus
 	burnHistory                     *burnHistory
 	burnDamage                      float64
@@ -175,6 +177,8 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	if len(plan.groups) > 0 {
 		clientScenario{m: m, s: r.Stats, mods: r.Modifiers, flags: events}.beforeIncoming()
 		plan.fight.startDefence(m, &r)
+		plan.preparePets(&r)
+		plan.fight.setupRevival(m, &r, plan.groups)
 		plan.prepareBarbs(m, &r)
 		plan.prepareGround(&r)
 		plan.prepareSpectral(&r)
@@ -611,6 +615,17 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	return d
 }
 
+func (g *damageGroup) minionContribution(s map[string]float64) native.Contribution {
+	if g.pet != nil {
+		return g.pet.contribute(g, s)
+	}
+	p := g.minionPart()
+	if g.damage.Target.Shocked {
+		p.Shock = clientmeta.Ailments().ShockPct
+	}
+	return p
+}
+
 func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	if g.rite != nil {
 		return g.riteDamage(s)
@@ -619,11 +634,7 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 		return g.actor.contribution(g.weight, s["RotationSeconds"])
 	}
 	if g.minion {
-		p := g.minionPart()
-		if g.damage.Target.Shocked {
-			p.Shock = clientmeta.Ailments().ShockPct
-		}
-		return p
+		return g.minionContribution(s)
 	}
 	d := g.heatedIgnite(g.meanDamage())
 	p := d.Calculate(g.rate, nil)
@@ -797,6 +808,11 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 	if v, ok := clientmeta.Summon(g.id); ok {
 		ok = g.summon(m, r, v)
 		return g, ok, nil
+	}
+	if g.damage.Stats["CompanionGroup"] > 0 {
+		g.minion = true
+		g.pet = newFightingPet(m, r, &g)
+		return g, true, nil
 	}
 	if g.prepareRite() {
 		return g, true, nil

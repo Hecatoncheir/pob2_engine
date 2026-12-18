@@ -627,6 +627,9 @@ func (g *damageGroup) reportActions(s map[string]float64, prefix string, seconds
 	}
 	if g.minion && g.damage.Stats["SummonSeconds"] == 0 && g.rate > 0 {
 		s[prefix+"MinionActiveSeconds"] = g.aliveUntil(seconds)
+		if g.pack != nil {
+			g.pack.report(s, prefix, seconds)
+		}
 	}
 	if g.minion && g.damage.Stats["SummonSeconds"] > 0 {
 		s[prefix+"SummonedAttacks"] = g.damage.Stats["SummonedAttacks"]

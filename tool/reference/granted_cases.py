@@ -18,6 +18,11 @@ GUARDS = {
 }
 
 EVENTS = {
+    "AscendancyManifestWeapon": {"baseCompanionLife": 500, "recentAttackCriticals": 7},
+    "EternalMarch": {"initialDeadMinions": 1, "minionLifeBase": 350},
+    "TameBeast": {"rareBeast": True, "beastKillSeconds": 3},
+    "TamedCompanion": {"tamedBeast": True, "beastAttackSeconds": 1, "baseCompanionLife": 100,
+                        "minionBaseHit": 100, "physicalHit": 100, "incomingInterval": 1},
     "EternalManaTempest": {"manaFlaskUsed": True},
     "AscendancyUnboundAvatar": {"initialUnboundFury": 100},
     "AscendancyTemporalRift": {"physicalHit": 50, "incomingInterval": 1},

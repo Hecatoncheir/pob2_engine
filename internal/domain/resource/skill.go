@@ -33,7 +33,7 @@ func (r Rule) Cost(id string, level int) (int, error) {
 // Reserve округляет стоимость группы после учёта поддержек. Введённый
 // отдельно резерв уже выражен в итоговых единицах.
 func (r Rule) Reserve(mods *modifier.List, costs modifier.List, source string) error {
-	cost := costs.Resolve("SpiritCost", nil).Base
+	cost := costs.Resolve("SpiritCost", nil).Apply(0, modifier.Exact)
 	if cost == 0 {
 		return nil
 	}

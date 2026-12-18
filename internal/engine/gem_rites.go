@@ -68,6 +68,7 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	revival                     reviveClock
 	elements                    elementalState
 	timeMagic                   timeMagic
 	magic                       spellEffects
@@ -132,7 +133,7 @@ func (f *fight) castRite(g *damageGroup) {
 		return
 	}
 	if !f.hasRiteResources(g) {
-		g.ready = f.seconds
+		g.ready = f.riteReady(g.rite.id)
 		return
 	}
 	cast := f.castTime(g)
@@ -145,6 +146,10 @@ func (f *fight) castRite(g *damageGroup) {
 		return
 	}
 	g.uses++
+	if g.rite.id == tameAction {
+		f.captureBeast(g)
+		return
+	}
 	if f.castMagic(g) || f.castTimeMagic(g) {
 		return
 	}

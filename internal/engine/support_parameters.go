@@ -12,6 +12,18 @@ import (
 // Каждая операция принадлежит усиленной группе. Параметры, зависящие от
 // нескольких строк одной поддержки, вычисляются после чтения всех строк.
 var parameterOps = map[string]supportOp{
+	"minions_are_gigantic": giganticMinion,
+	"support_loyalty_parent_damage_takes_%_from_companion_life":                                             flat("LoyaltyIntercept"),
+	"support_trusty_companion_minion_life_+%_final":                                                         more("MinionLife"),
+	"loyalty_%_of_redirected_damage_recouped_as_life_for_owner":                                             flat("LoyaltyRecoup"),
+	"minion_cathas_brilliance_blind_aura_radius":                                                            flat("CathaBlindRadius"),
+	"infernal_legion_minion_burning_effect_radius":                                                          flat("CathaIgniteRadius"),
+	"support_minions_ignite_for_%_max_life":                                                                 flat("CathaIgnite"),
+	"support_crazed_minions_two_revived_recently_visual":                                                    metric("RevivalSupport"),
+	"support_crazed_minions_minion_hit_damage_freeze_multiplier_+%_final_if_revived_recently":               flat("RevivalFreeze"),
+	"support_crazed_minions_minion_non_skill_base_physical_damage_%_to_convert_to_cold_if_revived_recently": flat("RevivalConversion"),
+	"support_crazed_minions_non_skill_base_all_damage_%_to_gain_as_cold_if_revived_recently":                flat("RevivalCold"),
+
 	"offering_spells_effect_+%":                                                                     flat("OfferingBuffEffect"),
 	"support_ablation_offering_skill_damage_+%_final":                                               more("Damage"),
 	"recover_%_life_and_mana_per_minute_for_supported_offering_lifetime":                            flat("OfferingRecovery"),
@@ -61,7 +73,7 @@ var parameterOps = map[string]supportOp{
 	"support_sacrificial_lamb_base_radius":                                                          flat("MinionCorpseRadius"),
 	"companion_deflection_rating_+_per_10_summoner_deflection_rating":                               flat("CompanionShareDeflection"),
 	"companion_evasion_rating_+_per_10_summoner_evasion_rating":                                     flat("CompanionShareEvasion"),
-	"companions_are_gigantic":                                                                       metric("GiganticCompanions"),
+	"companions_are_gigantic":                                                                       together(metric("GiganticCompanions"), giganticMinion),
 	"companion_tangmazu_thurible_visual_effect":                                                     metric("ThuribleVisual"),
 	"minion_critical_strike_chance_+%_per_recent_attack_crit_cap":                                   flat("ViridisChanceCap"),
 	"minion_critical_strike_chance_+%_per_recent_attack_crit_up_to_cap":                             flat("ViridisChance"),

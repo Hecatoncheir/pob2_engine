@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "65"
+const formulaVersion = "66"
 
 const gemFormat = 2
 
@@ -64,6 +64,9 @@ func actionRevision(number, attributes string) string {
 	hashes := []string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data}
 	if edition >= 54 {
 		hashes = append(hashes, clientmeta.PoiseSHA256())
+	}
+	if edition >= 66 {
+		hashes = append(hashes, clientmeta.ManifestSHA256())
 	}
 	if edition >= 57 {
 		hashes = append(hashes, clientmeta.CompanionSHA256())
@@ -148,7 +151,7 @@ func previousSnapshot(rev string) bool {
 	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
 		return false
 	}
-	for _, number := range []string{"50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64"} {
+	for _, number := range []string{"50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65"} {
 		if rev == formulaRevision(number) {
 			return true
 		}

@@ -137,6 +137,9 @@ func addGemCost(r *calculation.Result, rule resource.Rule, costs *modifier.List,
 		costs.Add("LifePerSpirit", modifier.Base, float64(conversion), source)
 		return
 	}
+	if extra := clientmeta.ReservationBonus(g.ID, g.Level); extra != 0 {
+		costs.Add("SpiritCost", modifier.More, extra, source)
+	}
 	amount, err := rule.Cost(g.ID, g.Level)
 	if err != nil {
 		warn(r, source, err.Error())

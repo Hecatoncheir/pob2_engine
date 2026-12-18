@@ -166,8 +166,8 @@ func (f *fight) completedSupport(v *gemTrigger) {
 	}
 	count := b.count
 	if v.id == reclamation {
-		count = min(count, f.gems.corpses)
-		f.gems.corpses -= count
+		count = min(count, f.gems.availableCorpses())
+		f.spendCorpses(count)
 		f.gems.add("ReclamationCorpses", float64(count))
 	}
 	if count <= 0 || b.scale <= 0 {

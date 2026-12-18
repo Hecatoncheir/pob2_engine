@@ -1,0 +1,94 @@
+{
+  "build": "27398086",
+  "reservation": {
+    "SupportAmbushPlayer": {
+      "1": 120
+    },
+    "SupportCathasBrilliance": {
+      "1": 125
+    },
+    "SupportCurseEffectPlayer": {
+      "1": 140
+    },
+    "SupportDiallasDesirePlayer": {
+      "1": 90
+    },
+    "SupportDurabilityPlayer": {
+      "1": 110
+    },
+    "SupportDurabilityTwoPlayer": {
+      "1": 110
+    },
+    "SupportEssenceHarvestPlayer": {
+      "1": 110
+    },
+    "SupportHulkingMinionsPlayer": {
+      "1": 130
+    },
+    "SupportKhatalsRejuvenationPlayer": {
+      "1": 120
+    }
+  },
+  "variants": {
+    "dagger": {
+      "attack": 12000,
+      "cooldownMS": 4000,
+      "hit": "GAManifestWeaponDaggerCorruptionStab",
+      "source": "GAManifestWeaponDaggerCorruptionStab",
+      "stats": {
+        "inflict_%_of_damage_as_corrupted_blood_on_hit": 150
+      }
+    },
+    "mace": {
+      "attack": 18000,
+      "cooldownMS": 6000,
+      "hit": "GAAnimateWeaponMaceSlam",
+      "source": "GAAnimateWeaponMaceSlam",
+      "stats": {}
+    },
+    "spear": {
+      "attack": 18000,
+      "cooldownMS": 3000,
+      "hit": "DTTAnimateWeaponSpearDashStabImpact",
+      "source": "DTTAnimateWeaponSpearDashStab",
+      "stats": {
+        "leap_slam_minimum_distance": 30,
+        "skill_maximum_travel_distance": 200,
+        "spell_maximum_action_distance_+%": 0,
+        "walk_emerge_extra_distance": 20
+      }
+    },
+    "staff": {
+      "attack": 9000,
+      "cooldownMS": 6000,
+      "hit": "GAAnimateWeaponQuarterstaffSweep",
+      "source": "GAAnimateWeaponQuarterstaffSweep",
+      "stats": {}
+    },
+    "sword": {
+      "attack": 12000,
+      "cooldownMS": 6000,
+      "hit": "EDAManifestWeaponSwordSwing1H",
+      "source": "GTManifestWeaponSwordEchoSwipe1H",
+      "stats": {
+        "apply_ruptured_bleeding_as_%_of_physical_damage_dealt": 140
+      }
+    },
+    "talisman": {
+      "attack": 16000,
+      "cooldownMS": 3000,
+      "hit": "GAManifestWeaponTalismanRake",
+      "source": "GAManifestWeaponTalismanRake",
+      "stats": {}
+    },
+    "two_hand_sword": {
+      "attack": 12000,
+      "cooldownMS": 6000,
+      "hit": "EDAManifestWeaponSwordSwing2H",
+      "source": "GTManifestWeaponSwordEchoSwipe2H",
+      "stats": {
+        "apply_ruptured_bleeding_as_%_of_physical_damage_dealt": 140
+      }
+    }
+  }
+}

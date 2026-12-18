@@ -11,6 +11,8 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
+	pet                                                   *fightingPet
+	loyalty, romira                                       float64
 	hideGuard, hideUntil, lastTaken                       float64
 	sorceryReady, wardAdvanced                            float64
 	shieldStart                                           float64
@@ -269,11 +271,5 @@ func (p *defenceSeries) redirectIncoming(hit float64, s map[string]float64) floa
 	hit = p.absorbSpellWard(hit, s)
 	hit = p.shareWithShade(s, hit)
 	hit = p.redirectTotem(hit, s)
-	if p.companion > 0 {
-		diverted := min(p.companion, hit*s["CompanionIntercept"]/100)
-		p.companion -= diverted
-		hit -= diverted
-		s["CompanionDamageTaken"] += diverted
-	}
-	return hit
+	return p.shareWithCompanion(hit, s)
 }

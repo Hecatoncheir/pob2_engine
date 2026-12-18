@@ -44,7 +44,7 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	a := chains[0].Root
-	if weaponQuality(a.ID) || spellEffectQuality(a.ID) {
+	if weaponQuality(a.ID) || spellEffectQuality(a.ID) || petQuality(a.ID) {
 		return true
 	}
 	for key := range a.Quality {

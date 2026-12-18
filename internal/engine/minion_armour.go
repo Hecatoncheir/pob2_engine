@@ -71,7 +71,7 @@ func (g *damageGroup) intervals(start, end float64, visit func(native.Target, fl
 	visit(t, start, end)
 }
 
-type minionDamage struct{ hits, bonus, chaos, fire float64 }
+type minionDamage struct{ hits, bonus, chaos, fire, cold float64 }
 
 func (d *minionDamage) add(t native.Target, physical, fire float64) {
 	d.hits += physical + fire
@@ -92,6 +92,9 @@ func (g *damageGroup) basicMinionDPS(seconds, end, replaced float64) minionDamag
 	rate := s["MinionAttackRate"] * s["MinionCount"]
 	if seconds <= 0 || end <= 0 || g.ordinaryDamage() == 0 {
 		return d
+	}
+	if g.pack != nil {
+		return g.pack.damage(g, seconds, end, replaced)
 	}
 	if g.presence != nil {
 		active := g.presence.duration(0, end)

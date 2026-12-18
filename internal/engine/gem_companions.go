@@ -36,8 +36,8 @@ func addVolatileCore(m build.Model, r *calculation.Result, gem build.Gem, source
 func (f *fight) castCore(g *damageGroup) {
 	s := g.damage.Stats
 	n := int(s["CoreCorpses"])
-	if n <= 0 || f.gems.corpses < n {
-		g.ready = f.seconds
+	if n <= 0 || f.gems.availableCorpses() < n {
+		g.ready = f.corpseReady()
 		return
 	}
 	cast := f.castTime(g)
@@ -55,11 +55,11 @@ func (f *fight) castCore(g *damageGroup) {
 func (f *fight) createCore(g *damageGroup) {
 	s := g.damage.Stats
 	n := int(s["CoreCorpses"])
-	if n <= 0 || f.gems.corpses < n {
+	if n <= 0 || f.gems.availableCorpses() < n {
 		return
 	}
 	g.uses++
-	f.gems.corpses -= n
+	f.spendCorpses(n)
 	f.gems.add("VolatileCores", 1)
 	f.queueAttack(scheduledAttack{at: f.now + s["CoreSeconds"], hit: g, factor: 1, core: true})
 }

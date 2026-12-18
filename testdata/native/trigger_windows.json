@@ -1,7 +1,7 @@
 {
   "client": "27398086",
   "tree": "1.0.0",
-  "formula": "65",
+  "formula": "66",
   "level": 10,
   "cases": [
     {"gem":"ByrnabasTornadoCold","config":{"rotationSeconds":"10","twisterContact":"2"},"stats":{"Group1GrantedAverage":26.88,"Group1Strikes":20,"Group1TriggeredCasts":2,"FullHitDPS":53.76}},
@@ -24,6 +24,9 @@
     {"gem":"AscendancyTimeSnap","id":"Metadata/Items/Gem/SkillGemAscendancyTimeSnap","partner":"FrostBomb","config":{"campaignSpirit":"100","rotationSeconds":"10"},"stats":{"TimeSnapResets":1,"Group2Uses":3}},
     {"gem":"AscendancyTemporalRift","id":"Metadata/Items/Gem/SkillGemAscendancyTemporalRift","config":{"campaignSpirit":"100","rotationSeconds":"10","physicalHit":"10","incomingInterval":"1"},"stats":{"RewindUses":1,"RewindAge":3.85}},
     {"gem":"DancingMirages","id":"Metadata/Items/Gem/SkillGemDancingMirages","partner":"Fireball","config":{"campaignSpirit":"100","rotationSeconds":"10"},"stats":{"MirageTailwind":10,"RewindUses":1,"Group2Uses":9}},
-    {"gem":"AscendancyEncasedInJade","id":"Metadata/Items/Gem/SkillGemAscendancyEncasedInJade","config":{"campaignSpirit":"100","rotationSeconds":"10","initialJade":"10","physicalHit":"10","incomingInterval":"1"},"stats":{"JadeConsumed":10,"JadeAbsorbed":40}}
+    {"gem":"AscendancyEncasedInJade","id":"Metadata/Items/Gem/SkillGemAscendancyEncasedInJade","config":{"campaignSpirit":"100","rotationSeconds":"10","initialJade":"10","physicalHit":"10","incomingInterval":"1"},"stats":{"JadeConsumed":10,"JadeAbsorbed":40}},
+    {"gem":"TameBeast","id":"Metadata/Items/Gem/SkillGemTameBeast","config":{"rotationSeconds":"10","rareBeast":"true","beastKillSeconds":"3"},"stats":{"BeastsCaptured":1,"BeastHinderSeconds":2}},
+    {"gem":"TameBeast","id":"Metadata/Items/Gem/SkillGemTameBeast","config":{"rotationSeconds":"10","rareBeast":"true","beastKillSeconds":"0.5"},"stats":{"BeastsCaptured":0,"BeastHinderSeconds":0}},
+    {"gem":"TameBeast","id":"Metadata/Items/Gem/SkillGemTameBeast","config":{"campaignSpirit":"100","rotationSeconds":"10","tamedBeast":"true","beastAttackSeconds":"1","minionBaseHit":"100","minionCritChance":"0","enemyArmour":"0"},"stats":{"Group1CompanionStrikes":10,"Group1CompanionHit":100,"FullDPS":100}}
   ]
 }

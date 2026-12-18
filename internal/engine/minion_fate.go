@@ -154,11 +154,11 @@ func (q *minionFate) wave(at, duration, count, seconds float64) {
 
 func (f *fight) raiseConstructs(g *damageGroup) {
 	q := g.fate
-	if q == nil || q.constructs <= 0 || f.gems.corpses <= 0 {
+	if q == nil || q.constructs <= 0 || f.gems.availableCorpses() <= 0 {
 		return
 	}
-	n := min(q.constructs, f.gems.corpses)
-	f.gems.corpses -= n
+	n := min(q.constructs, f.gems.availableCorpses())
+	f.spendCorpses(n)
 	f.gems.add("UnearthConstructs", float64(n))
 	q.wave(f.now, min(q.duration, q.death), float64(n), f.seconds)
 }

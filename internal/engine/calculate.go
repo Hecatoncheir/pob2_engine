@@ -121,6 +121,7 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	}
 	c.applySkillPassives(m, &r, tree, kind, encounter)
 	applySupportParameters(m, &r)
+	manifestBonuses(&r)
 	applyArcaneEffect(r.Modifiers)
 	umbralSouls(m, &r)
 	resourcePassives(m, &r)
@@ -689,7 +690,7 @@ func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill buil
 	if element := addVolatileCore(m, r, skill, source); element != "" {
 		return element
 	}
-	if c.prepareGrantedHit(m, r, skill, source) || prepareRiteBase(r, skill, source) || fieldSkill(r, skill, source) {
+	if c.prepareActor(m, r, skill, source) || prepareRiteBase(r, skill, source) || fieldSkill(r, skill, source) {
 		return ""
 	}
 	if c.prepareSequence(m, r, skill, source) {

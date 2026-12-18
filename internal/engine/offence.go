@@ -19,6 +19,13 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"initialDeadMinions", "Погибшие скелеты в начале боя", "integer", 0, 100},
+	{"companionDistance", "Расстояние от спутника до цели, м", "float", 0, 200},
+	{"revivedSecondsAgo", "Сколько секунд прошло после возрождения", "float", 0, 120},
+	{"beastAttackSeconds", "Время обычной атаки приручённого зверя, с", "float", 0, 60},
+	{"beastKillSeconds", "Время гибели редкого зверя, с", "float", 0, 300},
+	{"rareBeast", "Цель — редкий зверь", "check", 0, 1},
+	{"tamedBeast", "Зверь уже приручён", "check", 0, 1},
 	{"initialUnboundFury", "Необузданная ярость в начале боя", "integer", 0, 100},
 	{"snapAfterSeconds", "Первый сброс перезарядок, с", "float", 0, 120},
 	{"rewindAfterSeconds", "Первое возвращение к миражу или следу, с", "float", 0, 120},

@@ -304,6 +304,7 @@ func (f *fight) nextStep(next float64) float64 {
 	limit := f.gems.grantedBoundary(f.nextPulse(f.defenceBoundary(next)))
 	limit = f.stormBoundary(limit)
 	limit = f.gems.timeMagic.boundary(limit)
+	limit = f.gems.revival.boundary(limit)
 	if p := &f.gems.powerEffects; p.amount > 0 {
 		limit = min(limit, p.detonate)
 	}
@@ -354,6 +355,7 @@ func (f *fight) until(next float64) {
 		f.advance(min(next, f.now+dt))
 		f.receiveDefence()
 		f.snapshotRift()
+		f.reviveStep()
 		f.detonateVolatility()
 		f.chainEvents()
 		if f.dead {

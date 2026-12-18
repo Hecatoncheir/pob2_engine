@@ -281,7 +281,8 @@ func (g *damageGroup) minionPart() native.Contribution {
 		}
 	}
 	p := native.Contribution{Hits: d.hits, BreakBonus: d.bonus, Taken: g.damage.Mods.Resolve("TargetTaken", nil).Base}
-	p.Parts.Add("Physical", d.hits-d.chaos-d.fire)
+	p.Parts.Add("Physical", d.hits-d.chaos-d.fire-d.cold)
+	p.Parts.Add("Cold", d.cold)
 	p.Parts.Add("Fire", d.fire)
 	p.Parts.Add("Chaos", d.chaos)
 	if chance := g.damage.Mods.Resolve("MinionWither", nil).Base; chance > 0 {

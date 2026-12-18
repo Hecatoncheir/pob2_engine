@@ -212,7 +212,7 @@ def dart_trigger(doc):
 
 
 def weapon_for(key, profile):
-    if key in {"HammerOfTheGods", "GuillotineDrop"}:
+    if key in {"HammerOfTheGods", "GuillotineDrop", "AscendancyManifestWeapon"}:
         return "mace"
     if key in {"SpearOfSolaris", "RighteousDescent"}:
         return "spear"
@@ -349,6 +349,9 @@ def support_conditions(doc, key):
     if key in THORNS_CASES:
         params = {"baseThorns": 20, "hitChance": 100, "enemyArmour": 0, "incomingHits": 1}
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="incomingMelee", boolean="true")
+    if key == "CrazedMinionsTwo":
+        params["freezeThreshold"] = 40
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="minionsRevivedRecently", boolean="true")
     if key == "TulsAvalanche":
         params["blockRate"] = 2
     for name, val in params.items():
@@ -381,8 +384,9 @@ def build(main, profile, support=None, level=10):
         granted_trigger(doc, key)
     prepare_equipment(doc, key, tags, weapon_for(key, profile))
     chain_cases.prepare(doc, key, extra_skill)
-    granted_cases.prepare(doc, key)
-    if key in {"AnimusExchange", "Leylines", "AscendancyLeylines", "HollowShell", "RemnantsOfKalguur", "AscendancyRemnantsOfKalguur"}:
+    event_key = "TamedCompanion" if key == "TameBeast" and support else key
+    granted_cases.prepare(doc, event_key)
+    if key in {"EternalMarch", "AnimusExchange", "Leylines", "AscendancyLeylines", "HollowShell", "RemnantsOfKalguur", "AscendancyRemnantsOfKalguur"}:
         chain_cases.grant_ward(doc)
     if key == "VoltaicMark":
         extra_skill(doc, "Metadata/Items/Gems/SkillGemArc")
@@ -391,10 +395,14 @@ def build(main, profile, support=None, level=10):
         extra_skill(doc, "Metadata/Items/Gems/SkillGemFrostBomb")
     if key in granted_cases.SPELL_PAIRS:
         extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
-    if key == "PainOffering":
+    if key == "Sacrifice":
+        extra_skill(doc, "Metadata/Items/Gem/SkillGemProfaneRitual")
+    if key in {"PainOffering", "Sacrifice", "EternalMarch"}:
         extra_skill(doc, "Metadata/Items/Gems/SkillGemSkeletalReaver")
     combat_conditions(doc, support)
     params = conditions(key, tags)
+    if key == "Sacrifice":
+        params["minionCount"] = 1
     if support and support["id"].endswith("/SupportGemCorruptingCryThree"):
         # При одном заряде в секунду жизнь заканчивается раньше боя.
         # Этот вариант проверяется отдельно в TestCryBloodBudget.
@@ -409,10 +417,10 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
+    paired = {"EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
               *granted_cases.SPELL_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
-    if active.endswith("/SkillGemCulturalBannerKarui"):
+    if active.endswith(("/SkillGemCulturalBannerKarui", "/SkillGemSacrifice")):
         expected = 3
     if r["groups"] != expected or len(groups) != expected:
         raise ValueError(f"Ожидалось групп {expected}, в документе {len(groups)}, в расчёте {r['groups']}")

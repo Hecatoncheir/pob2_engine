@@ -47,7 +47,7 @@ func (t *gemTimeline) canOffer(g *damageGroup) bool {
 	case soulOffering, painOffering:
 		return t.offers.available > 0
 	case profaneRitual:
-		return t.corpses > 0
+		return t.availableCorpses() > 0
 	}
 	return true
 }
@@ -158,7 +158,7 @@ func (f *fight) castRitual(g *damageGroup) {
 	if duration <= 0 || limit <= 0 {
 		return
 	}
-	f.gems.corpses--
+	f.spendCorpses(1)
 	end := f.now + duration
 	o.rituals = append(o.rituals, ritualEnd{g, end})
 	if len(o.rituals) >= limit {
