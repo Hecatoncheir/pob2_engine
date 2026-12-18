@@ -53,6 +53,7 @@ var childRules = map[string]childRule{
 }
 
 type childAttack struct {
+	weightedAverage               bool
 	pinned, qualify               bool
 	shield, manaPct, manaConsumed float64
 	projectiles, overlap          float64
@@ -290,7 +291,7 @@ func (v *childAttack) report(s map[string]float64, index int) {
 	if v.manaPct > 0 {
 		s[prefix+"ManaConsumed"] = v.manaConsumed
 	}
-	if (v.manaPct > 0 || v.event == onWindActivation) && hit.strikes > 0 {
+	if (v.manaPct > 0 || v.event == onWindActivation || v.weightedAverage) && hit.strikes > 0 {
 		s[prefix+"Average"] *= hit.weight / hit.strikes
 	}
 	if hit.strikes > 0 {

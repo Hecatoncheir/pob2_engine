@@ -35,7 +35,7 @@ func (g *damageGroup) prepareDot(m build.Model, r *calculation.Result) {
 	v := &dotWindow{}
 	for _, p := range a.Parts {
 		vals := p.Values[level]
-		v.decay += vals["base_decay_to_inflict_per_minute"] / 60
+		v.decay += g.damage.Mods.Resolve("DecayInflicted", nil).Apply(p.Value(level, "base_decay_to_inflict_per_minute")/60, modifier.Exact)
 		if p.ID == "ContagionPlayer" {
 			n := configured(m, "contagionSpreads", 0)
 			gain := min(n*p.Stats["contagion_spread_magnitude_+%_final"], p.Stats["contagion_maximum_spread_magnitude_+%_final"])

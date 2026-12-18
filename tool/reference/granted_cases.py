@@ -1,0 +1,62 @@
+"""Дары предметов и пассивов. Частота относится к источнику, до затрат и перезарядки."""
+
+import xml.etree.ElementTree as ET
+
+# Ни одно внешнее событие не включается в пользовательских сборках автоматически.
+SPELL_PAIRS = {"RemnantsOfKalguur","AscendancyRemnantsOfKalguur","SoulOffering", "Leylines", "PowerLeylines", "AscendancyLeylines",
+               "AscendancySorceryWard", "SirensScales", "BloodSacrifice"}
+
+EVENTS = {
+    "RemnantsOfKalguur": {"trapKillsPerSecond": 2},
+    "AscendancyRemnantsOfKalguur": {"trapKillsPerSecond": 2},
+    "FeastOfFlesh": {"nearbyCorpses": 6, "initialLife": 500, "initialMana": 200},
+    "BloodRage": {"currentRage": 25},
+    "Leylines": {"leylineContactSeconds": 10},
+    "AscendancyLeylines": {"leylineContactSeconds": 10},
+    "PowerLeylines": {"leylineContactSeconds": 10},
+    "AscendancySorceryWard": {"fireHit": 50, "incomingInterval": 1},
+    "SirensScales": {"physicalHit": 80, "coldHit": 70, "incomingInterval": 1},
+    "SoulExtraction": {"initialDecay": 500},
+    "SoulOffering": {"offeringSkeletons": 2},
+    "PainOffering": {"offeringSkeletons": 1},
+    "ProfaneRitual": {"nearbyCorpses": 5},
+    "TriggeredSandDiskBloodGround": {"expiredDiskRate": .2},
+    "AnchorDrop": {"heavyStunEventRate": 1, "enemyUnique": True},
+    "AscendancyVividStampede": {"stagHitRate": 1},
+    "ExplodingPoisonToad": {"poisonToadRate": 2},
+    "IceFragments": {"fragmentLaunchRate": 1},
+    "ByrnabasTornadoCold": {"twisterContact": 2},
+    "ByrnabasTornadoLightning": {"twisterContact": 2},
+    "MoltenShower": {"moltenShowerRate": 1},
+    "SmashToSmithereens": {"heavyStunEventRate": 1},
+    "MountainsWake": {"mountainsWakeRate": 1},
+    "TriggeredThunderousImpact": {"thunderImpactRate": 1},
+    "ChayulaCloneBodySwap": {"keeperSacrificeRate": .25},
+    "EternalScreams": {"pinEventRate": .5, "pinEventDuration": 1.5},
+    "AscendancySandOfTheSlums": {"heavyStunEventRate": .5},
+    "TriggeredFleshChunksOnKill": {"fragmentKillRate": 1},
+    "TriggeredImpalingBladeOnStun": {"heavyStunEventRate": 1},
+    "TriggeredIceFragmentsOnHit": {"hitFrozenRate": 1},
+    "TriggeredElementalDischargeOnConsumeIgnite": {"consumedIgniteRate": 2},
+    "TriggeredBoneShrapnelOnPin": {"pinEventRate": .5},
+    "TriggeredAcceleratedGrowthOnDrench": {"drenchEventRate": .5},
+    "TriggeredMoonbeamFromPowerCharge": {"powerHitRate": 1, "powerCharges": 2},
+    "TriggeredCraterFromEnduranceCharge": {"enduranceSlamRate": 1, "enduranceCharges": 2},
+}
+
+ARMED = {
+    "AnchorDrop", "AscendancyVividStampede", "IceFragments", "MoltenShower",
+    "SmashToSmithereens", "AscendancySandOfTheSlums", "TriggeredFleshChunksOnKill",
+    "TriggeredImpalingBladeOnStun", "TriggeredIceFragmentsOnHit",
+    "TriggeredMoonbeamFromPowerCharge", "TriggeredCraterFromEnduranceCharge",
+}
+
+
+def prepare(doc, key):
+    params = EVENTS.get(key)
+    if not params:
+        return
+    config = doc.find(".//ConfigSet")
+    for field, value in params.items():
+        attr = "boolean" if isinstance(value, bool) else "number"
+        ET.SubElement(config, "Input", name=field, **{attr: str(value).lower()})

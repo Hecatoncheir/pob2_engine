@@ -233,11 +233,15 @@ func (c *Calculator) utilitySupports(m build.Model, r *calculation.Result, gems 
 			mods.Add("ManaCost", modifier.More, float64(rule.Costs[g.Level])-100, source)
 		}
 		supportQuality(r, g, source)
-		if !reservationSupport(m, r, g.ID, source) && !applyUtilitySupport(r, &mods, g.ID, action, source) {
+		if !applyUtilityGem(m, r, &mods, action, g, source) {
 			warn(r, source, "Не учтено действие поддержки "+g.ID)
 		}
 	}
 	return mods
+}
+
+func applyUtilityGem(m build.Model, r *calculation.Result, mods *modifier.List, action string, g build.Gem, source string) bool {
+	return utilityEvent(m, r, mods, action, g, source) || reservationSupport(m, r, g.ID, source) || applyUtilitySupport(r, mods, g.ID, action, source)
 }
 
 func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action, source string) bool {

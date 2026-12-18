@@ -77,8 +77,13 @@ func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.
 	radius := p.Value(g.Level, "active_skill_base_area_of_effect_radius") / 10
 	r.Stats[a.ID+"Radius"] = radius * math.Sqrt(max(0, mods.Resolve("CurseArea", nil).Apply(1, modifier.Exact)))
 	r.Stats[a.ID+"Magnitude"] = amount
+	curseWindows(m, r.Stats, a.ID, local)
 	if !activeCurse(m, r, p, g.Level, source) {
 		return
+	}
+	r.Stats[a.ID+"Active"] = 1
+	if r.Stats[a.ID+"SpreadPerKill"] > 0 {
+		r.Stats[a.ID+"Transfers"] = r.Stats[a.ID+"SpreadPerKill"] * math.Floor(configured(m, "cursedKillsPerSecond", 0)*configured(m, "rotationSeconds", 10))
 	}
 	r.Stats["ActiveCurses"]++
 	switch a.ID {

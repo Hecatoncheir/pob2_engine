@@ -12,6 +12,7 @@ from pathlib import Path
 
 from audit import Client
 import chain_cases
+import granted_cases
 
 ROOT = Path(__file__).resolve().parents[2]
 WEAPONS = {
@@ -209,6 +210,8 @@ def dart_trigger(doc):
 
 
 def weapon_for(key, profile):
+    if key in granted_cases.ARMED:
+        return "mace"
     if key in FORM_CASES:
         return "talisman"
     return chain_cases.WEAPONS.get(key, profile.get("weapon"))
@@ -277,8 +280,28 @@ def combat_conditions(doc, support):
         "ImpactShockwave": {"enemyHeavyStunThreshold": 25},
         "ZerphisLegacy": {"initialGlory": 50},
         "MeginordsPride": {"initialGlory": 30},
+        "MinionInstability": {"minionLifeBase": 1000, "nearbyCorpses": 4, "minionLossPerSecond": 100},
+        "EssenceHarvest": {"minionLifetime": 2, "initialMana": 0},
+        "LastGasp": {"minionLifetime": 3},
+        "TecrodsRevenge": {"minionLifetime": 3},
+        "Deathmarch": {"minionLifetime": 3, "alliedMinionsInRange": 2,
+                       "alliedMinionLife": 500, "alliedMinionMissingLife": 300},
+        "StompingGround": {"travelFootsteps": 2},
+        "Caltrops": {"hazardsCrossed": 1},
+        "Brambleslam": {"hazardsCrossed": 3, "hazardDelay": 0.4},
+        "Crater": {"fissuresOnTarget": 2},
+        "XibaquasRending": {"nearbyCorpses": 4, "corpseLife": 1000},
+        "ExplosiveGrowth": {"bloomsOnTarget": 1},
+        "ExplosiveGrowthTwo": {"bloomsOnTarget": 1},
+        "ShockingRift": {"shockedForRift": 5, "electrocutedForRift": 1},
+        "FlamePillar": {"enemyIgniteDPS": 200, "igniteRemainingSeconds": 5},
         "GarukhansResolve": {"baseCombo": 12},
     }
+    if key in {"InfernalLegion", "InfernalLegionTwo", "InfernalLegionThree"}:
+        inputs[key] = {"minionLifeBase": 1000, "nearbyCorpses": 4, "minionLifetime": 3}
+    if key in {"MorrigansInsight", "FlamePillar"}:
+        field = "enemyFrozen" if key == "MorrigansInsight" else "enemyIgnited"
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name=field, boolean="true")
     for name, value in inputs.get(key, {}).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(value))
 
@@ -330,6 +353,13 @@ def build(main, profile, support=None, level=10):
         granted_trigger(doc, key)
     prepare_equipment(doc, key, tags, weapon_for(key, profile))
     chain_cases.prepare(doc, key, extra_skill)
+    granted_cases.prepare(doc, key)
+    if key in {"Leylines", "AscendancyLeylines", "HollowShell", "RemnantsOfKalguur", "AscendancyRemnantsOfKalguur"}:
+        chain_cases.grant_ward(doc)
+    if key in granted_cases.SPELL_PAIRS:
+        extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
+    if key == "PainOffering":
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemSkeletalReaver")
     combat_conditions(doc, support)
     for name, val in conditions(key, tags).items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
@@ -341,7 +371,8 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"AscendancyDartTraps", "TempestBell", "ScrapCollector", *GRANTED_CASES, *chain_cases.ATTACKS}
+    paired = {"AscendancyDartTraps", "TempestBell", "ScrapCollector", "PainOffering",
+              *granted_cases.SPELL_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith("/SkillGemCulturalBannerKarui"):
         expected = 3

@@ -219,7 +219,7 @@ func (c *chargeSet) onHit(now float64, g *damageGroup) {
 	if ok && g.effects.success.take(chance/100) == 0 {
 		return
 	}
-	if g.charge.Kind == "shock" && g.damage.Target.Shocked {
+	if g.charge.Kind == "shock" && g.damage.Target.Shocked && g.variant == 2 {
 		c.grant(now, g, power, 1)
 	}
 	if !c.primed {

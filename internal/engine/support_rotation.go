@@ -27,6 +27,9 @@ func finalSupportStats(r *calculation.Result) {
 	if pct := mods.Resolve("ExtraShieldCost", nil).Base; pct > 0 {
 		s["SupportShieldCost"] = math.Floor(s["ManaCost"] * pct / 100)
 	}
+	if ms := mods.Resolve("ChaliceDurationMS", nil).Base; ms > 0 {
+		s["ChaliceDuration"] = s["BaseCooldown"] * ms / 1000
+	}
 	if pct := mods.Resolve("CostAsWard", nil).Base; pct > 0 {
 		s["WardCost"] += math.Floor((s["ManaCost"] + s["LifeCost"]) * pct / 100)
 	}

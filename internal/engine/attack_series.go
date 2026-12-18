@@ -16,6 +16,7 @@ import (
 const bloodiedBlade = "ChannelledBloodiedBladePlayer"
 
 type attackSeries struct {
+	sequence                                          *weaponSequence
 	volley                                            volleyState
 	form                                              *formSeries
 	follow                                            *followup
@@ -53,7 +54,7 @@ func attackRule(effect string) bool {
 		"IceShotPlayer", "LightningArrowPlayer", "VaultingImpactPlayer", "WaveOfFrostPlayer", "ShieldWallPlayer":
 		return true
 	}
-	return clientmeta.FormAttack(effect)
+	return clientmeta.FormAttack(effect) || hasWeaponSequence(effect)
 }
 
 func usesSeries(choice clientmeta.Attack) bool {
@@ -141,6 +142,7 @@ func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem buil
 		g.prepareForm(m, r)
 		return
 	}
+	a.setupSequence(m, g, r, parts)
 	a.setupVolley(m, r)
 	a.configure(g, r)
 	a.setupFollowup(g, r, gem, clientmeta.Actions(g.id)[0].Root)
@@ -301,7 +303,19 @@ func (f *fight) deliverAttack(g *damageGroup, factor float64) {
 	f.seriesStrike(g, a, factor)
 }
 
+func (f *fight) rodBursts(g *damageGroup, a *attackSeries, factor float64) {
+	bursts := a.spread + int(g.proc.take(g.damage.Stats["RodExtraBurstChance"]/100))
+	for range bursts {
+		f.extraStrike(g, factor)
+		a.secondaryHits++
+	}
+}
+
 func (f *fight) seriesStrike(g *damageGroup, a *attackSeries, factor float64) {
+	if a.sequence != nil {
+		f.weaponSequence(g, a, factor)
+		return
+	}
 	switch a.id {
 	case "RainOfArrowsPlayer":
 		f.launchRain(g, a, factor)
@@ -311,11 +325,7 @@ func (f *fight) seriesStrike(g *damageGroup, a *attackSeries, factor float64) {
 		return
 	}
 	if a.id == "LightningRodPlayer" {
-		bursts := a.spread + int(g.proc.take(g.damage.Stats["RodExtraBurstChance"]/100))
-		for range bursts {
-			f.extraStrike(g, factor)
-			a.secondaryHits++
-		}
+		f.rodBursts(g, a, factor)
 	}
 	switch a.id {
 	case "TempestFlurryPlayer":

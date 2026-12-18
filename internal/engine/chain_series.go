@@ -193,14 +193,14 @@ func (v *sequenceState) pool(f *fight) *float64 {
 	if f.defence != nil {
 		return &f.defence.series.ward
 	}
-	v.ward = min(v.capacity, v.ward+(f.now-v.last)*v.regen)
+	v.ward = refillWard(v.ward, v.capacity, (f.now-v.last)*v.regen)
 	v.last = f.now
 	return &v.ward
 }
 
 func (f *fight) reportSequences(s map[string]float64) {
 	v := &f.chainState
-	if v.spent > 0 || v.short > 0 {
+	if v.spent > 0 || v.short > 0 || s["WardFromRemnants"] > 0 || s["LeylineWardSpent"] > 0 {
 		s["SkillWardSpent"], s["SkillWardMisses"] = v.spent, v.short
 		s["RotationWardRemaining"] = *v.pool(f)
 	}

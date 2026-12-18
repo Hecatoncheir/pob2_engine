@@ -11,6 +11,7 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
+	sorceryReady, wardAdvanced                            float64
 	shieldStart                                           float64
 	uninterrupted                                         float64
 	chainGuard, guardEnd                                  float64
@@ -46,7 +47,7 @@ func (p *defenceSeries) recover(at float64, s map[string]float64) {
 
 func (p *defenceSeries) restore(at float64, s map[string]float64) {
 	elapsed := at - p.at
-	p.ward = min(s["MaxRunicWard"], p.ward+elapsed*s["RunicWardRegen"])
+	p.ward = refillWard(p.ward, s["MaxRunicWard"], max(0, at-max(p.at, p.wardAdvanced))*s["RunicWardRegen"])
 	p.restoreRecoup(s, at)
 	if !p.shared {
 		life := p.life + elapsed*s["LifeRegenPerSecond"]
@@ -130,7 +131,7 @@ func defenceWindow(m build.Model, r *calculation.Result) {
 		return
 	}
 	p := initialDefenceSeries(m, s)
-	p.sorcery = configured(m, "baseWard", 0)
+	p.sorcery = configured(m, "baseWard", s["SorceryWardMaximum"])
 	p.companion = configured(m, "companionLife", 0)
 	p.takeHits(s, interval, seconds)
 	if s["MaxRunicWard"] > 0 {
@@ -242,16 +243,7 @@ func (p *defenceSeries) adjustIncoming(hit float64, s map[string]float64) float6
 }
 
 func (p *defenceSeries) redirectIncoming(hit float64, s map[string]float64) float64 {
-	if p.sorcery > 0 {
-		eligible := s["EstimatedFireHitTaken"] + s["EstimatedColdHitTaken"] + s["EstimatedLightningHitTaken"]
-		if _, ok := s["WardExtraAbsorption"]; ok {
-			eligible = s["EstimatedHitTaken"]
-		}
-		used := min(p.sorcery, hit*eligible/max(.0001, s["EstimatedHitTaken"]))
-		p.sorcery -= used
-		hit -= used
-		s["SorceryWardAbsorbed"] += used
-	}
+	hit = p.absorbSpellWard(hit, s)
 	hit = p.shareWithShade(s, hit)
 	hit = p.redirectTotem(hit, s)
 	if p.companion > 0 {

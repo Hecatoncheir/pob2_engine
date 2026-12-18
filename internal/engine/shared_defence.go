@@ -24,7 +24,7 @@ func (f *fight) startDefence(m build.Model, r *calculation.Result) {
 	}
 	p := initialDefenceSeries(m, s)
 	p.shared = true
-	p.sorcery = configured(m, "baseWard", 0)
+	p.sorcery = configured(m, "baseWard", s["SorceryWardMaximum"])
 	p.companion = configured(m, "companionLife", 0)
 	f.defence = &sharedDefence{series: p, stats: s, interval: interval, next: interval}
 	d := f.defence

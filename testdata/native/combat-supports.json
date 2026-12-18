@@ -1,7 +1,7 @@
 {
   "client": "27398086",
   "tree": "1.0.0",
-  "formula": "61",
+  "formula": "62",
   "cases": [
     {"gem":"SkillGemFireball","inputs":{"fireInfusions":2,"fireboltHits":1},"expected":{"FireInfusionsConsumed":2,"FireboltsLaunched":24,"FireboltHits":2,"Group1FireballSecondaryProjectilePlayerDPS":17.655}},
     {"gem":"SkillGemPerforate","expected":{"Group1Uses":21,"Group1Stabs":16,"Group1FinalStrikes":5,"Group1DrillContacts":5}},

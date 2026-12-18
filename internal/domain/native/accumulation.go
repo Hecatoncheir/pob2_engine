@@ -102,6 +102,9 @@ func (d SkillDamage) Events(prior float64) Events {
 // ColdBuildup оценивает вклад всех попаданий одного применения.
 func (d SkillDamage) ColdBuildup() float64 {
 	base := d.Stats["ColdAverage"] * d.mitigation("Cold", true)
+	if d.Mods.Resolve("PhysicalFreeze", nil).Base > 0 {
+		base += d.Stats["PhysicalAverage"] * d.mitigation("Physical", true)
+	}
 	if chaos := d.chaosFor("Freeze"); chaos > 0 {
 		base += chaos * d.mitigation("Chaos", true)
 	}
@@ -136,4 +139,9 @@ func (d SkillDamage) applicationWindow(a ailment) (float64, float64) {
 // ChaosOnHit исключает промахи. Вероятность уже учтена счётчиком попаданий.
 func (d SkillDamage) ChaosOnHit() float64 {
 	return d.Stats["ChaosAverage"] * d.mitigation("Chaos", true) * (1 + d.Mods.Resolve("ChaosTaken", nil).Base/100)
+}
+
+// FireOnHit возвращает урон для эффектов от попадания огнём после сопротивления.
+func (d SkillDamage) FireOnHit() float64 {
+	return d.Stats["FireAverage"] * d.mitigation("Fire", true)
 }

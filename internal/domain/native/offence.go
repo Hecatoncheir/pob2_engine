@@ -429,3 +429,22 @@ func (d SkillDamage) frozenResistance(value float64) float64 {
 func (d SkillDamage) CloudPoison() float64 {
 	return d.CloudDose(clientmeta.Ailments().PoisonSeconds).DPS
 }
+
+// IgnitePotency возвращает урон в секунду при успешном поджоге до защиты цели.
+// Вероятность наложения и оставшееся время обрабатываются в ротации.
+func (d SkillDamage) IgnitePotency(prior float64) float64 {
+	data := clientmeta.Ailments()
+	d.PriorFlammability = &prior
+	a := d.effect("Ignite", d.IgniteBase(), data.IgniteSeconds, data.FlammabilityStep)
+	chance := a.normalChance + a.criticalChance
+	if chance <= 0 {
+		return 0
+	}
+	return rules.Number("ailment_dps", a.normal, a.critical, 1, a.criticalChance/chance, a.magnitude, data.IgnitePct, 1)
+}
+
+// GroundIgniteDPS применяется к источникам гарантированного поджога без удара.
+func (d SkillDamage) GroundIgniteDPS(base float64) float64 {
+	magnitude := d.damaging("Ignite", "Magnitude", 1) * d.scale("IgniteFaster", 1)
+	return rules.Number("ailment_dps", base, base, 1, 0, magnitude, clientmeta.Ailments().IgnitePct, d.mitigation("Fire", false))
+}

@@ -101,14 +101,14 @@ func (a *armourEvents) report(s map[string]float64, seconds float64) {
 
 type armourStrike struct {
 	breakSupport
-	bonusParts                                                        native.HitParts
-	implode                                                           bool
-	parts                                                             native.HitParts
-	alternate                                                         native.SkillDamage
-	flat, fromHit, fromPhysical, fromChaos, duration, consume, charge float64
-	sunder                                                            bool
-	landed, earned                                                    remainder
-	hits, bonus, seconds                                              float64
+	bonusParts                                                                  native.HitParts
+	implode                                                                     bool
+	parts                                                                       native.HitParts
+	alternate                                                                   native.SkillDamage
+	flat, fromHit, fromPhysical, fromFire, fromChaos, duration, consume, charge float64
+	sunder                                                                      bool
+	landed, earned                                                              remainder
+	hits, bonus, seconds                                                        float64
 }
 
 func breakMultiplier(kind string) float64 {
@@ -157,10 +157,11 @@ func (g *damageGroup) breakRule(mult float64) bool {
 	mult *= normal + (critical-normal)*g.damage.Stats["CritChance"]/100
 	b.flat = mult * (g.damage.Stats["BaseArmourBreak"] + g.bonus("PinBreak"))
 	b.fromPhysical = mult * g.bonus("ParriedBreak") / 100
+	b.fromFire = mult * g.bonus("BreakFromFire") / 100
 	b.fromChaos = mult * g.bonus("ChaosBreak") / 100
 	b.fromHit = mult * g.bonus("ArmourBreakFromHit") / 100
 	b.charge = g.bonus("ArmourBreakCharge") / 100
-	return g.prepareBreakSupport(mult) || g.bonus("StunBreak") > 0 || b.fromChaos > 0 || b.flat > 0 || b.fromHit > 0 || b.fromPhysical > 0
+	return g.prepareBreakSupport(mult) || g.bonus("StunBreak") > 0 || b.fromChaos > 0 || b.flat > 0 || b.fromHit > 0 || b.fromPhysical > 0 || b.fromFire > 0
 }
 
 func (p *rotationPlan) prepareBreak(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, t native.Target) error {
@@ -254,7 +255,7 @@ func (b *armourStrike) record(d native.SkillDamage, seconds float64) {
 
 func (f *fight) breakAmount(b *armourStrike, d native.SkillDamage, n float64) float64 {
 	physical := d.PhysicalHits(1) / max(1e-9, d.ExpectedHits())
-	base := b.flat + b.fromChaos*d.ChaosOnHit() + b.fromHit*d.DamageOnHit() + b.fromPhysical*physical
+	base := b.flat + b.fromFire*d.FireOnHit() + b.fromChaos*d.ChaosOnHit() + b.fromHit*d.DamageOnHit() + b.fromPhysical*physical
 	return n * (base + f.supportBreak(b, d, n, physical)) * f.frost.mark.breakFactor(f.now)
 }
 

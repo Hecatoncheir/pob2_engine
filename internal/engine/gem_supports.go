@@ -21,6 +21,7 @@ const (
 
 type gemTrigger struct {
 	hitEventState
+	linked *gemCascade
 	id     string
 	part   clientmeta.Part
 	level  int
@@ -53,7 +54,9 @@ func (a supportAction) eventSlot(gems []build.Gem, slot int) bool {
 		flat("CannotBleed")(a, 1)
 	case flareTwo, currentChain, stormfire, behead, tempo, nova:
 	default:
-		return false
+		if !a.linkedSlot(chains[0].Root.ID) {
+			return false
+		}
 	}
 	flat("GemEventSlot")(a, float64(slot))
 	return true
@@ -104,6 +107,9 @@ func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *
 	g.events = append(g.events, v)
 	v.describe(r, mod.Source)
 	v.prepareCombat(m, r, mod.Source)
+	if v.linked != nil {
+		v.setupLanding(m, r, mod.Source)
+	}
 }
 
 func (v *gemTrigger) describe(r *calculation.Result, source string) {
@@ -132,8 +138,12 @@ func triggeredPart(g *damageGroup, a clientmeta.Action, level int, element strin
 }
 
 func (v *gemTrigger) prepareHit(g *damageGroup, a clientmeta.Action, level int) bool {
-	if v.id == crystals || v.id == nova {
+	switch v.id {
+	case crystals, nova:
 		return v.startCombatHit(g, a, level)
+	case flareTwo, discharge, currentChain, staticShocks:
+	default:
+		return v.startLinkedHit(g, a, level)
 	}
 	if a.Cooldown[level][1] == 0 && len(a.Cooldown) == 1 {
 		level = 1
@@ -228,6 +238,7 @@ func (f *fight) paidGemEvents(g *damageGroup, before, cost float64) {
 // Состояния одного противника общие для всех умений. Источник нового
 // шока важен для цепи и импульсов, уже имеющийся шок их не запускает.
 type targetStates struct {
+	consumableStates
 	blood, bloodCap         float64
 	track, initialFreeze    bool
 	igniteUntil, shockUntil float64
@@ -237,9 +248,15 @@ type targetStates struct {
 }
 
 func (t *targetStates) setup(m build.Model) {
+	t.shocked = int(configured(m, "shockedForRift", 0))
+	t.electrocuted = int(configured(m, "electrocutedForRift", 0))
 	t.bloodCap = configured(m, "enemyMaxLife", 0) / 2
 	if m.Config["enemyIgnited"].Value == "true" {
 		t.igniteUntil = math.Inf(1)
+		if remaining := configured(m, "igniteRemainingSeconds", 0); remaining > 0 {
+			t.igniteUntil = remaining
+			t.igniteDPS = configured(m, "enemyIgniteDPS", 0)
+		}
 	}
 	if m.Config["enemyShocked"].Value == "true" {
 		t.shockUntil = math.Inf(1)
@@ -255,6 +272,8 @@ func (f *fight) consumeGemStates(g *damageGroup) {
 	}
 	for _, v := range g.events {
 		switch v.id {
+		case riftTrigger, pillarTrigger:
+			f.consumeNearby(g, v)
 		case nova, crystals:
 			f.triggerBlood(v, g)
 		case discharge, malice:
@@ -262,6 +281,17 @@ func (f *fight) consumeGemStates(g *damageGroup) {
 				f.useAilments(v, g.damage.DamageOnHit())
 			}
 		}
+	}
+}
+
+func (f *fight) consumeNearby(g *damageGroup, v *gemTrigger) {
+	if v.credit.take(g.damage.ExpectedHits()) < 1 {
+		return
+	}
+	if v.id == riftTrigger {
+		f.createRift(v)
+	} else {
+		f.createPillar(v)
 	}
 }
 
@@ -339,7 +369,11 @@ func (f *fight) observeGemStates(g *damageGroup, prior float64, electrocuted boo
 	}
 	chance, duration := g.damage.IgniteWindow(prior)
 	if t.ignites.take(chance) > 0 {
-		t.igniteUntil = f.now + duration
+		dps := g.damage.IgnitePotency(prior)
+		if t.igniteUntil <= f.now || t.igniteDPS <= dps {
+			t.igniteDPS = dps
+			t.igniteUntil = f.now + duration
+		}
 	}
 	chance, duration = g.damage.ShockWindow()
 	shocked := t.shocks.take(chance) > 0

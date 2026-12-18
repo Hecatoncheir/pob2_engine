@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "61"
+const formulaVersion = "62"
 
 const gemFormat = 2
 
@@ -51,23 +51,30 @@ func formulaRevision(number string) string {
 	case "34", "35", "36", "37":
 		return attributes
 	}
+	return actionRevision(number, attributes)
+}
+
+func actionRevision(number, attributes string) string {
 	data := fmt.Sprintf("%x", sha256.Sum256(ascendancyData))
 	if number == "39" || number == "40" {
 		// До добавления диапазонов здоровья и маны для Каменных кулаков.
 		data = "5f69588e56bb6644b29b20605174c92f1f84539c92d18e16f5c0c91f7396bde4"
 	}
+	edition, _ := strconv.Atoi(number)
 	hashes := []string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data}
-	if edition, _ := strconv.Atoi(number); edition >= 54 {
+	if edition >= 54 {
 		hashes = append(hashes, clientmeta.PoiseSHA256())
 	}
-	if edition, _ := strconv.Atoi(number); edition >= 57 {
+	if edition >= 57 {
 		hashes = append(hashes, clientmeta.CompanionSHA256())
 	}
-	if edition, _ := strconv.Atoi(number); edition >= 56 {
+	if edition >= 56 {
 		// В редакции 61 добавлено время самостоятельных действий.
 		timing := clientmeta.ChainTimeSHA256()
 		if edition <= 60 {
 			timing = "4a52f73fe87223a67cc34437340a6e53b7611a870a413849216ae17d08470320"
+		} else if edition == 61 {
+			timing = "85ae2ca1b53d08d4d7bf43ec1ff004704c450272c4dffc994fc1b849d3fc218a"
 		}
 		hashes = append(hashes, timing)
 	}
@@ -141,7 +148,7 @@ func previousSnapshot(rev string) bool {
 	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
 		return false
 	}
-	for _, number := range []string{"50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60"} {
+	for _, number := range []string{"50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61"} {
 		if rev == formulaRevision(number) {
 			return true
 		}

@@ -189,7 +189,7 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	}
 	base = configured(m, "minionBaseHit", base)
 	bonus := d.Mods.Resolve("MinionCritBonus", nil).Apply(clientmeta.Combat().MonsterCritBonus+summons.CritBonus, modifier.Exact)
-	chance := configured(m, "minionCritChance", 5)
+	chance := min(100, d.Mods.Resolve("MinionCritChance", nil).Apply(configured(m, "minionCritChance", 5), modifier.Exact))
 	if m.Config["minionCritChance"].Value == "" {
 		assumption(r, "minion.crit", "Для обычной атаки призванного существа принят базовый шанс критического удара 5%. Его можно уточнить в условиях.")
 	}
@@ -212,9 +212,9 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	s["MinionCount"], s["MinionLevel"] = n, float64(level)
 	s["MinionBaseHit"], s["MinionAverageDamage"], s["MinionAttackRate"] = base, hit, speed
 	s["MinionCritChance"], s["MinionCritBonus"] = chance, bonus
-	s["MinionDPSBeforeDefence"] = hit * speed * weighted
+	s["MinionDPSBeforeDefence"] = hit * speed * weighted * g.ordinaryDamage()
 	strong := s["EmpoweredZombies"]
-	s["MinionDPS"] = (g.minionHit(d.Target, 1)*(n-strong) + g.minionHit(d.Target, 1+s["EmpowermentBonus"])*strong) * speed
+	s["MinionDPS"] = (g.minionHit(d.Target, 1)*(n-strong) + g.minionHit(d.Target, 1+s["EmpowermentBonus"])*strong) * speed * g.ordinaryDamage()
 	g.minion = true
 	if g.index == m.MainGroup {
 		taken := d.Target.PhysicalTakenPct()
@@ -240,6 +240,9 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 // а число завершённых атак зависит только от времени жизни каждой копии.
 func (g *damageGroup) summonedHits(start, window, weight, count, seconds float64) {
 	s := g.damage.Stats
+	if g.fate != nil {
+		g.fate.wave(start, window, count, seconds)
+	}
 	active := max(0, window-s["MinionTravelSeconds"])
 	rate := s["MinionAttackRate"]
 	hits := math.Floor(active*rate + 1e-9)
@@ -296,7 +299,8 @@ func (g *damageGroup) minionHitRate() float64 {
 	if s["SummonSeconds"] > 0 {
 		return s["SummonedAttacks"] / g.minionSeconds
 	}
-	return rate * g.aliveUntil(g.minionSeconds) / g.minionSeconds
+	end := g.aliveUntil(g.minionSeconds)
+	return rate * (end + g.lastGaspBonus(0, end)) * g.ordinaryDamage() / g.minionSeconds
 }
 
 type summonSlot struct {

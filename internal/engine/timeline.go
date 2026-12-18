@@ -319,6 +319,8 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 			g.uses++
 			f.fromCast(g)
 			f.travelChains(g)
+			f.completedSupports(g)
+			f.raiseConstructs(g)
 		}
 
 		f.finishStrike(g, plan, surge && i == 0, apparition && i == 0)
@@ -681,8 +683,10 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 }
 
 func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float64) float64 {
-	factor *= f.gems.spellFactor(g, f.now)
-	factor *= f.sniperFactor(g)
+	factor *= f.leylineFactor(g)
+
+	factor *= f.gems.spellFactor(g, f.now) * f.gems.offers.spellFactor(g, f.now)
+	factor *= f.sniperFactor(g) * f.morriganFactor(g)
 	if g.dot != nil {
 		g.dot.apply(f.now, g.damage.Stats["Duration"], f.seconds)
 		ms := g.damage.Stats["Duration"] * 1000
@@ -700,6 +704,7 @@ func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	if g.flask.bleed > 0 {
 		bleedMore += g.flask.bleed * (1 + bleedMore/100)
 	}
+	bleedChance = f.sacramentBleed(g, factor, bleedChance, bleedMore)
 	if g.flask.bleeds != nil {
 		g.flask.bleeds.Add(g.damage.Scaled(factor), f.now, bleedChance, bleedMore)
 	}
@@ -722,6 +727,7 @@ func (f *fight) activateDetonators(g *damageGroup) {
 	}
 	detonator := s["GrenadeDetonator"] > 0 || clientmeta.HasTag(g.id, "Detonator")
 	if detonator {
+		f.detonateTips(g)
 		f.igniteOil()
 	}
 	if detonator && len(f.bolts.armed) > 0 {

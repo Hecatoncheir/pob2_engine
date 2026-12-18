@@ -140,7 +140,7 @@ func finishSequence(m build.Model, r *calculation.Result) {
 	q, rule, _ := attackSequence(primaryGem(m))
 	q.level = int(s["ChainLevel"])
 	base := q.Root.Timing(q.level)
-	s["WardCost"] = base.Cost["Ward"]
+	s["WardCost"] += base.Cost["Ward"]
 	if s["KalguurFreeGroup"] == float64(m.MainGroup) {
 		s["WardCost"] = math.Floor(s["WardCost"] * s["WardCostFactor"])
 	}

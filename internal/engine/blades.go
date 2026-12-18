@@ -253,6 +253,13 @@ func (b *bladeSeries) shadowStep(f *fight, g *damageGroup, hands []native.SkillD
 
 func (b *bladeSeries) strike(f *fight, g *damageGroup, hands []native.SkillDamage, factor float64) {
 	a := g.series
+	if a.id == "ShadowExtractionPlayer" {
+		b.extract(f, g, hands, factor)
+		return
+	}
+	if a.id == "EtherealKnivesPlayer" && b.fromStealth {
+		return
+	}
 	active := hands
 	trigger := g.damage.Stats["BladeDistance"] > a.part.Stats["melee_conditional_step_distance"]/10
 	if a.id == "BladeOfNightPlayer" {

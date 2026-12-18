@@ -13,14 +13,11 @@ def action_id(action):
 
 
 def effects_in(graph):
-    # У этих самостоятельных действий нет обычной таблицы урона и времени чар.
-    yield from ("WitherPlayer", "SnipersMarkPlayer", "BarragePlayer", "VolatileDeadPlayer",
-                "SigilOfPowerPlayer", "SacredGroundPlayer", "BoneOfferingPlayer")
     for chains in graph.values():
         for chain in chains:
-            if chain.get("linked") and not chain.get("unused"):
+            if not chain.get("unused"):
                 yield chain["root"]["id"]
-                yield from map(action_id, chain["linked"])
+                yield from map(action_id, chain.get("linked", []))
 
 
 def read_effects(table, names):

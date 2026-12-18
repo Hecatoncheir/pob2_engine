@@ -107,6 +107,7 @@ func (f *fight) supportBreak(b *armourStrike, d native.SkillDamage, n, physical 
 }
 
 func (f *fight) immobiliseBreak(g *damageGroup, freeze bool) {
+	f.createWardDrop(false)
 	a, b := f.armour, &g.armour
 	if a == nil {
 		return

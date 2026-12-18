@@ -12,6 +12,10 @@ import (
 )
 
 func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id string) {
+	if hasWeaponSequence(id) {
+		sequenceStats(r, g, source, id)
+		return
+	}
 	if clientmeta.FormAttack(id) {
 		formStats(m, r, g, source)
 		return

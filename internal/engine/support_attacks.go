@@ -60,7 +60,7 @@ func (f *fight) strikeImpale(g *damageGroup) {
 		v.add(d.Stats["PhysicalAverage"]*clientmeta.Hazards().ImpalePct/100*mult, count*landed)
 		return
 	}
-	if !g.grantedAttack && !clientmeta.HasTag(g.id, "Attack") {
+	if !g.grantedAttack && !clientmeta.HasTag(g.id, "Attack") && g.bonus("ExtraImpalesExtracted") == 0 {
 		return
 	}
 	extra, n := v.take(f.now, landed*(1+int(g.bonus("ExtraImpalesExtracted")))+int(v.bonus.take(float64(landed)*g.bonus("ExtraImpaleChance")/100)))

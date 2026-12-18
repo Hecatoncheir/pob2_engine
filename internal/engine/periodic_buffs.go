@@ -15,6 +15,10 @@ func passiveBuff(c clientmeta.Chain) bool {
 		return false
 	}
 	switch c.Root.ID {
+	case "MetaRemnantsOfKalguurPlayer", "AscendancyMetaRemnantsOfKalguurPlayer":
+		return true
+	case "SorceryWardPlayer", "SirensScalesPlayer", "LeylinesPlayer", "PowerLeylinesPlayer", "AscendancyLeylinesPlayer":
+		return true
 	case "BarkskinPlayer", "MalicePlayer", "AttritionPlayer", "OverwhelmingPresencePlayer", "JaggedEdgePlayer", "CeaselessRagePlayer", "EternalRagePlayer":
 		return true
 	case "WitheringPresencePlayer", "UniqueWitheringPresencePlayer", "BerserkPlayer", "ElementalConfluxPlayer", "TimeOfNeedPlayer", "AlchemistsBoonPlayer":
@@ -29,6 +33,10 @@ func applyPassiveBuff(m build.Model, r *calculation.Result, g build.Gem, a clien
 	mods := append(utilityModifiers(r), local...)
 	duration := mods.Resolve("SkillDuration", nil).Apply(value("base_skill_effect_duration")/1000, modifier.Exact)
 	switch a.ID {
+	case "MetaRemnantsOfKalguurPlayer", "AscendancyMetaRemnantsOfKalguurPlayer":
+		wardRemnants(m, r, g, a, local, source)
+	case "SorceryWardPlayer", "SirensScalesPlayer", "LeylinesPlayer", "PowerLeylinesPlayer", "AscendancyLeylinesPlayer":
+		wardBuff(m, r, g, a, source)
 	case "BarkskinPlayer":
 		applyBarkskin(m, r, duration, value("barkskin_armour_to_gain_as_%_of_energy_shield_lost_to_enemy_hits"), source)
 	case "JaggedEdgePlayer":

@@ -127,6 +127,8 @@ func budget(m build.Model, s map[string]float64) *fight {
 		life:    poolBudget{cap: life, current: min(life, configured(m, "initialLife", life+1)-1), regen: s["LifeRegenPerSecond"]},
 	}
 	f.prepareRunes(s)
+	f.setupLeylines(s)
+	f.chainState.capacity, f.chainState.regen, f.chainState.ward = s["MaxRunicWard"], s["RunicWardRegen"], s["MaxRunicWard"]
 	return f
 }
 
@@ -152,6 +154,7 @@ func (f *fight) advanceResources(now float64) {
 	f.advanceBuffs(now)
 	f.refillFlasks(now)
 	f.sacrifice.advance(f.now, now)
+	f.leylineTick(f.now, now)
 	f.gems.regenerate(f, f.now, now)
 	f.gems.offeringHits(now)
 	f.passiveAdvance(now)
@@ -296,7 +299,12 @@ func (f *fight) report(s map[string]float64) {
 }
 
 func (f *fight) nextStep(next float64) float64 {
-	limit := f.nextPulse(f.defenceBoundary(next))
+	limit := f.gems.grantedBoundary(f.nextPulse(f.defenceBoundary(next)))
+	if q := f.gems.wardDrops.queue; len(q) > 0 {
+		limit = min(limit, q[0])
+	}
+	limit = f.gems.offers.boundary(limit)
+	limit = f.gems.lines.boundary(f, limit)
 	limit = f.grenadeBoundary(limit)
 	limit = f.hazards.trapBoundary(limit)
 	if len(f.hazards.delayed) > 0 {
@@ -353,6 +361,9 @@ func (f *fight) until(next float64) {
 		}
 		f.ice.tick(f)
 		f.expireWalls()
+		f.collectWardDrops()
+		f.tickOfferings()
+		f.grantedEvents()
 		f.releaseAttacks(false)
 		f.launchSpectral()
 		f.checkTraps(false)

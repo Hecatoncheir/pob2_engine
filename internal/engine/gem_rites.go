@@ -27,7 +27,7 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	}
 	a := chains[0].Root
 	switch a.ID {
-	case "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
+	case feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
 	case "BoneOfferingPlayer":
 		warn(r, source+".shield", "Защита одного приспешника рассчитана при наличии скелета и заданных ударах. Взрыв щита и гибель шипа не рассчитаны.")
 	default:
@@ -38,6 +38,9 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 		return false
 	}
 	r.Stats["RiteLevel"] = float64(skill.Level)
+	if a.ID == bloodRage {
+		r.Modifiers.Add("UsesRage", modifier.Base, 1, source)
+	}
 	r.Modifiers.Add("Seconds", modifier.Base, t.Cast, source)
 	addCastTime(r, skill.ID, source)
 	if cd := a.Cooldown[skill.Level]; cd[1] > 0 && r.Stats["BaseCooldown"] == 0 {
@@ -62,9 +65,19 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
-	corpses int
-	mark    sniperMark
-	shield  boneShield
+	wardDrops                   wardDrops
+	lines                       leylineState
+	feasts                      []feastRecovery
+	sacramentEnd, sacramentRate float64
+	decay                       decayPool
+	offers                      offeringState
+	manaReturns                 []manaReturn
+	granted                     []*grantedClock
+	tips                        []spearTip
+	whirlwind                   *windStorm
+	corpses                     int
+	mark                        sniperMark
+	shield                      boneShield
 	targetStates
 	stats       map[string]float64
 	outside     bool
@@ -75,10 +88,13 @@ type gemTimeline struct {
 
 func (t *gemTimeline) setup(m build.Model, s map[string]float64) {
 	t.stats = s
+	t.decay.amount = configured(m, "initialDecay", 0)
 	t.targetStates.setup(m)
 	t.corpses = int(configured(m, "nearbyCorpses", 0))
 	t.mark.charges = configured(m, "sniperFrenzyCharges", 1)
 	t.shield.setup(m)
+	t.setupOfferings(m)
+	t.setupWardDrops(s)
 	t.outside = m.Config["outsideSigil"].Value == "true"
 }
 
@@ -89,7 +105,11 @@ func (t *gemTimeline) add(key string, value float64) {
 }
 
 func (f *fight) castRite(g *damageGroup) {
-	if g.rite.id == "BoneOfferingPlayer" && f.gems.shield.life <= 0 {
+	if g.rite.id == extraction {
+		f.extractSoul(g)
+		return
+	}
+	if !f.hasRiteResources(g) {
 		g.ready = f.seconds
 		return
 	}
@@ -104,6 +124,12 @@ func (f *fight) castRite(g *damageGroup) {
 	}
 	g.uses++
 	switch g.rite.id {
+	case feast, bloodRage, bloodSacrifice, hollowShell:
+		f.useRiteResource(g)
+	case soulOffering, painOffering:
+		f.placeOffering(g)
+	case profaneRitual:
+		f.castRitual(g)
 	case "SnipersMarkPlayer":
 		f.gems.mark.until = f.now + g.rite.value("base_skill_effect_duration")/1000
 		f.gems.mark.bonus = g.rite.value("enemy_additional_critical_strike_multiplier_against_self")
@@ -212,7 +238,7 @@ func (t *gemTimeline) finish(seconds float64) {
 	if t.stats == nil || seconds <= 0 {
 		return
 	}
-	if t.stats["MaliceApplications"] > 0 {
+	if t.stats["MaliceApplications"]+t.stats["SacramentBloodApplied"] > 0 {
 		t.stats["TargetCorruptedBloodLeft"] = t.blood
 		t.stats["CorruptedBloodLossPerSecond"] = t.stats["MaliceLifeLoss"] / seconds
 	}
@@ -253,6 +279,10 @@ func addedWither(c native.Contribution, external float64, s map[string]float64) 
 }
 
 func (t *gemTimeline) regenerate(f *fight, from, to float64) {
+	t.decay.advance(t, from, to)
+	t.feastTick(f, from, to)
+	t.returnMana(f, from, to)
+	t.offeringRecovery(f, from, to)
 	if t.outside || !t.life.active(from) {
 		return
 	}

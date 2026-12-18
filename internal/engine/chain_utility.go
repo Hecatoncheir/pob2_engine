@@ -90,7 +90,7 @@ func (a *actionSeries) prepareGrant(m build.Model, r *calculation.Result) {
 
 func (a *actionSeries) prepareBanner(m build.Model) {
 	a.banner = true
-	a.required = a.child("active_skill_requires_X_glory")
+	a.required = math.Ceil(a.owner.damage.Mods.Resolve("BannerCost", nil).Apply(a.child("active_skill_requires_X_glory"), modifier.Exact))
 	a.glory = max(0, min(a.required, configured(m, "initialGlory", 0)))
 	a.perHit = a.child("active_skill_generates_mp_%_glory_per_attack_hit") / 100
 	if m.Config["enemyUnique"].Value == "true" {
@@ -212,6 +212,7 @@ func (a *actionSeries) reportGrant(s map[string]float64, key string) {
 
 func (a *actionSeries) reportAura(s map[string]float64, key string) {
 	s[key+"BannerSeconds"] = a.activeTime
+	s[key+"BannerGloryRequired"] = a.required
 	if a.starts == 0 {
 		return
 	}
@@ -230,6 +231,20 @@ func (a *actionSeries) reportAura(s map[string]float64, key string) {
 		s[key+"BannerMaxElementalResistPct"] = a.child("base_skill_buff_additional_maximum_all_elemental_resistances_%_to_apply")
 		s[key+"BannerAilmentThresholdPct"] = a.child("base_skill_buff_ailment_threshold_+%_final_to_apply")
 		s[key+"BannerFlaskCharges"] = a.activeTime * a.child("base_skill_buff_flask_charge_per_min_to_apply") / 60
+	}
+	a.reportRefraction(s, key)
+}
+func (a *actionSeries) reportRefraction(s map[string]float64, key string) {
+	armour, evasion := s["Armour"], s["Evasion"]
+	if a.kind == "defiance" {
+		armour, evasion = s[key+"BannerArmour"], s[key+"BannerEvasion"]
+	}
+	if pct := a.owner.bonus("BannerElementalArmour"); pct > 0 {
+		s[key+"BannerElementalArmour"] = math.Floor(armour * pct / 100)
+		s[key+"BannerExtraDeflection"] = math.Floor(evasion * a.owner.bonus("BannerDeflection") / 100)
+	}
+	if pct := a.owner.bonus("BannerExposure"); pct > 0 {
+		s[key+"BannerExposurePct"] = math.Floor(armour/1000) * pct
 	}
 }
 

@@ -104,7 +104,10 @@ func (p *rotationPlan) prepareCombatSupports(m build.Model, r *calculation.Resul
 	f := p.fight
 	for _, g := range p.groups {
 		f.setupCosts(g, r)
-		if g.bonus("CostAsWard") > 0 {
+		if g.series != nil && g.series.id == "SiphoningStrikePlayer" {
+			f.gems.track = true
+		}
+		if g.bonus("CostAsWard")+g.bonus("MaxWardCostPct") > 0 {
 			f.rewards.wardSupport = true
 			f.chainState.capacity = r.Stats["MaxRunicWard"]
 			f.chainState.regen = r.Stats["RunicWardRegen"]

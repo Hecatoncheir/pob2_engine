@@ -17,6 +17,9 @@ import (
 )
 
 type damageGroup struct {
+	sacrament                       *native.BleedSeries
+	offering                        *offeringState
+	fate                            *minionFate
 	events                          []*gemTrigger
 	rite                            *gemRite
 	mysticMore                      float64
@@ -213,6 +216,7 @@ func estimateHeavyStun(m build.Model, s map[string]float64) {
 }
 
 type rotationPlan struct {
+	hexes                   map[string]bool
 	fight                   *fight
 	groups, manual, summons []*damageGroup
 }
@@ -225,7 +229,10 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 	if g.Gems[0].ID == expressionGem {
 		return nil
 	}
-	if _, ok := utilityAction(g.Gems[0].ID); ok {
+	if chain, ok := utilityAction(g.Gems[0].ID); ok {
+		if knownCurse(chain.Root) {
+			p.collectHex(m, r, target, index, chain.Root)
+		}
 		return nil
 	}
 	if skill := clientmeta.ChargeAction(g.Gems[0].ID); skill.Kind == "freeze" {
@@ -260,6 +267,14 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 	part, ok, err := c.evaluateGroup(ctx, m, r, target, index)
 	if err != nil || !ok || g.ExcludeFromDPS {
 		return err
+	}
+	if part.damage.Stats["FieldLevel"] > 0 {
+		p.addField(m, r, &part)
+		return nil
+	}
+	if part.damage.Stats["GrantedEventLevel"] > 0 {
+		p.addGranted(m, r, &part)
+		return nil
 	}
 	part.triggerAttempt()
 	if part.id == weaverID && part.damage.Stats["SequenceReady"] > 0 {
@@ -359,6 +374,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	if delay := r.Stats["RotationDisabledSeconds"]; delay > 0 {
 		p.fight.until(min(delay, p.fight.seconds))
 	}
+	p.trackDecay()
 	p.fight.run(p.manual, p.summons, seconds)
 	if p.fight.steps >= eventLimit {
 		warn(r, "rotation", "Превышен предел числа событий. Сократите длительность боя.")
@@ -395,7 +411,7 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		appendSkillIssues(r, skill, index)
 	}
 	g := damageGroup{index: index, id: m.Groups[index-1].Gems[0].ID, damage: native.SkillDamage{Target: target, Stats: skill.Stats, Mods: skill.Modifiers}}
-	if skill.Stats["SequenceReady"] > 0 {
+	if skill.Stats["FieldLevel"] > 0 || skill.Stats["SequenceReady"] > 0 || skill.Stats["GrantedEventLevel"] > 0 {
 		return g, true, nil
 	}
 	if hits, ok := skill.Stats["HeraldHits"]; ok {
@@ -591,7 +607,7 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 
 func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	if g.rite != nil {
-		return native.Contribution{}
+		return g.riteDamage(s)
 	}
 	if g.actor != nil {
 		return g.actor.contribution(g.weight, s["RotationSeconds"])
@@ -635,6 +651,7 @@ func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contri
 	var common native.Contribution
 	for i, g := range groups {
 		p := g.contribution(s)
+		g.addFateDamage(s, &p)
 		if g.special != nil && g.special.gasDPS > best["gas"].value {
 			best["gas"] = strongest{i, g.special.gasDPS}
 		}
@@ -667,6 +684,8 @@ func (g *damageGroup) reportControl(s map[string]float64, hits float64) {
 
 func (g *damageGroup) applyBleeding(p *native.Contribution, s map[string]float64) {
 	switch {
+	case g.sacrament != nil:
+		p.Bleed = g.sacrament.Mean(s["RotationSeconds"])
 	case g.drill != nil:
 		p.Bleed = g.drill.report(s, g.index)
 		return
@@ -740,9 +759,15 @@ func (p *rotationPlan) scheduleDamage(ctx context.Context, c *Calculator, m buil
 	part.support.dazzle = part.bonus("ConsumeDaze") > 0
 	part.prepareUses()
 	part.prepareSeals()
+	p.planFate(m, r, &part)
 	p.setIndependent(&part)
 	if part.rite != nil || part.damage.Stats["CoreSeconds"] > 0 {
 		p.fight.independent = true
+	}
+	p.prepareOfferingTarget(r, &part)
+	part.prepareSacrifice(r)
+	if part.rite != nil && part.rite.id == extraction {
+		part.prepareExtraction(m, r)
 	}
 	part.prepareDot(m, r)
 	if part.series != nil && part.series.id == "EarthshatterPlayer" {
@@ -762,7 +787,7 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 	}
 	g.charge = clientmeta.ChargeAction(g.id)
 	g.variant = m.Groups[index-1].Gems[0].StatSet
-	if g.charge.Kind == "shock" && target.Shocked {
+	if g.charge.Kind == "shock" && target.Shocked && g.variant == 2 {
 		warn(r, fmt.Sprintf("gem.%d.charge", index), "Предполагается повторное наложение шока перед каждым вытягивающим ударом.")
 	}
 	if v, ok := clientmeta.Summon(g.id); ok {

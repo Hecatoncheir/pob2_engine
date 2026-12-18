@@ -112,7 +112,7 @@ func (a *specialAttack) finish(s map[string]float64, seconds float64) {
 		a.sniper(seconds)
 		replaced = a.count
 	case "rage":
-		if a.count > 0 {
+		if a.count > 0 && a.group.ordinaryDamage() > 0 {
 			a.reaver(s, seconds)
 			end = a.start
 		}
@@ -130,7 +130,7 @@ func (a *specialAttack) brute(seconds float64) {
 	g := a.group
 	rate := g.damage.Stats["MinionAttackRate"]
 	n := g.damage.Stats["MinionCount"]
-	if rate <= 0 || a.rule.CooldownMS <= 0 {
+	if rate <= 0 || a.rule.CooldownMS <= 0 || g.ordinaryDamage() == 0 {
 		return
 	}
 	delay := max(1/rate, a.rule.CooldownMS/1000/max(.01, g.damage.Mods.Resolve("MinionCooldown", nil).Apply(1, modifier.Exact)))
@@ -189,6 +189,9 @@ func (a *specialAttack) reaver(s map[string]float64, seconds float64) {
 	until := a.group.aliveUntil(seconds)
 	for t := a.start; t < until; {
 		rate := speed * (100 + initial + a.rule.SpeedPerRage*rage) / (100 + initial)
+		if start := stats["MinionUndyingStart"]; start > 0 && t >= start {
+			rate *= 1 + a.group.bonus("LastGaspSpeed")/100
+		}
 		end := min(until, t+1/rate)
 		if rage >= rule.RageLimit {
 			end = until

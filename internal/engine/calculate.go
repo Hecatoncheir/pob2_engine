@@ -120,6 +120,7 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 		return r, nil, err
 	}
 	c.applySkillPassives(m, &r, tree, kind, encounter)
+	applySupportParameters(m, &r)
 	applyArcaneEffect(r.Modifiers)
 	umbralSouls(m, &r)
 	resourcePassives(m, &r)
@@ -129,6 +130,9 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	swapAilmentChance(&r)
 	applyManaBonuses(&r)
 	conduit(m, &r)
+	if drain := r.Stats["ScalesManaDrain"]; drain > 0 {
+		r.Stats["ManaLossPerSecond"] += drain
+	}
 	shieldThresholds(&r)
 	passiveStats(&r)
 	chosenPassives(m, &r)
@@ -143,6 +147,9 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
 	applyCombatTiming(m, &r)
+	if r.Stats["GrantedEventLevel"] > 0 {
+		prepareHit(&r, kind, encounter, valid)
+	}
 	if r.Stats["ChainAttack"] > 0 {
 		prepareHit(&r, kind, encounter, valid)
 		finishSequence(m, &r)
@@ -181,7 +188,7 @@ func (c *Calculator) applySkillPassives(m build.Model, r *calculation.Result, tr
 	closeProjectile(m, r, kind)
 	addCharacterStats(r, tree)
 	c.grantedSkills(m, r, tree.Nodes)
-	if encounter.Conditions["dagger"] || r.Modifiers.Resolve("KalguurGrant", nil).Known {
+	if encounter.Conditions["dagger"] || r.Modifiers.Resolve("KalguurGrant", nil).Known || r.Modifiers.Resolve("MaxWardCostPct", nil).Known {
 		bladeProperties(r)
 	}
 	c.linkedSkill(m, r)
@@ -682,7 +689,7 @@ func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill buil
 	if element := addVolatileCore(m, r, skill, source); element != "" {
 		return element
 	}
-	if prepareRiteBase(r, skill, source) {
+	if c.prepareGrantedHit(m, r, skill, source) || prepareRiteBase(r, skill, source) || fieldSkill(r, skill, source) {
 		return ""
 	}
 	if c.prepareSequence(m, r, skill, source) {
@@ -704,6 +711,10 @@ func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill buil
 	if attacks := clientmeta.Attacks(skill.ID); len(attacks) > 0 {
 		return c.addAttack(m, r, source, skill, attacks)
 	}
+	return c.directSpell(r, skill, source, i)
+}
+
+func (c *Calculator) directSpell(r *calculation.Result, skill build.Gem, source string, i int) string {
 	switch skill.ID {
 	case remnantsID:
 		return ""

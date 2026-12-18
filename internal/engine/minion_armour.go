@@ -90,21 +90,24 @@ func (g *damageGroup) basicMinionDPS(seconds, end, replaced float64) minionDamag
 	var d minionDamage
 	s := g.damage.Stats
 	rate := s["MinionAttackRate"] * s["MinionCount"]
-	if seconds <= 0 || end <= 0 {
+	if seconds <= 0 || end <= 0 || g.ordinaryDamage() == 0 {
 		return d
 	}
 	if g.presence != nil {
 		active := g.presence.duration(0, end)
+		if start := s["MinionUndyingStart"]; start > 0 && start < end {
+			active += g.presence.duration(start, end) * g.bonus("LastGaspSpeed") / 100
+		}
 		weight := max(0, s["MinionWeight"]*s["MinionAttackRate"]-replaced/end)
 		d.gainChaos(g, active*weight/seconds)
 	}
 	if g.minions == nil {
-		d.add(g.damage.Target, max(0, s["MinionDPS"]*end-g.minionHit(g.damage.Target, 1)*replaced)/seconds, 0)
+		d.add(g.damage.Target, max(0, s["MinionDPS"]*(end+g.lastGaspBonus(0, end))-g.minionHit(g.damage.Target, 1)*replaced)*g.offeringWeight(0, end)/seconds, 0)
 		return d
 	}
 	rate = max(0, rate-replaced/end)
 	g.intervals(0, end, func(t native.Target, from, to float64) {
-		d.add(t, g.minionHit(t, 1)*rate*(to-from)/seconds, 0)
+		d.add(t, g.minionHit(t, 1)*rate*(to-from+g.lastGaspBonus(from, to))*g.offeringWeight(from, to)/seconds, 0)
 	})
 	return d
 }

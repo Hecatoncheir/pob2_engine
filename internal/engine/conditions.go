@@ -68,10 +68,23 @@ func addTextModifiers(text, prefix string, r *calculation.Result) {
 	}
 }
 
+func grantedAttackKind(m build.Model, r *calculation.Result, a clientmeta.Action) string {
+	if !validConditions(m, r, true) {
+		return ""
+	}
+	if a.Has("Projectile") {
+		return "projectileAttack"
+	}
+	return "melee"
+}
+
 func hitConditions(m build.Model, r *calculation.Result) string {
 	addTextModifiers(m.Config["customMods"].Value, "config.customMods", r)
 	if m.Config["disablePartyAura"].Value != "true" {
 		addTextModifiers(m.PartyAura, "party.aura", r)
+	}
+	if c, ok := grantedAction(primaryGem(m).ID); ok && c.Root.Kind == "attack" {
+		return grantedAttackKind(m, r, c.Root)
 	}
 	attacks := clientmeta.Attacks(primaryGem(m).ID)
 	_, _, linked := clientmeta.LinkedAttack(primaryGem(m).ID)
@@ -248,10 +261,8 @@ func recordHitRate(r *calculation.Result, result *native.Damage, attack, valid b
 }
 
 func prepareHit(r *calculation.Result, kind string, encounter native.Encounter, valid bool) (float64, bool) {
-	if r.Modifiers.Resolve("AreaHit", nil).Base > 0 {
-		if a := r.Modifiers.Resolve("AttackArea", nil); a.Known {
-			r.Stats["AttackAreaPct"] = a.Increased
-		}
+	if a := r.Modifiers.Resolve("AttackArea", nil); a.Known && r.Modifiers.Resolve("AreaHit", nil).Base > 0 {
+		r.Stats["AttackAreaPct"] = a.Increased
 	}
 	chance := 100.0
 	attack := kind == "herald" || kind == "melee" || kind == "projectileAttack"

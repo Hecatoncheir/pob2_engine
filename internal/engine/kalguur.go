@@ -45,7 +45,7 @@ func chosenKalguur(m build.Model, r *calculation.Result) int {
 	r.Stats["WardCostFactor"] = 100 / (100 + cost)
 	if skill.ID == "AscendancyMetaRemnantsOfKalguurPlayer" {
 		remnantSources(m, r, skill)
-	} else if skill.ID != "AscendancyFragmentsOfThePastPlayer" {
+	} else if skill.ID != "AscendancyFragmentsOfThePastPlayer" && skill.ID != "AscendancyLeylinesPlayer" {
 		warn(r, "tree.kalguur", "Убран резерв выбранного умения кузницы. Для его активных эффектов пока нет полного расчёта.")
 	}
 	return chosen
@@ -59,5 +59,4 @@ func remnantSources(m build.Model, r *calculation.Result, p clientmeta.Part) {
 	s["WardRemnantCooldown"] = p.Stats["ward_remnants_spawn_remnant_on_immobilise_cooldown_ms"] / 1000
 	kills := math.Floor(configured(m, "rotationSeconds", 10) * configured(m, "trapKillsPerSecond", 0))
 	s["ExpectedWardRemnantsOnKill"] = kills * s["WardRemnantOnKillPct"] / 100
-	assumption(r, "tree.kalguur", "Реликты Калгуура не резервируют дух. Рассчитано ожидаемое число сгустков от убийств. Подбор и переполнение барьера не моделируются.")
 }

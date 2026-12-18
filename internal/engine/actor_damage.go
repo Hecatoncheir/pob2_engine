@@ -47,7 +47,7 @@ func (c *creature) newHit(m build.Model, g *damageGroup, skill clientmeta.Creatu
 	if chance == 0 && len(skill.Factors) == 0 {
 		chance = 5
 	}
-	h.chance = min(100, max(0, configured(m, "minionCritChance", chance)))
+	h.chance = min(100, max(0, mods.Resolve("MinionCritChance", nil).Apply(configured(m, "minionCritChance", chance), modifier.Exact)))
 	h.bonus = mods.Resolve("MinionCritBonus", nil).Apply(clientmeta.Combat().MonsterCritBonus+clientmeta.Summons().CritBonus+skill.Stats["base_critical_strike_multiplier_+"], modifier.Exact)
 	speed, ms := "MinionAttackSpeed", c.profile.AttackMS
 	if len(skill.Factors) > 0 {
