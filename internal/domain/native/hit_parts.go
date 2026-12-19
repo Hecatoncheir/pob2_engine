@@ -7,6 +7,8 @@ func (p HitParts) Total() float64 {
 	return p[physical] + p[fire] + p[cold] + p[lightning] + p[chaos]
 }
 
+func (p HitParts) Chaos() float64 { return p[chaos] }
+
 func (p HitParts) Physical() float64 { return p[physical] }
 
 func (p *HitParts) Add(element string, value float64) {

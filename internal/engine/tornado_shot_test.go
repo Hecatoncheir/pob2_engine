@@ -2,7 +2,6 @@ package engine
 
 import (
 	"math"
-	"strings"
 	"testing"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -47,12 +46,8 @@ func TestTornadoShotHitLimitAndQuality(t *testing.T) {
 	if math.Abs(quality.Stats["FullDotDPS"]-base.Stats["FullDotDPS"]) > 1e-8 {
 		t.Fatal("Качество влияет на копии, а не на периодический урон")
 	}
-	for _, issue := range quality.Issues {
-		if issue.Code == "unsupported" && strings.HasSuffix(issue.Path, ".quality") {
-			return
-		}
-	}
-	t.Fatal("Неучтённое качество скопированных снарядов должно сохранять предупреждение")
+	checkValues(t, quality, map[string]float64{"VortexCopiedDamagePct": -36, "VortexRings": 6, "VortexExternalAbsorbed": 6})
+	checkVortexSource(t, quality.Issues)
 }
 
 func TestVortexTrajectory(t *testing.T) {

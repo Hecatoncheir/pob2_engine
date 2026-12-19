@@ -6,7 +6,7 @@ import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from gems import Client, extra_skill
+from gems import Client, add, extra_skill
 from support_scenarios import report, with_conditions
 
 # Условия до и после меняют только указанное событие. Для вихря исходный
@@ -66,7 +66,14 @@ def verify(client, doc, key):
         raise ValueError((key, old, new))
     if field != "aimVortex" and new < old:
         raise ValueError((key, "Ожидался рост урона", old, new))
+    if key in {"BlazingVortex", "TornadoShot"}:
+        verify_vortex(client, doc, key, after)
+    if key == "MountedCharge":
+        verify_ride(client, doc)
+    if key == "KineticOverload":
+        verify_kinetic(client, doc, before, after)
     if key == "WhispersOfTheDamned":
+        verify_whispers(client, doc)
         loss = after["WhispersLifeLostPerOtherTarget"]
         if loss <= 0 or not math.isclose(2 * loss, after["WhispersLifeLostTotal"]):
             raise ValueError("Нарушена передача потери здоровья двум другим целям")
@@ -80,6 +87,100 @@ def elapsed(client, doc, seconds):
     if issues or not all(map(math.isfinite, stats.values())):
         raise ValueError((seconds, issues))
     return stats
+
+
+def verify_ride(client, doc):
+    with_conditions(doc, {"supportChannelSeconds": 3, "mountedObstacle": False, "mountedTargetDistance": 4})
+    straight = elapsed(client, doc, 10)
+    with_conditions(doc, {"mountedTurnDistance": 8})
+    back = elapsed(client, doc, 10)
+    if straight["MountedContacts"] != 1 or back["MountedContacts"] != 2:
+        raise ValueError("Удар на обратном пути требует повторного входа в область")
+    if not math.isclose(back["FullDPS"], 2 * straight["FullDPS"]) or back["RotationManaSpent"] != 21:
+        raise ValueError("Повторное столкновение меняет число ударов, расход один за поездку")
+    if back["MountedAllyAuraSeconds"] <= straight["MountedAllyAuraSeconds"]:
+        raise ValueError("Не учтено действие знамени у союзника после остановки")
+    with_conditions(doc, {"initialGlory": 99})
+    if elapsed(client, doc, 10).get("MountedBannersPlaced", 0):
+        raise ValueError("Без полной славы установлено знамя")
+
+
+def verify_vortex(client, doc, key, single):
+    fire = key == "BlazingVortex"
+    with_conditions(doc, {"vortexPathCount": 3})
+    chain = elapsed(client, doc, 10)
+    if chain["VortexRings"] != (9 if fire else 6) or chain["VortexProjectiles"] != (45 if fire else 18):
+        raise ValueError("Нарушена повторная передача копий между вихрями")
+    if chain["VortexShotsAtTarget"] != single["VortexShotsAtTarget"]:
+        raise ValueError("Копии из кольца не должны все поражать основную цель")
+    with_conditions(doc, {"vortexCopyDistance": 6})
+    edge = elapsed(client, doc, 10)
+    with_conditions(doc, {"vortexCopyDistance": 6.01})
+    far = elapsed(client, doc, 10)
+    if edge["FullHitDPS"] <= far["FullHitDPS"] or far["VortexOutOfRange"] != chain["VortexShotsAtTarget"]:
+        raise ValueError("Неверная граница дальности копии")
+    with_conditions(doc, {"aimVortex": False, "vortexCopyDistance": 0, "vortexPathCount": 1,
+                          "vortexProjectilesPerSecond": 2, "vortexProjectileGroup": 2})
+    external = elapsed(client, doc, 10)
+    with_conditions(doc, {"vortexProjectileGroup": 1})
+    missing, issues = report(client, doc)
+    if "missing" not in issues or missing["FullHitDPS"] >= external["FullHitDPS"]:
+        raise ValueError("Без подходящей атаки нельзя приписывать урон внешним снарядам")
+    for field in ("RotationManaSpent", "Group2Uses", "VortexExternalAbsorbed"):
+        if external[field] != missing[field]:
+            raise ValueError(("Источник изменил расход или число выстрелов", field))
+
+
+def verify_kinetic(client, doc, before, after):
+    if before.get("EnemyLightStuns", 0) or before.get("Group1Strikes", 0):
+        raise ValueError("За пределами конуса возникло попадание")
+    if after["Group1Strikes"] != 8 or after["KineticLightStuns"] != 8:
+        raise ValueError("На границе конуса нужна одна волна с оглушением за удержание")
+    with_conditions(doc, {"enemyPower": 20})
+    extra_skill(doc, "Metadata/Items/Gems/SkillGemCastOnMeleeStun")
+    group = doc.findall(".//Skill")[-1]
+    group.find("Gem").set("level", "8")
+    add(group, {"id": "Metadata/Items/Gem/SkillGemFireball", "levels": [10]})
+    low, high = elapsed(client, doc, 3.4), elapsed(client, doc, 3.5)
+    if low["TriggerEnergyGained"] != 80 or low.get("TriggeredCasts", 0):
+        raise ValueError("Чары сработали до третьего лёгкого оглушения")
+    if high["TriggerEnergyGained"] != 120 or high["TriggeredCasts"] != 1 or high["RotationManaSpent"] != 35:
+        raise ValueError("Проверьте порог энергии и расход маны вложенных чар")
+    with_conditions(doc, {"enemyHeavyStunThreshold": 1})
+    heavy = elapsed(client, doc, 3.5)
+    if heavy["TriggerEnergyGained"] != 600 or heavy.get("KineticLightStuns", 0):
+        raise ValueError("Тяжёлое оглушение должно заменять лёгкое")
+    with_conditions(doc, {"meleeHeavyStunsPerSecond": 0})
+    if elapsed(client, doc, 3.5).get("TriggerEnergyGained", 0):
+        raise ValueError("Явное нулевое значение частоты оглушений проигнорировано")
+
+
+def verify_whispers(client, doc):
+    gem = doc.find(".//Gem")
+    base = elapsed(client, doc, 10)
+    gem.set("quality", "20")
+    quality = elapsed(client, doc, 10)
+    if quality["WhispersGainPct"] - base["WhispersGainPct"] != 10 or quality["FullDPS"] <= base["FullDPS"]:
+        raise ValueError("Качество клича должно увеличивать дополнительный урон хаосом")
+    gem.set("quality", "0")
+    skills = doc.find(".//SkillSet")
+    skills.remove(skills.findall("Skill")[-1])
+    extra_skill(doc, "Metadata/Items/Gems/SkillGemContagion")
+    full = elapsed(client, doc, 10)
+    if full.get("WhispersHitLifeLostPerOtherTarget", 0) or not math.isclose(
+        full["WhispersDotLifeLostPerOtherTarget"], full["FullDotDPS"] * 10 * 0.175
+    ):
+        raise ValueError("Инфекция должна передавать только постепенный урон хаосом")
+    with_conditions(doc, {"whispersLinkedLife": 5})
+    linked = elapsed(client, doc, 10)
+    if linked["WhispersLinkedDeaths"] != 2 or linked["WhispersLifeLostTotal"] != 10:
+        raise ValueError("Потери превысили здоровье связанных целей")
+    with_conditions(doc, {"whispersLinkedLife": 200, "enemyFinalLife": 15})
+    primary = elapsed(client, doc, 10)
+    if not math.isclose(primary["WhispersLifeLostTotal"], 2 * 15 * 0.175):
+        raise ValueError("Передача продолжилась после гибели основной цели")
+    if linked["FullDPS"] != full["FullDPS"] or primary["FullDPS"] != full["FullDPS"]:
+        raise ValueError("Потеря здоровья соседей изменила урон по основной цели")
 
 
 def verify_agony(client, doc):

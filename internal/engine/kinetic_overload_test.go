@@ -354,3 +354,58 @@ func TestKineticConeAndRest(t *testing.T) {
 		}
 	}
 }
+
+func TestKineticStunEnergy(t *testing.T) {
+	w, m, _ := boltBuild(t)
+	const wave = "Metadata/Items/Gems/SkillGemKineticOverload"
+	const meta = "Metadata/Items/Gems/SkillGemCastOnMeleeStun"
+	const spell = "Metadata/Items/Gem/SkillGemFireball"
+	spells, _ := rotationModel(t)
+	w.Gems = append(spells.Gems, gem{ID: wave}, gem{ID: meta})
+	m.Groups = []build.Group{boltGroup(wave), boltGroup(meta)}
+	m.Groups[1].Gems = []build.Gem{{ID: meta, Level: 8, Enabled: true}, {ID: spell, Level: 10, Enabled: true}}
+	m.Config = map[string]build.ConfigValue{
+		"campaignSpirit": {Value: "100"}, "enemyPower": {Value: "20"},
+		"incomingInterval": {Value: "1"}, "physicalHit": {Value: "20"},
+		"supportChannelSeconds": {Value: "1.1"}, "rotationSeconds": {Value: "3.5"},
+	}
+	for _, level := range []int{10, 15} {
+		m.Groups[0].Gems[0] = build.Gem{ID: wave, Enabled: true, Level: level}
+		checkValues(t, modelResult(t, w, m), map[string]float64{"KineticBlasts": 3, "KineticLightStuns": 3, "TriggerEnergyGained": 120, "TriggeredCasts": 1})
+	}
+	for _, tc := range []struct {
+		key, value    string
+		light, energy float64
+	}{
+		{"kineticTargetAngle", "31", 0, 0}, {"enemyLightStunImmune", "true", 0, 0},
+		{"enemyHeavyStunned", "true", 0, 0}, {"enemyHeavyStunThreshold", "1", 0, 600},
+		{"triggerEnergyRate", "0", 3, 0}, {"meleeStunsPerSecond", "0", 3, 0},
+		{"meleeHeavyStunsPerSecond", "0", 3, 120}, {"unblockable", "true", 0, 0},
+	} {
+		m.Config[tc.key] = build.ConfigValue{Value: tc.value}
+		r := modelResult(t, w, m)
+		if r.Stats["KineticLightStuns"] != tc.light || math.Abs(r.Stats["TriggerEnergyGained"]-tc.energy) > 1e-8 {
+			t.Errorf("%s: оглушения %g, энергия %g", tc.key, r.Stats["KineticLightStuns"], r.Stats["TriggerEnergyGained"])
+		}
+		delete(m.Config, tc.key)
+	}
+}
+
+func TestLightStunRestrictions(t *testing.T) {
+	stats := map[string]float64{"AlwaysLightStun": 1}
+	g := &damageGroup{damage: native.SkillDamage{Stats: stats}}
+	f := fight{}
+	f.gems.stats = map[string]float64{}
+	for _, key := range []string{"CannotStun", "CanPin"} {
+		stats[key] = 1
+		f.stunOnHit(g)
+		delete(stats, key)
+	}
+	stats["HitChance"] = 0
+	f.stunOnHit(g)
+	stats["HitChance"] = 100
+	f.stunOnHit(g)
+	if f.gems.stats["EnemyLightStuns"] != 1 {
+		t.Fatal(f.gems.stats)
+	}
+}

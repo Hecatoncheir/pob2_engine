@@ -134,6 +134,9 @@ func (p *rotationPlan) addGuard(m build.Model, r *calculation.Result, v *granted
 	if configured(m, "incomingInterval", 0) <= 0 {
 		diagnostic(r, "info", "guard", "Ответы возникают только на входящие удары. Для серии укажите урон противника и интервал между ударами.")
 	}
+	if v.part.part.Has("always_light_stun") {
+		v.hit.damage.Stats["AlwaysLightStun"] = 1
+	}
 	h.setupGuard(r.Stats)
 	p.fight.gems.guard = h
 	p.groups = append(p.groups, v.hit)
@@ -180,7 +183,7 @@ func (f *fight) guardHit(d *sharedDefence) bool {
 	s := d.stats
 	s["ActiveBlocks"]++
 	f.mountainBlock(h.hit)
-	if h.heavyStun(s, f.now) || h.distance > h.rangeM {
+	if h.stunWithBanner(s, f.now, f.mounted) || h.distance > h.rangeM {
 		return true
 	}
 	h.nextBlock = f.now + max(h.part.value("base_minimum_channel_time_ms")/1000, h.action.Timing(h.part.level).Base)
@@ -194,6 +197,10 @@ func (f *fight) guardHit(d *sharedDefence) bool {
 }
 
 func (h *activeGuardState) heavyStun(s map[string]float64, now float64) bool {
+	return h.stunWithBanner(s, now, mountedAura{})
+}
+
+func (h *activeGuardState) stunWithBanner(s map[string]float64, now float64, aura mountedAura) bool {
 	if h.threshold <= 0 {
 		return false
 	}
@@ -201,7 +208,7 @@ func (h *activeGuardState) heavyStun(s map[string]float64, now float64) bool {
 	if !h.projectile {
 		impact *= 1.33
 	}
-	s["GuardStunBuildupPct"] += impact * (100 - s["EvadeChance"]) / h.threshold
+	s["GuardStunBuildupPct"] += impact * (100 - s["EvadeChance"]) / (h.threshold * aura.thresholdFactor(now))
 	if s["GuardStunBuildupPct"] < 100 {
 		return false
 	}

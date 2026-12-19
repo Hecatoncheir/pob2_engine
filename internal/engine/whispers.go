@@ -1,18 +1,20 @@
 package engine
 
 import (
+	"maps"
+	"math"
+	"slices"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
-	"maps"
-	"math"
-	"slices"
 )
 
 const whispersAction = "WhispersOfTheDamnedPlayer"
 
 type whispersState struct {
+	series                      *whisperSeries
 	until, share, others, power float64
 	remaining                   int
 	active                      map[*damageGroup]float64
@@ -25,7 +27,7 @@ func whispersStats(r *calculation.Result, a clientmeta.Action, g build.Gem, sour
 	s["WhispersGainPct"] = p.Value(g.Level, gain) + a.QualityBonus(g.Quality, gain)
 	s["WhispersSeconds"] = r.Modifiers.Resolve("Duration", nil).Apply((p.Value(g.Level, "base_skill_effect_duration")+r.Modifiers.Resolve("DurationMs", nil).Base)/1000, modifier.Exact)
 	assumption(r, source+".targets", "В области клича находятся цель и указанные рядом враги. Мощь берётся из условий клича или из мощности цели. Повторный клич заменяет усиление. Потери здоровья других целей показаны отдельно от урона по основной.")
-	warn(r, source+".share", "Для связанных целей учтены попадания. Передача постепенного урона хаосом и последовательность гибели связанных врагов не моделируются.")
+	assumption(r, source+".share", "Атаки направлены на основную цель. Остальные враги имеют одинаковое здоровье и теряют его только через связь. Потеря здоровья не передаётся повторно. Без значения здоровья цель считается живой до конца боя. Средний постепенный урон распределён по времени действия эффектов.")
 }
 
 func (p *rotationPlan) prepareWhispers(m build.Model, r *calculation.Result) {
@@ -35,6 +37,9 @@ func (p *rotationPlan) prepareWhispers(m build.Model, r *calculation.Result) {
 		}
 		w := &p.fight.whispers
 		w.others = math.Floor(configured(m, "nearbyEnemies", 0))
+		if w.others > 0 {
+			w.series = newWhisperSeries(m, r.Stats, p.fight.seconds, w.others)
+		}
 		w.power = p.fight.cry.power
 		if _, ok := m.Config["warcryPower"]; !ok {
 			w.power = max(w.power, configured(m, "enemyPower", 1))
@@ -75,6 +80,9 @@ func (f *fight) whisper(g *damageGroup) {
 	w.until = f.now + g.damage.Stats["WhispersSeconds"]
 	penalty := max(a.value("dark_whispers_cry_damage_shared_per_affected_target_+%_final_min"), (w.others+1)*a.value("dark_whispers_cry_damage_shared_per_affected_target_+%_final"))
 	w.share = a.value("dark_whispers_cry_share_%_damage") * (1 + penalty/100) / 100
+	if w.series != nil {
+		w.series.link(f.now, w.until, w.share)
+	}
 	f.gems.stats["WhispersSharePct"] = 100 * w.share
 	f.gems.stats["WhispersGranted"] += float64(w.remaining)
 }
@@ -94,17 +102,4 @@ func (f *fight) empowerWhispers(g *damageGroup, factor float64) {
 	}
 	g.conduitWeight += g.whisperGain * factor
 	g.damage = withChaos(g.damage, g.whisperGain)
-}
-
-func (f *fight) shareWhispers(g *damageGroup) {
-	w := &f.whispers
-	if f.now >= w.until || w.others <= 0 {
-		return
-	}
-	lost := g.damage.ChaosOnHit() * g.damage.ExpectedHits() * w.share
-	if g.damage.Target.Shocked {
-		lost *= 1 + clientmeta.Ailments().ShockPct/100
-	}
-	f.gems.stats["WhispersLifeLostPerOtherTarget"] += lost
-	f.gems.stats["WhispersLifeLostTotal"] += lost * w.others
 }

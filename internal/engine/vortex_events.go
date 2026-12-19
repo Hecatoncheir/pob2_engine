@@ -1,15 +1,11 @@
 package engine
 
-import (
-	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
-	"math"
-	"slices"
-)
+import "github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 
 type vortexField struct {
 	owner             *damageGroup
 	start, end, ready float64
-	contacts          int
+	contacts, lane    int
 }
 
 func (f *fight) placeVortex(g *damageGroup) {
@@ -19,6 +15,7 @@ func (f *fight) placeVortex(g *damageGroup) {
 	if at >= f.seconds || g.dot == nil || limit <= 0 {
 		return
 	}
+	volley := min(limit, max(1, int(s["VortexVolley"]+g.bonus("AdditionalProjectiles"))))
 	active := 0
 	for i := len(f.vortices) - 1; i >= 0; i-- {
 		v := f.vortices[i]
@@ -26,19 +23,26 @@ func (f *fight) placeVortex(g *damageGroup) {
 			continue
 		}
 		active++
-		if active >= limit {
+		if active+volley > limit {
 			v.end = at
 		}
 	}
-	f.gems.stats["VortexPeak"] = max(f.gems.stats["VortexPeak"], float64(min(limit, active+1)))
-	f.vortices = append(f.vortices, &vortexField{owner: g, start: at, end: at + vortexDuration(s)})
+	f.gems.stats["VortexPeak"] = max(f.gems.stats["VortexPeak"], float64(min(limit, active+volley)))
+	f.gems.add("VortexCreated", float64(volley))
+	// Ближайший к цели вихрь обрабатывается последним на пути снаряда.
+	for lane := 0; lane < volley; lane++ {
+		f.vortices = append(f.vortices, &vortexField{owner: g, start: at, end: at + s["Duration"], lane: lane})
+	}
+	f.vortexPath.start(at, s["VortexProjectilesPerSecond"])
 }
 
 // Объединяем интервалы после боя. Снаряд может досрочно завершить вихрь,
 // пока другой продолжает наносить тот же постепенный урон.
 func (f *fight) finishVortices() {
 	for _, v := range f.vortices {
-		v.owner.dot.apply(v.start, v.end-v.start, f.seconds)
+		if v.lane == 0 && f.vortexPath.distance <= v.owner.damage.Stats["VortexDamageRadius"]+timeEpsilon {
+			v.owner.dot.apply(v.start, v.end-v.start, f.seconds)
+		}
 	}
 }
 
@@ -52,9 +56,6 @@ func (v *vortexField) accept(now float64, copied, returning bool) bool {
 	s := v.owner.damage.Stats
 	v.contacts++
 	v.ready = now + s["VortexContactCooldown"]
-	if rate := s["VortexProjectilesPerSecond"]; rate > 0 {
-		v.end = min(v.end, v.start+max(0, s["VortexHitLimit"]-float64(v.contacts))/rate)
-	}
 	if float64(v.contacts) >= s["VortexHitLimit"] {
 		v.end = now
 	}
@@ -76,30 +77,4 @@ func vortexAmmo(g *damageGroup) bool {
 		return clientmeta.HasTag(g.id, "Projectile") && !clientmeta.HasTag(g.id, "Melee")
 	}
 	return false
-}
-
-// В сквозной траектории одна копия из кольца направлена к выбранной цели.
-// Не возвращаем копию в тот же объект и не повторяем исходную атаку.
-func (f *fight) copyShot(g *damageGroup, factor float64) bool {
-	if !f.aimVortex || len(f.vortices) == 0 || !vortexAmmo(g) {
-		return false
-	}
-	copied := false
-	for _, v := range slices.Backward(f.vortices) {
-		if !v.accept(f.now, copied, false) {
-			continue
-		}
-		s := v.owner.damage.Stats
-		f.gems.add("VortexRings", 1)
-		f.gems.add("VortexProjectiles", math.Floor(s["VortexRingSize"]))
-		factor *= max(0, 1+s["VortexCopiedDamagePct"]/100)
-		copied = true
-		if v.owner.id == tornadoShotID {
-			break
-		}
-	}
-	if copied {
-		f.extraStrike(g, factor)
-	}
-	return copied
 }

@@ -2,7 +2,6 @@ package engine
 
 import (
 	"math"
-	"strings"
 	"testing"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -91,13 +90,49 @@ func TestBlazingVortexCopyLimit(t *testing.T) {
 	if math.Abs(quality.Stats["DotActiveSeconds"]-1.5) > 1e-8 || quality.Stats["VortexLimit"] != 10 || quality.Stats["VortexHitLimit"] != 3 {
 		t.Fatal("Качество увеличивает число вихрей, но не число попаданий на один вихрь", quality.Stats["DotActiveSeconds"], quality.Stats["VortexLimit"], quality.Stats["VortexHitLimit"])
 	}
-	qualityWarning := false
-	for _, issue := range quality.Issues {
-		if strings.HasSuffix(issue.Path, ".quality") && issue.Code == "unsupported" {
-			qualityWarning = true
+	checkValues(t, quality, map[string]float64{"VortexPeak": 8, "VortexCreated": 8, "VortexExternalAbsorbed": 3, "VortexRings": 3})
+	checkVortexSource(t, quality.Issues)
+}
+
+func checkVortexSource(t *testing.T, issues []build.Issue) {
+	t.Helper()
+	missing := false
+	for _, issue := range issues {
+		if issue.Code == "unsupported" {
+			t.Errorf("Неподдержанное свойство: %v", issue)
+		}
+		if issue.Code == "missing" && issue.Path == "config.vortexProjectileGroup" {
+			missing = true
 		}
 	}
-	if !qualityWarning {
-		t.Fatal("Пока предел одновременных вихрей не моделируется, качество должно оставаться неподдерживаемым")
+	if !missing {
+		t.Fatal("У внешнего потока нет источника урона", issues)
 	}
+}
+
+func TestVortexExternalAndChain(t *testing.T) {
+	w, m := arrowModel(t, "BlazingVortex", "PoisonBurstArrow")
+	m.Config["enemyArmour"] = build.ConfigValue{Value: "0"}
+	m.Config["rotationSeconds"] = build.ConfigValue{Value: "4"}
+	m.Config["vortexProjectilesPerSecond"] = build.ConfigValue{Value: "2"}
+	noSource := modelResult(t, w, m)
+	m.Config["vortexProjectileGroup"] = build.ConfigValue{Value: "2"}
+	single := modelResult(t, w, m)
+	m.Config["vortexPathCount"] = build.ConfigValue{Value: "3"}
+	chain := modelResult(t, w, m)
+	checkValues(t, chain, map[string]float64{
+		"VortexRings": 9, "VortexProjectiles": 45, "VortexShotsAtTarget": 3, "VortexRecopies": 6, "VortexPeak": 8,
+		"Group2Uses": single.Stats["Group2Uses"], "RotationManaSpent": noSource.Stats["RotationManaSpent"],
+	})
+	// При 20% штрафа два лишних копирования оставляют 64% урона внешней атаки.
+	base := noSource.Stats["FullHitDPS"]
+	if single.Stats["FullHitDPS"] <= base || math.Abs(chain.Stats["FullHitDPS"]-base-.64*(single.Stats["FullHitDPS"]-base)) > 1e-8 {
+		t.Fatal(base, single.Stats["FullHitDPS"], chain.Stats["FullHitDPS"])
+	}
+	m.Config["vortexCopyDistance"] = build.ConfigValue{Value: "6"}
+	edge := modelResult(t, w, m)
+	checkValues(t, edge, map[string]float64{"FullHitDPS": chain.Stats["FullHitDPS"], "FullDotDPS": 0})
+	m.Config["vortexCopyDistance"] = build.ConfigValue{Value: "6.01"}
+	far := modelResult(t, w, m)
+	checkValues(t, far, map[string]float64{"VortexOutOfRange": 3, "FullHitDPS": base})
 }

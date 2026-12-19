@@ -111,7 +111,7 @@ func (g *damageGroup) childPart(part clientmeta.Part, level int, extra modifier.
 	d := g.partBase()
 	d.Mods = append(d.Mods, extra...)
 	tags := []string{"Attack", "Hit", "Area"}
-	if part.ID == drawSlash || strings.HasPrefix(part.ID, "GatheringStorm") || part.ID == "TempestBellShockwavePlayer" {
+	if part.Has("attack_is_melee_override") || part.ID == drawSlash || strings.HasPrefix(part.ID, "GatheringStorm") || part.ID == "TempestBellShockwavePlayer" {
 		tags = append(tags, "Melee")
 	}
 	a := clientmeta.Action{ID: part.ID, Kind: "attack", Parts: []clientmeta.Part{part}, Tags: tags}

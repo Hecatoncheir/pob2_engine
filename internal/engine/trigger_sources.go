@@ -59,9 +59,6 @@ func (b *triggerBank) checkEvents(m build.Model, r *calculation.Result, source s
 			missing(r, source, e.message)
 		}
 	}
-	if t.Heavy > 0 && m.Config["meleeStunsPerSecond"].Value == "" && m.Config["meleeHeavyStunsPerSecond"].Value == "" {
-		missing(r, source, "Укажите частоту обычных или сильных оглушений в ближнем бою.")
-	}
 }
 
 func (f *fight) checkIncomingEnergy(r *calculation.Result) {

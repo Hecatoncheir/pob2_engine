@@ -381,7 +381,9 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 		}
 		rapid := 0
 		if i == 0 {
-			rapid = g.openSeals(f.now, &plan) + f.unseal(g, cast)
+			if g.kinetic == nil {
+				rapid = g.openSeals(f.now, &plan) + f.unseal(g, cast)
+			}
 			plan.factor = f.ancestor(g, plan.factor)
 			g.uses++
 			f.fromCast(g)
@@ -397,6 +399,9 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 		f.finishStrike(g, strike, surges, apparition && i == 0)
 		surges = surgeCast{}
 		f.completeCry(g, i)
+		if g.kinetic != nil {
+			return
+		}
 		f.strikeRepeats(g, strike, i, rapid)
 		if !g.packFlicker.extend(&plan) {
 			break
@@ -422,7 +427,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surges surgeCast, 
 	f.aftershocks(g, plan.factor)
 	f.cascadeSupport(g, plan.factor)
 	f.seismicWaves(g, plan.factor)
-	if g.effects.echo.take(min(100, g.bonus("ReadyEcho"))/100) > 0 {
+	if g.kinetic == nil && g.effects.echo.take(min(100, g.bonus("ReadyEcho"))/100) > 0 {
 		f.strike(g, plan.factor)
 	}
 	if g.bonus("EchoForged") > 0 && clientmeta.HasTag(g.id, "Strike") {
@@ -909,9 +914,15 @@ func (f *fight) planStrikes(g *damageGroup, cast float64) {
 	if g.rageFactor > 0 && clientmeta.HasTag(g.id, "Attack") {
 		plan.factor *= g.rageFactor
 	}
-	apparition := f.apparition(g)
+	apparition := g.kinetic == nil && f.apparition(g)
 	plan.factor *= f.parry.consume(g.damage.Stats)
 	plan.factor *= f.sacrificeForSpell(g) * (1 + g.mysticMore/100)
+	// KeywordPopups, Repeating Skills. Удержание не может повторяться.
+	if g.kinetic != nil {
+		plan.repeats = 0
+		f.repeatStrikes(g, plan, cast, surges, false)
+		return
+	}
 	if repeats := int(g.bonus("SpellEchoes")); repeats > 0 {
 		plan.repeats += repeats
 	} else if g.proc.take(min(100, g.damage.Stats["EchoChance"])/100) > 0 {

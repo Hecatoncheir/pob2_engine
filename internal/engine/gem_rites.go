@@ -181,6 +181,9 @@ func (f *fight) castRite(g *damageGroup) {
 		return
 	}
 	end := f.now + cast
+	if g.rite.id == chariotAction {
+		f.ride(g, end)
+	}
 	f.until(min(end, f.seconds))
 	if f.dead || end > f.seconds+timeEpsilon {
 		return

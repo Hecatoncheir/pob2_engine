@@ -7,6 +7,11 @@ import (
 // Клиент GGG, подсказка HeavyStun. Множители физического урона и
 // ближнего боя независимы. В расчёт входит только урон попаданий.
 func (d SkillDamage) HeavyStun(hits float64, melee, projectile bool) float64 {
+	return d.HeavyStunWithBonus(hits, melee, projectile, 0)
+}
+
+// HeavyStunWithBonus добавляет временное увеличение к постоянным прибавкам.
+func (d SkillDamage) HeavyStunWithBonus(hits float64, melee, projectile bool, increased float64) float64 {
 	if hits <= 0 {
 		return 0
 	}
@@ -16,6 +21,7 @@ func (d SkillDamage) HeavyStun(hits float64, melee, projectile bool) float64 {
 	}
 	gain := hits * (1 + .5*physical)
 	inc := d.Mods.Resolve("StunBuildup", nil)
+	inc.Increased += increased
 	if melee {
 		gain *= 1.5
 		inc.Increased += d.Mods.Resolve("MeleeStunBuildup", nil).Increased

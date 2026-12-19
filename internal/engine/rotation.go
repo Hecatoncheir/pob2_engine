@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	mountedStun                     float64
 	blockHex                        *blockHex
 	payload                         *objectPayload
 	whisperGain                     float64
@@ -163,7 +164,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	plan.fight.forms.marked = m.Config["enemyMarked"].Value == "true"
 	plan.fight.openControl(m)
-	plan.fight.aimVortex = m.Config["aimVortex"].Value == "true"
+	plan.prepareVortexPath(m, &r)
 	plan.prepareWhispers(m, &r)
 	plan.fight.sacrifice = newSacrifice(m, &r)
 	plan.fight.prepareMysticism(m, r.Stats)
@@ -222,6 +223,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		plan.prepareSpectral(&r)
 	}
 	plan.fight.checkIncomingEnergy(&r)
+	plan.checkStunEnergy(&r)
 	plan.calculate(&r)
 	estimateHeavyStun(m, r.Stats)
 	clientScenarios(m, &r, events, plan.groups)
@@ -466,6 +468,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 	p.fight.triggerStorm(0, false)
 	p.reportBoltEffects(r)
 	profiles := rotation(p.groups, cycleWithReloads(p.manual, seconds), r)
+	p.fight.whispers.series.finish(profiles, r.Stats)
 	p.fight.finishLog(r, false, profiles)
 	if p.fight.independent {
 		delete(r.Stats, "CycleSeconds")
@@ -778,9 +781,9 @@ func (g *damageGroup) reportControl(s map[string]float64, hits float64) {
 		return
 	}
 	d := g.damage
-	melee := clientmeta.HasTag(g.id, "Melee")
+	melee := g.isMelee()
 	projectile := clientmeta.HasTag(g.id, "Projectile")
-	rate := g.controlRate(s, fmt.Sprintf("Group%d", g.index), hits, d.HeavyStun(hits, melee, projectile))
+	rate := g.controlRate(s, fmt.Sprintf("Group%d", g.index), hits, d.HeavyStunWithBonus(hits, melee, projectile, g.mountedStun/max(1, g.strikes)))
 	s["RotationHeavyStunPerSecond"] += rate
 	s[fmt.Sprintf("Group%dHeavyStunPerSecond", g.index)] += rate
 }

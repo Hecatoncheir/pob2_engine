@@ -56,6 +56,7 @@ func (w buffWindow) at(now float64) float64 {
 }
 
 type combatGains struct {
+	lightImmune                                                 bool
 	ash                                                         buffWindow
 	rod                                                         buffWindow
 	bloodFont, manaFont, angerFont                              buffWindow
@@ -79,6 +80,7 @@ type hitProcs struct {
 
 func (p *rotationPlan) prepareGains(m build.Model, r *calculation.Result) {
 	w := &p.fight.gains
+	w.lightImmune = m.Config["enemyLightStunImmune"].Value == "true" || m.Config["enemyHeavyStunned"].Value == "true"
 	w.threshold = configured(m, "enemyHeavyStunThreshold", 0)
 	if mult := r.Stats["EnemyStunThresholdMultiplier"]; mult > 0 {
 		w.threshold *= mult
@@ -115,9 +117,7 @@ func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 		return
 	}
 	f.loadOnKills(g)
-	if f.gains.threshold > 0 && !f.forgeHit(g) {
-		f.buildStun(g)
-	}
+	f.stunOnHit(g)
 	if g.support.procs.enabled {
 		f.hitProcs(g, prior, frozen)
 	}
@@ -184,14 +184,11 @@ func (f *fight) shockWindows(g *damageGroup, shocked bool) {
 }
 func (f *fight) buildStun(g *damageGroup) {
 	w := &f.gains
-	if g.damage.Stats["CannotStun"] > 0 || g.damage.Stats["CanPin"] > 0 {
-		return
-	}
 	if f.crushAligned(g) {
 		f.heavyStun(g)
 		return
 	}
-	w.stun += g.damage.HeavyStun(g.damage.DirectHits(), clientmeta.HasTag(g.id, "Melee"), clientmeta.HasTag(g.id, "Projectile"))
+	w.stun += g.damage.HeavyStunWithBonus(g.damage.DirectHits(), g.isMelee(), clientmeta.HasTag(g.id, "Projectile"), f.mounted.bonus(f.now))
 	if w.stun < w.threshold {
 		return
 	}

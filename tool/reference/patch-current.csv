@@ -1,12 +1,12 @@
 Умение,Условие,Было,Стало,Показатель,Ожидание,FullDPS до,FullDPS после,Коды
 RagingSpirits,fireboltHits,0,3,RagingSpiritsSummoned,9,167.75688294413644,211.6296870303831,unsupported
-TornadoShot,aimVortex,False,True,VortexRings,6,45.55366666666667,44.10781666666667,unsupported
-BlazingVortex,aimVortex,False,True,VortexRings,3,47.44366666666667,19.68083333333334,unsupported
-KineticOverload,kineticTargetAngle,31,30,KineticBlasts,8,0,4.777499999999995,unsupported
+TornadoShot,aimVortex,False,True,VortexRings,6,45.55366666666667,44.10781666666667,
+BlazingVortex,aimVortex,False,True,VortexRings,3,47.44366666666667,19.68083333333334,
+KineticOverload,kineticTargetAngle,31,30,KineticBlasts,8,0,4.777499999999995,
 Eviscerate,frenzyCharges,0,1,Group1Strikes,3,0,2.19121875,
 PerfectDraw,perfectTiming,False,True,Group1PerfectDrawSlashPlayerTriggers,4,1.4793102433281005,20.122566410179203,
-MountedCharge,mountedObstacle,False,True,MountedBannersPlaced,1,0.7959,1.8564,unsupported
-WhispersOfTheDamned,warcryPower,0,30,WhispersEmpowered,6,14.86485214664119,18.95985214664119,unsupported
+MountedCharge,mountedObstacle,False,True,MountedBannersPlaced,1,0.7959,1.8564,
+WhispersOfTheDamned,warcryPower,0,30,WhispersEmpowered,6,14.86485214664119,18.95985214664119,
 AscendancyRedbladeForge,objectStrikeRate,0,2,Group1RedbladeForgeFlarePlayerTriggers,11,0,8.22760127249647,unsupported
 BrinerotConduit,objectStrikeRate,0,1,Group1BrinerotLivingLightningZapPlayerTriggers,25,0,5.8807566513173,unsupported
 TempestOfTheMutewind,slamEventRate,0,1,Group1MutewindTempestSnowballPlayerTriggers,8,0,11.961600000000002,unsupported

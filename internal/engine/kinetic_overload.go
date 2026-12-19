@@ -31,7 +31,10 @@ func prepareKineticOverload(m build.Model, r *calculation.Result, g build.Gem, s
 		r.Modifiers.Add("AlwaysHit", modifier.Base, 1, source)
 	}
 	r.Modifiers.Add("StunBuildup", modifier.More, p.Value(g.Level, "active_skill_hit_damage_stun_multiplier_+%_final"), source)
-	warn(r, source, "Блок и накопление оглушения оценены. Лёгкое оглушение цели и повторы волны не рассчитаны.")
+	if p.Has("always_light_stun") {
+		s["AlwaysLightStun"] = 1
+	}
+	assumption(r, source, "После удержания возможна одна волна. При попадании по восприимчивой цели учитывается лёгкое оглушение, если не наступило тяжёлое. Без порога тяжёлого оглушения учитывается только лёгкое.")
 }
 
 type kineticOverload struct {
@@ -70,8 +73,12 @@ func (k *kineticOverload) begin() {
 }
 
 func (k *kineticOverload) block(now float64, s map[string]float64) {
+	k.blockWithBanner(now, s, mountedAura{})
+}
+
+func (k *kineticOverload) blockWithBanner(now float64, s map[string]float64, aura mountedAura) {
 	k.blocked, k.lastBlock = true, now
-	k.interrupted = k.guard.heavyStun(s, now)
+	k.interrupted = k.guard.stunWithBanner(s, now, aura)
 	k.buildup = s["GuardStunBuildupPct"]
 	s["KineticBlocks"]++
 }

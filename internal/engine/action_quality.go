@@ -47,6 +47,16 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	a := chains[0].Root
+	// Прибавки читаются при подготовке клича и вихрей.
+	if a.ID == whispersAction {
+		return a.Quality["dark_whispers_cry_gain_all_damage_%_as_chaos"] != 0
+	}
+	if g.ID == blazingVortexID {
+		return a.Quality["base_number_of_tornado_shots_allowed"] != 0
+	}
+	if g.ID == tornadoShotID {
+		return a.Quality["tornado_shot_projectile_damage_+%_final"] != 0
+	}
 	if a.ID == arenaBlood || a.ID == valakosChargeAction || a.ID == galvanicFieldAction {
 		return true
 	}

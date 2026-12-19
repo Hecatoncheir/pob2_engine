@@ -14,8 +14,9 @@ type combatKey struct {
 }
 
 type damageProfile struct {
-	totalDPS, impactDPS float64
-	direct, ongoing     native.HitParts
+	totalDPS, impactDPS  float64
+	poisonDPS, igniteDPS float64
+	direct, ongoing      native.HitParts
 }
 
 func scaledParts(parts native.HitParts, amount float64) native.HitParts {
@@ -48,6 +49,8 @@ func (p *damageProfile) addHits(g *damageGroup, c native.Contribution, hit, woun
 }
 
 func (p *damageProfile) addEffects(g *damageGroup, dot, bleed, poison, ignite float64) {
+	p.poisonDPS += poison
+	p.igniteDPS += ignite
 	p.ongoing.Add("Physical", bleed)
 	p.ongoing.Add("Chaos", poison)
 	if ignite > 0 {

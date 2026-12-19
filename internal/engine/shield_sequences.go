@@ -133,7 +133,7 @@ func (f *fight) shieldBlock(d *sharedDefence) bool {
 		d.stats["Parries"]++
 	}
 	if g := f.gems.guardEffects.channel; g != nil && g.kinetic != nil {
-		g.kinetic.block(f.now, d.stats)
+		g.kinetic.blockWithBanner(f.now, d.stats, f.mounted)
 		if g.kinetic.interrupted {
 			f.gems.shieldUntil = 0
 		}

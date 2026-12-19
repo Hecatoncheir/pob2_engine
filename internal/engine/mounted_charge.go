@@ -43,12 +43,12 @@ func mountedRide(m build.Model, r *calculation.Result, a clientmeta.Action, g bu
 	if m.Config["mountedObstacle"].Value == "true" {
 		s["MountedObstacle"] = 1
 	}
-	assumption(r, source, "За поездку принято одно столкновение с целью в конце удержания. Взрыв учитывается при заданном препятствии.")
-	warn(r, source+".banner", "Не рассчитаны повторные столкновения, траектория колесницы и влияние знамени на союзников.")
+	mountedBannerStats(m, r, a, g)
+	assumption(r, source, "Колесница движется по прямой. Можно задать положение цели и точку разворота. Повторный удар требует выхода из области и нового входа. Без расстояния до цели предполагается одно столкновение при завершении поездки. Препятствие означает взрыв рядом с целью.")
+	assumption(r, source+".banner", "Союзник неподвижен на линии движения. После остановки герой остаётся у знамени. Эффекты союзника показаны отдельно от урона героя.")
 }
 
 func (f *fight) finishRide(g *damageGroup) {
-	g.launchPayload(f, chariotAction, f.now)
 	if g.damage.Stats["MountedObstacle"] > 0 {
 		g.launchPayload(f, "MountedChargeExplosionPlayer", f.now)
 	}

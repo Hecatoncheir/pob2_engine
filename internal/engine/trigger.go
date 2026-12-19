@@ -22,6 +22,7 @@ type triggerBank struct {
 	capacity, gain, refund, energy, power      float64
 	external                                   float64
 	override                                   bool
+	manualLight, manualHeavy                   bool
 	generated, fired                           float64
 }
 
@@ -34,6 +35,8 @@ func (b *triggerBank) setup(m build.Model, gem build.Gem, mods modifier.List, r 
 	if t.Cap == 0 {
 		b.capacity = mods.Resolve("EnergyCapacity", nil).Apply(b.capacity, modifier.Exact)
 	}
+	b.manualLight = m.Config["meleeStunsPerSecond"].Value != ""
+	b.manualHeavy = m.Config["meleeHeavyStunsPerSecond"].Value != ""
 	b.override = m.Config["triggerEnergyRate"].Value != ""
 	b.external = configured(m, "triggerEnergyRate", b.externalRate(m))
 	source := fmt.Sprintf("gem.%d.trigger", b.index)

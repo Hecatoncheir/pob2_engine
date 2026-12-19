@@ -95,7 +95,11 @@ func (g *damageGroup) preparePayload() {
 	}
 	if chain.Root.ID == chariotAction {
 		for _, p := range chain.Root.Parts[:2] {
-			payload.attacks[p.ID] = g.childPart(p, g.rite.level, nil)
+			var extra modifier.List
+			if n := p.Value(g.rite.level, "active_skill_hit_damage_stun_multiplier_+%_final"); n != 0 {
+				extra.Add("StunBuildup", modifier.More, n, p.ID)
+			}
+			payload.attacks[p.ID] = g.childPart(p, g.rite.level, extra)
 		}
 	}
 }
