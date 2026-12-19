@@ -52,3 +52,60 @@ func TestRideSpendsGlory(t *testing.T) {
 		t.Fatal(a, b, crash.Issues)
 	}
 }
+
+func TestThrownHandAndRecall(t *testing.T) {
+	w, m := maceBuild(t)
+	w.Gems = append(w.Gems, gem{ID: brinerotID})
+	b := boltGroup(brinerotID)
+	b.Gems[0] = build.Gem{ID: brinerotID, Level: 10, Enabled: true}
+	m.Groups = append([]build.Group{b}, m.Groups...)
+	m.Config = map[string]build.ConfigValue{"rotationSeconds": {Value: "4"}, "objectProjectileRate": {Value: "2"}}
+	held := modelResult(t, w, m)
+	if held.Stats["Group2Uses"] != 0 || held.Stats["ThrownWeaponSeconds"] <= 0 {
+		t.Fatal("Удар без оружия", held.Stats["Group2Uses"])
+	}
+	m.Config["objectRecallSeconds"] = build.ConfigValue{Value: "1"}
+	recall := modelResult(t, w, m)
+	checkValues(t, recall, map[string]float64{"ThrownRecalls": 1, "ThrownWeaponSeconds": 1, "BrinerotDurabilityUsed": 1})
+	if recall.Stats["Group2Uses"] <= 0 {
+		t.Fatal("После отзыва недоступна атака", recall.Issues)
+	}
+	m.Groups = m.Groups[:1]
+	m.Slots["Weapon 2"] = 2
+	m.Config["throwOffHand"] = build.ConfigValue{Value: "true"}
+	left := modelResult(t, w, m)
+	if left.Stats["ObjectHand"] != 2 || left.Stats["WeaponPhysicalMax"] <= held.Stats["WeaponPhysicalMax"] {
+		t.Fatal("Не учтена левая рука", left.Stats["ObjectHand"], left.Stats["WeaponPhysicalMax"], held.Stats["WeaponPhysicalMax"], left.Issues)
+	}
+}
+
+func TestConduitDistinctTargets(t *testing.T) {
+	w, m := maceBuild(t)
+	w.Gems = []gem{{ID: brinerotID}}
+	m.Groups[0].Gems = []build.Gem{{ID: brinerotID, Level: 10, Enabled: true}}
+	m.Config = map[string]build.ConfigValue{"rotationSeconds": {Value: "2"}, "objectProjectileRate": {Value: "1"}}
+	one := modelResult(t, w, m)
+	m.Config["nearbyEnemies"] = build.ConfigValue{Value: "100"}
+	many := modelResult(t, w, m)
+	checkValues(t, many, map[string]float64{
+		"FullDPS": one.Stats["FullDPS"], "ConduitOtherDirectHits": 4, "ConduitChainHits": 25,
+		"ConduitOtherHitDPS": 29 * one.Stats["FullHitDPS"],
+	})
+}
+
+func TestMutewindCopyAndQuality(t *testing.T) {
+	const id = "Metadata/Items/Gems/SkillGemTempestOfTheMutewind"
+	w, m := arrowModel(t, "PoisonBurstArrow")
+	w.Gems = append(w.Gems, gem{ID: id})
+	m.Groups = append([]build.Group{{Enabled: true, Gems: []build.Gem{{ID: id, Level: 10, Enabled: true}}}}, m.Groups...)
+	m.Config = map[string]build.ConfigValue{"rotationSeconds": {Value: "4"}, "objectProjectileRate": {Value: "1"}}
+	absent := modelResult(t, w, m)
+	m.Config["objectProjectileGroup"] = build.ConfigValue{Value: "2"}
+	copy := modelResult(t, w, m)
+	m.Groups[0].Gems[0].Quality = 20
+	quality := modelResult(t, w, m)
+	checkValues(t, quality, map[string]float64{"Group1MutewindProjectileCopyTriggers": 3, "Group1MutewindTempestSnowballPlayerTriggers": 3, "Group2Uses": 0, "MutewindQualityColdPct": 10})
+	if copy.Stats["FullDPS"] <= absent.Stats["FullDPS"] || quality.Stats["FullDPS"] <= copy.Stats["FullDPS"] {
+		t.Fatal(absent.Stats["FullDPS"], copy.Stats["FullDPS"], quality.Stats["FullDPS"])
+	}
+}

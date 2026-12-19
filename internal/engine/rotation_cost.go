@@ -29,6 +29,8 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	thrownUntil                            float64
+	thrownHand                             int
 	mounted                                mountedAura
 	vortexPath                             vortexPath
 	vortices                               []*vortexField
@@ -371,6 +373,9 @@ func (f *fight) nextStep(next float64) float64 {
 	}
 	limit = f.chainBoundary(limit)
 	limit = f.spectralBoundary(limit)
+	if v := f.gems.raging; v != nil && v.meta.next > f.now {
+		limit = min(limit, v.meta.next)
+	}
 	if f.vortexPath.next > f.now {
 		limit = min(limit, f.vortexPath.next)
 	}
@@ -418,6 +423,7 @@ func (f *fight) until(next float64) {
 		f.releaseAttacks(false)
 		f.launchSpectral()
 		f.externalVortexShot()
+		f.metaSpirits()
 		f.checkTraps(false)
 		f.processDelayed()
 		f.processPulses()

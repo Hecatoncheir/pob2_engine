@@ -133,6 +133,9 @@ func (f *fight) actorStrike(g *damageGroup, n float64) {
 		return
 	}
 	f.actorExposure(g, n)
+	if g.id == ragingSpiritsID {
+		f.spiritIgnition(g, n)
+	}
 	f.agony.hit(f.now, g.actor.parts.Total()*n)
 	g.strikes += n
 	g.weight += n

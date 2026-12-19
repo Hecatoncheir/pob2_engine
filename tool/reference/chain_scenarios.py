@@ -15,6 +15,8 @@ from zero_scenarios import CONTROL
 
 # Для каждой исполняемой цепочки меняем условие, оставляя тот же камень.
 CASES = {
+    "AscendancyRedbladeForge": ("Group1RedbladeForgeFlarePlayerTriggers", {"objectStrikeRate": 0}),
+    "BrinerotConduit": ("Group1BrinerotLivingLightningZapPlayerTriggers", {"objectStrikeRate": 0}),
     "CastCurseOnBlock": ("FlammabilityPlayerActiveSeconds", {"blockRate": 0}),
     "Blasphemy": ("ActiveCurses", {"enemyDistance": 4}),
     "TheStarsAnswer": ("Group1RelatedObjects", {"starObservationSeconds": 0.1}),

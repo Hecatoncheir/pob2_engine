@@ -1,11 +1,12 @@
 package engine
 
 import (
+	"math"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
-	"math"
 )
 
 const (
@@ -30,7 +31,13 @@ func (c *Calculator) weaponObject(m build.Model, r *calculation.Result, g build.
 		q.describe(r)
 	}
 	main, off := c.held(m, "Weapon 1"), c.held(m, "Weapon 2")
-	if !martialWeapon(main) {
+	hand := 1
+	if a.ID != chariotAction && m.Config["throwOffHand"].Value == "true" && !martialWeapon(off) {
+		missing(r, "throwOffHand", "Для броска левой рукой выберите воинское оружие во второй руке.")
+		return true
+	}
+	if !martialWeapon(main) || (a.ID != chariotAction && m.Config["throwOffHand"].Value == "true") {
+		hand = 2
 		main, off = off, main
 	}
 	if !martialWeapon(main) || main.weapon.Speed <= 0 {
@@ -49,12 +56,16 @@ func (c *Calculator) weaponObject(m build.Model, r *calculation.Result, g build.
 		mountedRide(m, r, a, g, source)
 		return true
 	}
+	s["ObjectHand"] = float64(hand)
 	s["ObjectDual"] = 0
 	if martialWeapon(off) {
 		s["ObjectDual"] = 1
+		s["ObjectSecondMin"], s["ObjectSecondMax"] = off.weapon.Min, off.weapon.Max
+		s["ObjectCritDelta"] = off.weapon.Crit - main.weapon.Crit
 	}
 	p := a.Parts[0]
 	s["ObjectDuration"] = r.Modifiers.Resolve("Duration", nil).Apply((p.Value(g.Level, "base_skill_effect_duration")+r.Modifiers.Resolve("DurationMs", nil).Base)/1000, modifier.Exact)
+	objectConditions(m, r, p, g, source)
 	s["ObjectStrikes"] = configured(m, "objectStrikeRate", 0)
 	s["ObjectSlams"] = configured(m, "slamEventRate", 0)
 	s["ObjectMissiles"] = configured(m, "objectProjectileRate", 0)
@@ -66,7 +77,6 @@ func (c *Calculator) weaponObject(m build.Model, r *calculation.Result, g build.
 	r.Modifiers.Add("Speed.attack", modifier.More, t.Speed, source)
 	addCastTime(r, g.ID, source)
 	assumption(r, source+".contact", "Частоты внешних ударов и пролётов через объект задаются в условиях. Цель в зоне действия, очередной контакт происходит через один интервал. Брошенное оружие повторно размещается после исчерпания прочности или срока и восстановления умения.")
-	warn(r, source+"."+g.ID, "Модель одного объекта. Смена руки, ручной отзыв, разброс, цепи по группе и доступность брошенного оружия для других умений не рассчитаны.")
 	return true
 }
 
@@ -87,7 +97,7 @@ func (g *damageGroup) preparePayload() {
 		if len(a.Parts) == 0 || a.Parts[0].Damage[g.rite.level] <= 0 {
 			continue
 		}
-		d := partDamage(g.damage, a, g.rite.level)
+		d := thrownDamage(g.damage, a, g.rite.level)
 		hit := &damageGroup{index: g.index, id: a.ID, damage: d, automatic: true, grantedAttack: true}
 		child := &childAttack{hit: hit}
 		g.children = append(g.children, child)
@@ -114,6 +124,10 @@ func (g *damageGroup) launchPayload(f *fight, id string, at float64) {
 		factor += a.Parts[0].Value(g.rite.level, "active_skill_damage_+%_final_while_dual_wielding") / 100
 	}
 	v.casts++
+	if !g.objectInRange(id) {
+		f.gems.add("ThrownOutsideArea", 1)
+		return
+	}
 	if at <= f.now+timeEpsilon {
 		f.extraStrike(v.hit, factor)
 		return
@@ -144,7 +158,7 @@ func (g *damageGroup) useObject(f *fight) {
 	case snowAction:
 		end = g.useTempest(f)
 	}
-	g.ready = max(g.ready, f.now+min(end, s["ObjectDuration"]))
+	f.finishPlacement(g, min(end, s["ObjectDuration"]))
 }
 
 func (g *damageGroup) useForge(f *fight) float64 {
@@ -195,7 +209,8 @@ func (g *damageGroup) useTempest(f *fight) float64 {
 			return s["ObjectDuration"]
 		}
 		cost, delay := 1.0, s["ObjectFlight"]
-		if at == slam.next {
+		isSlam := at == slam.next
+		if isSlam {
 			slam.advance()
 			cost, delay = s["MutewindSlamHitCost"], s["MutewindSlamDelaySeconds"]
 		} else {
@@ -206,6 +221,9 @@ func (g *damageGroup) useTempest(f *fight) float64 {
 		}
 		n -= cost
 		f.gems.add("MutewindDurabilityUsed", cost)
+		if !isSlam && g.payload.attacks[tempestCopy] != nil {
+			g.launchPayload(f, tempestCopy, f.now+at+delay)
+		}
 		g.launchPayload(f, "MutewindTempestSnowballPlayer", f.now+at+delay)
 		if n == 0 {
 			return at

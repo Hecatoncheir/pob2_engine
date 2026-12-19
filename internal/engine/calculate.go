@@ -787,7 +787,7 @@ func missingSpellDamage(r *calculation.Result, skill build.Gem, source string, o
 		}
 		return ""
 	}
-	if describePending(r, skill, source) {
+	if skill.ID == ragingSpiritsID || describePending(r, skill, source) {
 		return ""
 	}
 	warn(r, source, actionLimit(skill.ID))

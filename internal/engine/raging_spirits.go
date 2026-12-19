@@ -16,6 +16,8 @@ import (
 const ragingSpiritsID = "Metadata/Items/Gem/SkillGemRagingSpirits"
 
 type ragingSpirits struct {
+	meta           spiritSource
+	radius, extra  float64
 	windows        witherWindow
 	casts          map[*damageGroup]ragingCast
 	hit            *damageGroup
@@ -58,7 +60,8 @@ func (p *rotationPlan) collectRagingSpirits(ctx context.Context, c *Calculator, 
 	if hit != nil {
 		p.groups = append(p.groups, hit)
 	}
-	warn(r, ragingSpiritsID, "Не рассчитаны призыв от областей с неизвестным радиусом, мета-приспешников и части вторичных снарядов, а также поджог и часть модификаторов атак духов. Атаки учтены приближённо.")
+	p.fight.gems.raging.setupSources(m, r)
+	warn(r, ragingSpiritsID, "Огненные чары мета-приспешников и дополнительные снаряды без известного источника задаются в условиях. Передвижение духов и часть местных модификаторов их атак не рассчитаны.")
 	assumption(r, ragingSpiritsID, "Область с известным радиусом создаёт духов после применения; попадания снарядов расходуют тот же предел. При полном лимите новые духи не добавляются. Дух сразу рядом с целью, живёт до конца длительности и атакует через интервал; базовый шанс критического удара — 5%. Замена и движение требуют проверки в игре.")
 	return nil
 }
@@ -90,7 +93,11 @@ func (f *fight) ragingAreaCast(g *damageGroup) {
 	if v == nil || !ragingSource(g) || !clientmeta.HasTag(g.id, "Area") || v.step <= 0 {
 		return
 	}
-	v.summon(f, g, int(math.Floor(g.damage.Stats["SkillRadius"]/v.step)))
+	radius, ok := g.damage.Stats["SkillRadius"]
+	if !ok {
+		radius = v.radius
+	}
+	v.summon(f, g, int(math.Floor(radius/v.step)))
 }
 
 func (f *fight) ragingProjectileHit(g *damageGroup) {
@@ -98,7 +105,17 @@ func (f *fight) ragingProjectileHit(g *damageGroup) {
 	if v == nil || !ragingSource(g) || !clientmeta.HasTag(g.id, "Projectile") {
 		return
 	}
-	f.spiritsFromHits(g, g.damage.ExpectedHits())
+	hits := g.damage.ExpectedHits()
+	if v.extra > 0 {
+		if v.meta.extraUses == nil {
+			v.meta.extraUses = make(map[*damageGroup]float64)
+		}
+		if use, ok := v.meta.extraUses[g]; !ok || use != g.uses {
+			v.meta.extraUses[g] = g.uses
+			hits += v.extra
+		}
+	}
+	f.spiritsFromHits(g, hits)
 }
 func (f *fight) spiritsFromHits(g *damageGroup, hits float64) {
 	v := f.gems.raging
@@ -158,6 +175,8 @@ func (v *ragingSpirits) scheduleAttacks(f *fight, count int) {
 func (v *ragingSpirits) report(s map[string]float64, seconds float64) {
 	v.windows.advance(seconds)
 	s["RagingSpiritsSummoned"] = v.summoned
+	s["RagingMetaCasts"] = v.meta.caster.uses
+	s["RagingMetaSummoned"] = v.meta.summoned
 	s["RagingSpiritsFinal"] = float64(len(v.windows.ends))
 	s["RagingSpiritsPeak"] = float64(v.windows.peak)
 	s["RagingSpiritsMean"] = v.windows.area / seconds

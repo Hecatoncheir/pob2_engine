@@ -68,6 +68,10 @@ def verify(client, doc, key):
         raise ValueError((key, "Ожидался рост урона", old, new))
     if key in {"BlazingVortex", "TornadoShot"}:
         verify_vortex(client, doc, key, after)
+    if key in {"AscendancyRedbladeForge", "BrinerotConduit", "TempestOfTheMutewind"}:
+        verify_weapons(client, doc, key)
+    if key == "RagingSpirits":
+        verify_spirits(client, doc, key)
     if key == "MountedCharge":
         verify_ride(client, doc)
     if key == "KineticOverload":
@@ -81,12 +85,72 @@ def verify(client, doc, key):
 
 
 
+def verify_spirits(client, doc, key):
+    # Убираем «Огненный шар» героя, чтобы проверить только внешний призыв.
+    skills = doc.find(".//SkillSet")
+    skills.remove(skills.findall("Skill")[-1])
+    with_conditions(doc, {"rotationSeconds": 4, "ragingMetaCastRate": 1, "enemyAilmentThreshold": 100})
+    low, _ = measure(client, doc, key, "ragingMetaRadius", 1.49)
+    area, _ = measure(client, doc, key, "ragingMetaRadius", 1.5)
+    both, _ = measure(client, doc, key, "ragingMetaProjectileHits", 6)
+    if low.get("RagingMetaSummoned", 0) or area.get("RagingMetaSummoned") != 4:
+        raise ValueError("Нарушена граница радиуса призыва 1,5 м")
+    if both.get("RagingMetaSummoned") != 8 or both.get("RotationManaSpent", 0):
+        raise ValueError("У области и снарядов должен быть общий предел без расхода маны героя")
+    if not both.get("RagingSpiritIgniteDPS", 0) > area.get("RagingSpiritIgniteDPS", 0) > 0:
+        raise ValueError("Поджог должен учитывать атаки призванных духов")
+
+
 def elapsed(client, doc, seconds):
     with_conditions(doc, {"rotationSeconds": seconds})
     stats, issues = report(client, doc)
     if issues or not all(map(math.isfinite, stats.values())):
         raise ValueError((seconds, issues))
     return stats
+
+
+def verify_weapons(client, doc, key):
+    # Отзыв на границе контакта прекращает новые срабатывания.
+    with_conditions(doc, {"objectRecallSeconds": 0.5})
+    recall = elapsed(client, doc, 4)
+    if recall["ThrownRecalls"] != 1 or recall["FullDPS"] != 0:
+        raise ValueError((key, "Новый контакт после отзыва"))
+    with_conditions(doc, {"objectRecallSeconds": 0})
+    if key == "TempestOfTheMutewind":
+        verify_tempest(client, doc)
+        return
+    if key == "BrinerotConduit":
+        with_conditions(doc, {"objectProjectileRate": 2, "nearbyEnemies": 9})
+        group = elapsed(client, doc, 4)
+        with_conditions(doc, {"nearbyEnemies": 0})
+        single = elapsed(client, doc, 4)
+        if group["ConduitChainHits"] != 51 or single["FullDPS"] != group["FullDPS"]:
+            raise ValueError("Цепи по соседним врагам не должны усиливать урон по первой цели")
+        return
+    single = elapsed(client, doc, 4)
+    items = doc.find("Items")
+    ET.SubElement(items, "Item", id="10").text = "Wooden Club"
+    ET.SubElement(items.find("ItemSet"), "Slot", name="Weapon 2", itemId="10")
+    dual = elapsed(client, doc, 4)
+    if not math.isclose(dual["FullHitDPS"], 1.4 * single["FullHitDPS"]):
+        raise ValueError("Каждая из двух одинаковых булав должна давать 70% урона")
+
+
+def verify_tempest(client, doc):
+    doc.find(".//Item[@id='2']").text = "Shortbow"
+    extra_skill(doc, "Metadata/Items/Gem/SkillGemPoisonBurstArrow")
+    with_conditions(doc, {"objectProjectileRate": 1, "slamEventRate": 0})
+    absent, issues = report(client, doc)
+    if "missing" not in issues or absent.get("Group1MutewindProjectileCopyTriggers", 0):
+        raise ValueError("Урон копии назначен без источника")
+    with_conditions(doc, {"objectProjectileGroup": 2})
+    base = elapsed(client, doc, 4)
+    doc.find(".//Gem").set("quality", "20")
+    quality = elapsed(client, doc, 4)
+    if quality["Group1MutewindProjectileCopyTriggers"] != 3 or quality["FullDPS"] <= base["FullDPS"]:
+        raise ValueError("Нарушена передача урона снаряда или прибавка холода")
+    if quality["Group2Uses"] != 0 or quality["RotationManaSpent"] != base["RotationManaSpent"]:
+        raise ValueError("Внешние копии не требуют выстрела из брошенного лука")
 
 
 def verify_ride(client, doc):

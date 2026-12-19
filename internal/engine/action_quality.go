@@ -47,7 +47,16 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	a := chains[0].Root
-	// Прибавки читаются при подготовке клича и вихрей.
+	// Прибавки читаются при подготовке брошенного оружия, клича и вихрей.
+	if a.ID == snowAction {
+		return a.Quality["tempest_of_the_mutewind_projectile_added_cold_damage_%_of_weapon_damage"] != 0
+	}
+	if a.ID == forgeAction {
+		return a.Quality["redblade_forge_maximum_durability"] != 0
+	}
+	if a.ID == seaAction {
+		return a.Quality["brinerot_conduit_maximum_durability"] != 0
+	}
 	if a.ID == whispersAction {
 		return a.Quality["dark_whispers_cry_gain_all_damage_%_as_chaos"] != 0
 	}

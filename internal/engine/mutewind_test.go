@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
@@ -14,12 +13,10 @@ func TestMutewindDurabilityAndQuality(t *testing.T) {
 	m.Groups[0].Gems = []build.Gem{g}
 	r := modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{"MutewindDurability": 10, "MutewindSlamHitCost": 2, "MutewindMaxSlamsNoOtherHits": 5, "MutewindSlamDelaySeconds": .3, "MutewindQualityColdPct": 0})
-	unsupported := false
 	for _, issue := range r.Issues {
-		unsupported = unsupported || issue.Code == "unsupported" && strings.Contains(issue.Path, g.ID)
-	}
-	if !unsupported {
-		t.Fatal("Ограничение расчёта связанных действий должно сохраняться")
+		if issue.Code == "unsupported" || issue.Path == "config.objectProjectileGroup" {
+			t.Fatal("Без снарядов не нужен внешний источник", issue)
+		}
 	}
 	m.Groups[0].Gems[0].Quality = 20
 	r = modelResult(t, w, m)

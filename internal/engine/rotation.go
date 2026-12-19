@@ -165,6 +165,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.forms.marked = m.Config["enemyMarked"].Value == "true"
 	plan.fight.openControl(m)
 	plan.prepareVortexPath(m, &r)
+	plan.prepareTempestCopies(m, &r)
 	plan.prepareWhispers(m, &r)
 	plan.fight.sacrifice = newSacrifice(m, &r)
 	plan.fight.prepareMysticism(m, r.Stats)
@@ -630,6 +631,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 		g.splitExplosion(&profile, profiles, s, hit)
 		profiles[key] = profile
 		g.reportControl(s, parts[i].Hits*hit+parts[i].BreakBonus+parts[i].ChaosHitsOnly*witherTaken/100)
+		g.reportConduit(s, hits)
 		s["FullHitDPS"] += hits
 		s["FullDotDPS"] += ongoing
 		s["FullAilmentDPS"] += ailments
@@ -715,7 +717,13 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 		return g.riteDamage(s)
 	}
 	if g.actor != nil {
-		return g.actor.contribution(g.weight, s["RotationSeconds"])
+		part := g.actor.contribution(g.weight, s["RotationSeconds"])
+		if g.id == ragingSpiritsID && len(g.ignitions) > 0 {
+			g.applyPulseIgnite(&part, g.spiritFire(), s)
+			s["RagingSpiritIgniteDPS"] = part.Ignite
+			s["RagingSpiritIgniteAttempts"] = float64(len(g.ignitions))
+		}
+		return part
 	}
 	if g.minion {
 		return g.minionContribution(s)

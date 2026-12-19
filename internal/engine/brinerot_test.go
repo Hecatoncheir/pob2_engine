@@ -24,8 +24,8 @@ func TestBrinerotDurabilityAndWeapon(t *testing.T) {
 		}
 		unsupported = unsupported || issue.Code == "unsupported" && strings.Contains(issue.Path, g.ID)
 	}
-	if !unsupported {
-		t.Fatal("Предупреждение о нерассчитанных действиях должно сохраняться")
+	if unsupported {
+		t.Fatal("Без внешних контактов проводник остаётся неактивным", with.Issues)
 	}
 	m.Groups[0].Gems[0].Quality = 19
 	if r := modelResult(t, w, m); r.Stats["BrinerotDurability"] != 13 {

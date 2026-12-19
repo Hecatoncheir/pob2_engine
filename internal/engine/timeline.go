@@ -597,6 +597,9 @@ func (f *fight) cycle(manual []*damageGroup) float64 {
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
+	if f.needsThrownWeapon(g) {
+		return false
+	}
 	if g.charge.Kind == "eviscerate" && !f.readyForEviscerate(g) {
 		return false
 	}

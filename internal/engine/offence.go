@@ -19,7 +19,16 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"ragingMetaCastRate", "Огненных чар мета-приспешника в секунду", "float", 0, 100},
+	{"ragingMetaRadius", "Радиус огненных чар мета-приспешника, м", "float", 0, 100},
+	{"ragingMetaProjectileHits", "Попаданий снарядами за применение чар мета-приспешника", "integer", 0, 100},
+	{"ragingAreaRadius", "Радиус огненных чар героя при отсутствии данных, м", "float", 0, 100},
+	{"ragingExtraHits", "Дополнительные попадания вторичных снарядов огненных чар за применение", "integer", 0, 100},
 	{"aimVortex", "Направлять выстрелы через вихри, одна копия летит к цели", "check", 0, 1},
+	{"throwOffHand", "Бросать оружие из левой руки", "check", 0, 1},
+	{"objectRecallSeconds", "Отозвать брошенное оружие через, с", "float", 0, 180},
+	{"objectTargetDistance", "От центра взрыва брошенного оружия до цели, м", "float", 0, 200},
+	{"objectProjectileGroup", "Номер группы атаки для внешнего снаряда через ледяную бурю", "integer", 1, 100},
 	{"objectStrikeRate", "Точечных ударов по брошенному оружию в секунду", "float", 0, 100},
 	{"objectProjectileRate", "Прямых пролётов снарядов через брошенное оружие в секунду", "float", 0, 100},
 	{"projectileFlightSeconds", "Время полёта снаряда до места назначения, с", "float", 0, 60},

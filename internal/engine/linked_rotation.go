@@ -533,6 +533,9 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {
+	if f.needsThrownWeapon(g) {
+		return max(g.ready, f.thrownUntil)
+	}
 	if g.charge.Kind == "eviscerate" && !f.readyForEviscerate(g) {
 		return f.nextEviscerateCharge(g)
 	}

@@ -253,3 +253,33 @@ func TestRagingSpiritFireballRing(t *testing.T) {
 	r := modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{"RagingSpiritsSummoned": 2, "Group2Uses": 1, "FireboltHits": 3})
 }
+
+func TestRagingSpiritMetaCast(t *testing.T) {
+	w, m := rotationModel(t)
+	spirit := build.Gem{ID: ragingSpiritsID, Level: 10, Enabled: true}
+	w.Gems = append(w.Gems, gem{ID: spirit.ID})
+	m.Groups = []build.Group{{Enabled: true, Gems: []build.Gem{spirit}}}
+	m.MainGroup = 1
+	m.Config = map[string]build.ConfigValue{
+		"campaignSpirit": {Value: "100"}, "rotationSeconds": {Value: "4"},
+		"enemyAilmentThreshold": {Value: "100"}, "ragingMetaCastRate": {Value: "1"},
+		"ragingMetaRadius": {Value: "1.49"},
+	}
+	if modelResult(t, w, m).Stats["RagingMetaSummoned"] != 0 {
+		t.Fatal("Область меньше 1,5 м не должна призывать духа")
+	}
+	m.Config["ragingMetaRadius"] = build.ConfigValue{Value: "1.5"}
+	area := modelResult(t, w, m).Stats
+	if area["RagingMetaSummoned"] != 4 || area["RagingSpiritIgniteDPS"] <= 0 {
+		t.Fatal("При радиусе 1,5 м нужен один дух за применение и поджог от его атак", area["RagingMetaSummoned"], area["RagingSpiritIgniteDPS"])
+	}
+	m.Config["ragingMetaProjectileHits"] = build.ConfigValue{Value: "6"}
+	both := modelResult(t, w, m).Stats
+	if both["RagingMetaSummoned"] != 8 || both["RotationManaSpent"] != 0 {
+		t.Fatal("Область и снаряды делят предел призыва без расхода маны героя", both["RagingMetaSummoned"], both["RotationManaSpent"])
+	}
+	m.Config["campaignSpirit"] = build.ConfigValue{Value: "0"}
+	if modelResult(t, w, m).Stats["RagingMetaSummoned"] != 0 {
+		t.Fatal("Без запаса духа призыва быть не должно")
+	}
+}
