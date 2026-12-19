@@ -60,7 +60,7 @@ func (c *Calculator) grantedGem(name string) (gem, bool) {
 	// Если есть обычное и одноимённое умение восхождения, приоритет у восхождения.
 	var common, asc []gem
 	for _, g := range c.Gems {
-		if g.Support || !strings.EqualFold(name, g.Name) {
+		if g.Support || !strings.EqualFold(name, g.Name) || g.unavailable() {
 			continue
 		}
 		if strings.Contains(g.ID, "/SkillGemAscendancy") {

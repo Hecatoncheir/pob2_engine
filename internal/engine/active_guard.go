@@ -12,9 +12,11 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
+const quarterstaffParry = "ParryQuarterstaffPlayer"
+
 func activeGuard(id string) bool {
 	switch id {
-	case "ParryPlayer", "ShieldBlockPlayer", "ParrySwordPlayer", "ParryDaggerPlayer", "ParrySwordTwoHandPlayer", "RedirectionPlayer":
+	case "ParryPlayer", "ShieldBlockPlayer", "ParrySwordPlayer", "ParryDaggerPlayer", "ParrySwordTwoHandPlayer", quarterstaffParry, "RedirectionPlayer":
 		return true
 	}
 	return false
@@ -48,7 +50,7 @@ func guardShield(a clientmeta.Action, level int, off equipment) (weaponStats, bo
 
 func guardSource(a clientmeta.Action, level int, main, off equipment) (weaponStats, bool) {
 	switch a.ID {
-	case "RedirectionPlayer":
+	case "RedirectionPlayer", quarterstaffParry:
 		if main.matchesWeapon("staff") {
 			return *main.weapon, true
 		}
@@ -80,6 +82,10 @@ func guardOffHand(id string, main, off equipment) (weaponStats, bool) {
 func (c *Calculator) guardWeapon(m build.Model, r *calculation.Result, gem build.Gem, a clientmeta.Action, source string) bool {
 	w, ok := guardSource(a, gem.Level, c.held(m, "Weapon 1"), c.held(m, "Weapon 2"))
 	if !ok {
+		if a.ID == quarterstaffParry {
+			missing(r, source, "Для парирования боевым посохом выберите боевой посох в активном комплекте.")
+			return false
+		}
 		missing(r, source, "Для ответного удара нужен подходящий щит или оружие в указанной умением руке активного комплекта.")
 		return false
 	}
@@ -87,6 +93,11 @@ func (c *Calculator) guardWeapon(m build.Model, r *calculation.Result, gem build
 	s["WeaponPhysicalMin"], s["WeaponPhysicalMax"] = w.Min, w.Max
 	s["AttackDamagePct"] = a.Parts[0].Damage[gem.Level] / 100
 	addCritical(r, w.Crit, source)
+	if a.ID == quarterstaffParry {
+		more := a.Parts[0].Value(gem.Level, "active_skill_hit_damage_stun_multiplier_+%_final")
+		r.Modifiers.Add("StunBuildup", modifier.More, more, source)
+		warn(r, source, "Рассчитано импортированное техническое парирование боевым посохом. Предмет или действие, выдающие эту версию в игре, пока не подтверждены.")
+	}
 	assumption(r, source, "Подготовка блока задаётся долей подходящих ударов. Ответ следует сразу после блока в пределах досягаемости. Накопление оглушения оценено по урону после защиты. Длительность оглушения задаётся в условиях боя.")
 	return true
 }
@@ -99,6 +110,18 @@ type activeGuardState struct {
 	prepared                                           remainder
 }
 
+func playerGuardStunPeriod(m build.Model, r *calculation.Result, mods modifier.List) float64 {
+	if m.Config["guardStunSeconds"].Value != "" {
+		return configured(m, "guardStunSeconds", 0)
+	}
+	speed := mods.Resolve("StunRecovery", nil).Apply(1, modifier.Exact)
+	if speed <= 0 {
+		warn(r, "rotation.guard.stun", "Скорость восстановления после оглушения должна быть положительной.")
+		return math.Inf(1)
+	}
+	return clientmeta.PlayerStunDuration() / speed
+}
+
 func (p *rotationPlan) addGuard(m build.Model, r *calculation.Result, v *grantedClock) {
 	if p.fight.gems.guard != nil {
 		warn(r, "guard", "Одновременно можно подготовить только один активный блок. Использовано первое умение.")
@@ -107,7 +130,7 @@ func (p *rotationPlan) addGuard(m build.Model, r *calculation.Result, v *granted
 	h := &activeGuardState{grantedClock: v, parry: v.action.ID != "ShieldBlockPlayer", projectile: m.Config["guardProjectile"].Value == "true", disabled: m.Config["unblockable"].Value == "true"}
 	h.distance = configured(m, "enemyDistance", 0)
 	h.readiness = configured(m, "guardReadyPct", 100) / 100
-	h.stunPeriod = configured(m, "guardStunSeconds", 0)
+	h.stunPeriod = playerGuardStunPeriod(m, r, v.hit.damage.Mods)
 	if configured(m, "incomingInterval", 0) <= 0 {
 		diagnostic(r, "info", "guard", "Ответы возникают только на входящие удары. Для серии укажите урон противника и интервал между ударами.")
 	}
@@ -174,7 +197,7 @@ func (h *activeGuardState) heavyStun(s map[string]float64, now float64) bool {
 	if h.threshold <= 0 {
 		return false
 	}
-	impact := s["EstimatedHitTaken"] + s["EstimatedPhysicalHitTaken"]
+	impact := max(0, s["EstimatedHitTaken"]-s["EstimatedColdHitTaken"]) + s["EstimatedPhysicalHitTaken"]
 	if !h.projectile {
 		impact *= 1.33
 	}

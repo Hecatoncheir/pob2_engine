@@ -9,11 +9,12 @@ import (
 )
 
 type Item struct {
-	Block    float64 `json:"block,omitempty"`
-	ID       string
-	Requires [3]int
-	Weapon   [4]int
-	ReloadMS float64 `json:"reloadMS,omitempty"`
+	RunicWard float64 `json:"runicWard,omitempty"`
+	Block     float64 `json:"block,omitempty"`
+	ID        string
+	Requires  [3]int
+	Weapon    [4]int
+	ReloadMS  float64 `json:"reloadMS,omitempty"`
 }
 
 type Attack struct {
@@ -77,7 +78,35 @@ type Variant struct {
 	Damage        map[int][]any
 }
 
-func Variants(id string) map[int]Variant { return data.Variants[id] }
+func Variants(id string) map[int]Variant {
+	switch id {
+	case "Metadata/Items/Gems/SkillGemGalvanicField":
+		return twoPartSpellVariants(id, "Усиление", "Сфера", "lightning")
+	case "Metadata/Items/Gems/SkillGemFungalTerrain":
+		return twoPartSpellVariants(id, "Посадка", "Взрыв", "physical")
+	}
+	return data.Variants[id]
+}
+
+func twoPartSpellVariants(id, first, second, element string) map[int]Variant {
+	chains := Actions(id)
+	if len(chains) != 1 || len(chains[0].Root.Parts) != 2 {
+		return nil
+	}
+	placement, hit := chains[0].Root.Parts[0], chains[0].Root.Parts[1]
+	damage := make(map[int][]any, len(hit.Base))
+	for level := range hit.Base {
+		lo := hit.Value(level, "spell_minimum_base_"+element+"_damage")
+		hi := hit.Value(level, "spell_maximum_base_"+element+"_damage")
+		if lo > 0 && hi >= lo {
+			damage[level] = []any{element, lo, hi}
+		}
+	}
+	return map[int]Variant{
+		1: {Label: first, Effect: placement.ID},
+		2: {Label: second, Effect: hit.ID, Damage: damage},
+	}
+}
 
 // CharacterRates сохраняет единицы исходных полей Character.ot и KeywordPopups.
 type CharacterRates struct {

@@ -71,6 +71,10 @@ func (b basicLoadout) hit(m build.Model, r *calculation.Result, source string, g
 			warn(r, source, "Для этого класса нет данных об ударе без оружия.")
 			return ""
 		}
+		if isPalmSkill(g.ID) {
+			// AttackCritChance частей CracklingPalmBoltPlayer и GelidPalmBoltPlayer.
+			hand.Crit = 15
+		}
 		w, item = &hand, "character.unarmed"
 	case a.Weapon == "off_hand_spear":
 		w, item = off.weapon, "weapon."+off.definition.ID

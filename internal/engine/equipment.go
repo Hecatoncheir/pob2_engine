@@ -25,7 +25,9 @@ var effects = map[string]string{
 	"to maximum life": "LifeBonus", "к максимуму здоровья": "LifeBonus", "to maximum mana": "ManaBonus", "к максимуму маны": "ManaBonus",
 	"to all attributes": "All", "ко всем характеристикам": "All", "to spirit": "SpiritBonus", "к духу": "SpiritBonus",
 }
-var defences = map[string]string{"armour": "Armour", "броня": "Armour", "evasion": "Evasion", "evasion rating": "Evasion", "уклонение": "Evasion", "energy shield": "EnergyShield", "энергетический щит": "EnergyShield"}
+var defences = map[string]string{"armour": "Armour", "броня": "Armour", "evasion": "Evasion", "evasion rating": "Evasion", "уклонение": "Evasion", "energy shield": "EnergyShield", "энергетический щит": "EnergyShield",
+	"ward": "RunicWard", "runic ward": "RunicWard", "рунический барьер": "RunicWard", "руническая защита": "RunicWard",
+}
 var bonus = regexp.MustCompile("^([+-][0-9]+)(%? .+)$")
 var spiritHeader = regexp.MustCompile(`^(?:spirit|дух): \+?([0-9]+)(?: \((?:augmented|увеличено|повышено)\))?$`)
 var defence = regexp.MustCompile("^([^:]+): ([0-9]+)(?: \\((?:augmented|увеличено|повышено)\\))?$")
@@ -62,6 +64,17 @@ func namedRarity(name string) bool {
 	switch name {
 	case "RARE", "UNIQUE", "РЕДКИЙ", "РЕДКАЯ", "РЕДКОЕ", "РЕДКИЕ", "УНИКАЛЬНЫЙ", "УНИКАЛЬНАЯ", "УНИКАЛЬНОЕ", "УНИКАЛЬНЫЕ":
 		return true
+	}
+	return false
+}
+
+func (e equipment) isNamedUnique(baseID, english, russian string) bool {
+	if e.unverified || e.definition.ID != baseID {
+		return false
+	}
+	switch e.rarity {
+	case "UNIQUE", "УНИКАЛЬНЫЙ", "УНИКАЛЬНАЯ", "УНИКАЛЬНОЕ", "УНИКАЛЬНЫЕ":
+		return strings.EqualFold(e.name, english) || strings.EqualFold(e.name, russian)
 	}
 	return false
 }

@@ -47,7 +47,13 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return false
 	}
 	a := chains[0].Root
-	if a.ID == arenaBlood {
+	if a.ID == arenaBlood || a.ID == valakosChargeAction || a.ID == galvanicFieldAction {
+		return true
+	}
+	if a.ID == arsonistSummon {
+		if g.Quality > 0 {
+			warn(r, source, "Качество добавлено к урону взрыва. Дополнительные снаряды обычной атаки ещё не рассчитаны.")
+		}
 		return true
 	}
 	if weaponQuality(a.ID) || spellEffectQuality(a.ID) || petQuality(a.ID) {
@@ -61,6 +67,10 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 
 func weaponQuality(id string) bool {
 	switch id {
+	case detonateMinionAction, hollowFocusAction, oilBarrageAction, flameBreathAction, cracklingPalmAction, bladeVortexAction:
+		return true
+	case starbornOnslaught:
+		return true
 	case grimAction, eclipseAction, refutationAction, mantraAction, triskelionAction, selfSacrificeAction, stormLance, volcanicFissure, shockChain, windSerpent, emergencyReload, pinnacleAction:
 		return true
 	case cycloneAction, arcticCyclone, hollowResonance, "DetonatingArrowPlayer", "PoisonBurstArrowPlayer", "TempestBellPlayer", "SnipePlayer", "GatheringStormPlayer", "PerfectStrikePlayer":
@@ -75,6 +85,15 @@ func weaponQuality(id string) bool {
 
 func otherQuality(r *calculation.Result, g build.Gem, source string, a clientmeta.Action, key string) bool {
 	value := a.QualityBonus(g.Quality, key)
+	if a.ID == "RagingSpiritsPlayer" && key == "base_number_of_raging_spirits_allowed" {
+		return true
+	}
+	if a.ID == "EvisceratePlayer" && key == "eviscerate_number_of_flickers_per_frenzy_charges_consumed" {
+		return true
+	}
+	if a.ID == superchargedSlamAction && key == superchargedSlamStageQuality {
+		return true
+	}
 	if a.ID == earthrendAction && key == "base_skill_area_of_effect_+%" {
 		r.Modifiers.Add("SkillArea", modifier.Increase, value, source+".quality")
 		return true

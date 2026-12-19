@@ -26,7 +26,16 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 		return false
 	}
 	a := chains[0].Root
+	if len(a.Parts) == 0 {
+		return false
+	}
 	switch a.ID {
+	case whispersAction:
+		whispersStats(r, a, skill, source)
+	case meditateAction:
+		r.Stats["MeditationMorePct"] = a.Parts[0].Value(skill.Level, meditationSpeed) + a.QualityBonus(skill.Quality, meditationSpeed)
+	case manaDrainAction:
+		r.Stats["ManaDrainBase"] = a.Parts[0].Value(skill.Level, manaDrainBase) + a.QualityBonus(skill.Quality, manaDrainBase)
 	case eclipseAction, refutationAction, selfSacrificeAction, contingencyAction, echoAction, triskelionAction, mantraAction:
 	case tempestAction, sealAction, voltaicAction, exchangeAction:
 	case riftAction, mirageAction, freezeAction, snapAction, jadeAction:
@@ -41,7 +50,7 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 		}
 	}
 	t := a.Timing(skill.Level)
-	if len(a.Parts) == 0 || t.Cast <= 0 {
+	if t.Cast <= 0 {
 		return false
 	}
 	r.Stats["RiteLevel"] = float64(skill.Level)
@@ -66,13 +75,22 @@ func (g *damageGroup) prepareRite() bool {
 	}
 	a := clientmeta.Actions(g.id)[0].Root
 	g.rite = &gemRite{id: a.ID, part: a.Parts[0], level: int(s["RiteLevel"])}
-	speed := g.damage.Mods.Resolve("Speed", modifier.Scope{"spell": clientmeta.IsSpell(g.id)}).Apply(1, modifier.Exact)
+	element := projectileVortexElement(g.id)
+	scope := modifier.Scope{"spell": clientmeta.IsSpell(g.id), "attack": element != "" || s["WeaponObject"] > 0}
+	speed := g.damage.Mods.Resolve("Speed", scope).Apply(1, modifier.Exact)
+	if a.ID == chariotAction {
+		speed = 1
+	}
 	s["Speed"] = speed / s["CastSeconds"]
 	s["UsesPerSecond"] = 1 / max(1/s["Speed"], s["Cooldown"])
+	if element != "" {
+		g.damage.DotType = element
+	}
 	return true
 }
 
 type gemTimeline struct {
+	raging                      *ragingSpirits
 	orders                      orderState
 	khatal                      khatalClock
 	finishing                   finishingState
@@ -143,6 +161,10 @@ func (t *gemTimeline) add(key string, value float64) {
 }
 
 func (f *fight) castRite(g *damageGroup) {
+	if g.rite.id == meditateAction {
+		f.meditate(g)
+		return
+	}
 	if g.rite.id == extraction {
 		f.extractSoul(g)
 		return
@@ -172,6 +194,16 @@ func (f *fight) castRite(g *damageGroup) {
 		return
 	}
 	switch g.rite.id {
+	case chariotAction:
+		f.finishRide(g)
+	case forgeAction, seaAction, snowAction:
+		g.useObject(f)
+	case whispersAction:
+		f.whisper(g)
+	case manaDrainAction:
+		f.manaDrain(g)
+	case "BlazingVortexPlayer", "TornadoShotPlayer":
+		f.placeVortex(g)
 	case conductiveRunesAction, stolenRunesAction:
 		f.placeConductiveRunes(g.conductive)
 	case demonAction:
@@ -291,6 +323,9 @@ func (t *gemTimeline) finish(seconds float64) {
 	t.burns.advance(seconds)
 	if t.stats == nil || seconds <= 0 {
 		return
+	}
+	if t.raging != nil {
+		t.raging.report(t.stats, seconds)
 	}
 	if t.stats["BeamBloodApplied"]+t.stats["CorruptingCryTriggers"]+t.stats["MaliceApplications"]+t.stats["SacramentBloodApplied"] > 0 {
 		t.stats["TargetCorruptedBloodLeft"] = t.blood

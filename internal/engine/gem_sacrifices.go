@@ -32,7 +32,9 @@ func (g *damageGroup) prepareSacrifice(r *calculation.Result) {
 		}
 	case bloodRage:
 		cost := clientmeta.Actions(g.id)[0].Root.Timing(g.rite.level).Cost
-		s["LifeCost"] = max(s["LifeCost"], cost["Life"])
+		if s["BaseLifeCost"] == 0 || s["LifeCostUnknown"] > 0 {
+			s["LifeCost"] = max(s["LifeCost"], cost["Life"])
+		}
 		assumption(r, g.id, "Ярость тратится целиком. Дробный шанс получить заряд накапливается до целого успеха.")
 	case bloodSacrifice:
 		s["LifeSacrifice"] = math.Floor(s["Life"] * g.rite.value("blood_sacrament_life_%_to_sacrifice") / 100)

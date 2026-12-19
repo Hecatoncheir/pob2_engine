@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
@@ -44,6 +45,9 @@ func estimateOngoing(r *calculation.Result, skill build.Gem) {
 	}
 	effect := clientmeta.OngoingEffect(skill.ID)
 	scope := modifier.Scope{"spell": true, "dot": true, effect.Kind: true}
+	if element := projectileVortexElement(skill.ID); element != "" {
+		scope = modifier.Scope{strings.ToLower(element): true, "elemental": element == "Fire", "dot": true, "area": true, "projectile": true}
+	}
 	if skill.ID == flameWallID {
 		scope = modifier.Scope{"fire": true, "elemental": true, "dot": true, "area": true}
 	}

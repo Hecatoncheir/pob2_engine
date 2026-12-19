@@ -218,7 +218,7 @@ func newSacrifice(m build.Model, r *calculation.Result) spellSacrifice {
 
 func (v *spellSacrifice) advance(from, to float64) {
 	if v.max > 0 {
-		v.current = min(v.max, v.current+max(0, to-max(from, v.start))*v.recharge)
+		v.current = rechargeShield(v.current, v.max, max(0, to-max(from, v.start))*v.recharge)
 	}
 }
 

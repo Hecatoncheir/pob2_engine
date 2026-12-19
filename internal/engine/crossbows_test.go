@@ -53,11 +53,14 @@ func TestBoltCycle(t *testing.T) {
 	w, m, expected := boltBuild(t)
 	r := modelResult(t, w, m)
 	checkValues(t, r, expected)
+	if r.Stats["Group1Unfinished"] != 0 {
+		t.Fatal("Пятый выстрел должен завершиться до конца ротации")
+	}
 	if len(messages(r.Issues)) != 0 {
 		t.Fatal(messages(r.Issues))
 	}
 	m.WeaponSet = 2
-	checkValues(t, modelResult(t, w, m), map[string]float64{"WeaponPhysicalMax": 16, "BoltReloadBase": .85, "Speed": .7 / (.625 + .85)})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"WeaponPhysicalMax": 16, "BoltReloadBase": .85, "Speed": 1 / (.625/.7 + .85/.85)})
 	m.Groups[0].Gems[0].StatSet = 2
 	checkValues(t, modelResult(t, w, m), map[string]float64{"ConversionPct": 80, "AttackDamagePct": 318})
 }
@@ -73,7 +76,7 @@ func TestBoltChange(t *testing.T) {
 	checkValues(t, modelResult(t, w, m), map[string]float64{"ConversionPct": 100, "AttackDamagePct": 171})
 	m.Groups = []build.Group{boltGroup(explosiveID), boltGroup(glacialID)}
 	r = modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"Group1Uses": 3, "Group2Uses": 2, "Group2BoltReloads": 3, "CycleSeconds": .625 + .8 + (.625+.8)/.7})
+	checkValues(t, r, map[string]float64{"Group1Uses": 3, "Group2Uses": 3, "Group2BoltReloads": 3, "CycleSeconds": .625 + .8 + .625/.7 + .8/.85})
 	if r.Stats["Group1DPS"] <= 0 || r.Stats["Group2DPS"] <= 0 {
 		t.Fatal("Нет вклада одной из групп")
 	}
@@ -82,7 +85,7 @@ func TestBoltChange(t *testing.T) {
 func TestBoltBoundaries(t *testing.T) {
 	w, m, _ := boltBuild(t)
 	m.Config["rotationSeconds"] = build.ConfigValue{Value: "1"}
-	checkValues(t, modelResult(t, w, m), map[string]float64{"FullDPS": 0, "Group1Uses": 0, "Group1BoltReloads": 0, "RotationManaSpent": 0})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"FullDPS": 0, "Group1Uses": 0, "Group1BoltReloads": 1, "RotationManaSpent": 42})
 	m.Config["rotationSeconds"] = build.ConfigValue{Value: "2.1"}
 	m.Config["initialMana"] = build.ConfigValue{Value: "0"}
 	checkValues(t, modelResult(t, w, m), map[string]float64{"FullDPS": 0, "Group1Uses": 0, "Group1BoltReloads": 1})
@@ -102,5 +105,17 @@ func TestRotationUnavailable(t *testing.T) {
 		if _, ok := r.Stats["FullDPS"]; ok || !slices.ContainsFunc(r.Issues, func(i build.Issue) bool { return i.Code == "info" && i.Path == "rotation.unavailable" }) {
 			t.Fatal(r.Issues)
 		}
+	}
+}
+
+func TestExplosiveShotReloadQuality(t *testing.T) {
+	w, m, _ := boltBuild(t)
+	for _, quality := range []int{0, 10, 20} {
+		m.Groups[0].Gems[0].Quality = quality
+		checkValues(t, modelResult(t, w, m), map[string]float64{
+			"BoltReloadModifier": float64(quality - 30),
+			"BoltReloadSeconds":  .8 / (.7 + float64(quality)/100),
+			"BoltFiringRate":     1.12,
+		})
 	}
 }

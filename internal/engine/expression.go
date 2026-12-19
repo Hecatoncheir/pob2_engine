@@ -14,6 +14,27 @@ import (
 
 const expressionGem = "Metadata/Items/Gem/SkillGemAscendancyElementalExpression"
 
+const (
+	expressionFire      = "ElementalExpressionFirePlayer"
+	expressionCold      = "ElementalExpressionColdPlayer"
+	expressionLightning = "ElementalExpressionLightningPlayer"
+)
+
+func describeExpression(r *calculation.Result, g build.Gem, source string) {
+	a := clientmeta.Actions(g.ID)[0].Root
+	for _, part := range a.Parts {
+		switch part.ID {
+		case expressionFire:
+			r.Stats["ElementalExpressionFireAttackPct"] = part.Damage[g.Level] / 100
+		case expressionCold:
+			r.Stats["ElementalExpressionColdAttackPct"] = part.Damage[g.Level] / 100
+		case expressionLightning:
+			r.Stats["ElementalExpressionLightningAttackPct"] = part.Damage[g.Level] / 100
+		}
+	}
+	warn(r, source, "«Выход стихии» требует выдавшего его узла восхождения и критического попадания в ближнем бою. Рассчитано одно попадание по цели. Поддержки, площадь и дополнительные цели пока не учтены.")
+}
+
 type expressionProc struct{ until, probability float64 }
 type expressionState struct {
 	enabled, eligible       bool
@@ -29,27 +50,31 @@ func (e *expressionState) setup(m build.Model, r *calculation.Result) {
 	}
 	e.enabled = true
 	e.level = int(configured(m, "expressionLevel", 0))
+	quality := 0
 	if group := grantedGroup(m, expressionGem); group > 0 {
 		g := m.Groups[group-1]
-		e.level = g.Gems[0].Level
+		e.level, quality = g.Gems[0].Level, g.Gems[0].Quality
 		if slices.ContainsFunc(g.Gems[1:], func(s build.Gem) bool { return s.Enabled }) {
-			warn(r, "rotation.expression", "Камни поддержки Стихийного выражения пока не учитываются.")
+			warn(r, "rotation.expression", "Камни поддержки «Выхода стихии» пока не учитываются.")
 		}
 	}
 	if e.level < 1 || e.level > 40 {
 		return
 	}
 	a := clientmeta.Actions(expressionGem)[0].Root
-	e.cooldown = float64(a.Cooldown[e.level][1]) / 1000
+	recovery := utilityModifiers(r).Resolve("CooldownRecovery", nil)
+	recovery.Increased += a.QualityBonus(quality, "base_cooldown_speed_+%")
+	e.cooldown = float64(a.Cooldown[e.level][1]) / 1000 / max(.01, recovery.Apply(1, modifier.Exact))
 	e.chance = a.Parts[0].Stats["chance_to_be_trigger_elemental_expression_%"] / 100
 	s := r.Stats
 	total := max(1, s["Str"]+s["Dex"]+s["Int"])
 	e.weights = map[string]float64{
-		"ElementalExpressionFirePlayer":      s["Str"] / total,
-		"ElementalExpressionLightningPlayer": s["Dex"] / total,
-		"ElementalExpressionColdPlayer":      s["Int"] / total,
+		expressionFire:      s["Str"] / total,
+		expressionLightning: s["Dex"] / total,
+		expressionCold:      s["Int"] / total,
 	}
 	s["ElementalExpressionLevel"] = float64(e.level)
+	s["ElementalExpressionCooldown"] = e.cooldown
 }
 
 // В интервале перезарядки возможен только один запуск. Вероятности
@@ -123,11 +148,11 @@ func (e *expressionState) report(r *calculation.Result, groups []*damageGroup, s
 		return
 	}
 	if e.weights == nil {
-		missing(r, "expressionLevel", "Укажите уровень Стихийного выражения для срабатываний при критических ударах в ближнем бою.")
+		missing(r, "expressionLevel", "Укажите уровень «Выхода стихии» для срабатываний при критических ударах в ближнем бою.")
 		return
 	}
 	for _, g := range groups {
 		g.expressionDPS = g.expressionDamage / seconds
 	}
-	assumption(r, "tree.52448", "Стихийное выражение оценено по оружию и параметрам исходной атаки. Для каждой стихии учитывается одно попадание по цели без повторов от цепей.")
+	assumption(r, "tree.52448", "«Выход стихии» оценён по оружию и параметрам исходной атаки. Для каждой стихии учитывается одно попадание по цели без повторов от цепей.")
 }

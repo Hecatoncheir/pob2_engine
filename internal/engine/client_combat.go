@@ -188,6 +188,9 @@ func (r combatMods) skillTypes(flags native.Conditions) {
 		flags["enemyMaimed"] = true
 	}
 	if flags["ambushing"] {
+		if base("AmbushPoison") > 0 {
+			add("PoisonChance", modifier.Base, 100)
+		}
 		add("CritBonus", modifier.Increase, mods.Resolve("AmbushCritBonus", nil).Increased)
 	}
 	if flags["commandSkill"] {

@@ -1,11 +1,10 @@
-"""Контрольные сценарии механик через MCP, снимок GGG 27398086."""
+"""Контрольные сценарии механик через MCP, снимок GGG 27491293."""
 
 import argparse
 import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from chain_cases import grant_ward
 from gems import Client, ROOT, equip
 from persistent_scenarios import Checks, expect, increases
 from support_scenarios import report, with_conditions
@@ -23,12 +22,14 @@ def runes(cases, prefix, cost):
     gem = prefix + "ConductiveRunes"
     hit = "Group1" + prefix.removeprefix("SkillGem") + "ConductiveRunesExplosionPlayer"
     conditions = {"rotationSeconds": 3, "hitChance": 100, "critChance": 0}
-    empty = audit(cases, cases.build(gem), conditions, ["missing"])
+    without_armour = cases.build(gem)
+    slots = without_armour.find("Items/ItemSet")
+    slots.remove(slots.find("Slot[@name='Body Armour']"))
+    empty = audit(cases, without_armour, conditions, ["missing"])
     expect(gem + " без защиты", empty, FullDPS=0, SkillWardSpent=0)
 
     def run(quality=0, **extra):
         doc = cases.build(gem)
-        grant_ward(doc)
         doc.find(".//Gem").set("quality", str(quality))
         return cases.evaluate(doc, **(conditions | extra))
 

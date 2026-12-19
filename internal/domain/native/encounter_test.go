@@ -10,7 +10,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
-// Фиксируем воспроизводимость оценки для клиента 27398086, а не точность
+// Фиксируем воспроизводимость оценки для клиента 27491293, а не точность
 // относительно сервера. Для дробных результатов допускаем ошибку до 1e-8.
 func expectStats(t *testing.T, got, want map[string]float64) {
 	t.Helper()
@@ -35,7 +35,7 @@ func TestEncounterPlan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if clientmeta.ClientBuild() != "27398086" || r.Status != "partial" || r.Tree != "1.0.0" {
+	if clientmeta.ClientBuild() != "27491293" || r.Status != "partial" || r.Tree != "1.0.0" {
 		t.Fatal(r.Tree, r.Status)
 	}
 	expectStats(t, r.Derived, map[string]float64{

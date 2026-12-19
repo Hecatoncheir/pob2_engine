@@ -22,7 +22,7 @@ func TestTargetPlan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if clientmeta.ClientBuild() != "27398086" || r.Status != "partial" || r.Tree != "1.0.0" {
+	if clientmeta.ClientBuild() != "27491293" || r.Status != "partial" || r.Tree != "1.0.0" {
 		t.Fatal(r.Tree, r.Status)
 	}
 	// Крит даёт 200 до защиты цели. Яд и кровь используют эту базу один раз.

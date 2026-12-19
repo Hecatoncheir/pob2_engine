@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	payload                         *objectPayload
+	whisperGain                     float64
 	shattering                      *shatteringAttack
 	cyclone                         *cycloneRotation
 	regulationHits                  native.HitParts
@@ -52,6 +54,8 @@ type damageGroup struct {
 	barbs                           barbSequences
 	bell                            *tempestBell
 	timing                          *timedRelease
+	kinetic                         *kineticOverload
+	packFlicker                     *flickerPack
 	gas                             *gasSource
 	burst                           *native.PoisonHit
 	timedPoison                     bool
@@ -72,7 +76,9 @@ type damageGroup struct {
 	drill                           *perforate
 	rageFactor                      float64
 	expressionDamage, expressionDPS float64
-	surgeDamage, surgeDPS           float64
+	surgeDamage, chaosSurgeDamage   float64
+	geminiSurgeDamage               float64
+	surgeDPS                        float64
 	vampiricHits, vampiricWeight    float64
 	aftershock                      remainder
 	aftershocks                     float64
@@ -116,6 +122,7 @@ type damageGroup struct {
 }
 
 func (c *Calculator) evaluate(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, error) {
+	m = c.availableSkills(m, &r)
 	m = scenarioModel(m, &r)
 	m = prepareOpponent(m, &r)
 	m = withSkillQuality(m, &r)
@@ -132,6 +139,8 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	if err != nil {
 		return r, err
 	}
+	c.prepareChaosSurge(m, &r)
+	c.prepareGeminiSurge(m, &r)
 	target, valid := damageTarget(m, &r)
 	if !valid {
 		clientScenarios(m, &r, events, nil)
@@ -139,6 +148,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	plan := rotationPlan{fight: budget(m, r.Stats)}
 	plan.fight.gems.setup(m, r.Stats)
+	plan.fight.gemini.setup(m, &r)
 	plan.fight.arena.prepare(m, &r, target)
 	if n := configured(m, "remnantAllies", 0); n > 0 {
 		r.Stats["RemnantAllies"] = n
@@ -152,6 +162,8 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	}
 	plan.fight.forms.marked = m.Config["enemyMarked"].Value == "true"
 	plan.fight.openControl(m)
+	plan.fight.aimVortex = m.Config["aimVortex"].Value == "true"
+	plan.prepareWhispers(m, &r)
 	plan.fight.sacrifice = newSacrifice(m, &r)
 	plan.fight.prepareMysticism(m, r.Stats)
 	plan.fight.remnants = remnantsFrom(r.Stats)
@@ -258,6 +270,9 @@ type rotationPlan struct {
 
 func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target, index int) error {
 	g := m.Groups[index-1]
+	if g.Gems[0].ID == ragingSpiritsID {
+		return p.collectRagingSpirits(ctx, c, m, r, target, index)
+	}
 	if r.Stats[fmt.Sprintf("Group%dUmbralSouls", index)] > 0 {
 		return nil
 	}
@@ -273,6 +288,7 @@ func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model
 	if skill := clientmeta.ChargeAction(g.Gems[0].ID); skill.Kind == "freeze" {
 		if spiritAvailable(r, index) {
 			p.fight.charges.frenzyCooldown = skill.CooldownMS[g.Gems[0].Level] / 1000
+			r.Stats["CombatFrenzyCooldown"] = p.fight.charges.frenzyCooldown
 		}
 		return nil
 	}
@@ -302,6 +318,10 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 	part, ok, err := c.evaluateGroup(ctx, m, r, target, index)
 	if err != nil || !ok || g.ExcludeFromDPS {
 		return err
+	}
+	if isPalmSkill(part.id) {
+		p.preparePalm(&part, r)
+		return nil
 	}
 	if part.damage.Stats["FieldLevel"] > 0 {
 		p.addField(m, r, &part)
@@ -334,6 +354,12 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 }
 
 func (p *rotationPlan) setIndependent(part *damageGroup) {
+	if part.id == eviscerateID || part.series != nil && part.series.id == elementalSiphonAction {
+		p.fight.independent = true
+	}
+	if part.series != nil && clientmeta.SunderingExplosion(part.series.id) {
+		p.fight.gems.track = true
+	}
 	if (part.basic != nil && part.basic.off.Stats != nil) || part.damage.Stats["NearbyDivineFragments"] > 0 || part.damage.Stats["ShieldFlightSeconds"] > 0 {
 		p.fight.independent = true
 	}
@@ -347,6 +373,14 @@ func (p *rotationPlan) setIndependent(part *damageGroup) {
 
 func (p *rotationPlan) scheduleGroup(part *damageGroup, r *calculation.Result, index int) error {
 	if part.link != nil && part.automatic {
+		switch part.link.hit.ID {
+		case releaseToxinsAction:
+			p.keepReleaseToxins(r, part)
+			return nil
+		case trapConduitAction:
+			p.keepTrapConduit(r, part)
+			return nil
+		}
 		if p.fight.hazards.darts.skill == nil {
 			p.fight.hazards.darts.skill = part
 		} else {
@@ -419,9 +453,12 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 		warn(r, "rotation", "Превышен предел числа событий. Сократите длительность боя.")
 		return
 	}
+	p.fight.finishVortices()
 	p.finishFollowups(r)
 	p.fight.finish(p.groups, r)
 	p.fight.charges.surge.report(r, p.groups, p.fight.seconds)
+	p.fight.charges.chaosSurge.reportChaos(r, p.groups, p.fight.seconds)
+	p.fight.gemini.report(r, p.groups, p.fight.seconds)
 	p.fight.expression.report(r, p.groups, p.fight.seconds)
 	p.finishChildren(r)
 	p.finishPillars(r)
@@ -451,6 +488,9 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		appendSkillIssues(r, skill, index)
 	}
 	g := damageGroup{index: index, id: m.Groups[index-1].Gems[0].ID, damage: native.SkillDamage{Target: target, Stats: skill.Stats, Mods: skill.Modifiers}}
+	if isPalmSkill(g.id) {
+		return g, skill.Stats["AverageDamage"] > 0 && spiritAvailable(r, index), nil
+	}
 	if skill.Stats["FieldLevel"] > 0 || skill.Stats["SequenceReady"] > 0 || skill.Stats["GrantedEventLevel"] > 0 {
 		return g, true, nil
 	}
@@ -784,7 +824,7 @@ func (g *damageGroup) applyLinkedDamage(p *native.Contribution) {
 	if g.link != nil {
 		p.Hits = g.link.total / g.link.seconds
 		p.Parts = scaledParts(g.link.parts, p.Hits)
-		if g.link.hit.ID == "PoisonTrapPlayer" {
+		if hasTrapCloud(g.link.hit.ID) {
 			p.Poison = g.link.cloud.damage / g.link.seconds
 		}
 		p.BreakBonus = g.link.breakBonus / g.link.seconds
@@ -830,6 +870,7 @@ func (p *rotationPlan) scheduleDamage(ctx context.Context, c *Calculator, m buil
 	}
 	c.prepareConductiveRunes(m, r, &part)
 	part.prepareDot(m, r)
+	part.preparePayload()
 	if part.series != nil && part.series.id == "EarthshatterPlayer" {
 		p.fight.spikeGroups = append(p.fight.spikeGroups, &part)
 	}
@@ -846,6 +887,12 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 		return g, g.damage.Stats["ArcticStageLimit"] > 0, nil
 	}
 	g.charge = clientmeta.ChargeAction(g.id)
+	if g.id == eviscerateID {
+		g.prepareFlickerPack(m, r)
+		g.charge.Kind = "eviscerate"
+		g.charge.Repeats = g.damage.Stats["EviscerateFlickersPerFrenzy"]
+		g.charge.RepeatSpeed = g.damage.Stats["EviscerateSpeedMorePct"]
+	}
 	g.variant = m.Groups[index-1].Gems[0].StatSet
 	if g.charge.Kind == "shock" && target.Shocked && g.variant == 2 {
 		warn(r, fmt.Sprintf("gem.%d.charge", index), "Предполагается повторное наложение шока перед каждым вытягивающим ударом.")
@@ -868,10 +915,11 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 	g.prepareGrenade()
 	g.prepareSeries(m, r)
 	g.prepareTiming(m, r)
+	g.prepareKineticOverload(m, r)
 	g.prepareSpellEvents(m, r)
 	g.prepareEffigy()
 	warnThreshold(r, skill.Stats, target)
-	if index == m.MainGroup {
+	if index == m.MainGroup && g.kinetic == nil {
 		g.damage.Calculate(skill.Stats["UsesPerSecond"], r.Stats)
 		g.selectedDPS(r)
 	}

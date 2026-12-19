@@ -1,7 +1,7 @@
 {
-  "client": "27398086",
+  "client": "27491293",
   "tree": "1.0.0",
-  "formula": "80",
+  "formula": "83",
   "level": 10,
   "conditions": {"rotationSeconds":"10", "critChance":"0", "hitChance":"100", "useEnemyArmour":"false", "freezeThreshold":"500", "currentRage":"0"},
   "cases": [

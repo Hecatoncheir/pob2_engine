@@ -112,6 +112,9 @@ func hitConditions(m build.Model, r *calculation.Result) string {
 
 func projectileWeapon(kind string, g build.Gem) bool {
 	// Метка Projectile может относиться только к побочному эффекту удара.
+	if g.ID == oilBarrageGem {
+		return true
+	}
 	return spellFlag(g.ID, g.StatSet, "base_is_projectile") || kind == "bow" || kind == "crossbow" || (g.StatSet == 2 && clientmeta.ChargeAction(g.ID).Kind == "thunder")
 }
 
@@ -218,7 +221,7 @@ func estimateHit(r *calculation.Result, kind, element string, encounter native.E
 }
 
 func limitByCooldown(s map[string]float64, rate float64) float64 {
-	if s["BaseCooldown"] <= 0 || s["FreeWarcry"] != 0 {
+	if s["BaseCooldown"] <= 0 || s["FreeWarcry"] != 0 || s["PerfectDrawNoCooldown"] > 0 {
 		return rate
 	}
 	if s["Cooldown"] <= 0 {
@@ -228,6 +231,14 @@ func limitByCooldown(s map[string]float64, rate float64) float64 {
 }
 
 func recordHitRate(r *calculation.Result, result *native.Damage, attack, valid bool, chance float64, encounter native.Encounter) {
+	if r.Stats["AverageHitOnly"] > 0 {
+		return
+	}
+	if r.Stats["KineticOverload"] > 0 {
+		r.Stats["Speed"] = 1 / (r.Stats["KineticHoldSeconds"] + r.Stats["KineticEndSeconds"])
+		r.Stats["HitDPS"] = 0
+		return
+	}
 	if rate, ok := r.Stats["HeraldRate"]; ok {
 		r.Stats["Speed"] = rate
 		r.Stats["UsesPerSecond"] = rate
@@ -270,7 +281,7 @@ func prepareHit(r *calculation.Result, kind string, encounter native.Encounter, 
 		r.Stats["AttackAreaPct"] = a.Increased
 	}
 	chance := 100.0
-	attack := kind == "herald" || kind == "melee" || kind == "projectileAttack"
+	attack := native.IsAttackKind(kind)
 	if attack && (valid || encounter.HitChance != nil) {
 		chance = encounter.AttackChance(r.Stats, r.Modifiers)
 		if r.Modifiers.Resolve("AlwaysHit", nil).Known {
@@ -326,7 +337,7 @@ func applyTiming(r *calculation.Result) {
 	if !known {
 		return
 	}
-	if r.Stats["FreeWarcry"] > 0 {
+	if r.Stats["FreeWarcry"] > 0 || r.Stats["PerfectDrawNoCooldown"] > 0 {
 		r.Stats["Cooldown"] = 0
 		return
 	}
@@ -344,6 +355,12 @@ func (chain sequenceRule) weaponKind(m build.Model, attacks []clientmeta.Attack,
 	}
 	if projectileWeapon(attacks[0].Weapon, primaryGem(m)) {
 		return "projectileAttack"
+	}
+	if attacks[0].Weapon == "no_weapon" {
+		return "attack"
+	}
+	if id := primaryGem(m).ID; id == flameBreathGem || id == bladeVortexGem || id == toxicPustuleGem || isPalmSkill(id) {
+		return "attack"
 	}
 	return "melee"
 }

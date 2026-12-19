@@ -20,11 +20,11 @@ jobs:
           go-version-file: go.mod
       - uses: actions/checkout@v7.0.1
         with:
-          repository: Hecatoncheir/pob2_ui
-          ref: 977ab343dc457225986957ca39d5f780aa713ac4
+          repository: Hecatoncheir/pob2_data
+          ref: 02c40604c073478a230e5bd5fad3504752bd1131
           path: catalog
           sparse-checkout-cone-mode: false
-          sparse-checkout: /assets/ggg/client-data.json
+          sparse-checkout: /data/ui/client-data.json
           persist-credentials: false
       - uses: actions/checkout@v7.0.1
         with:
@@ -60,12 +60,13 @@ jobs:
       - name: Рассчитать каталог через MCP
         env:
           POB2_UI_HOME: ${{ runner.temp }}/reference-home
-          POB2_GAME_DATA: ${{ github.workspace }}/catalog/assets/ggg/client-data.json
+          POB2_GAME_DATA: ${{ github.workspace }}/catalog/data/ui/client-data.json
         run: |
           mkdir -p "$POB2_UI_HOME"
           go build -o "$RUNNER_TEMP/pob2-engine" ./cmd/pob2-engine
           python3 -B -m unittest discover -s tool/reference -p 'test*.py'
           python3 -B tool/reference/gems.py "$RUNNER_TEMP/pob2-engine" "$POB2_GAME_DATA" out/gems --workers 3
+          python3 -B tool/reference/patch_scenarios.py "$RUNNER_TEMP/pob2-engine" out/gems
           python3 -B tool/reference/chain_scenarios.py "$RUNNER_TEMP/pob2-engine" out/gems
           set -o pipefail
           python3 -B tool/reference/persistent_scenarios.py "$RUNNER_TEMP/pob2-engine" out/gems | tee out/gems/persistent.tsv
@@ -73,7 +74,7 @@ jobs:
           python3 -B tool/reference/form_scenarios.py "$RUNNER_TEMP/pob2-engine" out/gems | tee out/gems/forms.tsv
           python3 -B tool/reference/zero_scenarios.py "$RUNNER_TEMP/pob2-engine" out/gems | tee out/gems/zero.tsv
           python3 -B tool/reference/mechanics_scenarios.py "$RUNNER_TEMP/pob2-engine" out/gems | tee out/gems/mechanics.tsv
-          python3 -B tool/reference/changes.py tool/reference/gems-7.11.csv out/gems/gems.csv out/gems/changes.csv
+          python3 -B tool/reference/changes.py tool/reference/gems-7.11.csv out/gems/gems.csv out/gems/changes.csv --engine "$RUNNER_TEMP/pob2-engine"
       - name: Сопоставить действия, компоненты и урон группы
         run: |
           python3 -B tool/reference/catalog.py out/gems out/pob --src external/pob/src --runtime external/pob/runtime/lua --native external/native
@@ -84,6 +85,7 @@ jobs:
           name: gem-comparison
           path: |
             out/gems/gems.csv
+            out/gems/patch.csv
             out/gems/changes.csv
             out/gems/zero.tsv
             out/gems/forms.tsv

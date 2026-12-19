@@ -3,12 +3,18 @@ package engine
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
+
+func stonefistAllocated(m build.Model) bool {
+	nodes, _ := activeNodes(m)
+	return slices.Contains(nodes, 39595)
+}
 
 type stonefistRange struct {
 	Low, High, Start, End float64

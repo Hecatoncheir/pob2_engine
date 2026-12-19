@@ -23,6 +23,9 @@ func gemDimensions(r *calculation.Result, g build.Gem) {
 		return
 	}
 	p := parts[index]
+	if distance := p.Value(g.Level, "melee_range_+"); distance != 0 {
+		r.Stats["ActionMeleeRangeBonus"] = distance / 10
+	}
 	read := func(key string) float64 {
 		// В Frost Bomb прибавка уровня к радиусу хранится отдельно от базы.
 		if p.ID == "FrostBombPlayer" && key == "active_skill_base_area_of_effect_radius" {
@@ -38,6 +41,10 @@ func gemDimensions(r *calculation.Result, g build.Gem) {
 		if base := read(field.key); base > 0 {
 			r.Stats["Base"+field.metric] = base
 		}
+	}
+	// Фиксированный радиус и масштабируемая область могут быть у одной части.
+	if fixed := read("active_skill_unscalable_area_of_effect_radius"); fixed > 0 {
+		r.Stats["UnscalableRadius"] = fixed
 	}
 	if ms := read("base_skill_effect_duration"); ms > 0 {
 		r.Stats["GemEffectSeconds"] = ms / 1000
@@ -62,6 +69,9 @@ func resolveDimensions(r *calculation.Result) {
 		}
 		if name == "SkillRadius" {
 			base += s["QualityRadius"]
+		}
+		if name == "SecondaryRadius" {
+			base += s["QualitySecondaryRadius"]
 		}
 		s[name] = math.Max(0, base) * scale
 	}

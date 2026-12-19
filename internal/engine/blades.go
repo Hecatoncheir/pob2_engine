@@ -79,6 +79,9 @@ func bladeHand(d native.SkillDamage, off, ambush bool) native.SkillDamage {
 		}
 	}
 	if ambush {
+		if mods.Resolve("AmbushPoison", nil).Base > 0 && mods.Resolve("PoisonChance", nil).Base < 100 {
+			mods.Add("PoisonChance", modifier.Base, 100, "blade.ambush")
+		}
 		mods.Add("CritChance", modifier.Increase, mods.Resolve("AmbushCrit", nil).Increased, "blade.ambush")
 		mods.Add("Damage", modifier.Increase, mods.Resolve("Damage", modifier.Scope{"ambush": true}).Increased-mods.Resolve("Damage", nil).Increased, "blade.ambush")
 	}

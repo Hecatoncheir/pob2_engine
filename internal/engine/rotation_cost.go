@@ -29,6 +29,11 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	aimVortex                              bool
+	vortices                               []*vortexField
+	whispers                               whispersState
+	overchannel                            overchannelState
+	meditation                             float64
 	conductiveLive                         []*conductiveRune
 	gems                                   gemTimeline
 	shieldMisses                           float64
@@ -46,6 +51,7 @@ type fight struct {
 	spectral                               []*damageGroup
 	ground                                 jaggedFloor
 	bells                                  []*tempestBell
+	palmBolts                              palmTrigger
 	perfection                             perfectionBuff
 	poison                                 *poisonSeries
 	poolMisses                             float64
@@ -54,6 +60,7 @@ type fight struct {
 	control                                combatControl
 	cry                                    seismicCry
 	coldExposure, lightningExposure        supportExposure
+	siphonedResistances                    siphonResistance
 	culled, usedInitialFreeze              bool
 	poolShieldLoss                         float64
 	pulse                                  buffPulse
@@ -80,6 +87,7 @@ type fight struct {
 	grenades                               []pendingGrenade
 	exposure                               bombWindow
 	magazine                               magazine
+	gemini                                 geminiSurge
 	ammo                                   ammoEvents
 	pulses                                 []pulseStream
 	armour                                 *armourEvents
@@ -158,7 +166,7 @@ func (f *fight) advanceResources(now float64) {
 	f.air.crossing(before, f.mana.current, now)
 	f.advanceBuffs(now)
 	f.refillFlasks(now)
-	f.sacrifice.advance(f.now, now)
+	f.rechargeDuringAction(now)
 	f.leylineTick(f.now, now)
 	f.gems.regenerate(f, f.now, now)
 	f.gems.elements.decay(f.gems.stats, f.now, now)
@@ -193,6 +201,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	if !f.spendSequenceWard(s["WardCost"]) {
 		return false
 	}
+	f.overchannel.use(g, f.now)
 	f.payExtraShield(g)
 	f.spendRage(g, s)
 	g.zenith = g.bonus("ZenithDamage") > 0 && f.mana.current > 0.9*s["Mana"]
@@ -314,6 +323,9 @@ func (f *fight) report(s map[string]float64) {
 
 func (f *fight) nextStep(next float64) float64 {
 	limit := f.gems.grantedBoundary(f.nextPulse(f.defenceBoundary(next)))
+	if when := f.passive.nextRegenPulse; when > f.now {
+		limit = min(limit, when)
+	}
 	limit = f.stormBoundary(limit)
 	limit = f.gems.night.boundary(limit)
 	limit = f.gems.standards.feast.boundary(limit)
@@ -403,6 +415,9 @@ func (f *fight) until(next float64) {
 		f.processPulses()
 		f.explodeGrenades(false)
 		f.steps++
+		if f.kineticInterrupted() || f.meditationInterrupted() {
+			return
+		}
 	}
 }
 

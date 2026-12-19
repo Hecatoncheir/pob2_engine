@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "80"
+const formulaVersion = "83"
 
 const gemFormat = 2
 
@@ -30,6 +30,9 @@ var revision = sync.OnceValue(func() string { return formulaRevision(formulaVers
 const previousMeta = "ecd1302e711331065384f28c18a4f26fe2e59249b716ea8902d88d80336decba"
 
 func formulaRevision(number string) string {
+	if digest, ok := client27398086[number]; ok {
+		return digest
+	}
 	base := revisionForMeta(number, clientmeta.SHA256())
 	if number == "30" || number == "31" || number == "32" {
 		return base
@@ -62,6 +65,9 @@ func actionRevision(number, attributes string) string {
 	}
 	edition, _ := strconv.Atoi(number)
 	hashes := []string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data}
+	if edition >= 82 {
+		hashes = append(hashes, clientmeta.RagingSHA256())
+	}
 	if edition >= 54 {
 		hashes = append(hashes, clientmeta.PoiseSHA256())
 	}
@@ -133,7 +139,7 @@ var sameInputsV15 = sync.OnceValue(func() string {
 })
 
 func sameSource(rev string) bool {
-	if clientmeta.SHA256() != "e18c1982becff03a8675d6cd77978408372110b78842bfa0cf90d40e320e2556" {
+	if clientmeta.SHA256() != "3116d5ebcb6fa8ae86a66fdac55af4ad6e249cf09502d9769d1006b480493fc3" {
 		return false
 	}
 	for _, number := range []string{"30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44"} {
@@ -158,7 +164,7 @@ func sameSource(rev string) bool {
 // Переход на проверенный снимок той же лиги после сопоставления каталогов.
 // В исходном XML сохраняется редакция, с которой создан документ.
 func previousSnapshot(rev string) bool {
-	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
+	if clientmeta.ClientBuild() != "27491293" || native.CurrentVersion() != "1.0.0" {
 		return false
 	}
 	current, _ := strconv.Atoi(formulaVersion)
@@ -265,6 +271,9 @@ func itemDetails(item baseItem) []string {
 	}
 	if d := item.Defence; d != [3]float64{} {
 		lines = append(lines, fmt.Sprintf("Броня %g, уклонение %g, энергетический щит %g", d[0], d[1], d[2]))
+	}
+	if item.RunicWard > 0 {
+		lines = append(lines, fmt.Sprintf("Рунический барьер %g", item.RunicWard))
 	}
 	if item.Block > 0 {
 		lines = append(lines, fmt.Sprintf("Базовый шанс блока %g%%", item.Block))

@@ -9,11 +9,13 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from gems import Client, ROOT, check
+from effect_cases import control
 from support_scenarios import with_conditions
 from zero_scenarios import CONTROL
 
 # Для каждой исполняемой цепочки меняем условие, оставляя тот же камень.
 CASES = {
+    "Blasphemy": ("ActiveCurses", {"enemyDistance": 4}),
     "TheStarsAnswer": ("Group1RelatedObjects", {"starObservationSeconds": 0.1}),
     "WolfShred": ("Group1IceFragmentsPlayerStrikes", {"enemyFrozen": False}),
     "GravenStakes": ("Group1GravenStakesExplosionPlayerStrikes", {"rotationSeconds": 2}),
@@ -117,6 +119,11 @@ def examine(client, folder, row, graph):
     if ET.fromstring(xml).find(".//Gem").get("gemId") != gem:
         raise ValueError("Изменился порядок каталога")
     stats, issues = check(client, xml)
+    if key in {"InternecineDraw", "ViridisWrath", "DarkInvocation"}:
+        disabled, other = check(client, control(xml))
+        if other or disabled != stats or [i["code"] for i in issues] != ["unavailable"]:
+            raise ValueError(f"{key} — неверная обработка служебной цепочки, {issues}")
+        return "служебная запись", ("Изменённых показателей", 0, 0)
     children = graph[gem][0]["linked"]
     if stats.get("LinkedActions") != len(children):
         raise ValueError(f"Пропущена часть цепочки {key}")
@@ -143,7 +150,7 @@ def audit(engine, folder):
     finally:
         client.p.stdin.close()
         client.p.wait(15)
-    if sum(counts.values()) != 113 or counts["событие"] != len(CASES) or counts["приспешник"] != 12:
+    if sum(counts.values()) != 113 or counts["событие"] != len(CASES) or counts["приспешник"] != 12 or counts["служебная запись"] != 3:
         raise ValueError(f"Изменилась выборка {counts}")
     print(dict(counts))
 

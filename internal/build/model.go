@@ -72,6 +72,7 @@ type Model struct {
 	Items              []Item                        `json:"items"`
 	Slots              map[string]int                `json:"slots"`
 	Nodes              []int                         `json:"nodes"`
+	PassiveChoices     map[string]int                `json:"passive_choices,omitempty"`
 	PassiveAttributes  map[string]PassiveAttribute   `json:"passive_attributes,omitempty"`
 	PassiveAllocations map[string]TreeAllocationMode `json:"passive_allocations,omitempty"`
 	PassiveJewels      map[string]int                `json:"passive_jewels,omitempty"`
@@ -235,6 +236,7 @@ func (m *Model) readTree(tree *element) error {
 	}
 	m.Nodes, err = readPassiveNodes(node.attr("nodes", ""))
 	if err == nil {
+		m.PassiveChoices = readPassiveChoices(node.attr("masteryEffects", ""))
 		m.PassiveAttributes = readTreeAttributes(node, m.Nodes)
 		m.PassiveAllocations, _ = readTreeAllocations(node, m.Nodes)
 		m.PassiveJewels = readTreeJewels(node)

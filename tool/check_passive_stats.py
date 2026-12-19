@@ -55,6 +55,6 @@ def verify(skills, stats):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, help="Папка таблиц Steam 27398086")
+    parser.add_argument("folder", type=Path, help="Папка таблиц Steam 27491293")
     folder = parser.parse_args().folder
     verify(table(folder, "passiveskills"), table(folder, "stats"))

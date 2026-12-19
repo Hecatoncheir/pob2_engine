@@ -150,7 +150,7 @@ func unknownSlots(e equipment, hints []string) []string {
 func equivalent(items []baseItem) bool {
 	first := items[0]
 	for _, v := range items[1:] {
-		if first.Block != v.Block || first.Defence != v.Defence || first.Requires != v.Requires || first.Weapon != v.Weapon || !slices.Equal(first.Slots, v.Slots) {
+		if first.RunicWard != v.RunicWard || first.Block != v.Block || first.Defence != v.Defence || first.Requires != v.Requires || first.Weapon != v.Weapon || !slices.Equal(first.Slots, v.Slots) {
 			return false
 		}
 	}

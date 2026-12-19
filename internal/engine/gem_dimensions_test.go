@@ -30,3 +30,12 @@ func TestOrbOverabundance(t *testing.T) {
 		t.Fatal(r.Stats)
 	}
 }
+
+func TestBloodstalkerFixedRadius(t *testing.T) {
+	r := calculation.Result{Stats: map[string]float64{}}
+	g := build.Gem{ID: "Metadata/Items/Gems/SkillGemAscendancyBloodstalker", Level: 10}
+	gemDimensions(&r, g)
+	r.Modifiers.Add("SkillArea", modifier.Increase, 44, "test")
+	resolveDimensions(&r)
+	checkValues(t, r, map[string]float64{"SkillRadius": 120, "UnscalableRadius": 50})
+}

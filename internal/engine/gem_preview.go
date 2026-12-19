@@ -9,6 +9,8 @@ import (
 )
 
 var qualityLabels = map[string]string{
+	"active_skill_reload_speed_+%_final":      "Множитель скорости зарядки болтов, %",
+	"base_skill_buff_recoup_speed_%_to_apply": "Скорость возврата ресурсов, %",
 	"base_cooldown_speed_+%":                  "Скорость перезарядки, %",
 	"base_cast_speed_+%":                      "Скорость сотворения чар, %",
 	"attack_speed_+%":                         "Скорость атаки, %",

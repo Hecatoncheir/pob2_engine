@@ -89,6 +89,9 @@ type hazardState struct {
 	history                      []float64
 	triggered, freezeUses        int
 	darts                        dartEvents
+	toxins                       *damageGroup
+	conduit                      *damageGroup
+	toxinsOnBurningGround        bool
 	impales                      impaleEvents
 	delayed                      []delayedAction
 	buff, expires                float64
@@ -102,13 +105,14 @@ func newHazards(m build.Model) hazardState {
 			chilled:   enabled("trapChilled"),
 			detonated: enabled("trapDetonate"),
 		},
-		delay:         configured(m, "trapDelay", 0),
-		lifetime:      configured(m, "trapLifetime", 0),
-		ignited:       enabled("enemyIgnited"),
-		stealth:       enabled("trapStealth"),
-		unique:        enabled("enemyUnique"),
-		secondaryHits: configured(m, "trapSecondaryHits", 0),
-		extraAttempts: configured(m, "trapRearms", 0),
+		toxinsOnBurningGround: enabled("toxinsOnBurningGround"),
+		delay:                 configured(m, "trapDelay", 0),
+		lifetime:              configured(m, "trapLifetime", 0),
+		ignited:               enabled("enemyIgnited"),
+		stealth:               enabled("trapStealth"),
+		unique:                enabled("enemyUnique"),
+		secondaryHits:         configured(m, "trapSecondaryHits", 0),
+		extraAttempts:         configured(m, "trapRearms", 0),
 	}
 }
 
@@ -233,6 +237,8 @@ func (f *fight) activate(g *damageGroup) {
 
 func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
 	state := &f.hazards
+	defer f.releaseTrapConduit(state.conduit)
+	f.releaseToxins(state.toxins, h)
 	f.record(g, "trap", weight, 0)
 	state.triggered++
 	f.scrap.drop(f.now, weight)
@@ -417,7 +423,7 @@ func (f *fight) onFreeze(d native.SkillDamage) {
 
 func (a *linkedAction) report(s map[string]float64, index int, seconds float64) {
 	prefix := fmt.Sprintf("Group%d", index)
-	if a.hit.ID == "PoisonTrapPlayer" {
+	if hasTrapCloud(a.hit.ID) {
 		a.cloud.advance(seconds)
 		s[prefix+"CloudSeconds"] = a.cloud.seconds
 		s[prefix+"GasExplosions"] = a.cloud.explosions
@@ -471,6 +477,12 @@ func (p *rotationPlan) prepareWithoutTraps(m build.Model, r *calculation.Result)
 	if p.fight.hazards.darts.skill != nil {
 		missing(r, "hazard", "Для запуска дротиков включите в итоговый DPS хотя бы одну ловушку.")
 	}
+	if p.fight.hazards.toxins != nil {
+		missing(r, "hazard.toxins", "Для «Высвобождения токсинов» включите в итоговый DPS хотя бы одну ловушку.")
+	}
+	if p.fight.hazards.conduit != nil {
+		missing(r, "hazard.conduit", "Для «Проводника» включите в итоговый DPS хотя бы одну ловушку.")
+	}
 }
 
 func (p *rotationPlan) setupHazards() bool {
@@ -521,6 +533,9 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {
+	if g.charge.Kind == "eviscerate" && !f.readyForEviscerate(g) {
+		return f.nextEviscerateCharge(g)
+	}
 	if !g.shattering.ready(f.bloodstone.current) {
 		return f.seconds
 	}

@@ -31,6 +31,7 @@ func (w *procWindow) probability(at float64) float64 {
 }
 
 type passiveFight struct {
+	nextRegenPulse                                                    float64
 	killResources                                                     map[string]float64
 	bounty, bountyLate                                                float64
 	delayedBounties                                                   int
@@ -55,6 +56,9 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 	base := func(k string) float64 { return r.Modifiers.Resolve(k, nil).Base }
 	active := func(k string) bool { return m.Config[k].Value == "true" }
 	p.canRecover = base("VaalPact")+base("LockLife") == 0
+	if p.canRecover && base("PeriodicLifeFromRegen") > 0 {
+		p.nextRegenPulse = 4
+	}
 	if active("stunned") && p.canRecover {
 		p.stunRegen = base("StunRegen") * p.stats["Life"] / 100
 	}
@@ -139,6 +143,7 @@ func (f *fight) passiveAdvance(to float64) {
 	if p.stats == nil {
 		return
 	}
+	f.regenPulse(to)
 	if p.stunRegen > 0 && f.now < 1 {
 		f.life.restore((min(to, 1) - f.now) * p.stunRegen)
 	}
@@ -278,4 +283,19 @@ func (f *fight) intimidateHit(hit, scale float64) float64 {
 	}
 
 	return scale
+}
+
+// UniqueRecoverLifeBasedOnRegen1. Полные порции по 30 здоровья в минуту
+// определяются в момент восстановления. Пульс сам не увеличивает регенерацию.
+func (f *fight) regenPulse(to float64) {
+	p := &f.passive
+	if p.nextRegenPulse == 0 || to < p.nextRegenPulse {
+		return
+	}
+	p.nextRegenPulse += 4
+	amount := 4 * math.Floor(max(0, f.life.regen)*2)
+	before := f.life.current
+	f.life.restore(amount)
+	p.stats["PeriodicLifePulses"]++
+	p.stats["PeriodicLifeRecovered"] += f.life.current - before
 }

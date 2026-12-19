@@ -146,7 +146,7 @@ func (m *migration) node(model build.Model, pos int, id string) {
 
 func (m *migration) gem(g build.Gem) {
 	current, ok := m.current.Gems[g.ID]
-	if !ok || !slices.Contains(current.Levels, g.Level) || hiddenName(current.Name, "") {
+	if !ok || !slices.Contains(current.Levels, g.Level) || unavailableName(current.Name) {
 		m.block(fmt.Sprintf("Недоступен камень %s (%s) уровня %d", g.Name, g.ID, g.Level))
 		return
 	}

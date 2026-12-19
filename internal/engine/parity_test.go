@@ -212,3 +212,31 @@ func TestTriggeredDamagePerAttempt(t *testing.T) {
 		}
 	}
 }
+
+func TestReopenSnapshot82(t *testing.T) {
+	const digest = "900fd5efb46dfb38db954a8ae02925f4d5e55e4053b172b2118015d13d02e1a0"
+	if formulaRevision("82") != digest || !previousSnapshot(digest) || digest == revision() {
+		t.Fatal("Не открывается проверенная редакция 82")
+	}
+}
+
+func TestReopenSnapshot81(t *testing.T) {
+	const digest = "675e06df4d76e6e3dd3a32ae0a2df85e659ac057e814800f51b3646a0ae7f70e"
+	if revision() == digest || formulaRevision("81") != digest || !previousSnapshot(digest) || previousSnapshot("0"+digest[1:]) {
+		t.Fatal("Нужно различать проверенный снимок 81, текущий расчёт и неизвестные редакции")
+	}
+}
+
+func TestReopenBuildFromEngine7141(t *testing.T) {
+	const old = "a67130c0a9fdf7d8336d5fe43dd991073be5aa156c235822a27ded2f71720c11"
+	for _, rev := range []string{old, "0" + old[1:]} {
+		doc, err := build.Parse([]byte(`<PathOfBuilding2><Build level="90" className="Witch" dataRevision="` + rev + `"/></PathOfBuilding2>`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = checkVersion(doc, "1.0.0", "1.0.0", revision())
+		if (err == nil) != (rev == old) || doc.DataRevision() != rev {
+			t.Fatalf("Ошибка проверки редакции %s, исходная сборка должна сохраниться. %v", rev, err)
+		}
+	}
+}

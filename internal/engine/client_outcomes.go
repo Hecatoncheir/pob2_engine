@@ -126,6 +126,7 @@ func (c clientScenario) otherTargets() {
 	if n == 0 {
 		return
 	}
+	c.queenHeraldExplosion()
 	if c.flags["projectileSkill"] {
 		count := max(1, s["ExpectedProjectiles"]) - 1 + s["ArrowPierces"] + s["ExpectedChains"] + s["ExpectedForkProjectiles"]
 		s["SecondaryHitCapacity"] = min(n*c.input("baseHits"), count*c.input("baseHits")+s["PierceOnBrokenArmour"])

@@ -14,6 +14,20 @@ import (
 func addSkillCosts(r *calculation.Result, skill build.Gem, source string) {
 	gemDimensions(r, skill)
 	level := clientmeta.Level(skill.ID, skill.Level)
+	chains := clientmeta.Actions(skill.ID)
+	if len(chains) == 1 {
+		root := chains[0].Root
+		cost := root.Timing(skill.Level).Cost
+		if life := cost["Life"]; life > 0 {
+			r.Stats["BaseLifeCost"] = life
+			if root.Has("Attack") {
+				r.Stats["NativeLifeCostAttack"] = 1
+			}
+		}
+		if mana, known := cost["Mana"]; level.Mana < 0 && known && hasMixedChannelCost(root.ID) {
+			level.Mana = int(mana)
+		}
+	}
 	if level.Mana >= 0 {
 		r.Stats["BaseManaCost"] = float64(level.Mana)
 		r.Modifiers.Add("BaseManaCost", modifier.Base, float64(level.Mana), source+".mana")
@@ -22,6 +36,10 @@ func addSkillCosts(r *calculation.Result, skill build.Gem, source string) {
 		r.Stats["BaseCooldown"] = level.Cooldown
 		r.Modifiers.Add("BaseCooldown", modifier.Base, level.Cooldown, source+".cooldown")
 	}
+}
+
+func hasMixedChannelCost(id string) bool {
+	return id == bearRampageAction || id == oilBarrageAction || id == flameBreathAction
 }
 
 func skillDetails(id string, level int) []row {
@@ -63,7 +81,11 @@ func attackDetails(add func(string), id string, level int) {
 	grenadeTip(add, id, level)
 	for _, a := range clientmeta.Attacks(id) {
 		if damage := a.Damage[level]; damage > 0 {
-			add(fmt.Sprintf("%s — %g%% урона атаки. Требуется %s", a.Label, float64(damage)/100, weaponNames[a.Weapon]))
+			title := fmt.Sprintf("%s — %g%% урона атаки", a.Label, float64(damage)/100)
+			if weapon := weaponNames[a.Weapon]; weapon != "" {
+				title += ". Требуется " + weapon
+			}
+			add(title)
 			if a.Conversion > 0 {
 				add(fmt.Sprintf("Преобразование физического урона — %g%% · %s", a.Conversion, damageLabel(a.Element)))
 			}
@@ -98,20 +120,79 @@ func (c *Calculator) held(m build.Model, slot string) equipment {
 
 func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source string, g build.Gem, attacks []clientmeta.Attack) string {
 	index := max(1, g.StatSet) - 1
+	if len(attacks) > 0 && attacks[0].Effect == tasalioChargeAction {
+		return c.addTasalioAttack(m, r, g, source, attacks, index)
+	}
+	if len(attacks) > 0 && attacks[0].Effect == perfectSquallAction {
+		return c.addPerfectSquall(m, r, g, source, attacks, index)
+	}
+	if len(attacks) > 0 && attacks[0].Effect == tearRealityDash {
+		return c.addTearThroughReality(m, r, g, source, attacks, index)
+	}
+	if len(attacks) > 0 && attacks[0].Effect == bladeVortexAction {
+		return c.addBladeVortex(m, r, g, source, attacks, index)
+	}
+	if len(attacks) > 0 && attacks[0].Effect == maligaroExtraction {
+		return c.addMaligaroExtraction(m, r, g, source, attacks, index)
+	}
+	if len(attacks) > 0 && attacks[0].Effect == flaskBloodNova {
+		return c.addFlaskBloodNova(m, r, g, source, index)
+	}
 	if index >= len(attacks) || attacks[index].Damage[g.Level] <= 0 {
 		warn(r, source, "Для выбранного удара нет данных этого уровня.")
 		return ""
 	}
 	action := attacks[index]
+	if action.Effect == drawDash || action.Effect == drawSlash {
+		if !perfectDraw(m, r, g, source, action.Effect) {
+			return ""
+		}
+	}
 	action = chooseTimedPart(m, r, g, action, source)
+	if action.Effect == oilBarrageEmpowered && configured(m, "powerCharges", 0) < 1 {
+		diagnostic(r, "missing", source, "Для наэлектризованного снаряда нужен доступный заряд энергии.")
+		return ""
+	}
+	if isPalmSkill(g.ID) && !c.hasPalmSource(m, g.ID) {
+		diagnostic(r, "missing", source, palmEquipmentHint(g.ID))
+		return ""
+	}
+	if action.Effect == crushingFearAction && !c.hasCrushingFearGloves(m) {
+		diagnostic(r, "missing", source, "Это умение даруют уникальные наручи «Полёт ужаса».")
+		return ""
+	}
 	if action.Weapon == "concoction" {
 		return flaskHit(m, r, source, g, action)
+	}
+	if action.Effect == kineticOverloadAction {
+		prepareKineticOverload(m, r, g, source)
 	}
 	weaponAction(m, r, g, source, action.Effect)
 	if action.Effect == "FallingThunderProjectilePlayer" {
 		warn(r, source, "Оценка одного снаряда при наличии заряда. Использованы шкала основного удара и суммарное преобразование в молнию. Урон самого удара не добавлен.")
 	}
 	main, off := c.held(m, "Weapon 1"), c.held(m, "Weapon 2")
+	if action.Effect == agnarImpact && !main.isNamedUnique(agnarSwordBase, "Agnar", "Агнар") {
+		diagnostic(r, "missing", source, "«Клыки Агнара» дарует уникальный меч «Агнар» в активном наборе.")
+		return ""
+	}
+	if action.Effect == infernalStepAction {
+		if !main.isNamedUnique(oroBase, "Oro's Sacrifice", "Жертва Оро") {
+			diagnostic(r, "missing", source, "«Адский шаг» дарует уникальный меч «Жертва Оро» в активном наборе.")
+			return ""
+		}
+		infernalStepStats(m, r, g, source)
+	}
+	if action.Effect == batwingBrumeAction {
+		if !main.isNamedUnique(batwingDaggerBase, "Belmund's Bane", "Погибель Бельмунда") {
+			diagnostic(r, "missing", source, "«Летучий морок» дарует уникальный кинжал «Погибель Бельмунда» в активном наборе.")
+			return ""
+		}
+		batwingStats(m, r, g, source)
+	}
+	if action.Effect == bonespearHazard {
+		return c.bonespearAttack(m, r, source, g, action, main, off)
+	}
 	if isCyclone(action.Effect) {
 		return cycloneWeapon(m, r, source, g, action, main, off)
 	}
@@ -140,7 +221,17 @@ func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, 
 		reportAttackWeapon(r, source, action.Weapon, main, off)
 		return ""
 	}
-	if action.Weapon == "crossbow" && !setupRanged(m, r, main, g, source, index) {
+	if action.Effect == moltenCrashAction && !moltenCrashWeapon(main) {
+		diagnostic(r, "missing", source, "Это умение дарует уникальный талисман «Ярость Хозяина» в активном наборе.")
+		return ""
+	}
+	if action.Effect == wyvernDevourAction && !prepareWyvernDevour(m, r, g, source) {
+		return ""
+	}
+	if action.Effect == toxicPustuleAction && !prepareToxicPustule(m, r, g, source, main) {
+		return ""
+	}
+	if action.Weapon == "crossbow" && action.Effect != kineticOverloadAction && !setupRanged(m, r, main, g, source, index) {
 		return ""
 	}
 	item := "weapon." + main.definition.ID
@@ -179,6 +270,12 @@ func validBasicWeapon(effect string, main, off equipment) bool {
 }
 
 func attackEquipment(m build.Model, main, off equipment, kind, skill string) bool {
+	if kind == "martial" {
+		return martialAttackWeapon(main)
+	}
+	if kind == "melee_or_talisman" {
+		return main.matchesWeapon(kind)
+	}
 	if main.matchesWeapon(kind) && main.acceptsOffHand(off, kind) {
 		return true
 	}
@@ -209,10 +306,14 @@ func passiveWeapon(m build.Model, main, off equipment, kind, skill string) bool 
 }
 
 var weaponNames = map[string]string{
-	"cyclone_swords": "двуручный меч или два меча",
-	"talisman":       "талисман",
-	"concoction":     "флакон маны",
-	"dual_axe":       "два одноручных топора", "dual_claw": "два когтя", "dual_mace": "две одноручные булавы",
+	"cyclone_swords":     "двуручный меч или два меча",
+	"talisman":           "талисман",
+	"melee_or_talisman":  "оружие ближнего боя или талисман",
+	"martial_or_unarmed": "воинское оружие или атака без оружия",
+	"martial":            "воинское оружие",
+	"two_hand_mace":      "двуручная булава",
+	"concoction":         "флакон маны",
+	"dual_axe":           "два одноручных топора", "dual_claw": "два когтя", "dual_mace": "две одноручные булавы",
 	"dual_sword": "два одноручных меча", "dual_dagger": "два кинжала", "one_hand_sword": "одноручный меч без щита",
 	"two_hand_sword": "двуручный меч", "sword_shield": "одноручный меч и щит", "off_hand_spear": "копьё во второй руке",
 	"unarmed": "свободная основная рука", "flail": "кистень", "claw": "коготь", "two_hand_axe": "двуручный топор",
@@ -224,6 +325,8 @@ func (e equipment) matchesWeapon(kind string) bool {
 	}
 	id := e.definition.ID
 	switch kind {
+	case "melee_or_talisman":
+		return isMeleeBase(id) || e.matchesWeapon("talisman")
 	case "talisman":
 		return strings.Contains(id, "/Talismans/")
 	case "spear":
@@ -236,6 +339,8 @@ func (e equipment) matchesWeapon(kind string) bool {
 		return strings.Contains(id, "/Daggers/")
 	case "mace":
 		return strings.Contains(id, "/OneHandMaces/") || strings.Contains(id, "/TwoHandMaces/")
+	case "two_hand_mace":
+		return strings.Contains(id, "/TwoHandMaces/")
 	case "staff":
 		return strings.Contains(id, "/Staves/FourQuarterstaff")
 	case "crossbow":
@@ -307,7 +412,11 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 		r.Modifiers.Add("AreaHit", modifier.Base, 1, source+"."+a.Effect)
 	}
 	level := clientmeta.Level(g.ID, g.Level)
-	r.Modifiers.Add("Seconds", modifier.Base, 1/w.Speed, item)
+	seconds := 1 / w.Speed
+	if fixed := r.Stats["FixedAttackSeconds"]; fixed > 0 {
+		seconds = fixed
+	}
+	r.Modifiers.Add("Seconds", modifier.Base, seconds, item)
 	r.Modifiers.Add("Seconds", modifier.Base, level.AddedTime, source+".attackTime")
 	r.Modifiers.Add("Speed.attack", modifier.More, level.Speed, source+".speed")
 	if a.Speed != 0 {
@@ -322,7 +431,22 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	if a.Effect == shatteringSpite {
 		shatteringStats(g, r, source)
 	}
+	if a.Effect == uniqueRendingDash {
+		uniqueRendingDashStats(r, g, source)
+	}
+	switch a.Effect {
+	case hollowFocusWave, flameBreathAction, oilBarrageAction, oilBarrageEmpowered, bearFuryAction, wyvernDevourAction,
+		cracklingPalmBolt, gelidPalmBolt, agnarImpact, tasalioChargeAction, tasalioExplosion,
+		perfectSquallAction, perfectSquallLarge, perfectSquallSmall, infernalStepAction, tearRealityDash, bladeVortexAction, uniqueRendingDash,
+		maligaroExtraction, maligaroShard, toxicPustuleAction:
+		delete(r.Stats, "AttackSeconds")
+		return
+	}
 	if a.Weapon == "crossbow" {
+		return
+	}
+	if a.Effect == "EvisceratePlayer" {
+		diagnostic(r, "calculated", source, "В серии учтены расход зарядов, рост урона и добивания по заданному запасу здоровья.")
 		return
 	}
 	if clientmeta.BasicAttack(a.Effect) || a.Weapon == "concoction" || r.Stats["ChannelLevel"] > 0 || a.Effect == "TempestBellSlamPlayer" || r.Stats["PoisonArrowLevel"] > 0 {

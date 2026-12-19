@@ -43,6 +43,7 @@ type chargeSet struct {
 	mana                                    *poolBudget
 	maxMana                                 float64
 	surge                                   surgeState
+	chaosSurge                              surgeState
 	now                                     float64
 	pools                                   [3]chargePool
 	primed                                  bool
@@ -52,6 +53,7 @@ type chargeSet struct {
 
 func (c *chargeSet) setup(m build.Model, r *calculation.Result, groups []*damageGroup) {
 	c.surge.setup(m, r)
+	c.chaosSurge.setupChaos(m, r)
 	c.upkeep = newChargeUpkeep(r.Stats)
 	c.pools[frenzy].nextDeflect = r.Stats["StyleFirstDeflect"]
 	c.pools[frenzy].deflectPeriod = r.Stats["StyleDeflectPeriod"]
@@ -120,9 +122,9 @@ func nextCharge(count, rate float64) float64 {
 	return (count + 1) / rate
 }
 
-func (p *chargePool) advance(now float64) { p.advanceWithSurge(now, nil) }
+func (p *chargePool) advance(now float64) { p.advanceWithSpend(now, nil) }
 
-func (p *chargePool) advanceWithSurge(now float64, v *surgeState) {
+func (p *chargePool) advanceWithSpend(now float64, onSpend func(float64, float64)) {
 	for {
 		gain, use := nextCharge(p.incoming, p.gainRate), nextCharge(p.outgoing, p.spendRate)
 		if p.deflectPeriod > 0 && p.nextDeflect <= min(gain, use, now+timeEpsilon) {
@@ -146,8 +148,8 @@ func (p *chargePool) advanceWithSurge(now float64, v *surgeState) {
 		}
 		p.spend(1, 0)
 		p.lastSpent = use
-		if v != nil {
-			v.gain(use, 1)
+		if onSpend != nil {
+			onSpend(use, 1)
 		}
 	}
 	p.expire(now)
@@ -158,12 +160,19 @@ func (c *chargeSet) advance(now float64) {
 	c.upkeepUntil(now)
 	c.advancePools(now)
 	c.surge.expire(now)
+	c.chaosSurge.expire(now)
 }
 
 func (c *chargeSet) advancePools(now float64) {
 	for i := range c.pools {
-		c.pools[i].advanceWithSurge(now, &c.surge)
+		c.pools[i].advanceWithSpend(now, c.gainSurges)
 	}
+}
+
+func (c *chargeSet) gainSurges(at, n float64) {
+	c.surge.gain(at, n)
+	// Mods.UniqueChaosInfusionFromCharge1 клиента 27491293.
+	c.chaosSurge.gain(at, n*2)
 }
 
 func (c *chargeSet) report(s map[string]float64) {
@@ -230,14 +239,9 @@ func (c *chargeSet) onHit(now float64, g *damageGroup) {
 	if g.charge.Kind == "shock" && g.damage.Target.Shocked && g.variant == 2 {
 		c.grant(now, g, power, 1)
 	}
-	if !c.primed {
-		return
+	if c.primed && g.charge.Kind == "stun" {
+		c.grant(now, g, endurance, g.charge.Grants[c.rank])
 	}
-	n := g.effects.stun.take(c.enemyPower * g.bonus("StunCharge") / 100)
-	if g.charge.Kind == "stun" {
-		n += g.charge.Grants[c.rank]
-	}
-	c.grant(now, g, endurance, n)
 }
 
 func (c *chargeSet) consume(g *damageGroup, kind int, limit float64) float64 {
@@ -255,7 +259,7 @@ func (c *chargeSet) consume(g *damageGroup, kind int, limit float64) float64 {
 	if n > saved {
 		p.lastSpent = c.now
 	}
-	c.surge.gain(c.now, n)
+	c.gainSurges(c.now, n)
 	g.chargedUses++
 	if kind == power {
 		if c.mana != nil {
@@ -302,6 +306,12 @@ func (c *chargeSet) plan(g *damageGroup) strikePlan {
 	}
 	rule := g.charge
 	switch rule.Kind {
+	case "eviscerate":
+		n := c.consume(g, frenzy, math.Inf(1))
+		action.repeats = max(0, int(math.Floor(rule.Repeats*g.enhance(n)))-1)
+		if n == 0 {
+			action.factor = 0
+		}
 	case "repeat":
 		n := c.consume(g, power, math.Inf(1))
 		action.repeats = int(rule.Repeats * g.enhance(n))

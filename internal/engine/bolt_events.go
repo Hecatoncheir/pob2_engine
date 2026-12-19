@@ -143,6 +143,7 @@ func (f *fight) fillMagazine(g *damageGroup) bool {
 		s["ReloadRolls"]++
 	} else {
 		s["BoltReloads"]++
+		f.gemini.reload(f.now)
 	}
 	f.magazine = magazine{group: g.index, left: count}
 	return f.now+timeEpsilon < f.seconds

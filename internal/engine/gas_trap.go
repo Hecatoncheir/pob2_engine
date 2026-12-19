@@ -2,6 +2,7 @@ package engine
 
 import (
 	"maps"
+	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
@@ -21,10 +22,14 @@ func elementalTrap(r *calculation.Result, a clientmeta.Action, g build.Gem, sour
 		}
 		return
 	}
-	if !p.Has("display_skill_poisons_without_hit") || !p.Has("display_statset_no_hit_damage") || len(a.Parts) != 2 || a.Parts[1].ID != "PoisonTrapGasExplosionPlayer" || a.Parts[1].Damage[g.Level] <= 0 {
+	explosion := strings.TrimSuffix(a.ID, "Player") + "GasExplosionPlayer"
+	if !p.Has("display_skill_poisons_without_hit") || !p.Has("display_statset_no_hit_damage") || len(a.Parts) != 2 || a.Parts[1].ID != explosion || a.Parts[1].Damage[g.Level] <= 0 {
 		warn(r, source, "Неизвестны параметры ядовитого облака и его взрыва.")
 		delete(r.Stats, "LinkedLevel")
 		return
+	}
+	if a.ID == releaseToxinsAction {
+		toxinCloudStats(r, g, a, source)
 	}
 	r.Modifiers.Add("PoisonMagnitude", modifier.More, float64(g.Quality)*a.Quality["active_skill_poison_effect_+%_final"]/1000, source)
 	r.Stats["GasSeconds"] = r.Modifiers.Resolve("SkillDuration", nil).Apply(p.Stats["base_skill_effect_duration"]/1000, modifier.Exact)
@@ -72,19 +77,23 @@ func (f *fight) explodeClouds() {
 	pending := p.clouds
 	p.clouds = nil
 	for _, cloud := range pending {
-		g := cloud.owner
-		if cloud.trap != nil {
-			c := &g.link.cloud
-			c.advance(f.now)
-			c.until = f.now
-			c.explosions += cloud.weight
-			f.linkedStrike(g, *cloud.trap, 1, cloud.weight)
-			continue
-		}
-		explosion := g.gas.explosion
-		explosion.casts += cloud.weight
-		f.extraStrike(explosion.hit, cloud.weight)
+		f.explodeCloud(cloud)
 	}
+}
+
+func (f *fight) explodeCloud(cloud gasCloud) {
+	g := cloud.owner
+	if cloud.trap != nil {
+		c := &g.link.cloud
+		c.advance(f.now)
+		c.until = f.now
+		c.explosions += cloud.weight
+		f.linkedStrike(g, *cloud.trap, 1, cloud.weight)
+		return
+	}
+	explosion := g.gas.explosion
+	explosion.casts += cloud.weight
+	f.extraStrike(explosion.hit, cloud.weight)
 }
 
 func (f *fight) igniteExposure(d native.SkillDamage, prior float64) {

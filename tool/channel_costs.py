@@ -1,4 +1,4 @@
-"""Получить стоимость поддержания атак из таблиц GGG 27398086."""
+"""Получить стоимость поддержания атак из таблиц GGG 27491293."""
 import hashlib
 import json
 import re
@@ -9,13 +9,14 @@ from client_catalog import Table
 from lightning_tables import table
 
 COSTS = "a69ce9b7de98a20024093834222ee11d4587c99bb205eae4078f0ebdd9bad044"
-KEYWORDS = "31cbb2da6f99361d593bdc6eb4946fad7979464c61244e0e5124a65eca3fd0ba"
+KEYWORDS = "37a4916835214a09dbbec4568c62bdbfc367a571ce0520b9461a1e126ea29f2c"
+CHARACTER = "00b034ffba1097335eaa0ee370c0aeec4b2f7acea91f8c55ab313788dc30a40b"
 
 
 def checked(path, name, digest):
     data = (path / (name + ".datc64")).read_bytes()
     if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError(f"{name} не соответствует снимку 27398086")
+        raise ValueError(f"{name} не соответствует снимку 27491293")
     return data
 
 
@@ -26,6 +27,16 @@ def perfection(path):
     if len(found) != 1:
         raise ValueError("Изменились условия накопления совершенства")
     return dict(zip(["seconds", "limit", "more"], map(int, found[0]), strict=True))
+
+
+def player_stun_duration(path):
+    raw = (path / "character.ot").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != CHARACTER:
+        raise ValueError("character.ot не соответствует снимку 27491293")
+    values = re.findall(r"(?m)^\s*base_heavy_stun_duration_ms = (\d+)\s*$", raw.decode("utf-16"))
+    if len(values) != 1 or int(values[0]) <= 0:
+        raise ValueError("Не определена длительность тяжёлого оглушения персонажа")
+    return int(values[0])
 
 
 def scales(path):
@@ -51,5 +62,6 @@ def scales(path):
 
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
-    print(json.dumps({"client": "27398086", "perfection": perfection(folder),
+    print(json.dumps({"client": "27491293", "perfection": perfection(folder),
+                      "playerStunDurationMS": player_stun_duration(folder),
                       "costs": scales(folder)}, sort_keys=True, separators=(",", ":")))

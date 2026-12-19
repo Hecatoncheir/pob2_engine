@@ -202,6 +202,10 @@ func (f *fight) heavyStun(g *damageGroup) {
 	w := &f.gains
 	w.stun = 0
 	w.stuns++
+	if chance := g.bonus("StunCharge"); chance > 0 {
+		n := g.effects.stun.take(f.charges.enemyPower * chance / 100)
+		f.charges.grant(f.now, g, endurance, n)
+	}
 	f.intimidateAligned(g)
 	if a := f.chainState.bloodMark; a != nil {
 		a.consumeMark(f, true)
@@ -378,7 +382,7 @@ func groundShock(shock float64, s map[string]float64) float64 {
 func (p *rotationPlan) prepareHitProc(r *calculation.Result, g *damageGroup) {
 	w := &p.fight.gains
 	g.support.procs.enabled = g.hasHitProc()
-	if g.bonus("PracticalMS")+g.bonus("FuryMS")+g.bonus("StunBreak")+g.bonus("ForgeGain")+g.bonus("ReloadOnStun") > 0 {
+	if g.bonus("StunCharge")+g.bonus("PracticalMS")+g.bonus("FuryMS")+g.bonus("StunBreak")+g.bonus("ForgeGain")+g.bonus("ReloadOnStun") > 0 {
 		if w.threshold <= 0 {
 			missing(r, "enemyHeavyStunThreshold", "Для срабатывания при тяжёлом оглушении укажите порог оглушения цели.")
 		}

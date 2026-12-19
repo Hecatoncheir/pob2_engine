@@ -1,0 +1,1 @@
+{"attackMS":1000,"attackSpeedMore":40,"basic":{"attack":10000,"castMS":1000,"cooldownMS":0,"crit":0,"factors":{},"id":"MinionMeleeStep","multipliers":[1.0,0.054999999701976776,0.0],"stats":{"melee_conditional_step_distance":10}},"build":"27491293","damagePct":70,"variety":"Metadata/Monsters/RagingSpirit/RagingSpiritPlayerSummoned"}

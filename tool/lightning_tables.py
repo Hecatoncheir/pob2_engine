@@ -1,4 +1,4 @@
-"""Извлечь уровни чар, флаконы и обереги из копии таблиц клиента 27398086.
+"""Извлечь уровни чар, флаконы и обереги из копии таблиц клиента 27491293.
 
 PYTHONPATH=../pob2_data/tool python3 tool/lightning_tables.py <каталог datc64>
 """
@@ -10,12 +10,12 @@ from pathlib import Path
 from client_catalog import Table
 
 SOURCES = {
-    "grantedeffects": (298, "e9b5f4c1578d87fc87ef71e62f8e852019db0fb035f24b2adf0e07c9c555ae76"),
-    "grantedeffectsperlevel": (120, "9ea7c453f127d1754a27da535b2c582ec8fe2bb88649aa480db01ef77c975c6d"),
-    "baseitemtypes": (365, "97c20ec978a1ae67864b4cfa4755a0e60de1d043f2dad906b5f06e966874dee0"),
-    "grantedeffectstatsets": (125, "7df4ce24cb46404319920b13c55007b5510ce4dfbe8f682b4b17e89bfa2dd1fc"),
-    "grantedeffectstatsetsperlevel": (180, "3ca603a2f2abf2a05bfd75565026f0cfcd7a5f42b77140b66ad6e2d5aa7eca1c"),
-    "stats": (106, "6081a3933d128b9f87033231096690cd598701c89b2527a250fae111c7f3975d"),
+    "grantedeffects": (298, "52e21159f520c95c43254bb711b2c531daebd048b6b388120517ff6c8640ad3f"),
+    "grantedeffectsperlevel": (120, "7c1c8dcf2add4206b4fb27dcc5492cde367e642a048ab64f83386e5f255f2930"),
+    "baseitemtypes": (365, "337b191557a8be6e67de7689d766a6f716d82329bf0657d50fda2b6e37c299e2"),
+    "grantedeffectstatsets": (125, "eef245d0f393ed4f9c7e1881923f7d670f1f8b477c11a728ca94e0c8c2abca29"),
+    "grantedeffectstatsetsperlevel": (180, "78ed5d623ec682e0c8fe3c604762aa725812ba89a853b18852eaadc030b9a395"),
+    "stats": (106, "2b4fa19b6a51eb1f2d4611fb33e295c07810be9a64fe1a1edd211cd0b5705091"),
 }
 SETS = {
     "ElementalStormLightningPlayer": "storm",
@@ -30,7 +30,7 @@ def table(path, name):
     width, digest = SOURCES[name]
     raw = (path / (name + ".datc64")).read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
-        raise ValueError(f"{name} не соответствует снимку 27398086")
+        raise ValueError(f"{name} не соответствует снимку 27491293")
     return Table(raw, width)
 
 

@@ -160,7 +160,12 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	}
 	addPointBudget(m, &r)
 	finishArctic(&r, element)
+	finishFlaskBloodNova(m, &r)
 	estimateOngoing(&r, primaryGem(m))
+	estimateFungalSpores(m, &r)
+	if r.Stats["WeaponObject"] > 0 {
+		prepareHit(&r, "melee", encounter, valid)
+	}
 	if kind != "" && element != "" && r.Modifiers.Resolve("Seconds", nil).Known {
 		estimateHit(&r, kind, element, encounter, valid)
 		prepareFlash(&r, encounter, m)
@@ -389,10 +394,13 @@ func (c *Calculator) applyItem(m build.Model, r *calculation.Result, slot string
 
 func specialItemLines(m build.Model, r *calculation.Result, source string, e equipment, linked bool) {
 	for _, line := range e.unknown {
-		if shatteringItemLine(m, r, line.Line, source+"."+line.Source, e) {
+		if shatteringItemLine(m, r, line.Line, source+"."+line.Source, e) || oroItemLine(r, e, line.Line, source+"."+line.Source) {
 			continue
 		}
 		if grantFeastingBlade(m, r, line.Line, source+"."+line.Source) || grantHeart(&r.Modifiers, line.Line, source+"."+line.Source) {
+			continue
+		}
+		if flaskBloodNovaBeltLine(r, e, line.Line, source+"."+line.Source) {
 			continue
 		}
 		if linked && linkedLine(r, source, line) {
@@ -504,10 +512,8 @@ func reduceFocus(e *equipment) {
 }
 
 func applyItemPassives(m build.Model, r *calculation.Result, slot, source string, e *equipment) {
-	if slot == "Gloves" {
-		if nodes, _ := activeNodes(m); slices.Contains(nodes, 39595) {
-			stonefist(m.Level, e, r, source)
-		}
+	if slot == "Gloves" && stonefistAllocated(m) {
+		stonefist(m.Level, e, r, source)
 	}
 	if e.runes.invalid == "" && len(e.runes.selected) > 0 {
 		r.Modifiers.Add("EquippedRunes", modifier.Base, float64(len(e.runes.selected)), source)
@@ -690,6 +696,44 @@ func (c *Calculator) NormalizeProgression(ctx context.Context, d *build.Document
 }
 
 func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill build.Gem, source string, i int) string {
+	if skill.ID == valakosChargeGem {
+		return c.addValakosCharge(m, r, skill, source)
+	}
+	if skill.ID == galvanicFieldGem {
+		return c.addGalvanicField(m, r, skill, source)
+	}
+	if skill.ID == fungalTerrainGem {
+		return addFungalTerrain(m, r, skill, source)
+	}
+	if skill.ID == surgeGem {
+		describeSurge(r, skill, source)
+		return ""
+	}
+	if skill.ID == chaosSurgeGem {
+		describeChaosSurge(r, skill, source)
+		return ""
+	}
+	if skill.ID == geminiSurgeGem {
+		describeGeminiSurge(r, skill, source)
+		return ""
+	}
+	if skill.ID == expressionGem {
+		describeExpression(r, skill, source)
+		return ""
+	}
+	if skill.ID == detonateMinionID {
+		describeDetonateMinion(r, skill, source)
+		return ""
+	}
+	describeMountedGlory(m, r, skill)
+	c.describeBrinerot(m, r, skill, source)
+	describeMutewind(r, skill)
+	if c.weaponObject(m, r, skill, source) {
+		return ""
+	}
+	if c.prepareProjectileVortex(m, r, skill, source) {
+		return ""
+	}
 	if element := addVolatileCore(m, r, skill, source); element != "" {
 		return element
 	}

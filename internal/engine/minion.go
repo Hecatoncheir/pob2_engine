@@ -212,6 +212,9 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	s["MinionCount"], s["MinionLevel"] = n, float64(level)
 	s["MinionBaseHit"], s["MinionAverageDamage"], s["MinionAttackRate"] = base, hit, speed
 	s["MinionCritChance"], s["MinionCritBonus"] = chance, bonus
+	if s["MinionSplashRadiusMetres"] > 0 {
+		s["MinionSplashHitBeforeDefence"] = (hit + s["MinionExtraChaosHit"]) * g.ordinaryDamage()
+	}
 	s["MinionDPSBeforeDefence"] = hit * speed * weighted * g.ordinaryDamage()
 	strong := s["EmpoweredZombies"]
 	s["MinionDPS"] = (g.minionHit(d.Target, 1)*(n-strong) + g.minionHit(d.Target, 1+s["EmpowermentBonus"])*strong) * speed * g.ordinaryDamage()

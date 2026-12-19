@@ -117,6 +117,15 @@ func LinkedAttack(id string) (Action, Action, bool) {
 	if c.Root.Parts[0].Has("skill_is_triggered_when_your_hazard_triggers") && c.Root.Has("Attack") && c.Root.Has("Hit") {
 		return c.Root, c.Root, true
 	}
+	if c.Root.ID == "ReleaseToxinsPlayer" && c.Root.Has("InbuiltTrigger") && len(c.Root.Parts) == 2 &&
+		c.Root.Parts[0].Has("skill_is_triggered_before_trap_from_same_weapon_set") &&
+		c.Root.Parts[1].ID == "ReleaseToxinsGasExplosionPlayer" {
+		return c.Root, c.Root, true
+	}
+	if c.Root.ID == "TrapConduitBeamPlayer" && c.Root.Has("InbuiltTrigger") && len(c.Root.Parts) == 1 &&
+		c.Root.Parts[0].Has("skill_is_triggered_after_trap_from_same_weapon_set") {
+		return c.Root, c.Root, true
+	}
 	var hit Action
 	if c.Root.Has("ThrowsTrap") && c.Root.Parts[0].Has("base_deal_no_damage") {
 		for _, a := range c.Linked {

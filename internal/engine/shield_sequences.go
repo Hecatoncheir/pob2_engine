@@ -110,6 +110,15 @@ func (f *fight) raiseChannelShield(g *damageGroup, cast float64) {
 	if g.damage.Stats["RaisedShield"] <= 0 {
 		return
 	}
+	if g.kinetic != nil {
+		g.kinetic.rest(f.now, f.gems.stats)
+		g.kinetic.begin()
+		g.kinetic.end = f.now + cast
+		cast = g.damage.Stats["KineticHoldSeconds"]
+	}
+	if g.damage.Stats["PerfectDrawSeconds"] > 0 {
+		cast = g.damage.Stats["ChannelHeldSeconds"]
+	}
 	f.gems.shieldUntil = f.now + cast
 }
 
@@ -119,6 +128,16 @@ func (f *fight) shieldBlock(d *sharedDefence) bool {
 	}
 	f.mountainBlock(f.gems.guardEffects.channel)
 	d.stats["ChannelBlocks"]++
+	if g := f.gems.guardEffects.channel; g != nil && g.damage.Stats["PerfectDrawSeconds"] > 0 {
+		f.parriedChance = 1
+		d.stats["Parries"]++
+	}
+	if g := f.gems.guardEffects.channel; g != nil && g.kinetic != nil {
+		g.kinetic.block(f.now, d.stats)
+		if g.kinetic.interrupted {
+			f.gems.shieldUntil = 0
+		}
+	}
 	return true
 }
 

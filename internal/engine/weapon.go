@@ -20,14 +20,19 @@ var addedPhysical = regexp.MustCompile(`^(?:adds|добавляет) (?:от )?(
 var weaponValue = regexp.MustCompile(`^(attacks per second|атак в секунду|critical hit chance|critical strike chance|шанс критического удара):\s*(\d+(?:[.,]\d+)?)%?$`)
 
 type weaponProperties struct {
-	header weaponStats
-	mods   modifier.List
+	header       weaponStats
+	mods         modifier.List
+	zeroPhysical bool
 }
 
 func (p *weaponProperties) readLine(line unsupportedLine) bool {
 	s := strings.TrimSpace(strings.TrimPrefix(strings.ToLower(line.Line), "{enchant}{rune}"))
 	for _, suffix := range []string{" (augmented)", " (увеличено)", " (повышено)", " (implicit)", " (собственное)"} {
 		s = strings.TrimSuffix(s, suffix)
+	}
+	if s == "no physical damage" || s == "не наносит физический урон" {
+		p.zeroPhysical = true
+		return true
 	}
 	if m := localCritical.FindStringSubmatch(s); m != nil {
 		n, ok := parseNumber(m[1])
@@ -102,7 +107,9 @@ func (e *equipment) applyWeapon() {
 	}
 	e.unknown = skipped
 	stats := p.header
-	if stats.Max == 0 {
+	if p.zeroPhysical {
+		stats.Min, stats.Max = 0, 0
+	} else if stats.Max == 0 {
 		p.mods.Add("Damage.physical", modifier.More, e.quality, "quality")
 		scope := modifier.Scope{"physical": true}
 		damage := p.mods.Resolve("Damage", scope)
@@ -115,7 +122,7 @@ func (e *equipment) applyWeapon() {
 	if stats.Crit == 0 {
 		stats.Crit = p.mods.Resolve("CritChance", nil).Apply(float64(base[3])/100, modifier.Exact)
 	}
-	if stats.Speed > 0 && stats.Max > 0 {
+	if stats.Speed > 0 && (stats.Max > 0 || p.zeroPhysical) {
 		e.weapon = &stats
 	}
 }

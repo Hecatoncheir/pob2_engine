@@ -111,7 +111,7 @@ func (p *poolBudget) recoverOverflow(seconds, leech float64) {
 // Обе кривые DefaultMonsterStats сверены по всем 100 уровням
 // с monsterLeechResistanceTable из PoB 0.26.0. Сами значения берём из GGG.
 func checkedLeechCurve(values []float64, build string) bool {
-	if build != "27398086" || len(values) != 100 {
+	if build != "27491293" || len(values) != 100 {
 		return false
 	}
 	raw, err := json.Marshal(values)
@@ -137,7 +137,7 @@ func (f *fight) prepareRecovery(m build.Model, r *calculation.Result, groups []*
 		attack, spell := g.link != nil || len(clientmeta.Attacks(g.id)) > 0, clientmeta.IsSpell(g.id)
 		g.life = g.damage.LeechSource("Life", configured(m, "lifeLeechPct", 0), attack, spell)
 		g.mana = g.damage.LeechSource("Mana", configured(m, "manaLeechPct", 0), attack, spell)
-		anyLeech = anyLeech || g.shattering != nil || g.damage.Stats["FontOfBloodPct"]+g.damage.Stats["FontOfManaPct"] > 0 || g.bonus("VampiricInterval")+g.bonus("VampiricEveryStrike") > 0 || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
+		anyLeech = anyLeech || g.damage.Stats["ManaDrainBase"] > 0 || g.shattering != nil || g.damage.Stats["FontOfBloodPct"]+g.damage.Stats["FontOfManaPct"] > 0 || g.bonus("VampiricInterval")+g.bonus("VampiricEveryStrike") > 0 || g.life.All+g.life.Physical+g.mana.All+g.mana.Physical > 0
 	}
 	if !anyLeech {
 		return
@@ -184,5 +184,9 @@ func (p *poolBudget) reportLeech(s map[string]float64, name string, seconds floa
 	s["Rotation"+name+"LeechGenerated"] = p.generated
 	s["Rotation"+name+"Leeched"] = p.restored
 	s[name+"LeechPerSecond"] = p.restored / seconds
-	s["Rotation"+name+"Regenerated"] = math.Max(0, p.recovered-p.restored)
+	other := 0.
+	if name == "Life" {
+		other = s["PeriodicLifeRecovered"]
+	}
+	s["Rotation"+name+"Regenerated"] = math.Max(0, p.recovered-p.restored-other)
 }

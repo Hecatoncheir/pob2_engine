@@ -249,7 +249,7 @@ func (s runeSockets) choices() row {
 
 func (e equipment) defenceValues() row {
 	result := row{}
-	for _, key := range []string{"Armour", "Evasion", "EnergyShield"} {
+	for _, key := range []string{"Armour", "Evasion", "EnergyShield", "RunicWard"} {
 		if stat := e.mods.Resolve(key, nil); stat.Known {
 			result[key] = stat.Apply(0, modifier.Floor)
 		}

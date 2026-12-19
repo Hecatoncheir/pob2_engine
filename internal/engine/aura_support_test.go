@@ -66,3 +66,16 @@ func TestLevelAndCooldownSupports(t *testing.T) {
 	m.Groups[0].Gems[1].Enabled = false
 	checkValues(t, modelResult(t, w, m), map[string]float64{"FullDPS": plain["FullDPS"]})
 }
+
+func TestWarmthQualitySpeedsRecoup(t *testing.T) {
+	w, m := supportModel(t)
+	m.Config = map[string]build.ConfigValue{"campaignSpirit": {Value: "100"}}
+	aura := rotationGem("SkillGemWarmth", 10)
+	m.Groups = append(m.Groups, build.Group{Enabled: true, Gems: []build.Gem{aura}})
+	base := modelResult(t, w, m)
+	checkValues(t, base, map[string]float64{"RecoupSeconds": 8 / 1.30})
+	m.Groups[len(m.Groups)-1].Gems[0].Quality = 20
+	checkValues(t, modelResult(t, w, m), map[string]float64{
+		"RecoupSeconds": 8 / 1.40, "LifeRegenPerSecond": base.Stats["LifeRegenPerSecond"],
+	})
+}

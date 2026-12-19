@@ -225,6 +225,9 @@ func (list barbSequences) report(s map[string]float64, prefix string) {
 
 // Проверяем действие поддержки и все параметры запуска из одного снимка.
 func supportedLink(c clientmeta.Chain) bool {
+	if c.Root.ID == overchannelAction {
+		return overchannelLink(c)
+	}
 	if crystalSupport(c) {
 		return true
 	}

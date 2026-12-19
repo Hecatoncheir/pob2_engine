@@ -12,6 +12,8 @@ import (
 
 type creature struct {
 	beetleLimit                                                          float64
+	detonationLimit, searchRadius                                        float64
+	explosionMiss                                                        bool
 	profile                                                              clientmeta.Companion
 	level                                                                int
 	count, stop, life, more, increase, ready, overlap, flock, mana, last float64
@@ -37,6 +39,7 @@ var creatureLimits = map[string]string{
 	"SummonInfernalHoundPlayer":       "Учитываются удары и взрыв. Поджог от присутствия гончей не рассчитан.",
 	"SummonSpiralingConspiracyPlayer": "Учтены начальный размер стаи и расход воронов. Пополнение стаи от убийств и присутствия врагов не рассчитано.",
 	"SummonSkeletalFrostMagesPlayer":  "Обычные чары рассчитаны. Эффекты ледяной брони на других приспешниках показаны отдельно.",
+	arsonistSummon:                    "Взрыв учитывается для одного заданного союзного приспешника. Цепная детонация и выбор других приспешников не рассчитаны.",
 }
 
 func (q sequence) describeCreature(r *calculation.Result, source string) {
@@ -80,8 +83,11 @@ func (a *actionSeries) newCreature(m build.Model, r *calculation.Result, stop fl
 	if n := a.root("minion_1%_damage_+%_per_X_player_strength"); n > 0 {
 		c.increase = math.Floor(r.Stats["Str"] / n)
 	}
+	if v.Command.ID == detonateMinionAction {
+		c.prepareArsonistExplosion(m, r, a)
+	}
 	c.basic = a.creatureAction(m, c, v.Basic)
-	c.order = a.creatureAction(m, c, v.Command)
+	c.order = a.creatureAction(m, c, c.profile.Command)
 	return c
 }
 

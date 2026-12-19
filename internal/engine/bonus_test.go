@@ -15,7 +15,7 @@ import (
 
 func TestCharacterBonuses(t *testing.T) {
 	w := newSession(t)
-	if clientmeta.ClientBuild() != "27398086" || native.CurrentVersion() != "1.0.0" {
+	if clientmeta.ClientBuild() != "27491293" || native.CurrentVersion() != "1.0.0" {
 		t.Fatal("Проверьте параметры клиента и маршрут Монаха")
 	}
 	w.Items = []baseItem{{Name: "Lazuli Ring", Slots: []string{"Ring 1", "Ring 2"}}}

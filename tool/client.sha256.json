@@ -1,15 +1,15 @@
 {
   "ggg.json": "765bcfa6f95d7361d8f0dbd820a38b32fe0a02ecf616bfbac75eba4b8e0f5966",
-  "passiveskills.datc64": "3ece6afe59f5b29835404d2a99b1ad4e5c05d8883b43882626976eb57dfb5837",
-  "ru-passiveskills.datc64": "e78ef924462e9af3ca5413e11f967a20e3bc75e20d75485182acbc246694e8a4",
-  "stats.datc64": "6081a3933d128b9f87033231096690cd598701c89b2527a250fae111c7f3975d",
-  "armourtypes.datc64": "80d24e312321a31eaa147f372891e410955ef6e69334268b1dc5e4bc3f45d731",
-  "baseitemtypes.datc64": "97c20ec978a1ae67864b4cfa4755a0e60de1d043f2dad906b5f06e966874dee0",
-  "ru-baseitemtypes.datc64": "d65e4faf17b548db336aafe8c0f4c01c8998f4d0499446803411cac17dde509b",
-  "skillgems.datc64": "8a46b76719886ffc5ad0cdc3a3ef2d441e47530abca0bededf43728f70dbe7c0",
-  "gemeffects.datc64": "d770308b0d2debc51a30272a8fc27cb41e4632dac2356220e11d6df4c68819df",
-  "grantedeffectstatsets.datc64": "7df4ce24cb46404319920b13c55007b5510ce4dfbe8f682b4b17e89bfa2dd1fc",
-  "grantedeffects.datc64": "e9b5f4c1578d87fc87ef71e62f8e852019db0fb035f24b2adf0e07c9c555ae76",
-  "grantedeffectstatsetsperlevel.datc64": "3ca603a2f2abf2a05bfd75565026f0cfcd7a5f42b77140b66ad6e2d5aa7eca1c",
-  "attributerequirements.datc64": "279cf312f7b072ae06c2fd4870287362bf96deecc5f727c71a4c4b29cc142871"
+  "passiveskills.datc64": "509a587a1ae1fafeddc4668d322230de682ce0e6562a41937ba0ea6651f99967",
+  "ru-passiveskills.datc64": "66871e72ec1ab3ece75418573fd838807aea045d2d31754a7b28befebb1ffc16",
+  "stats.datc64": "2b4fa19b6a51eb1f2d4611fb33e295c07810be9a64fe1a1edd211cd0b5705091",
+  "armourtypes.datc64": "fc948fb6f2a384499b81944e497eef8447a923bf7ee71cedbcfa1a069a7f71c2",
+  "baseitemtypes.datc64": "337b191557a8be6e67de7689d766a6f716d82329bf0657d50fda2b6e37c299e2",
+  "ru-baseitemtypes.datc64": "e98668e1572aeda59a021d4cbfbf5363ee87b2513dbc6ff59857b6801b96fdde",
+  "skillgems.datc64": "c89762fc6e92f8939ff09e06b46e77a1568ac08433adf1d319f10667a8813cc7",
+  "gemeffects.datc64": "f3bbbee06eff57d257119554f59d6610b88d843a4992e7173e260079cb7a3e0d",
+  "grantedeffectstatsets.datc64": "eef245d0f393ed4f9c7e1881923f7d670f1f8b477c11a728ca94e0c8c2abca29",
+  "grantedeffects.datc64": "52e21159f520c95c43254bb711b2c531daebd048b6b388120517ff6c8640ad3f",
+  "grantedeffectstatsetsperlevel.datc64": "78ed5d623ec682e0c8fe3c604762aa725812ba89a853b18852eaadc030b9a395",
+  "attributerequirements.datc64": "f4634da6babdb601db3255764219c4ab7419a3a1b2e749bf71628b69460e2a4f"
 }

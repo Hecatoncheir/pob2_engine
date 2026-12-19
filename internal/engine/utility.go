@@ -24,13 +24,15 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return a, true
 	}
 	switch a.Root.ID {
+	case blasphemyAction:
+		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) == 1 && a.Linked[0].ID == "SupportBlasphemyPlayer"
 	case "ArchmagePlayer", "BlinkReservationPlayer", "HeartOfIcePlayer", "FreezingMarkPlayer":
 		return a, true
-	case "GhostDancePlayer", "ShroudPlayer", "LifeRemnantsPlayer", "ScrapCollectorPlayer":
+	case "GhostDancePlayer", "ShroudPlayer", "LifeRemnantsPlayer", "ScrapCollectorPlayer", queenProcessionAction, consecrateAction:
 		return a, true
 	case "ScapegoatPlayer", "WindDancerPlayer":
 		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) > 0
-	case "HeraldOfAshPlayer", "HeraldOfBloodPlayer":
+	case "HeraldOfAshPlayer", "HeraldOfBloodPlayer", queenHeraldAction:
 		return a, len(a.Root.Parts) > 1
 	case "UniqueHeraldOfAshPlayer":
 		a.Root.ID = "HeraldOfAshPlayer"
@@ -57,8 +59,15 @@ func (c *Calculator) utilitySkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		seen[key] = true
+		if chain.Root.ID == blasphemyAction {
+			if i == 0 {
+				sequence{chain, g.Level, g.Quality}.describe(r)
+			}
+			applyBlasphemy(m, r, group.Gems, i+1, chain.Linked[0].Parts[0])
+			continue
+		}
 		mods := c.utilitySupports(m, r, group.Gems, i+1, chain.Root.ID)
-		applyUtility(m, r, g, chain, mods, source)
+		c.applyUtility(m, r, g, chain, mods, source)
 	}
 }
 
@@ -71,8 +80,12 @@ func utilityKey(chain clientmeta.Chain, id string) string {
 
 // Прибавки от камней основной группы действуют только внутри неё.
 func utilityModifiers(r *calculation.Result) modifier.List {
+	return withoutGemModifiers(r.Modifiers)
+}
+
+func withoutGemModifiers(mods modifier.List) modifier.List {
 	var result modifier.List
-	for _, m := range r.Modifiers {
+	for _, m := range mods {
 		if !strings.HasPrefix(m.Source, "gem.") {
 			result = append(result, m)
 		}
@@ -80,7 +93,7 @@ func utilityModifiers(r *calculation.Result) modifier.List {
 	return result
 }
 
-func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clientmeta.Chain, mods modifier.List, source string) {
+func (c *Calculator) applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clientmeta.Chain, mods modifier.List, source string) {
 	a := chain.Root
 	p := a.Parts[0]
 	s := r.Stats
@@ -129,6 +142,12 @@ func applyUtility(m build.Model, r *calculation.Result, g build.Gem, chain clien
 		if s["SpiritReservationDeficit"] == 0 {
 			applyBloodHerald(g, r, a, mods)
 		}
+	case queenHeraldAction:
+		c.applyQueenHerald(m, r, g, a, mods, source)
+	case queenProcessionAction:
+		applyQueenProcession(m, r, g, a, mods, source)
+	case consecrateAction:
+		c.applyConsecrate(m, r, g, a, mods, source)
 	case "HeraldOfAshPlayer":
 		key := "herald_of_ash_%_overkill_damage_as_fire_attack_damage"
 		s["HeraldOverkillThresholdPct"] = p.Stats["herald_of_ash_overkill_threshold_%"]
@@ -270,8 +289,14 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 	if action == "FreezingMarkPlayer" && len(p.Flags) > 0 {
 		return markTrigger(local, chains[0], source)
 	}
-	if action == "HeraldOfBloodPlayer" && len(chains[0].Linked) == 0 && !chains[0].Unused {
+	if (action == "HeraldOfBloodPlayer" || action == queenHeraldAction) && len(chains[0].Linked) == 0 && !chains[0].Unused {
 		return bloodAreaSupport(local, p, source)
+	}
+	if action == queenProcessionAction && len(chains[0].Linked) == 0 && !chains[0].Unused && pureSkillAreaSupport(local, p, source) {
+		return true
+	}
+	if action == consecrateAction && len(chains[0].Linked) == 0 && !chains[0].Unused && consecrateSupport(local, p, source) {
+		return true
 	}
 	if action == "ShroudPlayer" && p.Has("support_double_number_of_cooldown_uses") && len(p.Flags) == 1 && len(p.Stats) == 1 && p.Stats["base_cooldown_speed_+%_final"] < 0 {
 		local.Add("DoubleCooldownUses", modifier.Base, 1, source)
@@ -291,7 +316,7 @@ func acceptsUtilityStat(action, key string) bool {
 		return action == "FreezingMarkPlayer"
 	case action == "FreezingMarkPlayer" && key == "SkillDuration":
 		return true
-	case key == "CooldownRecovery" && (action == "BlinkReservationPlayer" || action == "TimeOfNeedPlayer"):
+	case key == "CooldownRecovery" && (action == "BlinkReservationPlayer" || action == "TimeOfNeedPlayer" || action == queenProcessionAction):
 		return true
 	default:
 		return globalUtility(key) || action == "ShroudPlayer" || action == "ScapegoatPlayer"

@@ -52,10 +52,18 @@ func parsePercentage(line, source string, custom bool) modifier.List {
 	return modifier.List{{Stat: stat, Kind: kind, Value: value, Source: source}}
 }
 
+// Формулировки stat_descriptions.csd (27491293). В названии UniquePoisonOnCrit1
+// сохранилось старое условие. Фактический параметр — poison_on_ambushing_hit.
+var fixedEquipment = map[string]string{
+	"life leech effects are not removed when unreserved life is filled":                        "RetainLifeLeech",
+	"ambushing hits inflict poison":                                                            "AmbushPoison",
+	"every 4 seconds, recover 4 life for every 0.5 life recovery per second from regeneration": "PeriodicLifeFromRegen",
+}
+
 func parseProperty(line, source string, custom bool) modifier.List {
 	line = trimImplicit(line)
-	if line == "life leech effects are not removed when unreserved life is filled" {
-		return modifier.List{{Stat: "RetainLifeLeech", Kind: modifier.Base, Value: 1, Source: source}}
+	if stat := fixedEquipment[line]; stat != "" {
+		return modifier.List{{Stat: stat, Kind: modifier.Base, Value: 1, Source: source}}
 	}
 	if mods := shadeProperty(line, source); len(mods) > 0 {
 		return mods

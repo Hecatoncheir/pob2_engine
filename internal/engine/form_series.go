@@ -43,6 +43,8 @@ func (g *damageGroup) prepareForm(m build.Model, r *calculation.Result) {
 	switch a.id {
 	case "BearMaulPlayer":
 		assumption(r, source, "Свирепость накапливается по ожидаемому числу попаданий с общим интервалом получения. Естественная потеря при паузах не учитывается.")
+	case moltenCrashAction:
+		warn(r, source, "Учтено одно попадание приземления. Второй удар, зависимость времени от расстояния, расселины и расход свирепости не рассчитаны.")
 	case "FuriousSlamPlayer":
 		v.hits = min(2, max(1, g.damage.Target.HitsPerUse))
 		assumption(r, source, "При достаточной свирепости применён усиленный вариант. По умолчанию цель пересекает одну волну. Можно задать два попадания за применение.")

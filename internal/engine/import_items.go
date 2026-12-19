@@ -172,6 +172,9 @@ func (c *Calculator) characterGem(item characterItem) (gem, error) {
 			if !strings.EqualFold(name, g.Name) && !strings.EqualFold(name, g.RU) && name != g.ID {
 				continue
 			}
+			if g.unavailable() {
+				continue
+			}
 			if found.ID != "" && found.ID != g.ID {
 				return gem{}, fmt.Errorf("неоднозначное имя камня %q", name)
 			}

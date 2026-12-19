@@ -3,13 +3,18 @@ package clientmeta
 // Одного тега Shapeshift недостаточно. Каналы, призыв существ и срабатывания
 // тоже бывают в звериной форме, но требуют своего порядка действий.
 var formAttacks = map[string]struct{ form, second string }{
-	"BearMaulPlayer":       {"Bear", ""},
-	"FuriousSlamPlayer":    {"Bear", "FuriousSlamEnragedPlayer"},
-	"LunarAssaultPlayer":   {"Wolf", ""},
-	"WolfCrossSlashPlayer": {"Wolf", "WolfCrossSlashMarkConsumedPlayer"},
-	"WingBlastPlayer":      {"Wyvern", "WingBlastStunExplosionPlayer"},
-	"RollingMagmaPlayer":   {"Wyvern", ""},
-	"WyvernRendPlayer":     {"Wyvern", "WyvernRendEmpoweredPlayer"},
+	"BearMaulPlayer":              {"Bear", ""},
+	"BearRampagePlayer":           {"Bear", ""},
+	"BearFuryOfTheMountainPlayer": {"Bear", ""},
+	"FuriousSlamPlayer":           {"Bear", "FuriousSlamEnragedPlayer"},
+	"MoltenCrashPlayer":           {"Bear", "MoltenCrashFissurePlayer"},
+	"LunarAssaultPlayer":          {"Wolf", ""},
+	"WolfCrossSlashPlayer":        {"Wolf", "WolfCrossSlashMarkConsumedPlayer"},
+	"WingBlastPlayer":             {"Wyvern", "WingBlastStunExplosionPlayer"},
+	"RollingMagmaPlayer":          {"Wyvern", ""},
+	"WyvernRendPlayer":            {"Wyvern", "WyvernRendEmpoweredPlayer"},
+	"WyvernFlameBreathPlayer":     {"Wyvern", ""},
+	"WyvernDevourPlayer":          {"Wyvern", ""},
 }
 
 func FormAttack(id string) bool {

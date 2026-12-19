@@ -51,15 +51,22 @@ func cycloneWeapon(m build.Model, r *calculation.Result, source string, g build.
 }
 
 func cycloneGround(m build.Model, r *calculation.Result, p clientmeta.Part, source string) {
-	element := configured(m, "cycloneGroundElement", 0)
-	if element != math.Trunc(element) || element < 1 || element > 3 {
+	name := selectedGroundElement(m, "cycloneGroundElement")
+	if name == "" {
 		return
 	}
-	name := [...]string{"Fire", "Cold", "Lightning"}[int(element)-1]
 	pct := p.Stats["twister_gain_%_elemental_damage_of_corresponding_type"]
 	r.Stats["CycloneGroundGainPct"] = pct
 	r.Modifiers.Add("Gain"+name, modifier.Base, pct, source+".ground")
 	assumption(r, source+".ground", "Выбранная стихия действует всё поддержание. Состояние цели от наземного эффекта задаётся отдельно в условиях боя.")
+}
+
+func selectedGroundElement(m build.Model, key string) string {
+	element := configured(m, key, 0)
+	if element != math.Trunc(element) || element < 1 || element > 3 {
+		return ""
+	}
+	return [...]string{"Fire", "Cold", "Lightning"}[int(element)-1]
 }
 
 func prepareCycloneHands(r *calculation.Result, p clientmeta.Part, source string, main, off weaponStats) {
@@ -235,6 +242,7 @@ func (f *fight) payCyclone(g *damageGroup, fraction float64) bool {
 		g.uses++
 		v.usedCoating = true
 	}
+	f.overchannel.use(g, f.now)
 	f.payMana(g, mana)
 	f.life.spend(life)
 	return true

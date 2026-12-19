@@ -12,6 +12,10 @@ import (
 )
 
 func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id string) {
+	if clientmeta.SunderingExplosion(id) {
+		sunderingStats(r, g, source, id)
+		return
+	}
 	if seriesTerrain(id) {
 		terrainStats(r, g, source, id)
 		return
@@ -24,11 +28,49 @@ func weaponAction(m build.Model, r *calculation.Result, g build.Gem, source, id 
 		sequenceStats(r, g, source, id)
 		return
 	}
+	switch id {
+	case bearRampageAction:
+		bearRampageStats(m, r, g, source)
+		return
+	case flameBreathAction:
+		flameBreathStats(m, r, g, source)
+		return
+	case bearFuryAction:
+		bearFuryStats(m, r, g, source)
+		return
+	case worldcutterAction:
+		worldcutterStats(m, r, g, source)
+		return
+	}
 	if clientmeta.FormAttack(id) {
 		formStats(m, r, g, source)
 		return
 	}
 	switch id {
+	case agnarImpact:
+		fangsOfAgnarStats(r, g, source)
+		return
+	case cracklingPalmBolt, gelidPalmBolt:
+		palmBoltStats(r, g, source)
+		return
+	case oilBarrageAction, oilBarrageEmpowered:
+		oilBarrageStats(r, g, source, id)
+		return
+	case hollowFocusWave:
+		hollowFocusStats(r, g, source)
+		return
+	case elementalSiphonAction:
+		elementalSiphonStats(r, g, source)
+		return
+	case crushingFearAction:
+		crushingFearStats(m, r, g, source)
+		return
+	case superchargedSlamAction:
+		superchargedSlamStats(m, r, g, source)
+		return
+	case "EvisceratePlayer":
+		eviscerateStats(r, g, source)
+		return
 	case "DetonatingArrowPlayer":
 		detonatingArrowStats(m, r, g, source)
 		return

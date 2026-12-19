@@ -60,6 +60,9 @@ func positiveIncrease(s string) bool {
 
 // Показатель из заголовка игры уже включает локальные свойства и качество.
 func (e *equipment) applyDefence() {
+	if e.definition.RunicWard > 0 && !e.mods.Resolve("RunicWard", nil).Known {
+		e.mods.Add("RunicWard", modifier.Base, e.definition.RunicWard, "base")
+	}
 	if e.accessory() {
 		e.mods = append(e.mods, e.local...)
 		return

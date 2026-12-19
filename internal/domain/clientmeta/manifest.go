@@ -22,7 +22,7 @@ var echoes struct {
 }
 
 func init() {
-	if json.Unmarshal(echoData, &echoes) != nil || echoes.Build != "27398086" || len(echoes.Variants) != 7 {
+	if json.Unmarshal(echoData, &echoes) != nil || echoes.Build != "27491293" || len(echoes.Variants) != 7 {
 		panic("Неизвестный снимок атак Призыва оружия")
 	}
 }

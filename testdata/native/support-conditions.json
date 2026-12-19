@@ -36,7 +36,7 @@
   {"gem":"UnerringPower","inputs":{"empoweredAttack":true},"stat":"ManaCost","expected":8},
   {"gem":"ArakaalisLust","inputs":{"targetPoisonStacks":6},"stat":"PoisonHitMorePct","expected":40},
   {"gem":"VoranasSiege","inputs":{"enemyIsolated":true},"stat":"AverageDamage"},
-  {"gem":"SurpriseAttack","inputs":{"ambushing":true},"stat":"CritBonus","expected":150},
+  {"gem":"SurpriseAttack","inputs":{"ambushing":true},"issues":["unavailable"]},
   {"gem":"BloodRage","inputs":{"enemyBleeding":true,"currentRage":0},"stat":"RotationRageRestored"},
   {"gem":"Momentum","inputs":{"actionTravel":2},"stat":"AverageDamage"},
   {"gem":"VruunsInevitability","inputs":{"baseCombo":10},"stat":"Group1ComboPeakAreaPct","expected":60},

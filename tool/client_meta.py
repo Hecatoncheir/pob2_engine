@@ -1,4 +1,4 @@
-"""Данные персонажа, предметов и базового времени применения из клиента 27398086."""
+"""Данные персонажа, предметов и базового времени применения из клиента 27491293."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ from client_resources import gem_links, read
 from client_combat import rotation_data, ailment_rules, offence_data, attack_levels, support_rules, ongoing_effects
 
 OUTPUT = ROOT.parent / "internal/domain/clientmeta/client.json"
-CATALOG = "21701019c9822159f3fff5839dda1ac8bf980acafd0e5fa93340e1c2f83d6290"
+CATALOG = "1be08b9d766b89b5a65bc0fa9c3c6ee7dc9b5a535347264d621562d20e4ab0cf"
 
 
 def shield_chances(table, base):
@@ -37,6 +37,8 @@ def equipment(table, base, expected):
     chances = shield_chances(table, base)
     data = {"baseitemtypes": base, "ru-baseitemtypes": table("ru-baseitemtypes", 365),
             "armourtypes": table("armourtypes", 40)}
+    armour = data["armourtypes"]
+    ward = {armour.get(i, 0, "Q"): armour.get(i, 32) for i in range(armour.count)}
     attrs = table("attributerequirements", 28)
     weapons = table("weapontypes", 56)
     requirements = {attrs.get(i, 0): [attrs.get(i, off) for off in (16, 24, 20)]
@@ -52,6 +54,8 @@ def equipment(table, base, expected):
         item = {"id": key}
         if any(requirements.get(row, [])):
             item["requires"] = requirements[row]
+        if ward.get(row):
+            item["runicWard"] = ward[row]
         if row in chances:
             item["block"] = chances.pop(row)
         if row in damage:
@@ -199,7 +203,7 @@ def build(root, catalog):
     timed = {**links, **{key: all_links[key] for key, v in ongoing.items() if v["kind"] != "zombie"}}
     casts = {key: effects.get(row, 76, "i") for key, row in timed.items()
              if effects.get(row, 76, "i") > 0}
-    return dict(build="27398086", league="Conquerors of Wraeclast", catalog=CATALOG, crit=crit, attacks=attacks,
+    return dict(build="27491293", league="Conquerors of Wraeclast", catalog=CATALOG, crit=crit, attacks=attacks,
                 hitDefence=hit_defence(template, keywords),
                 combatRatings=combat_ratings(table, template, keywords),
                 characterRates=character_rates(template, keywords),

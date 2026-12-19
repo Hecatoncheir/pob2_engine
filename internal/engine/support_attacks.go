@@ -50,6 +50,9 @@ func (f *fight) strikeImpale(g *damageGroup) {
 		return
 	}
 	count := int(g.bonus("SupportImpales"))
+	if g.bonus("CannotImpale") > 0 {
+		count = 0
+	}
 	v := &f.hazards.impales
 	if count == 0 && len(v.stored) == 0 {
 		return

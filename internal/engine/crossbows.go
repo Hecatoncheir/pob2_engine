@@ -20,7 +20,7 @@ func setupBolt(m build.Model, r *calculation.Result, main equipment, g build.Gem
 	}
 	s := r.Stats
 	s["BoltReloadBase"] = reload
-	s["BoltReloadModifier"] = a.Load.Stats["active_skill_reload_speed_+%_final"]
+	s["BoltReloadModifier"] = a.ReloadModifier(g.Quality)
 	s["BoltCount"] = a.Count(g.Level) + math.Floor(a.QualityBolts*float64(g.Quality)/1000)
 	s["BoltAttackModifier"] = clientmeta.Level(g.ID, g.Level).Speed
 	part := a.Shot.Parts[index]
@@ -154,8 +154,8 @@ func (g *damageGroup) reportBolts(out map[string]float64, prefix string) {
 func boltTip(add func(string), id string, level int) {
 	if a, ok := clientmeta.Ammo(id); ok {
 		add(fmt.Sprintf("Болтов при зарядке без качества — %g", a.Count(level)))
-		if mod := a.Load.Stats["active_skill_reload_speed_+%_final"]; mod != 0 {
-			add(fmt.Sprintf("Множитель скорости перезарядки — %g%%", 100+mod))
+		if mod := a.ReloadModifier(0); mod != 0 {
+			add(fmt.Sprintf("Множитель скорости перезарядки без качества — %g%%", 100+mod))
 		}
 	}
 }

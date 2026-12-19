@@ -24,18 +24,30 @@ func directWeapon(c Chain) string {
 	switch a.ID {
 	case "CyclonePlayer":
 		return "cyclone_swords"
-	case "ArcticCyclonePlayer":
+	case "ArcticCyclonePlayer", "WorldcutterPlayer", "FangsOfAgnarDividePlayer", "InfernalStepPlayer":
 		return "two_hand_sword"
 	case "FrozenLocusPlayer":
 		return "staff"
-	case "SandblastPlayer":
+	case "CrushingFearPlayer":
+		return "staff"
+	case "SandblastPlayer", "UniqueRendingDashPlayer":
 		return "sword"
-	case "RighteousDescentPlayer", "ShatteringSpitePlayer":
+	case "BatwingBrumePlayer", "TriggeredToxicPustuleOnPoisonPlayer":
+		return "dagger"
+	case "RighteousDescentPlayer", "ShatteringSpitePlayer", "ElementalSiphonPlayer":
 		return "spear"
+	case "BonespearFieldPlayer":
+		return "martial_or_unarmed"
 	case "PhantasmalArrowPlayer":
 		return "bow"
-	case "GuillotineDropPlayer":
+	case "KineticOverloadPlayer":
+		return "crossbow"
+	case "GuillotineDropPlayer", "SpinningInfernoPlayer":
 		return "mace"
+	case "SuperchargedSlamPlayer", "StarbornOnslaughtPlayer":
+		return "two_hand_mace"
+	case "HollowFocusPlayer":
+		return "melee_or_talisman"
 	case "ShieldChargePlayer", "ResonatingShieldPlayer", "ShieldThrowPlayer":
 		return "shield"
 	}
@@ -64,16 +76,99 @@ func categoryWeapon(c Chain) string {
 }
 
 func primaryAttack(c Chain) []Attack {
+	if c.Unused {
+		return nil
+	}
+	switch c.Root.ID {
+	case "ElementalSunderingPlayer":
+		return labelledPartAttacks(c.Root, "spear", sunderingLabels)
+	case "OilBarragePlayer":
+		return labelledPartAttacks(c.Root, "talisman", oilBarrageLabels)
+	case "TasaliosChargePlayer":
+		return tasalioAttacks(c.Root)
+	case "PerfectDrawPlayer":
+		return labelledPartAttacks(c.Root, "sword", map[string]string{"PerfectDrawPlayer": "Рывок", "PerfectDrawSlashPlayer": "Рассечение"})
+	case "PerfectSquallPlayer":
+		return labelledPartAttacks(c.Root, "bow", squallLabels)
+	case "TearThroughRealityPlayer":
+		return tearThroughRealityAttacks(c.Root)
+	case "BladeVortexPlayer":
+		return bladeVortexAttacks(c.Root)
+	case "MaligarosPerfectionPlayer":
+		return labelledPartAttacks(c.Root, "martial", maligaroLabels)
+	case "TriggeredBloodNovaFromLifeFlaskPlayer":
+		return flaskBloodNovaAttacks(c.Root)
+	case "CracklingPalmPlayer", "GelidPalmPlayer":
+		if len(c.Root.Parts) == 2 && c.Root.Parts[0].Has("base_deal_no_damage") {
+			return partAttack(c.Root, c.Root.Parts[1], "unarmed")
+		}
+		return nil
+	}
 	weapon := directWeapon(c)
 	if weapon == "" {
 		return nil
 	}
-	p := c.Root.primaryPart()
-	if !c.Root.canDealDamage(p) {
+	return partAttack(c.Root, c.Root.primaryPart(), weapon)
+}
+
+func tasalioAttacks(a Action) []Attack {
+	if len(a.Parts) != 3 || a.Parts[1].ID != "TasaliosChargePlayerImplosion" || a.Parts[2].ID != "TasaliosChargePlayerExplosion" {
+		return nil
+	}
+	strike, blast := partAttack(a, a.Parts[0], "spear"), partAttack(a, a.Parts[2], "spear")
+	if len(strike) == 0 || len(blast) == 0 {
+		return nil
+	}
+	strike[0].Label = "Выпад"
+	blast[0].Label = "Взрыв"
+	return []Attack{strike[0], {Label: "Притяжение", Weapon: "spear", Effect: a.Parts[1].ID}, blast[0]}
+}
+
+func tearThroughRealityAttacks(a Action) []Attack {
+	if len(a.Parts) != 2 || !a.Parts[1].Has("display_fake_attack_hit_ignite") {
+		return nil
+	}
+	dash := partAttack(a, a.Parts[0], "sword")
+	if len(dash) == 0 {
+		return nil
+	}
+	dash[0].Label = "Рывок"
+	return append(dash, Attack{Label: "Разрыв", Weapon: "sword", Effect: a.Parts[1].ID})
+}
+
+func bladeVortexAttacks(a Action) []Attack {
+	if len(a.Parts) != 3 || a.Parts[1].ID != "BladeVortexStormPlayer" ||
+		a.Parts[2].ID != "BladeVortexDisplayOnlyDoNotEdit" {
+		return nil
+	}
+	extraction := partAttack(a, a.Parts[0], "dagger")
+	if len(extraction) == 0 {
+		return nil
+	}
+	extraction[0].Label = "Извлечение"
+	return append(extraction,
+		Attack{Label: "Клинки", Weapon: "dagger", Effect: a.Parts[1].ID},
+		Attack{Label: "Усиленные клинки", Weapon: "dagger", Effect: a.Parts[2].ID})
+}
+
+func partAttack(root Action, p Part, weapon string) []Attack {
+	if !root.canDealDamage(p) {
 		return nil
 	}
 	a := Attack{Label: "Основное попадание", Weapon: weapon, Effect: p.ID, Damage: map[int]int{},
 		Speed: p.Stats["supplementary_stat_container_attack_speed_+%_final"]}
+	if root.hasSpearfieldExplosion() {
+		a.Label = "Взрыв копья"
+	}
+	if p.ID == "HollowFocusNovaPlayer" {
+		a.Label = "Ударная волна призрачного колокола"
+	}
+	if p.ID == "CracklingPalmBoltPlayer" {
+		a.Label = "Разряд молнии"
+	}
+	if p.ID == "GelidPalmBoltPlayer" {
+		a.Label = "Ледяной порыв"
+	}
 	if !attackConversion(&a, p) {
 		return nil
 	}
@@ -81,6 +176,58 @@ func primaryAttack(c Chain) []Attack {
 		a.Damage[level] = int(damage)
 	}
 	return []Attack{a}
+}
+
+func flaskBloodNovaAttacks(a Action) []Attack {
+	if len(a.Parts) != 2 || !a.Parts[0].Has("triggered_on_using_life_flask") {
+		return nil
+	}
+	hit := partAttack(a, a.Parts[0], "no_weapon")
+	if len(hit) == 0 {
+		return nil
+	}
+	hit[0].Label = "Кольцо крови"
+	return append(hit, Attack{Label: "Кровавая земля", Weapon: "no_weapon", Effect: a.Parts[1].ID})
+}
+
+var sunderingLabels = map[string]string{
+	"ElementalSunderingColdPlayer":      "Взрыв от заморозки",
+	"ElementalSunderingFirePlayer":      "Взрыв от поджога",
+	"ElementalSunderingLightningPlayer": "Взрыв от шока",
+}
+
+var maligaroLabels = map[string]string{
+	"MaligarosPerfectionExtractionPlayer": "Извлечение",
+	"MaligarosPerfectionProjectilePlayer": "Осколки",
+}
+
+func SunderingExplosion(id string) bool { return sunderingLabels[id] != "" }
+
+var oilBarrageLabels = map[string]string{
+	"OilBarragePlayer":          "Масляный снаряд",
+	"OilBarrageEmpoweredPlayer": "Наэлектризованный снаряд",
+}
+
+var squallLabels = map[string]string{
+	"PerfectSquallPlayer":      "Стрела",
+	"PerfectSquallLargePlayer": "Большой шквал",
+	"PerfectSquallSmallPlayer": "Малый шквал",
+}
+
+func labelledPartAttacks(a Action, weapon string, labels map[string]string) []Attack {
+	var attacks []Attack
+	for _, p := range a.Parts {
+		label := labels[p.ID]
+		if label == "" {
+			continue
+		}
+		option := partAttack(a, p, weapon)
+		if len(option) > 0 {
+			option[0].Label = label
+			attacks = append(attacks, option[0])
+		}
+	}
+	return attacks
 }
 
 func attackConversion(a *Attack, p Part) bool {
@@ -106,6 +253,12 @@ func attackConversion(a *Attack, p Part) bool {
 }
 
 func (a Action) primaryPart() Part {
+	if a.hasSpearfieldExplosion() {
+		return a.Parts[1]
+	}
+	if a.ID == "HollowFocusPlayer" && len(a.Parts) == 2 && a.Parts[1].ID == "HollowFocusNovaPlayer" {
+		return a.Parts[1]
+	}
 	if a.ID == "FrozenLocusPlayer" && len(a.Parts) == 2 && a.Parts[1].ID == "FrozenLocusExplodePlayer" {
 		return a.Parts[1]
 	}
@@ -113,6 +266,19 @@ func (a Action) primaryPart() Part {
 		return a.Parts[1]
 	}
 	return a.Parts[0]
+}
+
+func (a Action) hasSpearfieldExplosion() bool {
+	if len(a.Parts) != 2 || !a.Parts[0].Has("base_deal_no_damage") || !a.Parts[1].Has("is_hazard") {
+		return false
+	}
+	switch a.ID {
+	case "SpearfieldPlayer":
+		return a.Parts[1].ID == "SpearfieldHazardPlayer"
+	case "BonespearFieldPlayer":
+		return a.Parts[1].ID == "BonespearFieldHazardPlayer"
+	}
+	return false
 }
 
 func (a Action) canDealDamage(p Part) bool {

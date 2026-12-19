@@ -54,6 +54,11 @@ func when(keys string, op supportOp) supportOp {
 func (a supportAction) input(key string) float64 { return configured(a.m, key, 0) }
 
 var supportActions = map[string]supportOp{
+	"overflowing_channel_support_area_of_effect_+%":                          inc("SkillArea"),
+	"support_overflowing_channel_become_prepared_after_X_ms_of_channel_time": metric("OverchannelThresholdMS"),
+	"support_overflowing_channel_damage_+%_final":                            metric("OverchannelMorePct"),
+	"minion_melee_splash":                                       flat("MinionSplash"),
+	"minion_skill_area_of_effect_+%":                            inc("MinionArea"),
 	"base_chance_to_freeze_%":                                   directFreeze,
 	"base_freezing_enemy_chills_enemies_in_radius":              spreadChill,
 	"support_consume_X_endurance_charges_on_use":                flat("JaggedCost"),
@@ -309,6 +314,10 @@ func (a supportAction) apply(id string, rank int) bool {
 	p, ok := supportPart(id)
 	if !ok || !mappedSupport(id) {
 		return false
+	}
+	if p.ID == overchannelAction {
+		a.r.Stats["OverchannelWindowMS"] = clientmeta.Actions(id)[0].Linked[0].Parts[0].Stats[overchannelDuration]
+		assumption(a.r, a.source, "Последовательные применения без пауз считаются непрерывным поддержанием. Усиление получает первое следующее умение без поддержания, применённое вручную.")
 	}
 	if p.ID == hardyTotems {
 		a.hardyBlast(clientmeta.Actions(id)[0].Linked[0].Parts[0])

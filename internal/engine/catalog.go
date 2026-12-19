@@ -25,7 +25,7 @@ const source = "ggg-native"
 
 var dataID = "ggg-" + native.CurrentVersion()
 
-const clientHash = "21701019c9822159f3fff5839dda1ac8bf980acafd0e5fa93340e1c2f83d6290"
+const clientHash = "1be08b9d766b89b5a65bc0fa9c3c6ee7dc9b5a535347264d621562d20e4ab0cf"
 
 type row = map[string]any
 type gem struct {
@@ -47,6 +47,7 @@ type clientData struct {
 	Items []baseItem
 }
 type Calculator struct {
+	unavailable   map[string]bool
 	preparedItems map[string]equipment
 	clientData
 	classes []native.Class
@@ -105,7 +106,7 @@ func load() (*Calculator, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Calculator{rules: clientmeta.Supports(), sockets: map[int]bool{}, clientData: data, classes: classes}
+	c := &Calculator{unavailable: unavailableGems(data.Gems), rules: clientmeta.Supports(), sockets: map[int]bool{}, clientData: data, classes: classes}
 	inputs := revision() + native.SourceSHA256 + rules.Active().Digest()
 	if len(data.Gems) > 0 {
 		inputs += clientHash
@@ -212,6 +213,9 @@ func hiddenName(name, ru string) bool {
 
 func (v baseItem) entry() row {
 	r := row{"id": v.ID, "name": v.Name, "ru": v.RU, "type": v.Slots[0], "slots": v.Slots, "armour": v.Defence[0], "evasion": v.Defence[1], "energyShield": v.Defence[2], "requirements": v.Requires}
+	if v.RunicWard > 0 {
+		r["runicWard"] = v.RunicWard
+	}
 	if v.Block > 0 {
 		r["block"] = v.Block
 	}
@@ -253,13 +257,13 @@ func (c *Calculator) nodeEntries() []row {
 func (c *Calculator) gemEntries(kind string) []row {
 	out := []row{}
 	for _, v := range c.Gems {
-		if hiddenName(v.Name, v.RU) {
+		if v.unavailable() {
 			continue
 		}
 		if (kind == "supports" && !v.Support) || (kind == "skills" && v.Support) {
 			continue
 		}
-		entry := row{"id": v.ID, "name": v.Name, "ru": v.RU, "description": v.Description, "descriptionRu": v.DescriptionRu, "castSeconds": clientmeta.CastSeconds(v.ID), "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support}
+		entry := row{"id": v.ID, "name": v.Name, "ru": v.RU, "description": v.Description, "descriptionRu": v.russianDescription(), "castSeconds": clientmeta.CastSeconds(v.ID), "naturalMaxLevel": slices.Max(v.Levels), "support": v.Support}
 		if v.Support {
 			_, entry["supportRuleKnown"] = c.rules[v.ID]
 			entry["supportFamily"] = c.family(v.ID)

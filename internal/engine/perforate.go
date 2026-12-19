@@ -28,6 +28,10 @@ func bloodAreaSupport(local *modifier.List, p clientmeta.Part, source string) bo
 		local.Add("HeraldBuff", modifier.More, v, source)
 		return true
 	}
+	return pureSkillAreaSupport(local, p, source)
+}
+
+func pureSkillAreaSupport(local *modifier.List, p clientmeta.Part, source string) bool {
 	const key = "base_skill_area_of_effect_+%"
 	value, ok := p.Stats[key]
 	if !ok || len(p.Stats) != 1 || len(p.Flags)+len(p.Values)+len(p.Base) != 0 {
@@ -39,18 +43,12 @@ func bloodAreaSupport(local *modifier.List, p clientmeta.Part, source string) bo
 
 func applyBloodHerald(g build.Gem, r *calculation.Result, a clientmeta.Action, local modifier.List) {
 	parts := a.Parts
-	// Взрыв относится к убитой цели. Его радиус не изменяет область основной атаки.
-	mods := append(utilityModifiers(r), local...)
-	base := parts[1].Value(g.Level, "active_skill_base_area_of_effect_radius")
-	area := mods.Resolve("SkillArea", nil).Apply(1, modifier.Exact)
-	r.Stats["HeraldBloodExplosionRadius"] = base * math.Sqrt(max(0, area))
-	r.Stats["HeraldBloodExplosionAreaPct"] = 100 * (area - 1)
+	bloodExplosionArea(g, r, parts[1], local, "HeraldBlood")
 	pct := parts[0].Values[g.Level]["herald_of_blood_bleeding_effect_granted_+%"]
 	pct = local.Resolve("HeraldBuff", nil).Apply(pct, modifier.Floor)
 	r.Modifiers.Add("BleedMagnitude", modifier.Increase, pct, "herald.blood")
 	r.Stats["HeraldBloodMagnitude"] = pct
-	const explosion = "skill_herald_bleeding_enemies_explode_for_%_blood_loss_as_unscalable_physical_damage"
-	r.Stats["HeraldBloodExplosionPct"] = parts[1].Values[g.Level][explosion] + a.Quality[explosion]*float64(g.Quality)/1000
+	r.Stats["HeraldBloodExplosionPct"] = parts[1].Values[g.Level][bloodExplosionPct] + a.QualityBonus(g.Quality, bloodExplosionPct)
 }
 
 func (g *damageGroup) preparePerforate(m build.Model, r *calculation.Result, parts []clientmeta.Part, gem build.Gem) {

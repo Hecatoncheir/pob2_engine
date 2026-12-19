@@ -36,6 +36,10 @@ func acidStats(r *calculation.Result, source string, g build.Gem, a clientmeta.A
 	assumption(r, source+".acid", "Бросок по отравленной цели обновляет срок обычных ядов и превращает их в некротические. Цель остаётся в газе до рассеивания или подрыва. Шансы усредняются. Начальным ядам без источника не приписывается урон.")
 }
 
+func stealthPoison(m build.Model, g *damageGroup) bool {
+	return m.Config["inStealth"].Value == "true" && g.damage.Mods.Resolve("AmbushPoison", nil).Base > 0
+}
+
 func (f *fight) preparePoison(m build.Model, groups []*damageGroup) {
 	for _, g := range groups {
 		s := g.damage.Stats
@@ -44,7 +48,7 @@ func (f *fight) preparePoison(m build.Model, groups []*damageGroup) {
 			g.prepareAcid(int(s["AcidLevel"]))
 		case s["PoisonArrowLevel"] > 0 || s["GasGrenadeLevel"] > 0:
 			g.preparePoisonCloud(int(max(s["PoisonArrowLevel"], s["GasGrenadeLevel"])))
-		case s["GasSeconds"] <= 0 && g.shattering == nil:
+		case s["GasSeconds"] <= 0 && g.shattering == nil && !stealthPoison(m, g):
 			continue
 		}
 		f.poison = &poisonSeries{}

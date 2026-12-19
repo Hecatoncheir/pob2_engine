@@ -140,6 +140,12 @@ func applySupportParameters(m build.Model, r *calculation.Result) {
 		factor := max(.01, 1+b("GroundFreezeThresholdPct")/100)
 		more("FreezeBuildup")(a, 100/factor-100)
 	}
+	if b("MinionSplash") > 0 {
+		// KeywordPopups.MeleeSplash. Дополнительное попадание затрагивает только соседей.
+		area := r.Modifiers.Resolve("MinionArea", nil).Apply(1, modifier.Exact)
+		s["MinionSplashRadiusMetres"] = 1.5 * math.Sqrt(max(0, area))
+		assumption(r, "minion.splash", "Удар по площади поражает только другие цели. Показан радиус, урон соседям не входит в урон по основной цели.")
+	}
 	a.stanceParameters(b)
 	a.allyParameters(b)
 }

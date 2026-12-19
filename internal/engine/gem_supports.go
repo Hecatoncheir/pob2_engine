@@ -308,12 +308,12 @@ func (f *fight) consumeNearby(g *damageGroup, v *gemTrigger) {
 }
 
 func (f *fight) useAilments(v *gemTrigger, damage float64) {
-	frozen := f.frost.until > f.now+timeEpsilon || f.gems.initialFreeze && !f.usedInitialFreeze
+	present := f.ailmentsToConsume()
 	if v.id == discharge {
-		f.dischargeElements(v, [3]bool{f.gems.igniteUntil > f.now+timeEpsilon, frozen, f.gems.shockUntil > f.now+timeEpsilon})
+		f.dischargeElements(v, present)
 		return
 	}
-	if !frozen {
+	if !present[consumableFreeze] {
 		return
 	}
 	f.takeGemFreeze()
@@ -353,18 +353,10 @@ func (f *fight) dischargeElements(v *gemTrigger, present [3]bool) {
 	if present == [3]bool{} || !v.ready(f.now) {
 		return
 	}
-	if present[0] {
-		f.scavengeShards()
-		f.gems.extinguish(f.now)
-		f.hazards.burns = nil
-	}
-	if present[1] {
-		f.takeGemFreeze()
-	}
-	if present[2] {
-		f.scavengeShards()
-		f.gems.shockUntil = 0
-		f.bolts.shockUntil = 0
+	for i, yes := range present {
+		if yes {
+			f.consumeAilment(i)
+		}
 	}
 	f.gems.add("ElementalDischarges", 1)
 	for i, yes := range present {
@@ -374,6 +366,35 @@ func (f *fight) dischargeElements(v *gemTrigger, present [3]bool) {
 			child.casts++
 			f.extraStrike(child.hit, 1)
 		}
+	}
+}
+
+const (
+	consumableIgnite = iota
+	consumableFreeze
+	consumableShock
+)
+
+func (f *fight) ailmentsToConsume() [3]bool {
+	return [3]bool{
+		consumableIgnite: f.gems.igniteUntil > f.now+timeEpsilon,
+		consumableFreeze: f.frost.until > f.now+timeEpsilon || f.gems.initialFreeze && !f.usedInitialFreeze,
+		consumableShock:  f.gems.shockUntil > f.now+timeEpsilon,
+	}
+}
+
+func (f *fight) consumeAilment(ailment int) {
+	switch ailment {
+	case consumableIgnite:
+		f.scavengeShards()
+		f.gems.extinguish(f.now)
+		f.hazards.burns = nil
+	case consumableFreeze:
+		f.takeGemFreeze()
+	case consumableShock:
+		f.scavengeShards()
+		f.gems.shockUntil = 0
+		f.bolts.shockUntil = 0
 	}
 }
 

@@ -86,6 +86,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	original := g.damage
 	f.afterFlash(g)
 	g.applyConduit(f.mana.current, factor)
+	f.empowerWhispers(g, factor)
 	g.applyMark(f.frost.mark.cold(f.now), factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
 	g.damage = g.empoweredCritical(g.damage, factor)
@@ -100,6 +101,9 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.exposure.apply(g, f.now)
 	if len(f.hazards.exposures)+len(f.coldExposure.windows)+len(f.lightningExposure.windows) > 0 || f.hazards.electric.jolt.stacks > 0 {
 		g.applyExposure(f.applyElementalExposure(g.damage))
+	}
+	if d, changed := f.siphonedResistances.apply(g.damage, f.now); changed {
+		g.applyExposure(d)
 	}
 	f.applyStance(g)
 	f.applyRiven(g)
@@ -121,6 +125,10 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		g.damage = original
 		return
 	}
+	if v := g.packFlicker; v != nil {
+		v.hit(g.damage.DamageOnHit()*g.damage.ExpectedHits(), f.gems.stats)
+	}
+	f.shareWhispers(g)
 	f.arenaHit(g, g.damage, bleedChance, bleedMore, 1)
 	f.drainBoosted(g, g.damage, boost)
 	if g.automatic {
@@ -143,12 +151,14 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 }
 
 func (f *fight) direct(g *damageGroup, prior float64) {
+	f.ragingProjectileHit(g)
 	frozen := f.frost.hit(g.damage, f.now, f.seconds)
 	if frozen {
 		f.charges.frozen(f.now)
 		f.chargedGround(f.now)
 	}
 	f.expression.trigger(f.now, g)
+	f.palmContact(g)
 	f.charges.onHit(f.now, g)
 	f.supportHit(g)
 	f.bladeTriggers(g)
@@ -245,6 +255,9 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 }
 
 func (f *fight) castTime(g *damageGroup) float64 {
+	if g.kinetic != nil {
+		return g.attackTime()
+	}
 	if g.rite != nil && (g.rite.id == riftAction || g.rite.id == mirageAction) {
 		return g.damage.Stats["CastSeconds"]
 	}
@@ -285,6 +298,9 @@ func (f *fight) act(g *damageGroup) {
 		return
 	}
 	normal := f.castTime(g)
+	if g.charge.Kind == "eviscerate" {
+		normal /= 1 + g.charge.RepeatSpeed/100
+	}
 	cast := f.charges.skillTime(g, normal)
 	if !f.beginStrike(g, cast) {
 		return
@@ -334,11 +350,28 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 	return true
 }
 
-func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, surge, apparition bool) {
+type surgeCast struct {
+	elemental, chaos bool
+	gemini           [2]bool
+}
+
+func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, surges surgeCast, apparition bool) {
+	if v := g.packFlicker; v != nil {
+		v.kills = 0
+		v.radius = v.base
+		v.extra = 0
+	}
 	for i := 0; i <= plan.repeats && f.steps < eventLimit; i++ {
 		end := f.now + cast
 		f.until(min(f.seconds, end))
-		if f.dead || end > f.seconds+1e-9 {
+		if f.dead {
+			break
+		}
+		if g.kinetic != nil && g.kinetic.interrupted {
+			f.finishKineticInterruption(g)
+			return
+		}
+		if end > f.seconds+1e-9 {
 			break
 		}
 		rapid := 0
@@ -352,14 +385,29 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 			f.raiseConstructs(g)
 		}
 
-		f.finishStrike(g, plan, surge && i == 0, apparition && i == 0)
+		strike := plan
+		if g.charge.Kind == "eviscerate" {
+			strike.factor *= 1 + float64(i)*g.damage.Stats["EviscerateMorePerStrikePct"]/100
+		}
+		f.finishStrike(g, strike, surges, apparition && i == 0)
+		surges = surgeCast{}
 		f.completeCry(g, i)
-		f.strikeRepeats(g, plan, i, rapid)
+		f.strikeRepeats(g, strike, i, rapid)
+		if !g.packFlicker.extend(&plan) {
+			break
+		}
 		cast = rules.Number("repeat_period", g.damage.Stats["Speed"], g.charge.RepeatSpeed)
 	}
 }
 
-func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition bool) {
+func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surges surgeCast, apparition bool) {
+	if g.kinetic != nil {
+		factor, ok := f.kineticFactor(g)
+		if !ok {
+			return
+		}
+		plan.factor *= factor
+	}
 	f.activateDetonators(g)
 	f.breakObjects(g)
 	f.terrainContact(g)
@@ -375,9 +423,13 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surge, apparition 
 	if g.bonus("EchoForged") > 0 && clientmeta.HasTag(g.id, "Strike") {
 		f.strike(g, plan.factor)
 	}
-	if surge {
+	if surges.elemental {
 		f.charges.surge.blast(g)
 	}
+	if surges.chaos {
+		g.chaosSurgeDamage += f.charges.chaosSurge.blastDamage(g, chaosSurgeGem, "")
+	}
+	f.gemini.blast(g, surges.gemini)
 	if apparition {
 		copy := *g
 		copy.automatic = true
@@ -529,11 +581,15 @@ func (f *fight) cycle(manual []*damageGroup) float64 {
 			continue
 		}
 		f.act(g)
+		f.overchannel.finish(g, f.now)
 	}
 	return skipped
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
+	if g.charge.Kind == "eviscerate" && !f.readyForEviscerate(g) {
+		return false
+	}
 	if g.commandOrder != nil && f.now >= g.commandOrder.stop {
 		g.ready = f.seconds
 		return false
@@ -732,7 +788,7 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 		g.crystals.report(s, prefix)
 	}
 	_, hit := g.damage.Stats["HitDPS"]
-	if !hit || g.link != nil || g.minion || g.blades != nil {
+	if (!hit && !isPalmSkill(g.id)) || g.link != nil || g.minion || g.blades != nil {
 		return
 	}
 	s[prefix+"Strikes"] += g.strikes
@@ -746,6 +802,7 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 }
 
 func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float64) float64 {
+	factor *= f.overchannelFactor(g)
 	factor *= f.gems.pillars.meleeFactor(g, f.now) * (1 + g.stock.bonus/100)
 	factor *= f.leylineFactor(g) * f.mountainHit(g) * f.demonFactor(g)
 
@@ -834,7 +891,11 @@ func (f *fight) strikeRepeats(g *damageGroup, plan strikePlan, i, rapid int) {
 }
 
 func (f *fight) planStrikes(g *damageGroup, cast float64) {
-	surge := f.charges.surge.use(g, f.now)
+	surges := surgeCast{
+		elemental: f.charges.surge.use(g, f.now),
+		chaos:     f.charges.chaosSurge.use(g, f.now),
+		gemini:    f.gemini.use(g, f.now),
+	}
 	plan := f.charges.plan(g)
 	plan.factor *= (1 + g.magic.penalty/100) * (1 + g.magic.dark)
 	if g.basic != nil && g.basic.throw && f.charges.pools[frenzy].current >= 1 {
@@ -858,5 +919,9 @@ func (f *fight) planStrikes(g *damageGroup, cast float64) {
 		f.charges.pools[power].paused = true
 		defer func() { f.charges.pools[power].paused = false }()
 	}
-	f.repeatStrikes(g, plan, cast/(1+g.support.faster/100), surge, apparition)
+	if g.charge.Kind == "eviscerate" {
+		f.charges.pools[frenzy].paused = true
+		defer func() { f.charges.pools[frenzy].paused = false }()
+	}
+	f.repeatStrikes(g, plan, cast/(1+g.support.faster/100), surges, apparition)
 }

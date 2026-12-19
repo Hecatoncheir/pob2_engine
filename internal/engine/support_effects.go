@@ -14,6 +14,10 @@ import (
 var supportStats = rules.Group("support")
 
 func (c *Calculator) family(id string) string {
+	switch id {
+	case "Metadata/Items/Gems/SupportGemMinionMeleeSplash", "Metadata/Items/Gems/SupportGemMinionMeleeSplashTwo":
+		return "minionMeleeSplash"
+	}
 	if key := c.rules[id].Family; key != "" {
 		return key
 	}
@@ -39,6 +43,7 @@ func supportQuality(r *calculation.Result, g build.Gem, source string) {
 func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int, gems []build.Gem) {
 	used := map[string]bool{}
 	mana, known := r.Stats["BaseManaCost"]
+	lifeKnown := true
 	for i, g := range gems[1:] {
 		if !isSupportSlot(gems[0].ID, g) {
 			continue
@@ -49,22 +54,30 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 		if reason != "" {
 			warn(r, source, g.Name+" ("+g.ID+"). "+reason)
 			known = known && r.Stats["LinkedLevel"] != 0
+			lifeKnown = false
 			continue
 		}
 		used[c.family(g.ID)] = true
 		percent := rule.Costs[g.Level]
 		if percent <= 0 {
 			known = false
+			lifeKnown = false
 			warn(r, source, "Неизвестен множитель затрат поддержки "+g.ID+".")
 			continue
 		}
 		mana *= float64(percent) / 100
 		r.Modifiers.Add("ManaCost", modifier.More, float64(percent)-100, source)
+		if r.Stats["BaseLifeCost"] > 0 {
+			r.Modifiers.Add("LifeCostSupport", modifier.More, float64(percent)-100, source)
+		}
 		a := supportAction{m, r, source}
 		a.attach(gems, i+1, rule)
 	}
 	countEffects(r, m)
 	transferProjectiles(supportAction{m, r, "support.conditions"})
+	if !lifeKnown && r.Stats["BaseLifeCost"] > 0 {
+		r.Stats["LifeCostUnknown"] = 1
+	}
 	if known {
 		setSupportedCost(r, mana)
 	}
@@ -116,6 +129,8 @@ func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Suppor
 func (c *Calculator) supportRule(active, id string, used map[string]bool) (clientmeta.Support, string) {
 	rule, ok := c.rules[id]
 	switch {
+	case c.unavailable[id]:
+		return rule, "Служебная запись клиента недоступна для выбора."
 	case !ok:
 		return rule, "Нет условий поддержки в таблицах клиента."
 	case !rule.Matches(active):

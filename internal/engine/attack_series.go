@@ -20,6 +20,10 @@ type attackSeries struct {
 	sequence                                          *weaponSequence
 	volley                                            volleyState
 	form                                              *formSeries
+	spearfield                                        *spearfieldContact
+	siphonLanded                                      remainder
+	sundering                                         sunderingBlast
+	bats                                              batStormSeries
 	follow                                            *followup
 	final                                             clientmeta.Part
 	finalHits                                         float64
@@ -38,11 +42,11 @@ type attackSeries struct {
 
 func attackRule(effect string) bool {
 	switch effect {
-	case cycloneAction, arcticCyclone, shatteringSpite, "LeapSlamPlayer", "RainOfArrowsPlayer", "FreezingSalvoPlayer":
+	case cycloneAction, arcticCyclone, shatteringSpite, spearfieldHazard, bonespearHazard, batwingBrumeAction, "LeapSlamPlayer", "RainOfArrowsPlayer", "FreezingSalvoPlayer":
 		return true
 	case "EarthquakePlayer", "StormcallerArrowPlayer", "ExplosiveSpearPlayer", "EngagePlayer", "DisengagePlayer", "FangsOfFrostPlayer", "EscapeShotPlayer", "LightningSpearPlayer":
 		return true
-	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer":
+	case "FlickerStrikePlayer", "SpiralVolleyPlayer", "KillingPalmPlayer", "CullTheWeakPlayer", crushingFearAction, elementalSiphonAction:
 		return true
 	case "StormWavePlayer", "WhirlingAssaultPlayer", "GaleStrikePlayer", "TempestFlurryPlayer", "RakePlayer":
 		return true
@@ -55,7 +59,7 @@ func attackRule(effect string) bool {
 		"IceShotPlayer", "LightningArrowPlayer", "VaultingImpactPlayer", "WaveOfFrostPlayer", "ShieldWallPlayer":
 		return true
 	}
-	return clientmeta.FormAttack(effect) || hasWeaponSequence(effect)
+	return clientmeta.FormAttack(effect) || hasWeaponSequence(effect) || clientmeta.SunderingExplosion(effect)
 }
 
 func usesSeries(choice clientmeta.Attack) bool {
@@ -119,6 +123,19 @@ func (a *attackSeries) prepareCombo(r *calculation.Result, parts []clientmeta.Pa
 }
 
 func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem build.Gem, choice clientmeta.Attack, a *attackSeries, parts []clientmeta.Part) {
+	if a.id == batwingBrumeAction {
+		g.prepareBatwing(m, r, a)
+		return
+	}
+	if clientmeta.SunderingExplosion(a.id) {
+		g.prepareSundering(m, choice, a)
+		return
+	}
+	if a.id == spearfieldHazard || a.id == bonespearHazard {
+		g.series = a
+		g.prepareSpearfield(m, r, parts[0])
+		return
+	}
 	if a.id == shatteringSpite {
 		g.prepareShattering(m, r, gem, a)
 		return
@@ -133,6 +150,14 @@ func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem buil
 		g.prepareBlades(m, r, a)
 	}
 	g.series = a
+	if a.id == elementalSiphonAction {
+		g.damage.Target.HitsPerUse = 1
+		return
+	}
+	if a.id == crushingFearAction {
+		g.prepareCrushingFear(m)
+		return
+	}
 	if a.id == bloodiedBlade {
 		a.blood = &native.BleedSeries{}
 		assumption(r, "attack.bloodied", "Оба взмаха направлены на одну цель. Взрыв рассчитывается при затрате заряда ярости или при парировании цели, с одним взрывом за применение.")
@@ -272,6 +297,10 @@ func (g *damageGroup) attackTime() float64 {
 }
 
 func (f *fight) deliverAttack(g *damageGroup, factor float64) {
+	if g.kinetic != nil {
+		f.strikeOnce(g, factor)
+		return
+	}
 	if g.shattering != nil {
 		f.shatterLances(g, factor)
 		return
@@ -325,11 +354,27 @@ func (f *fight) rodBursts(g *damageGroup, a *attackSeries, factor float64) {
 }
 
 func (f *fight) seriesStrike(g *damageGroup, a *attackSeries, factor float64) {
+	if clientmeta.SunderingExplosion(a.id) {
+		f.sunderingStrike(g, factor)
+		return
+	}
 	if a.sequence != nil {
 		f.weaponSequence(g, a, factor)
 		return
 	}
 	switch a.id {
+	case batwingBrumeAction:
+		f.spawnBatStorm(g, factor)
+		return
+	case elementalSiphonAction:
+		f.elementalSiphonStrike(g, factor)
+		return
+	case crushingFearAction:
+		f.crushingFearStrike(g, factor)
+		return
+	case spearfieldHazard, bonespearHazard:
+		f.scheduleSpearfield(g, factor)
+		return
 	case "RainOfArrowsPlayer":
 		f.launchRain(g, a, factor)
 		return

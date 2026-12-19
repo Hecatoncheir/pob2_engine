@@ -11,9 +11,10 @@ import (
 var boltData []byte
 
 type Ammunition struct {
-	Load         Part
-	Shot         Action
-	QualityBolts float64
+	Load          Part
+	Shot          Action
+	QualityBolts  float64
+	QualityReload float64
 }
 
 var ammo = map[string]Ammunition{}
@@ -76,7 +77,11 @@ func registerBolt(id string, chain Chain) {
 		return
 	}
 	load := chain.Root.Parts[0]
-	a := Ammunition{Load: load, Shot: shot, QualityBolts: chain.Root.Quality["base_number_of_crossbow_bolts"]}
+	a := Ammunition{
+		Load: load, Shot: shot,
+		QualityBolts:  chain.Root.Quality["base_number_of_crossbow_bolts"],
+		QualityReload: chain.Root.Quality["active_skill_reload_speed_+%_final"],
+	}
 	if !load.Has("base_deal_no_damage") {
 		return
 	}
@@ -86,6 +91,11 @@ func registerBolt(id string, chain Chain) {
 	ammo[id] = a
 	data.Levels[id] = bolts.Levels[shot.ID]
 	data.Attacks[id] = attackParts(shot, "Болт")
+}
+
+// Качество зарядки меняет тот же параметр, что и штраф самого боеприпаса.
+func (a Ammunition) ReloadModifier(quality int) float64 {
+	return a.Load.Stats["active_skill_reload_speed_+%_final"] + a.QualityReload*float64(quality)/1000
 }
 
 func (a Ammunition) Count(level int) float64 {

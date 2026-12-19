@@ -14,6 +14,8 @@ func distantAttack(id string) bool {
 	switch id {
 	case "HammerOfTheGodsPlayer", "GuillotineDropPlayer", "PhantasmalArrowPlayer", "ElectrocutingArrowPlayer", "RighteousDescentPlayer", "SpearOfSolarisImpactPlayer", "SandblastPlayer":
 		return true
+	case starbornOnslaught:
+		return true
 	}
 	return false
 }
@@ -52,6 +54,9 @@ func distantStats(m build.Model, r *calculation.Result, gem build.Gem, source st
 	if need := val("active_skill_requires_X_glory"); need > 0 {
 		r.Modifiers.Add("SupportGlory", modifier.Base, need, source)
 		gloryAttackStats(m, r, a, gem, source)
+	}
+	if a.ID == starbornOnslaught {
+		starbornStats(r, gem, a, source)
 	}
 }
 
@@ -114,6 +119,8 @@ func (f *fight) distantStrike(g *damageGroup, a *attackSeries, factor float64) {
 		f.solaris(g, a, factor)
 	case "SandblastPlayer":
 		f.sandVortex(g, a, factor)
+	case starbornOnslaught:
+		f.starbornStrike(g, a, factor)
 	}
 }
 
@@ -228,6 +235,9 @@ func (f *fight) conductiveTarget() bool {
 
 func (a *attackSeries) setupDistant(m build.Model, g *damageGroup, r *calculation.Result, parts []clientmeta.Part) {
 	switch a.id {
+	case starbornOnslaught:
+		a.sequence.hits = int(min(configured(m, "starbornExplosionHits", 0), g.damage.Stats["StarbornExplosionLimit"]))
+		a.follow = &followup{normal: g.areaFollowup(a.other)}
 	case "PhantasmalArrowPlayer":
 		hit := g.areaFollowup(a.other)
 		hit.damage.Mods.Add("IgniteChance", modifier.More, a.other.Value(a.level, "active_skill_ignite_chance_+%_final"), a.id)

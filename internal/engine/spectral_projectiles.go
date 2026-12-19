@@ -36,6 +36,9 @@ func (p *rotationPlan) prepareSpectral(r *calculation.Result) {
 }
 
 func (f *fight) strike(g *damageGroup, factor float64) {
+	if f.copyShot(g, factor) {
+		return
+	}
 	v := g.spectral
 	if v == nil || g.automatic {
 		f.deliverAttack(g, factor)

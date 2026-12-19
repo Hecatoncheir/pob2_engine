@@ -52,20 +52,11 @@ func knownCurse(a clientmeta.Action) bool {
 // Условие «Цель проклята персонажем» соответствует уже наложенному
 // проклятию. Сотворения вне окна измерения не расходуют ману в ротации.
 func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, local modifier.List, source string) {
-	p, field := a.Parts[0], curseFields[a.ID]
-	key := "base_skill_buff_" + field.key
-	if a.ID == "TemporalChainsPlayer" {
-		key = field.key
-	}
-	value := p.Value(g.Level, key)
-	if value == 0 {
-		warn(r, source, "Неизвестна величина проклятия на этом уровне.")
+	amount, effect, mods := curseEffect(r, g, a, local, source)
+	if mods == nil {
 		return
 	}
-	mods := append(utilityModifiers(r), local...)
-	mods.Add("CurseEffect", modifier.Increase, a.QualityBonus(g.Quality, "curse_effect_+%"), source+".quality")
-	effect := mods.Resolve("CurseEffect", nil).Apply(1, modifier.Exact)
-	amount := rules.Number("curse_reduction", value, effect)
+	p := a.Parts[0]
 	base := p.Value(g.Level, "base_skill_effect_duration") / 1000
 	base = mods.Resolve("CurseDuration", nil).Apply(base, modifier.Exact)
 	if baseCost := clientmeta.Level(g.ID, g.Level).Mana; baseCost >= 0 {
@@ -78,9 +69,34 @@ func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.
 	r.Stats[a.ID+"Radius"] = radius * math.Sqrt(max(0, mods.Resolve("CurseArea", nil).Apply(1, modifier.Exact)))
 	r.Stats[a.ID+"Magnitude"] = amount
 	curseWindows(m, r.Stats, a.ID, local)
+	if m.Config["enemyCursedByYou"].Value != "true" {
+		diagnostic(r, "info", source, "Для применения проклятия включите условие «Цель проклята персонажем».")
+		return
+	}
 	if !activeCurse(m, r, p, g.Level, source) {
 		return
 	}
+	activateCurse(m, r, g, a, source, amount, effect)
+}
+func curseEffect(r *calculation.Result, g build.Gem, a clientmeta.Action, local modifier.List, source string) (float64, float64, modifier.List) {
+	p, field := a.Parts[0], curseFields[a.ID]
+	key := "base_skill_buff_" + field.key
+	if a.ID == "TemporalChainsPlayer" {
+		key = field.key
+	}
+	value := p.Value(g.Level, key)
+	if value == 0 {
+		warn(r, source, "Неизвестна величина проклятия на этом уровне.")
+		return 0, 0, nil
+	}
+	mods := append(utilityModifiers(r), local...)
+	mods.Add("CurseEffect", modifier.Increase, a.QualityBonus(g.Quality, "curse_effect_+%"), source+".quality")
+	effect := mods.Resolve("CurseEffect", nil).Apply(1, modifier.Exact)
+	return rules.Number("curse_reduction", value, effect), effect, mods
+}
+
+func activateCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, source string, amount, effect float64) {
+	p, field := a.Parts[0], curseFields[a.ID]
 	r.Stats[a.ID+"Active"] = 1
 	if r.Stats[a.ID+"SpreadPerKill"] > 0 {
 		r.Stats[a.ID+"Transfers"] = r.Stats[a.ID+"SpreadPerKill"] * math.Floor(configured(m, "cursedKillsPerSecond", 0)*configured(m, "rotationSeconds", 10))
@@ -103,10 +119,6 @@ func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.
 }
 
 func activeCurse(m build.Model, r *calculation.Result, p clientmeta.Part, level int, source string) bool {
-	if m.Config["enemyCursedByYou"].Value != "true" {
-		diagnostic(r, "info", source, "Для применения проклятия включите условие «Цель проклята персонажем».")
-		return false
-	}
 	limit := p.Value(level, "skill_curses_cannot_apply_to_targets_above_level")
 	target := configured(m, "enemyLevel", configured(m, "areaLevel", float64(profileLevel(m))))
 	if limit > 0 && target > limit {

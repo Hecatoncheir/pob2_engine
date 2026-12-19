@@ -1,5 +1,5 @@
 {
-  "client": "27398086", "tree": "1.0.0", "tolerance": 1e-9,
+  "client": "27491293", "tree": "1.0.0", "tolerance": 1e-9,
   "cases": [
     {"build":"Witch-2-00", "skill":"Life Remnants", "conditions":{"trapKillsPerSecond":1,"collectLifeRemnants":false},
      "expected":{"LifeRemnantsFromHits":3,"LifeRemnantsFromKills":2,"LifeRemnantsRestored":0,"RotationLifeRemaining":527}},

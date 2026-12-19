@@ -1,12 +1,12 @@
 {
-  "client": "27398086", "tree": "1.0.0", "formula": "80",
+  "client": "27491293", "tree": "1.0.0", "formula": "83",
   "conditions": {"hitChance": "100", "enemyArmour": "0", "useEnemyArmour": "false", "rotationSeconds": "10", "igniteChance": "100"},
   "shot": {
     "AttackDamagePct": 318, "ConversionPct": 30, "BaseManaCost": 42,
-    "BoltCount": 1, "BoltFiringRate": 1.12, "BoltReloadSeconds": 1.1428571428571428,
-    "Speed": 0.49122807017543857, "CycleSeconds": 2.035714285714286,
-    "Group1FirstHitSeconds": 2.035714285714286, "Group1Uses": 4,
-    "Group1BoltReloads": 5, "Group1Unfinished": 1, "RotationManaSpent": 210,
-    "FullAilmentDPS": 0, "FullDPS": 11.13
+    "BoltCount": 1, "BoltFiringRate": 1.12, "BoltReloadSeconds": 0.9411764705882354,
+    "Speed": 0.54524627720504, "CycleSeconds": 1.8340336134453783,
+    "Group1FirstHitSeconds": 1.8340336134453783, "Group1Uses": 5,
+    "Group1BoltReloads": 5, "RotationManaSpent": 210,
+    "FullAilmentDPS": 0, "FullDPS": 13.9125
   }
 }

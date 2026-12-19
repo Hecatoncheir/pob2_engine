@@ -62,7 +62,7 @@ func gemDescription(g gem) row {
 	if g.Description == "" {
 		return row{"text": "В этой версии клиента нет описания камня.", "size": 14}
 	}
-	return row{"text": g.Description, "ru": g.DescriptionRu, "size": 14}
+	return row{"text": g.Description, "ru": g.russianDescription(), "size": 14}
 }
 
 func damageLabel(kind any) string {
@@ -169,9 +169,12 @@ func addVariants(info row, skill build.Gem) {
 	}
 	entries := []row{{"id": 1, "label": "Основное попадание"}}
 	variants := clientmeta.Variants(skill.ID)
+	if v, ok := variants[1]; ok {
+		entries[0] = row{"id": 1, "label": v.Label, "effect": v.Effect}
+	}
 	for _, id := range slices.Sorted(maps.Keys(variants)) {
 		v := variants[id]
-		if len(v.Damage[skill.Level]) == 3 {
+		if id != 1 && len(v.Damage[skill.Level]) == 3 {
 			entries = append(entries, row{"id": id, "label": v.Label, "effect": v.Effect})
 		}
 	}

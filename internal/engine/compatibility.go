@@ -94,7 +94,7 @@ func fullSockets(gems []build.Gem) bool {
 func (c *Calculator) matchingSupports(active string, used map[string]bool) []string {
 	ids := []string{}
 	for _, g := range c.Gems {
-		if !g.Support || hiddenName(g.Name, g.RU) {
+		if !g.Support || g.unavailable() {
 			continue
 		}
 		if _, reason := c.supportRule(active, g.ID, used); reason == "" {

@@ -22,6 +22,8 @@ type followup struct {
 }
 
 type scheduledAttack struct {
+	spear           *fieldSpear
+	batStorm        *batStorm
 	rune            *conductiveRune
 	cryEcho         int
 	iceFragment     bool
@@ -204,6 +206,10 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.spear != nil {
+		e.spear.trigger(f, e)
+		return
+	}
 	if e.rune != nil {
 		e.rune.activate(f)
 		return
@@ -220,6 +226,12 @@ func (f *fight) resolveAttack(e scheduledAttack) {
 }
 
 func (f *fight) resolveOrdinaryAttack(e scheduledAttack) {
+	if e.batStorm != nil {
+		if e.at <= e.batStorm.end+timeEpsilon {
+			f.extraStrike(e.hit, e.factor)
+		}
+		return
+	}
 	if e.anvil {
 		f.dropAnvil(e)
 		return

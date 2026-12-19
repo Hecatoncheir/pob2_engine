@@ -454,7 +454,7 @@ python3 -B tool/client_ascendancy.py "$GGG_SKILLS" "$GGG_RUNES"
 
 В `DefaultMonsterStats` здоровье, состояния и накопление находятся по смещениям 20, 48 и 52. Для накопления движок умножает базу на поправку за редкость и коэффициент выбранного противника из `MonsterVarieties`, затем округляет вниз. Если конкретный босс не выбран, используется медиана для категории босса. У обычной цели без профиля коэффициент равен 100 %. Требуемый урон для каждого эффекта округляется вверх. Это сравнительные оценки. Изменения порогов в ходе боя и особые правила встречи требуют сверки с игрой.
 
-[Контрольные значения уровня 82](../testdata/native/thresholds.json) относятся к клиенту 27398086. Для пересборки [таблицы](../internal/domain/clientmeta/poise.json) из проверенных файлов `defaultmonsterstats`, `mods`, `stats`, `monstervarieties`, `gameconstants` и `grantedeffects` выполните `python3 -B tool/client_poise.py КАТАЛОГ_ТАБЛИЦ`. Перед сменой клиента проверьте хеши, схему столбцов и согласованность с `encounters.json`.
+[Контрольные значения уровня 82](../testdata/native/thresholds.json) относятся к клиенту 27491293. Для пересборки [таблицы](../internal/domain/clientmeta/poise.json) из проверенных файлов `defaultmonsterstats`, `mods`, `stats`, `monstervarieties`, `gameconstants` и `grantedeffects` выполните `python3 -B tool/client_poise.py КАТАЛОГ_ТАБЛИЦ`. Перед сменой клиента проверьте хеши, схему столбцов и согласованность с `encounters.json`.
 
 ### Чары молнии и срабатывания
 

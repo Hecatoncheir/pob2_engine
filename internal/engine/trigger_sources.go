@@ -76,6 +76,7 @@ func (f *fight) checkIncomingEnergy(r *calculation.Result) {
 }
 
 func (f *fight) fromCast(g *damageGroup) {
+	f.ragingAreaCast(g)
 	f.breakCry(g)
 	f.creaturesOnUse(g)
 	f.reactToUse(g)

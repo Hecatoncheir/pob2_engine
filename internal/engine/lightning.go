@@ -137,6 +137,7 @@ func applyManaBonuses(r *calculation.Result) {
 		mods.Add("Damage.spell", modifier.Increase, pct*math.Floor(r.Stats["Mana"]/100), "attribute.Mana")
 	}
 	finalSkillCosts(r)
+	applyNativeLifeCost(r)
 	finalSupportStats(r)
 	if r.Stats["LifeCost"] > 0 {
 		addPer(mods, "LifeSpellDamage", "Damage.spell", 1)
@@ -154,6 +155,20 @@ func applyManaBonuses(r *calculation.Result) {
 	if v := mods.Resolve("ProjectileSpeed", nil); v.Known {
 		r.Stats["ProjectileSpeedPct"] = v.Apply(100, modifier.Exact) - 100
 	}
+}
+
+func applyNativeLifeCost(r *calculation.Result) {
+	base := r.Stats["BaseLifeCost"]
+	if base <= 0 || r.Stats["LifeCostUnknown"] > 0 {
+		return
+	}
+	mods := r.Modifiers
+	amount := mods.Resolve("LifeCostSupport", nil).Apply(base, modifier.Exact)
+	amount = mods.Resolve("SkillCost", nil).Apply(amount, modifier.Exact)
+	efficiency := mods.Resolve("CostEfficiency", nil).Increased
+	efficiency += r.Stats["NativeLifeCostAttack"] * mods.Resolve("AttackCostEfficiency", nil).Increased
+	amount /= max(.01, 1+efficiency/100)
+	r.Stats["LifeCost"] += mods.Resolve("SkillLifeCost", nil).Apply(amount, modifier.Floor)
 }
 
 func shieldThresholds(r *calculation.Result) {

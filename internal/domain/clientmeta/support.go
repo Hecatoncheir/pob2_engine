@@ -26,7 +26,28 @@ func (s Support) Matches(skill string) bool {
 	if !ok {
 		return len(s.Required)+len(s.Excluded) == 0
 	}
+	if slices.Equal(s.Required, []string{"CreatesMinion", "Strike", "AND"}) && slices.Contains(tags, "CreatesMinion") {
+		return minionStrikes(skill) && !matchTags(s.Excluded, tags, false)
+	}
 	return matchTags(s.Required, tags, true) && !matchTags(s.Excluded, tags, false)
+}
+
+// MonsterVarieties → GrantedEffects → ActiveSkills, клиент 27491293.
+// У MinionMeleeBow общий набор типов с MinionMeleeStep, но скелет-стрелок
+// использует лук. Не приписываем его снаряду удар ближнего боя.
+func minionStrikes(id string) bool {
+	for _, chain := range Actions(id) {
+		switch chain.Root.ID {
+		case "RaiseZombiePlayer", "SummonSkeletalReaversPlayer", "SummonSkeletalWarriorsPlayer", "SummonSkeletalBrutesPlayer":
+			return true // MinionMeleeStep
+		case "RagingSpiritsPlayer":
+			return RagingSpirit().Basic.ID == "MinionMeleeStep"
+		}
+		if actor, ok := Creature(chain.Root.ID); ok {
+			return actor.Basic.ID == "MinionMelee" || actor.Basic.ID == "MeleeAtAnimationSpeedWolfPackleader"
+		}
+	}
+	return false
 }
 
 // В таблицах клиента операторы следуют после операндов. Отдельные условия

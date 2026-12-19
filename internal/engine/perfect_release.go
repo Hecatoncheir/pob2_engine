@@ -68,7 +68,7 @@ type timedRelease struct {
 func (g *damageGroup) prepareTiming(m build.Model, r *calculation.Result) {
 	s := g.damage.Stats
 	level := int(s["ChannelLevel"])
-	if level <= 0 || s["DetonatingStageLimit"] > 0 || s["RaisedShield"] > 0 {
+	if level <= 0 || s["DetonatingStageLimit"] > 0 || (s["RaisedShield"] > 0 && s["PerfectDrawSeconds"] == 0) {
 		return
 	}
 	a := clientmeta.Actions(g.id)[0].Root
@@ -81,6 +81,8 @@ func (g *damageGroup) prepareTiming(m build.Model, r *calculation.Result) {
 		assumption(r, "rotation.perfection", "Совершенство действует с момента успешного выпуска. При достижении предела обновляется самая старая ступень.")
 	}
 	switch a.ID {
+	case drawDash:
+		g.prepareDrawSlash(a, level)
 	case "SnipePlayer":
 		v.normal = g.timedChild(a.Parts[1], level)
 		v.frozen = g.timedChild(a.Parts[2], level)
@@ -109,7 +111,7 @@ func (g *damageGroup) childPart(part clientmeta.Part, level int, extra modifier.
 	d := g.partBase()
 	d.Mods = append(d.Mods, extra...)
 	tags := []string{"Attack", "Hit", "Area"}
-	if strings.HasPrefix(part.ID, "GatheringStorm") || part.ID == "TempestBellShockwavePlayer" {
+	if part.ID == drawSlash || strings.HasPrefix(part.ID, "GatheringStorm") || part.ID == "TempestBellShockwavePlayer" {
 		tags = append(tags, "Melee")
 	}
 	a := clientmeta.Action{ID: part.ID, Kind: "attack", Parts: []clientmeta.Part{part}, Tags: tags}

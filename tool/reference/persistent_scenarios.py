@@ -1,4 +1,4 @@
-"""Парные проверки вестников, тотемов и поддержек на снимке GGG 27398086."""
+"""Парные проверки вестников, тотемов и поддержек на снимке GGG 27491293."""
 import argparse
 import csv
 import math
@@ -58,10 +58,12 @@ def heralds(c):
     near = c.evaluate(declaration, presenceDistance=1)
     expect("Устрашение", near, DeclarationSeconds=4, FullDPS=far["FullDPS"]*1.04)
     infusion = c.build("SupportGemInfusion")
-    expect("Взрыв без бонуса", c.evaluate(infusion), FullDPS=3.15)
     skill = infusion.find(".//Skill")
-    skill.remove(skill[0])
-    skill.insert(0, c.build("SkillGemHeraldOfBlood").find(".//Gem"))
+    ice = c.build("SkillGemHeraldOfIce")
+    ice.find(".//Skill").append(skill[1])
+    expect("Взрыв без бонуса", c.evaluate(ice), FullDPS=3.15)
+    if not skill[0].get("gemId").endswith("/SkillGemHeraldOfBlood"):
+        raise ValueError("Для проверки кровотечения нужен Вестник крови")
     expect("Кровотечение", c.evaluate(infusion), HeraldBloodMagnitude=20)
     skill[1].set("enabled", "false")
     expect("Без усиления", c.evaluate(infusion), HeraldBloodMagnitude=16)

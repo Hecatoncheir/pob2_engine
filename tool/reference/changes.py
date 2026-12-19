@@ -31,14 +31,18 @@ def compare(before, after):
                a.get("Сообщения", ""), b.get("Сообщения", "")]
 
 
-def report(previous, current, out):
-    rows = list(compare(read(previous), read(current)))
+def report(previous, current, out, engine=None):
+    before, after = read(previous), read(current)
+    rows = list(compare(before, after))
     with out.open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.writer(f)
         writer.writerow(["ID", "Было", "Стало", "FullDPS до", "FullDPS после", "Сообщения до", "Сообщения после"])
         writer.writerows(rows)
     lost = [key for key, _, _, x, y, *_ in rows if float(x or 0) > 0 and float(y or 0) <= 0]
-    print(f"Изменено строк {len(rows)}, утрачено расчётов {len(lost)}")
+    print(f"Изменено строк {len(rows)}, исчез положительный FullDPS у {len(lost)}")
+    if engine and lost:
+        from recheck_damage import recheck
+        lost = list(recheck(engine, current.parent, before, after, lost))
     if lost:
         raise ValueError("Проверьте исчезновение урона у " + ", ".join(lost))
 
@@ -47,4 +51,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("previous", "current", "out"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--engine", type=Path, help="Движок для повторной проверки случаев исчезновения урона через MCP")
     report(**vars(parser.parse_args()))

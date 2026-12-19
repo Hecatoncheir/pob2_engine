@@ -46,9 +46,9 @@ func TestIgnitedExplosion(t *testing.T) {
 	w, m, _ := boltBuild(t)
 	m.Config["enemyIgniteDPS"] = build.ConfigValue{Value: "1000"}
 	r := modelResult(t, w, m)
-	checkValues(t, r, map[string]float64{"IgnitedExplosionDPS": 200, "FullDPS": 211.13})
+	checkValues(t, r, map[string]float64{"Group1Uses": 5, "IgnitedExplosionDPS": 250, "FullDPS": 263.9125})
 	m.Config["enemyIgnited"] = build.ConfigValue{Value: "false"}
-	checkValues(t, modelResult(t, w, m), map[string]float64{"FullDPS": 11.13})
+	checkValues(t, modelResult(t, w, m), map[string]float64{"FullDPS": 13.9125})
 }
 
 func TestChildFuseStartsAtParentExplosion(t *testing.T) {

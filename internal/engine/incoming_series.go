@@ -11,6 +11,7 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
+	meditating                                            bool
 	pet                                                   *fightingPet
 	loyalty, romira                                       float64
 	hideGuard, hideUntil, lastTaken                       float64
@@ -66,7 +67,9 @@ func (p *defenceSeries) restore(at float64, s map[string]float64) {
 	charge := max(0, at-max(p.recharge, p.at))
 	p.life = min(s["LifeUnreserved"], p.life+charge*s["LifeRechargePerSecond"])
 	shieldTime := max(0, at-max(p.shieldStart, p.at))
-	p.shield = min(s["EnergyShield"], p.shield+p.waterRecharge(s, at, shieldTime))
+	if !p.meditating {
+		p.shield = rechargeShield(p.shield, s["EnergyShield"], p.waterRecharge(s, at, shieldTime))
+	}
 	if p.shield >= s["EnergyShield"] {
 		p.uninterrupted = 0
 	}
@@ -83,6 +86,9 @@ func (p *defenceSeries) applyDot(at float64, s map[string]float64) {
 	first := max(0, min(end, 1)-p.at)
 	lost := first*s["IncomingDotFirstRate"] + (end-p.at-first)*s["IncomingDotLaterRate"]
 	blocked := min(p.shield, lost*(1-s["ShieldBypassPct"]/100))
+	if lost > 0 {
+		p.meditating = false
+	}
 	p.shield -= blocked
 	p.life = max(0, p.life-lost+blocked)
 	s["DefenceDotTaken"] += lost
@@ -116,6 +122,7 @@ func (p *defenceSeries) spendHit(hit, chaos float64, s map[string]float64) {
 	if hit <= 0 {
 		return
 	}
+	p.meditating = false
 	cost := 1 + (clientmeta.Defence().ChaosShieldCost-1)*chaos/hit
 	blocked := min(p.shield/cost, hit*(1-s["ShieldBypassPct"]/100))
 	p.shield = max(0, p.shield-blocked*cost)

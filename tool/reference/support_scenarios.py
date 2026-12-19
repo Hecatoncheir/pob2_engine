@@ -39,11 +39,16 @@ def verify(client, xml, case, skills):
         doc.find(".//Skill").append(gem)
     with_conditions(doc, case["inputs"])
     gem.set("enabled", "false")
-    before, _ = report(client, doc)
+    before, control_issues = report(client, doc)
     gem.set("enabled", "true")
     after, issues = report(client, doc)
     if issues != case.get("issues", []):
         raise ValueError((case["gem"], issues))
+    if issues == ["unavailable"]:
+        if before != after or control_issues:
+            raise ValueError((case["gem"], "Служебная поддержка повлияла на расчёт", control_issues))
+        print(case["gem"], "Служебная запись, показатели совпали")
+        return
     key = case["stat"]
     x, y = before.get(key, 0), after[key]
     if not math.isfinite(y) or math.isclose(x, y):

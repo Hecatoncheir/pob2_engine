@@ -124,7 +124,7 @@ def prepare(archive, directory, output):
     infos = dict(gem_text(tables))
     for gem in catalog:
         gem["description"], gem["descriptionRu"] = infos[gem["id"]]
-    result = dict(build=27398086, gems=catalog, items=list(items(tables)),
+    result = dict(build=27491293, gems=catalog, items=list(items(tables)),
                   texts=translations(tables, tree, directory))
     with output.open("x", encoding="utf-8", newline="\n") as out:
         json.dump(result, out, ensure_ascii=False, sort_keys=True, separators=(",", ":"))

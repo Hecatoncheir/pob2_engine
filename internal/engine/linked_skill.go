@@ -66,6 +66,14 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 	}
 	source := gemSource(m.MainGroup, 1, gem)
 	w := c.held(m, "Weapon 1")
+	if root.ID == releaseToxinsAction && !toxinTrapBase(w.definition.ID) {
+		warn(r, source, "«Высвобождение токсинов» дарует ловушка в кувшине или амфоре в активном наборе.")
+		return
+	}
+	if root.ID == trapConduitAction && !conduitTrapBase(w.definition.ID) {
+		warn(r, source, "«Проводник» дарует проводящая или электрическая ловушка в активном наборе.")
+		return
+	}
 	if w.unverified || w.weapon == nil || w.weapon.Speed <= 0 || !strings.Contains(w.definition.ID, "/Traps/") {
 		warn(r, source, "В активном наборе требуется оружие типа «Ловушка».")
 		return
@@ -113,6 +121,10 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 		assumption(r, source, "Ловушки активирует детонатор извне. Учитывается усиление от пассивных умений, без отдельной оплаты и времени применения детонатора.")
 	}
 	addLinkedProperties(r, hit, gem, source)
+	if root.ID == trapConduitAction {
+		s["ConduitTargetDistance"] = max(0, configured(m, "enemyDistance", 0))
+		s["ConduitSecondaryTargetCap"] = min(s["ConduitChains"], max(0, configured(m, "nearbyEnemies", 0)))
+	}
 	if s["TrapThrow"] > 0 {
 		s["TrapLimitBonus"] = r.Modifiers.Resolve("TrapLimitBonus", nil).Base
 		s["RearmChance"] = r.Modifiers.Resolve("Rearm", nil).Base
@@ -165,6 +177,10 @@ func addLinkedProperties(r *calculation.Result, a clientmeta.Action, g build.Gem
 }
 func linkedEffects(r *calculation.Result, a clientmeta.Action, g build.Gem, source string) {
 	s, part := r.Stats, a.Parts[0]
+	if a.ID == trapConduitAction {
+		trapConduitStats(r, g, a, source)
+		return
+	}
 	if a.ID == "NullTrapPlayer" {
 		r.Modifiers.Add("GainChaos", modifier.Base, a.QualityBonus(g.Quality, "active_skill_base_all_damage_%_to_gain_as_chaos"), source)
 		assumption(r, source, "Поглощение тьмой ослепляет цель. Взрыв требует убийства, обездвиживания или расхода эффекта. Для подбора осколка задайте время до него.")
@@ -179,7 +195,7 @@ func linkedEffects(r *calculation.Result, a clientmeta.Action, g build.Gem, sour
 		assumption(r, source, "Малые взрывы по одной цели распределены равномерно по интервалу клиента. Детонатор подрывает оставшиеся бомбы сразу.")
 		return
 	}
-	if a.ID == "FireTrapPlayer" || a.ID == "PoisonTrapPlayer" {
+	if a.ID == "FireTrapPlayer" || hasTrapCloud(a.ID) {
 		elementalTrap(r, a, g, source)
 		return
 	}

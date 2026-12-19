@@ -20,7 +20,7 @@ func (a *actionSeries) canCommand(f *fight) bool {
 	if c == nil || f.now >= c.stop || c.count <= 0 {
 		return false
 	}
-	if c.profile.Command.ID == "DeathStormSkeletonStormMageMinion" || c.profile.Command.ID == "DestructiveLinkSkeletonBombadierMinion" {
+	if c.profile.Command.ID == "DeathStormSkeletonStormMageMinion" || c.profile.Command.ID == detonateMinionAction {
 		return a.owner.uses == 0
 	}
 	return c.flock >= c.profile.Command.Stats["display_commanded_skill_ravens_expended"]
@@ -31,8 +31,10 @@ func (c *creature) available(m build.Model) bool {
 		return false
 	}
 	switch c.profile.Command.ID {
-	case "DestructiveLinkSkeletonBombadierMinion":
-		return c.life > 0 && configured(m, "allyLifePercent", 100) < c.profile.Command.Stats["command_minion_target_ally_below_x_life"]
+	case detonateMinionAction:
+		current := c.arsonistTargetLife(m)
+		inRange := configured(m, "arsonistSearchDistance", 0) <= c.searchRadius
+		return inRange && m.Config["commandMinionAbsent"].Value != "true" && current > 0 && current <= c.detonationLimit+timeEpsilon
 	case "DeathStormSkeletonStormMageMinion":
 		return configured(m, "deadSkeletons", 0) >= 1
 	case "TangmazuMadFlightMinion":
@@ -66,6 +68,11 @@ func (a *actionSeries) issueOrder(f *fight) {
 		return
 	}
 	switch skill.ID {
+	case detonateMinionAction:
+		// Взрыв расходует цель и ману даже при промахе по противнику.
+		if !c.explosionMiss {
+			f.actorAttack(c.order, at, 1)
+		}
 	case "WaterBubbleWaterDjinn":
 		f.placeBubble(c, at)
 	case "IceArmourSkeletonMageMinion":

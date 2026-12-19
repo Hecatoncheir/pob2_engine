@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from audit import Client
+import effect_cases
 import chain_cases
 import granted_cases
 
@@ -45,7 +46,7 @@ def read_catalog(path):
         or len(gems) != len(rows)
         or sum(g["support"] for g in gems) != 737
     ):
-        raise ValueError("Нужен снимок клиента 27398086 без повторов")
+        raise ValueError("Нужен снимок клиента 27491293 без повторов")
     with path.open("rb") as f:
         profiles = json.loads(
             subprocess.check_output(
@@ -71,6 +72,19 @@ def flask_gear(gear, key):
         )
 
 
+def patch_equipment(gear, key):
+    # Локальные условия получения умения проверяются по названию и базе.
+    unique = {
+        "MoltenCrash": ("Weapon 1", "Fury of the King", "Ashbark Talisman"),
+        "BonespearField": ("Boots", "The Infinite Pursuit", "Bronze Greaves"),
+        "CrushingFear": ("Gloves", "Horror's Flight", "Engraved Bracers"),
+        "ValakosCharge": ("Body Armour", "Lightning Coil", "Ancestral Mail"),
+    }
+    if key in unique:
+        slot, name, base = unique[key]
+        gear[slot] = f"Rarity: UNIQUE\n{name}\n{base}"
+
+
 def equip(doc, weapon, key=""):
     items = doc.find("Items")
     gear = {
@@ -84,6 +98,8 @@ def equip(doc, weapon, key=""):
         weapon = "two_hand_sword"
     if weapon in WEAPONS:
         gear["Weapon 1"] = WEAPONS[weapon]
+    if key == "StaffConsecrate":
+        gear["Weapon 1"] = "Sanctified Staff"
     if key == "ShatteringSpite":
         gear["Weapon 1"] = (
             "Rarity: UNIQUE\nAtziri's Contempt\nPronged Spear\n--------\n"
@@ -105,6 +121,7 @@ def equip(doc, weapon, key=""):
         gear.update({"Weapon 1": "Shortsword", "Weapon 2": "Hardwood Targe"})
     if weapon == "shield":
         gear.update({"Weapon 1": "Wooden Club", "Weapon 2": "Splintered Tower Shield"})
+    patch_equipment(gear, key)
     flask_gear(gear, key)
     for i, (slot, raw) in enumerate(gear.items(), 1):
         ET.SubElement(items, "Item", id=str(i)).text = raw
@@ -152,6 +169,21 @@ FORM_CASES = {
     "BearMaul": {"currentRage": 0}, "FuriousSlam": {"currentRage": 10},
     "LunarAssault": {"freezeThreshold": 500}, "WolfCrossSlash": {},
     "Rend": {"powerCharges": 1}, "WingBlast": {}, "RollingMagma": {},
+}
+
+
+PATCH_INPUTS = {
+    "ValakosCharge": {"valakoLightningHitDamage": 166},
+    "KineticOverload": {"supportChannelSeconds": 1.1, "incomingInterval": 1, "physicalHit": 20},
+    "Eviscerate": {"frenzyCharges": 1},
+    "MountedCharge": {"initialGlory": 100},
+    "WhispersOfTheDamned": {"warcryPower": 30, "nearbyEnemies": 2},
+    "AscendancyRedbladeForge": {"objectStrikeRate": 2, "slamEventRate": 1},
+    "BrinerotConduit": {"objectProjectileRate": 2, "objectStrikeRate": 1},
+    "TempestOfTheMutewind": {"objectProjectileRate": 1, "slamEventRate": 1},
+    "VolatileDead": {"nearbyCorpses": 3},
+    "BonespearField": {"hazardsCrossed": 1, "hazardDelay": 1},
+    "Spearfield": {"hazardsCrossed": 1, "hazardDelay": 1},
 }
 
 
@@ -228,6 +260,13 @@ def dart_trigger(doc):
 
 
 def weapon_for(key, profile):
+    if key in {"AscendancyRedbladeForge", "BrinerotConduit", "TempestOfTheMutewind",
+               "MountedCharge", "BonespearField"}:
+        return "mace"
+    if key in {"ParryQuarterstaff", "CrushingFear"}:
+        return "staff"
+    if key == "BlazingVortex":
+        return "bow"
     if key == "AscendancyHollowResonance":
         return "staff"
     if key == "FrozenLocus":
@@ -424,6 +463,9 @@ def build(main, profile, support=None, level=10):
     key = main["id"].split("SkillGem")[-1]
     tags = profile.get("tags", [])
     add(skill, main, level)
+    if key == "Blasphemy":
+        add(skill, {"id": "Metadata/Items/Gems/SkillGemFlammability", "levels": [10]})
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyDistance", number="0.5")
     if key == "WeaverTrap":
         for trap in ("FireTrap", "ConcussiveTrap"):
             add(skill, {"id": "Metadata/Items/Gems/SkillGem" + trap, "levels": [10]})
@@ -440,7 +482,9 @@ def build(main, profile, support=None, level=10):
     if key in GRANTED_CASES:
         granted_trigger(doc, key)
     prepare_equipment(doc, key, tags, weapon_for(key, profile))
-    if key == "AscendancyCommandWaterDjinnESRecharge":
+    if key in {"ConductiveRunes", "AscendancyConductiveRunes"}:
+        chain_cases.grant_ward(doc)
+    if key in {"AscendancyCommandWaterDjinnESRecharge", "AscendancyMeditate"}:
         doc.find(".//Item").text += "\n+300 to maximum Energy Shield"
     chain_cases.prepare(doc, key, extra_skill)
     event_key = "TamedCompanion" if key == "TameBeast" and support else key
@@ -468,7 +512,10 @@ def build(main, profile, support=None, level=10):
     if key in {"PainOffering", "Sacrifice", "EternalMarch"}:
         extra_skill(doc, "Metadata/Items/Gems/SkillGemSkeletalReaver")
     combat_conditions(doc, support)
+    if key == "StaffConsecrate":
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="onConsecratedGround", boolean="true")
     params = conditions(key, tags)
+    params.update(PATCH_INPUTS.get(key, {}))
     if key == "GlacialBolt" and support and support["id"].endswith(
             ("GemHoarfrost", "GemCreepingChill", "GemCrystallineShards", "GemSplinteringIce")):
         params["iceCrystalDelay"] = 1
@@ -480,6 +527,7 @@ def build(main, profile, support=None, level=10):
         params["enduranceChargeRate"] = 0.5
     for name, val in params.items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
+    effect_cases.prepare(doc, key, support["id"].split("SupportGem")[-1] if support else "", insert_source)
     return ET.tostring(doc.getroot(), encoding="unicode")
 
 
@@ -542,6 +590,7 @@ def baseline_pairs():
 
 PAIRS = {
     **baseline_pairs(),
+
     **dict.fromkeys(("KhatalsRejuvenation", "Figurehead"), "SanguineRevelry"),
     "EmpoweredSparks": "KillingPalm",
     "EmpoweredSparksTwo": "KillingPalm",
@@ -612,7 +661,8 @@ PAIRS = {
 
 
 def best(options, results, support):
-    preferred = PAIRS.get(support.split("SupportGem")[-1])
+    name = support.split("SupportGem")[-1]
+    preferred = effect_cases.SUPPORT[name][0] if name in effect_cases.SUPPORT else PAIRS.get(name)
     if preferred:
         for key in options:
             if key.endswith("/SkillGem" + preferred):
@@ -706,6 +756,8 @@ def report(out, rows, profiles, targets, results, controls):
             state = summary(
                 stats, old, issues, g["support"], not g["support"] or bool(eligible), changed
             )
+            if effect_cases.unavailable(g):
+                state = "служебная запись"
             counts[state] += 1
             details[key] = {
                 "main": main,
@@ -739,6 +791,9 @@ def verify(args, rows, profiles, targets, results):
     cases = []
     for i, (key, g) in enumerate(rows.items(), 1):
         if not g["support"]:
+            if effect_cases.selected(g):
+                xml = effect_cases.control(build(g, profiles[key]))
+                cases.append((3 * len(rows) + i, (key, "off"), xml))
             cases.append((len(rows) + i, key, build(g, profiles[key], level=1)))
             continue
         main = targets[key]
@@ -783,6 +838,7 @@ def audit(args):
     results.update(run(args, cases))
     controls = verify(args, rows, profiles, targets, results)
     report(args.out, rows, profiles, targets, results, controls)
+    effect_cases.verify(rows, results, controls, args.out)
 
 
 if __name__ == "__main__":

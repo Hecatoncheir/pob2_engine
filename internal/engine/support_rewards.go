@@ -281,6 +281,9 @@ func (f *fight) burstFireball(g *damageGroup, factor float64) {
 		v.casts++
 		f.rewards.infusions.launched += v.projectiles
 		f.rewards.infusions.hits += v.overlap
+		if ragingSource(g) {
+			f.spiritsFromHits(g, v.overlap*v.hit.damage.ExpectedHits())
+		}
 		for range int(v.overlap) {
 			f.extraStrike(v.hit, factor)
 		}

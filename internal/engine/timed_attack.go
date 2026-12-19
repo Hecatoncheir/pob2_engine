@@ -20,14 +20,17 @@ func channelStats(m build.Model, r *calculation.Result, g build.Gem, a clientmet
 	s["ChannelBaseManaPerMinute"] = clientmeta.ManaPerMinute(a.ID, g.Level)
 }
 
-// Сценарий задаёт, попал ли игрок в окно. Само расширение окна
-// не гарантирует идеального применения и не повышает шанс попадания.
-func timedAttack(m build.Model, r *calculation.Result, g build.Gem, action clientmeta.Attack, source string) clientmeta.Attack {
-	a := clientmeta.Actions(g.ID)[0].Root
-	p := a.Parts[0]
+func channelRage(g build.Gem, a clientmeta.Action) (perSecond, freeSeconds float64) {
+	const key = "channelled_skill_suppress_ongoing_rage_cost_for_first_X_ms"
+	free := a.Parts[0].Value(g.Level, key) + a.QualityBonus(g.Quality, key)
+	return a.Timing(g.Level).Cost["RagePerMinute"] / 60, free / 1000
+}
+
+// Сценарий задаёт, попал ли игрок в окно идеального выпуска.
+func prepareTimedWindow(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, source string) {
 	s := r.Stats
 	channelStats(m, r, g, a)
-	window := configured(m, "perfectWindowMS", p.Stats["perfect_strike_timing_window_base_ms"])
+	window := configured(m, "perfectWindowMS", a.Parts[0].Stats["perfect_strike_timing_window_base_ms"])
 	quality := a.QualityBonus(g.Quality, "perfect_timing_window_ms_+%")
 	r.Modifiers.Add("PerfectWindow", modifier.Increase, quality, source)
 	scale := r.Modifiers.Resolve("PerfectWindow", nil).Apply(1, modifier.Exact)
@@ -36,6 +39,12 @@ func timedAttack(m build.Model, r *calculation.Result, g build.Gem, action clien
 	if m.Config["perfectTiming"].Value == "true" && s["PerfectWindowMS"] > 0 {
 		s["PerfectRelease"] = 1
 	}
+}
+
+func timedAttack(m build.Model, r *calculation.Result, g build.Gem, action clientmeta.Attack, source string) clientmeta.Attack {
+	a := clientmeta.Actions(g.ID)[0].Root
+	s := r.Stats
+	prepareTimedWindow(m, r, g, a, source)
 	assumption(r, source+".timing", "Идеальный момент задаётся в условиях. Без указанной длительности поддержания используется время атаки с учётом скорости оружия. Затраты удержания списываются в начале применения.")
 	switch a.ID {
 	case "SnipePlayer":
@@ -76,6 +85,9 @@ func pairedStrike(main, off weaponStats, r *calculation.Result, source string, g
 // атак модификаторы скорости меняют также расход за единицу времени.
 func finishChannelCost(r *calculation.Result, rate float64) float64 {
 	s := r.Stats
+	if s["PerfectDrawSeconds"] > 0 {
+		return 1 / s["PerfectDrawSeconds"]
+	}
 	if s["ChannelLevel"] == 0 || rate <= 0 {
 		return rate
 	}

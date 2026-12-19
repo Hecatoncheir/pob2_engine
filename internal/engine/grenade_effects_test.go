@@ -34,6 +34,11 @@ func TestGasGrenadeCloud(t *testing.T) {
 	}
 	assertDamageBins(t, r.CombatLog)
 	m.Groups = append(m.Groups, boltGroup(explosiveID))
+	// При 15% качества до конца боя успевает появиться ещё одно облако.
+	r = modelResult(t, w, m)
+	checkValues(t, r, map[string]float64{"Group1GasClouds": 3, "Group1GasExplosions": 2})
+	assertDamageBins(t, r.CombatLog)
+	m.Groups[1].Gems[0].Quality = 0
 	r = modelResult(t, w, m)
 	if r.Stats["Group1GasClouds"] == 0 || r.Stats["Group1GasExplosions"] != r.Stats["Group1GasClouds"] {
 		t.Fatal(r.Stats["Group1GasExplosions"], r.Stats["Group1GasClouds"], r.Issues)
