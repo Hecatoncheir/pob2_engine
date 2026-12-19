@@ -59,6 +59,10 @@ func (f *fight) fireBank(b *triggerBank) {
 		}
 		spell.ready = f.now + spell.damage.Stats["Cooldown"]
 		spell.uses++
+		if spell.blockHex != nil {
+			spell.blockHex.cast(f)
+			continue
+		}
 		f.strike(spell, f.charges.plan(spell).factor*(1+spell.mysticMore/100))
 	}
 }
@@ -105,6 +109,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	if d, changed := f.siphonedResistances.apply(g.damage, f.now); changed {
 		g.applyExposure(d)
 	}
+	f.applyBlockHexes(g)
 	f.applyStance(g)
 	f.applyRiven(g)
 	f.consumeGemStates(g)

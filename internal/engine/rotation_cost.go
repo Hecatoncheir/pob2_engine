@@ -105,6 +105,7 @@ type fight struct {
 	bloodstone                             bloodstoneLances
 	hollowBell                             hollowBell
 	arena                                  arenaBloodLoss
+	agony                                  *agonyState
 	resistance                             float64
 	specials                               []*specialAttack
 
@@ -173,6 +174,7 @@ func (f *fight) advanceResources(now float64) {
 	f.advanceDarkness(now)
 	f.gems.offeringHits(now)
 	f.passiveAdvance(now)
+	f.agony.advance(now)
 	f.arena.advance(now)
 	f.now = now
 	f.gems.khatal.expire(now, f.gems.stats)
@@ -244,6 +246,7 @@ func (f *fight) report(s map[string]float64) {
 	f.bloodstone.report(s)
 	f.hollowBell.report(s)
 	f.arena.report(s, f.seconds)
+	f.agony.report(s, f.seconds)
 	f.flasks.report(s)
 	f.finishPoison(s)
 	f.ground.report(s, f.seconds)
@@ -423,6 +426,10 @@ func (f *fight) until(next float64) {
 
 func (f *fight) rechargeTriggers(dt float64) {
 	for _, b := range f.banks {
+		if b.blockInterval > 0 && f.now+timeEpsilon >= b.nextBlock {
+			b.nextBlock += b.blockInterval
+			f.charge(b, b.profile.Block)
+		}
 		if b.external > 0 || b.nextInvocation > 0 || b.cost > 0 {
 			f.charge(b, b.external*dt)
 		}

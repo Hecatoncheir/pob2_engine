@@ -73,19 +73,66 @@ def verify(client, doc, key):
     return [key, field, off, on, metric, expected, old, new, " ".join(sorted(set(issues)))]
 
 
+
+def elapsed(client, doc, seconds):
+    with_conditions(doc, {"rotationSeconds": seconds})
+    stats, issues = report(client, doc)
+    if issues or not all(map(math.isfinite, stats.values())):
+        raise ValueError((seconds, issues))
+    return stats
+
+
+def verify_agony(client, doc):
+    extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
+    before = elapsed(client, doc, 10)
+    after = elapsed(client, doc, 13)
+    if before["AgonyLifeLoss"] != 0 or before["AgonyPending"] <= 0:
+        raise ValueError("Преждевременная потеря здоровья")
+    if after["AgonyLifeLoss"] < before["AgonyPending"] or after["AgonyPending"] != 0:
+        raise ValueError("Накопленные попадания не списаны")
+    if not math.isclose(after["AgonyLastRelease"], 12.7) or after["Group1DPS"] != 0:
+        raise ValueError("Неверное время окончания или повторный учёт удара")
+
+
+def verify_block(client, doc):
+    before = elapsed(client, doc, 1.49)
+    after = elapsed(client, doc, 1.5)
+    if before["TriggerEnergyGained"] != 63.5 or before["TriggerActivations"] != 0:
+        raise ValueError("Проклятие сработало до третьего блока")
+    if after["TriggerEnergyCapacity"] != 70 or after["TriggeredCasts"] != 1:
+        raise ValueError("Проверить порог и расход энергии при блоке")
+    on = elapsed(client, doc, 4)
+    with_conditions(doc, {"blockRate": 0})
+    off = elapsed(client, doc, 4)
+    if on["FlammabilityPlayerFirstActive"] != 3 or on["FlammabilityPlayerActiveSeconds"] != 1:
+        raise ValueError("Проверить задержку проклятия после третьего блока")
+    if on["FullDPS"] <= off["FullDPS"] or on["RotationManaSpent"] <= off["RotationManaSpent"]:
+        raise ValueError("Проверить расход маны и сопротивление цели при блоке")
+
+
+TIMED = {"AscendancyInevitableAgony": verify_agony, "CastCurseOnBlock": verify_block}
+
+
 def run(engine, folder):
     client = Client(str(engine.resolve()))
     rows = []
+    checked = set()
     try:
         with (folder / "gems.csv").open(encoding="utf-8-sig", newline="") as src:
             for row in csv.DictReader(src):
                 key = row["ID"].split("/SkillGem")[-1]
-                if key not in PAIRS:
+                if key not in PAIRS and key not in TIMED:
                     continue
                 doc = ET.parse(folder / "xml" / row["XML"]).getroot()
                 if doc.find(".//Gem").get("gemId") != row["ID"]:
                     raise ValueError(f"В XML другой камень — {key}")
-                rows.append(verify(client, doc, key))
+                if key in TIMED:
+                    TIMED[key](client, doc)
+                    checked.add(key)
+                else:
+                    rows.append(verify(client, doc, key))
+        if checked != TIMED.keys():
+            raise ValueError("Нет проверок отложенной потери здоровья или проклятия при блоке")
         if {r[0] for r in rows} != PAIRS.keys() or len(rows) != len(PAIRS):
             raise ValueError("Проверены не все приоритетные механики")
         with (folder / "patch.csv").open("w", encoding="utf-8", newline="") as out:

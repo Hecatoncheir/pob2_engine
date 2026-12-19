@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 
 # Десятый уровень и условия из gems.build. Длительности в секундах.
 ACTIVE = {
+    "AscendancyInevitableAgony": ("AgonyDuration", 12),
     "Blasphemy": ("FlammabilityPlayerMagnitude", 14),
     "AscendancyMeditate": ("MeditationShieldRecovered", 150),
     "TemporalChains": ("TemporalChainsPlayerDuration", 8.4),

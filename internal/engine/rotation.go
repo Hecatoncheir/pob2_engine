@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	blockHex                        *blockHex
 	payload                         *objectPayload
 	whisperGain                     float64
 	shattering                      *shatteringAttack
@@ -704,6 +705,9 @@ func (g *damageGroup) minionContribution(s map[string]float64) native.Contributi
 }
 
 func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
+	if g.blockHex != nil {
+		return native.Contribution{}
+	}
 	if g.rite != nil {
 		return g.riteDamage(s)
 	}
@@ -862,6 +866,9 @@ func (p *rotationPlan) scheduleDamage(ctx context.Context, c *Calculator, m buil
 	p.setIndependent(&part)
 	if part.rite != nil || part.damage.Stats["CoreSeconds"] > 0 {
 		p.fight.independent = true
+	}
+	if part.rite != nil && part.rite.id == agonyAction {
+		p.fight.prepareAgony(m, r)
 	}
 	p.prepareOfferingTarget(r, &part)
 	part.prepareSacrifice(r)

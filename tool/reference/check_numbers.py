@@ -3,10 +3,11 @@
 import argparse
 import csv
 import math
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from audit import Client
-from gems import build, read_catalog
+from gems import add, build, read_catalog
 
 ROOT = Path(__file__).parent
 ORB = "Metadata/Items/Gems/SkillGemOrbOfStorms"
@@ -52,7 +53,12 @@ def numbers(args):
                 "OrbLimit": limit,
                 "SkillEffectSeconds": duration,
             }
-            result = client.check(build(rows[ORB], profiles[ORB], support), expected)
+            # Здесь у всех поддержек один и тот же источник. Пары каталога
+            # собираются отдельно, например FastForward с FrostBomb.
+            doc = ET.fromstring(build(rows[ORB], profiles[ORB]))
+            if support:
+                add(doc.find(".//Skill"), support)
+            result = client.check(ET.tostring(doc, encoding="unicode"), expected)
             if result["differences"] or result["matched"] != len(expected):
                 raise ValueError((name, result["differences"]))
         count = index * len(expected)

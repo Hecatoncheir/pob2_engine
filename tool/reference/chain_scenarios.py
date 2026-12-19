@@ -15,6 +15,7 @@ from zero_scenarios import CONTROL
 
 # Для каждой исполняемой цепочки меняем условие, оставляя тот же камень.
 CASES = {
+    "CastCurseOnBlock": ("FlammabilityPlayerActiveSeconds", {"blockRate": 0}),
     "Blasphemy": ("ActiveCurses", {"enemyDistance": 4}),
     "TheStarsAnswer": ("Group1RelatedObjects", {"starObservationSeconds": 0.1}),
     "WolfShred": ("Group1IceFragmentsPlayerStrikes", {"enemyFrozen": False}),

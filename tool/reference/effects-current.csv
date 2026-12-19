@@ -154,6 +154,7 @@
 619,Metadata/Items/Gem/SkillGemAscendancyMetaRangedAttackOnShock,Служебная запись,Изменённых показателей,0,0
 620,Metadata/Items/Gem/SkillGemAscendancyMetaRangedAttackOnFreeze,Служебная запись,Изменённых показателей,0,0
 621,Metadata/Items/Gem/SkillGemAscendancyMetaArcaneArchery,Служебная запись,Изменённых показателей,0,0
+622,Metadata/Items/Gem/SkillGemAscendancyInevitableAgony,12,AgonyDuration,0,12
 623,Metadata/Items/Gem/SkillGemAscendancyWitchHunterMark,Служебная запись,Изменённых показателей,0,0
 655,Metadata/Items/Gems/SupportGemMinionMastery,+,MinionBaseHit,23,27.14
 663,Metadata/Items/Gem/SupportGemIntenseAgony,-,Duration,5,3.75

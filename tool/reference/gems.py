@@ -218,6 +218,8 @@ def conditions(key, tags):
         c["minionCount"] = 2
     if "Warcry" in tags:
         c["enduranceChargeRate"] = 1
+    if key == "CastCurseOnBlock":
+        c["blockRate"] = 2
     if key in TRIGGERS:
         c["triggerEnergyRate"] = 200
     return c
@@ -469,6 +471,9 @@ def build(main, profile, support=None, level=10):
     if key == "WeaverTrap":
         for trap in ("FireTrap", "ConcussiveTrap"):
             add(skill, {"id": "Metadata/Items/Gems/SkillGem" + trap, "levels": [10]})
+    if key == "CastCurseOnBlock":
+        add(skill, {"id": "Metadata/Items/Gems/SkillGemFlammability", "levels": [10]})
+        extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
     if key in TRIGGERS:
         spell = "Metadata/Items/Gem/SkillGemFireball"
         if key == "LightningSpellOnHit":
@@ -536,7 +541,7 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "AscendancyHollowResonance", "TempestBell", "ScrapCollector", "PainOffering",
+    paired = {"CastCurseOnBlock", "VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "AscendancyHollowResonance", "TempestBell", "ScrapCollector", "PainOffering",
               *granted_cases.SPELL_PAIRS, *granted_cases.GIFT_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith("/SkillGemSeismicCry") and doc.find(".//Input[@name='wallSegments']") is not None:

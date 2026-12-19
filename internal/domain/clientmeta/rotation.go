@@ -16,6 +16,7 @@ type SummonRules struct {
 }
 
 type Trigger struct {
+	CursesOnly                                                                                     bool
 	Kill, Stun, Heavy, Melee, Metre, Stunned, Hit, Charm, ShieldCost, MinionCost, CastMS, ManaCost float64
 	Element                                                                                        string
 	Increase, Cap                                                                                  float64

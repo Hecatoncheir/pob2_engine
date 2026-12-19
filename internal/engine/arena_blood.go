@@ -113,13 +113,13 @@ func (b *arenaBloodLoss) advance(now float64) {
 
 func (f *fight) arenaHit(g *damageGroup, d native.SkillDamage, chance, more, weight float64) {
 	b := &f.arena
-	if !b.active {
+	if !b.active && f.agony == nil {
 		return
 	}
 	if d.ExpectedHits() <= 0 || d.Stats["AverageDamage"] <= 0 {
 		return
 	}
-	if weight == 1 {
+	if b.active && weight == 1 {
 		b.bleed.AddFrom(d, f.now, chance, more, g.index)
 	}
 	parts, broken := d.DirectParts(), d.BreakParts()
@@ -134,6 +134,7 @@ func (f *fight) arenaHit(g *damageGroup, d native.SkillDamage, chance, more, wei
 }
 
 func (f *fight) arenaHitDamage(damage, physical float64, minion bool) {
+	f.agony.hit(f.now, damage)
 	b := &f.arena
 	if !b.active || b.dead || damage <= 0 {
 		return

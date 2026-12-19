@@ -110,6 +110,9 @@ func (f *fight) fromIncoming(shield float64) {
 }
 
 func (b *triggerBank) boundary(now, dt float64) float64 {
+	if b.blockInterval > 0 {
+		return min(dt, max(0, b.nextBlock-now))
+	}
 	if b.nextInvocation > 0 {
 		return min(dt, max(0, b.nextInvocation-now))
 	}

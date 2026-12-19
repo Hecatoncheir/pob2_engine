@@ -30,6 +30,9 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 		return false
 	}
 	switch a.ID {
+	case agonyAction:
+		r.Stats["AgonyFractionPct"] = a.Parts[0].Value(skill.Level, agonyFraction)
+		assumption(r, source+".agony", "Ротация дожидается окончания действия на одной цели. Учитываются попадания после защиты. Потеря здоровья показана отдельно от урона. Без запаса здоровья цели рассчитывается только окончание эффекта.")
 	case whispersAction:
 		whispersStats(r, a, skill, source)
 	case meditateAction:
@@ -194,6 +197,8 @@ func (f *fight) castRite(g *damageGroup) {
 		return
 	}
 	switch g.rite.id {
+	case agonyAction:
+		f.castAgony(g)
 	case chariotAction:
 		f.finishRide(g)
 	case forgeAction, seaAction, snowAction:

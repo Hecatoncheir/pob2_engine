@@ -18,6 +18,9 @@ func actionTrigger(id string) (Trigger, bool) {
 	}
 	v := func(k string) float64 { return p.Stats[k] / 100 }
 	switch root.ID {
+	case "MetaCastCurseOnBlockPlayer":
+		t.Block = v("cast_on_block_gain_X_centienergy_on_block")
+		t.CursesOnly = true
 	case "MetaCastOnMeleeKillPlayer":
 		t.Kill = v("cast_on_melee_kill_gain_X_centienergy_per_monster_power_on_melee_kill")
 	case "MetaReapersInvocationPlayer":

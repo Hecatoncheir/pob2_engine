@@ -13,6 +13,7 @@ import (
 )
 
 type triggerBank struct {
+	blockInterval, nextBlock                   float64
 	cost, period, cooldown, ready, invocations float64
 	nextInvocation                             float64
 	index                                      int
@@ -44,6 +45,12 @@ func (b *triggerBank) setup(m build.Model, gem build.Gem, mods modifier.List, r 
 	}
 	if b.override {
 		return
+	}
+	if rate := configured(m, "blockRate", 0); t.CursesOnly && rate > 0 {
+		b.blockInterval = 1 / rate
+		b.nextBlock = b.blockInterval
+		b.external = 0
+		assumption(r, source, "Блоки происходят через равные интервалы. Энергия начисляется целиком за каждый блок.")
 	}
 	b.checkSource(m, r, source)
 	b.checkEvents(m, r, source)
@@ -104,7 +111,7 @@ func splitTrigger(gems []build.Gem, r *calculation.Result, index int) (meta, spe
 			}
 			continue
 		}
-		if clientmeta.TriggerableSpell(g.ID) {
+		if clientmeta.TriggerableSpell(g.ID) || blockCurse(gems[0], g) {
 			spells = append(spells, g)
 			continue
 		}
@@ -116,6 +123,11 @@ func splitTrigger(gems []build.Gem, r *calculation.Result, index int) (meta, spe
 func (c *Calculator) triggerSpells(ctx context.Context, m build.Model, r *calculation.Result, target native.Target, b *triggerBank) error {
 	index := b.index
 	meta, spells, supports := splitTrigger(m.Groups[index-1].Gems, r, index)
+	if b.profile.CursesOnly && m.MainGroup == index {
+		if q, ok := sequenceOf(meta[0]); ok {
+			q.describe(r)
+		}
+	}
 	if _, ok := b.profile.Gain[meta[0].Level]; !ok && len(b.profile.Gain) > 0 {
 		warn(r, gemSource(index, 1, meta[0]), "Для этого уровня метакамня нет параметров срабатывания.")
 		return nil
@@ -136,7 +148,11 @@ func (c *Calculator) triggerSpells(ctx context.Context, m build.Model, r *calcul
 			continue
 		}
 		b.spells = append(b.spells, g)
-		b.capacity += clientmeta.CastSeconds(spell.ID) * 1000 / b.profile.MSPerEnergy
+		cast := clientmeta.CastSeconds(spell.ID)
+		if g.blockHex != nil {
+			cast = g.damage.Stats["CastSeconds"]
+		}
+		b.capacity += cast * 1000 / b.profile.MSPerEnergy
 	}
 	if b.capacity <= 0 {
 		warn(r, gemSource(index, 1, meta[0]), "Для срабатывания добавьте в ту же группу активный камень чар с известным временем сотворения.")
@@ -157,6 +173,9 @@ func (c *Calculator) triggerSpells(ctx context.Context, m build.Model, r *calcul
 }
 
 func (c *Calculator) triggerSpell(ctx context.Context, m build.Model, b *triggerBank, spell build.Gem, supports []build.Gem, target native.Target, r *calculation.Result) (*damageGroup, error) {
+	if b.profile.CursesOnly {
+		return prepareBlockCurse(m, r, b.index, spell, supports), nil
+	}
 	invocation := clientmeta.HasTag(m.Groups[b.index-1].Gems[0].ID, "Invocation")
 	m.MainGroup = b.index
 	m.Groups = slices.Clone(m.Groups)
