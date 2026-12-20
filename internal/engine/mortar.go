@@ -15,6 +15,9 @@ const mortarID = "Metadata/Items/Gem/SkillGemMortarCannon"
 const mortarArea = "totem_skill_area_of_effect_+%"
 
 type mortarState struct {
+	plan       *effigyPlan
+	start      float64
+	volleys    int
 	cursor     int
 	firing     *damageGroup
 	outOfRange bool
@@ -23,7 +26,7 @@ type mortarState struct {
 func (p *rotationPlan) planMortar(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, g *damageGroup) error {
 	group := m.Groups[g.index-1]
 	q := g.socketSequence(group.Gems[0])
-	a := &actionSeries{kind: "mortar", sequence: q, owner: g, mortar: &mortarState{}}
+	a := &actionSeries{kind: "mortar", sequence: q, owner: g, mortar: &mortarState{plan: g.totemPlan(0)}}
 	m.Groups = slices.Clone(m.Groups)
 	for _, gem := range group.Gems[1:] {
 		if _, ok := clientmeta.Grenade(gem.ID); !ok || !gem.Enabled {
@@ -45,10 +48,12 @@ func (p *rotationPlan) planMortar(ctx context.Context, c *Calculator, m build.Mo
 	return nil
 }
 
+// Установка, жизнь и длительность относятся к баллисте. Только совместимые
+// с самой гранатой поддержки проходят повторную проверку в её группе.
 func mortarGems(gem build.Gem, others []build.Gem) []build.Gem {
 	out := []build.Gem{gem}
 	for _, v := range others {
-		if isSupportSlot(mortarID, v) {
+		if rule, ok := clientmeta.SupportFor(v.ID); v.Enabled && ok && rule.Matches(gem.ID) {
 			out = append(out, v)
 		}
 	}
@@ -88,13 +93,14 @@ func (a *actionSeries) mortarShot(g *damageGroup) bool {
 	rate.Increased += a.child(recoveryRate)
 	speed := s["Speed"] * (1 + a.child("support_grenade_ballista_attack_speed_+%_final")/100)
 	speed = mods.Resolve("TotemSpeed", nil).Apply(speed, modifier.Exact)
+	speed = a.owner.damage.Mods.Resolve("SupportedTotemAttack", nil).Apply(speed, modifier.Exact)
 	if speed <= 0 || s["BaseCooldown"] <= 0 || s["GrenadeFuseSeconds"] <= 0 || s["StoredUses"] <= 0 {
 		return false
 	}
 	s["MortarInterval"] = max(.01, 1/speed)
 	s["Cooldown"] = s["BaseCooldown"] / max(.01, rate.Apply(1, modifier.Exact))
-	s["MortarRadius"] = (s["BaseSkillRadius"] + s["QualityRadius"]) * areaScale(mods, a.root(mortarArea), 0)
-	s["MortarFactor"] = 1 + a.child("support_grenade_ballista_damage_+%_final")/100
+	s["MortarRadius"] = (s["BaseSkillRadius"] + s["QualityRadius"]) * areaScale(mods, a.root(mortarArea)+a.owner.damage.Stats["TotemAreaIncreasePct"], 0)
+	s["MortarFactor"] = (1 + a.child("support_grenade_ballista_damage_+%_final")/100) * (1 + a.owner.damage.Stats["TotemDamageMorePct"]/100)
 	return true
 }
 
@@ -127,6 +133,8 @@ func (a *actionSeries) deployMortar(f *fight) {
 	a.owner.ready = max(a.owner.ready, a.expires)
 	a.next = 0
 	a.mortar.firing = nil
+	a.mortar.start = f.now
+	a.mortar.volleys = 0
 	if !a.mortar.outOfRange {
 		a.aimMortar(f.now)
 	}
@@ -147,7 +155,7 @@ func (a *actionSeries) aimMortar(now float64) {
 			a.next = min(a.next, h.grenade.next)
 			continue
 		}
-		a.next = now + s["MortarInterval"]
+		a.next = now + s["MortarInterval"]/b.plan.speed(now-b.start)
 		if a.next <= a.expires+timeEpsilon {
 			h.grenade.take(now, s)
 			b.firing = h
@@ -162,13 +170,30 @@ func (a *actionSeries) aimMortar(now float64) {
 
 func (a *actionSeries) mortarTick(f *fight) {
 	if h := a.mortar.firing; h != nil {
-		h.uses++
-		s := h.damage.Stats
-		if a.impactOffset <= s["MortarRadius"]+timeEpsilon {
-			f.launch(h, s["MortarFactor"])
-		}
+		a.fireMortar(f, h)
 	}
 	a.aimMortar(f.now)
+}
+
+// Разделённые баллисты делают общий залп и делят запас применений.
+// Каждая копия создаёт гранату со своим попаданием и уменьшенной областью.
+func (a *actionSeries) fireMortar(f *fight, h *damageGroup) {
+	b := a.mortar
+	stage := b.plan.stage(b.volleys)
+	b.volleys++
+	s := h.damage.Stats
+	radius := s["MortarRadius"] * math.Pow(1+b.plan.area/100, float64(stage)/2)
+	factor := s["MortarFactor"] * math.Pow(1+b.plan.damage/100, float64(stage))
+	for range 1 << stage {
+		if f.steps >= eventLimit {
+			return
+		}
+		f.steps++
+		h.uses++
+		if a.impactOffset <= radius+timeEpsilon {
+			f.launch(h, factor)
+		}
+	}
 }
 
 func (a *actionSeries) reportMortar(s map[string]float64, key string) {

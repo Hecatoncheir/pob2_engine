@@ -384,7 +384,33 @@ def socketed_attacks(cases):
            Group1CompanionManaSpent=8, RotationManaSpent=0)
 
 
+def mortar_supports(cases):
+    # Поддержка баллисты может быть неприменима к самой гранате.
+    def run(name, **inputs):
+        doc = cases.build("SkillGemMortarCannon")
+        support = cases.build("SupportGem" + name).findall(".//Gem")[-1]
+        doc.find(".//Skill").append(support)
+        return cases.evaluate(doc, **inputs)
+
+    expect("Спешные тотемы", run("AncestralUrgencyThree"),
+           TotemPlacementSeconds=0.5, Group1Mortar1Interval=25/18,
+           Group1Mortar1Shots=6, Group1Mortar1Explosions=4)
+    expect("Рост скорости", run("EscalatingTotems"),
+           Group1ChainDuration=15.6, Group1Mortar1Shots=6)
+    expect("Разделение", run("SplinteringTotemTwo"),
+           Group1Mortar1Shots=15, Group1Mortar1Explosions=7)
+    expect("Область после разделения", run("SplinteringTotemTwo", chainImpactOffset=2.1),
+           Group1Mortar1Shots=15, Group1Mortar1Explosions=1)
+    expect("Прочность", run("HardyTotemsThree", baseTotemLife=1000),
+           TotemMaximumLife=1250)
+    alone = run("GreatwoodTwo", nearbyAlliedTotems=0, chainImpactOffset=2.3)
+    nearby = run("GreatwoodTwo", nearbyAlliedTotems=2, chainImpactOffset=2.3)
+    expect("Рядом с тотемами", nearby, TotemDamageMorePct=12, Group1Mortar1Explosions=3)
+    increases("Соседние тотемы", "FullDPS", alone, nearby)
+
+
 def event_quality(cases):
+    mortar_supports(cases)
     hand_contacts(cases)
     socketed_attacks(cases)
     suite = json.loads((ROOT / "testdata/native/event-quality.json").read_bytes())

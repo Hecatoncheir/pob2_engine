@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "95",
+  "formula": "96",
   "conditions": {"initialLife": 400, "rotationSeconds": 3, "enemyArmour": 0, "enemyHeavyStunThreshold": 1, "enemyBrokenArmour": true},
   "ward": 200,
   "levels": [

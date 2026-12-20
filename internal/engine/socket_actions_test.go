@@ -58,7 +58,7 @@ func TestCompanionSquireLevel(t *testing.T) {
 func TestMortarStock(t *testing.T) {
 	h := &damageGroup{grenade: &useStock{stock: 1}}
 	h.damage.Stats = map[string]float64{"StoredUses": 1, "Cooldown": 3, "MortarInterval": 1}
-	a := &actionSeries{mortar: &mortarState{}, expires: 5, hits: []*damageGroup{h}}
+	a := &actionSeries{mortar: &mortarState{plan: &effigyPlan{}}, expires: 5, hits: []*damageGroup{h}}
 	a.aimMortar(1)
 	if a.next != 2 || a.mortar.firing != h || h.grenade.stock != 0 {
 		t.Fatal(a.next)
@@ -78,7 +78,7 @@ func TestMortarStock(t *testing.T) {
 }
 
 func TestMortarAlternate(t *testing.T) {
-	a := &actionSeries{mortar: &mortarState{}, expires: 4}
+	a := &actionSeries{mortar: &mortarState{plan: &effigyPlan{}}, expires: 4}
 	for _, delay := range []float64{1, .5} {
 		h := &damageGroup{grenade: &useStock{stock: 1}}
 		h.damage.Stats = map[string]float64{"StoredUses": 1, "Cooldown": 1, "MortarInterval": delay}

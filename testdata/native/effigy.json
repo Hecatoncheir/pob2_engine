@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "95",
+  "formula": "96",
   "level": 10,
   "conditions": {"rotationSeconds": "10", "critChance": "0", "useEnemyArmour": "false", "baseTotemLife": "1200", "totemDeathAfter": "3", "effigyChaosDebuffs": "0"},
   "expected": {"TotemMaximumLife": 1500, "TotemDeaths": 2, "TotemDeathDPS": 60, "FullDPS": 60},

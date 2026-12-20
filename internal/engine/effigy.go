@@ -63,20 +63,35 @@ func (g *damageGroup) prepareEffigy() {
 	if s["TotemPlacementSeconds"] <= 0 {
 		return
 	}
-	e := &effigyPlan{interval: 1 / s["Speed"], bonus: g.bonus("TotemSpeedPerSecond"), cap: g.bonus("TotemSpeedCap"), area: g.bonus("TotemSplitArea"), damage: g.bonus("TotemSplitDamage"), actions: int(g.bonus("TotemSplitAfter")), splits: int(g.bonus("TotemSplits"))}
+	e := g.totemPlan(1 / s["Speed"])
 	g.pulses = &pulsePlan{duration: s["TotemActiveSeconds"], delay: e.interval, interval: e.interval, limit: 1, effigy: e}
 }
 
+func (g *damageGroup) totemPlan(interval float64) *effigyPlan {
+	return &effigyPlan{interval: interval,
+		bonus: g.bonus("TotemSpeedPerSecond"), cap: g.bonus("TotemSpeedCap"),
+		area: g.bonus("TotemSplitArea"), damage: g.bonus("TotemSplitDamage"),
+		actions: int(g.bonus("TotemSplitAfter")), splits: int(g.bonus("TotemSplits"))}
+}
+
+func (e *effigyPlan) speed(elapsed float64) float64 {
+	age := math.Floor(elapsed + timeEpsilon)
+	return 1 + min(e.cap, e.bonus*age)/100
+}
+
+func (e *effigyPlan) stage(volley int) int {
+	return min(e.splits, volley/max(1, e.actions))
+}
+
 func (p *pulseStream) nextVolley(e *effigyPlan) {
-	age := math.Floor(p.at - p.start + timeEpsilon)
-	p.at += e.interval / (1 + min(e.cap, e.bonus*age)/100)
+	p.at += e.interval / e.speed(p.at-p.start)
 	p.volley++
 }
 
 func (f *fight) volley(p pulseStream, e *effigyPlan) {
 	g := p.group
 	s := g.damage.Stats
-	stage := min(e.splits, p.volley/max(1, e.actions))
+	stage := e.stage(p.volley)
 	count := (1 << stage) * int(s["TotemProjectilesPerVolley"])
 	factor := p.factor * math.Pow(1+e.damage/100, float64(stage))
 	s["TotemFinalAreaPct"] = (100 + s["TotemAreaIncreasePct"]) * math.Pow(1+e.area/100, float64(stage))
