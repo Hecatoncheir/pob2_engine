@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "104",
+  "formula": "105",
   "cases": [
     {"gem":"SkillGemSkewer","config":{"enemyHeavyStunned":false},"expected":{"SkewerWeaknessPct":8,"InflictedWeaknesses":1}},
     {"gem":"SkillGemSkewer","config":{"enemyHeavyStunned":true},"expected":{"SkewerWeaknessPct":16,"InflictedWeaknesses":1}},

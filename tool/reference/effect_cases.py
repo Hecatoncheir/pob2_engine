@@ -2,6 +2,8 @@
 
 import csv
 import math
+import json
+from pathlib import Path
 import xml.etree.ElementTree as ET
 
 # Десятый уровень и условия из gems.build. Длительности в секундах.
@@ -89,8 +91,6 @@ SUPPORT = {
     "VilentasPropulsion": ("Fireball", "+ProjectileSpeedPct", {}, ["ArcaneTempo"]),
     "IceBite": ("IceNova", "+IceBiteMagnitude", {"freezeThreshold": 40, "enemyUnique": True}, []),
     "IceBiteTwo": ("IceNova", "+IceBiteMagnitude", {"freezeThreshold": 40, "enemyUnique": True}, []),
-    "LacerateTwo": ("Perforate", "+BleedChancePerAttempt", {}, []),
-    "LacerateThree": ("Perforate", "+BleedChancePerAttempt", {}, []),
     "Immolate": ("MoltenBlast", "-IgniteDPS", {}, []),
     "LastingShock": ("Arc", "+ShockDuration", {}, []),
     "ArcaneSurge": ("OrbOfStorms", "+ArcaneSurgeExpectedSeconds", {}, []),
@@ -117,7 +117,7 @@ SUPPORT = {
     "MinionMastery": ("SkeletalReaver", "+MinionBaseHit", {}, []),
     "IntenseAgony": ("Contagion", "-Duration", {}, []),
     "DrainAilments": ("Contagion", "+DotDPS", {"consumedAilment": True}, []),
-    "Rupture": ("Perforate", "+AggravatedBleedPct", {"enemyHeavyStunned": True}, ["LacerateThree"]),
+    "Rupture": ("Rake", "+AggravatedBleedPct", {"enemyHeavyStunned": True}, []),
     "CullingStrike": ("Perforate", "+CullThresholdPct", {"enemyLifePct": 2, "enemyRare": True}, []),
     "CullingStrikeTwo": ("Perforate", "+CullThresholdPct", {"enemyLifePct": 2, "enemyRare": True}, []),
     "Splinter": ("ArmourBreaker", "+EnduranceChargesGained", {"enemyArmour": 100, "enemyPower": 10}, []),
@@ -139,7 +139,7 @@ SUPPORT = {
     "CrazedMinions": ("SkeletalReaver", "+MinionAverageDamage", {"minionsRevivedRecently": True}, []),
     "Rally": ("Perforate", "+EnduranceChargesSpent", {"enduranceCharges": 3}, []),
     "Acrimony": ("Contagion", "+DotDPS", {}, []),
-    "Malady": ("Perforate", "+PoisonChancePerAttempt", {}, ["LacerateThree"]),
+    "Malady": ("Rake", "+PoisonChancePerAttempt", {}, []),
     "Dazzle": ("Perforate", "+ExpectedAttackHits", {"enemyDazed": True, "hitChance": 65}, []),
     "Desperation": ("Perforate", "-ManaCost", {"surrounded": True}, []),
     "Defy": ("Perforate", "+PhysicalAverage", {"surrounded": True}, []),
@@ -181,9 +181,14 @@ def case_name(gem):
     return gem["id"].rsplit("/", 1)[-1].replace("SupportGem" if gem["support"] else "SkillGem", "", 1)
 
 
+UNOBTAINABLE = json.loads(
+    (Path(__file__).resolve().parents[2] / "internal/gamedata/unobtainable.json").read_text(encoding="utf-8")
+)["gems"]
+
+
 def unavailable(gem):
     name = gem["name"]
-    return (name in {"Coming Soon", "Removed Skill"}
+    return (gem.get("id") in UNOBTAINABLE or name in {"Coming Soon", "Removed Skill"}
             or gem.get("description", "").strip() == "Disabled, does nothing."
             or "[DNT" in (name + gem.get("ru", "")).upper()
             or gem.get("description", "").lstrip().startswith("DNT-UNUSED"))
@@ -227,7 +232,8 @@ def compare(gem, on, off):
             raise ValueError(f"Нет диагностики служебной записи {name}")
         if stats != old:
             raise ValueError(f"Служебная запись изменила расчёт {name}")
-        return ["Служебная запись", "Изменённых показателей", 0, 0]
+        label = "Нельзя получить" if gem["id"] in UNOBTAINABLE else "Служебная запись"
+        return [label, "Изменённых показателей", 0, 0]
     if gem["support"]:
         _, signed, _, _ = SUPPORT[name]
         metric = signed[1:]

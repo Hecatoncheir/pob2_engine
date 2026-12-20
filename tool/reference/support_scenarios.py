@@ -46,8 +46,8 @@ def verify(client, xml, case, skills):
         raise ValueError((case["gem"], issues))
     if issues == ["unavailable"]:
         if before != after or control_issues:
-            raise ValueError((case["gem"], "Служебная поддержка повлияла на расчёт", control_issues))
-        print(case["gem"], "Служебная запись, показатели совпали")
+            raise ValueError((case["gem"], "Недоступная поддержка повлияла на расчёт", control_issues))
+        print(case["gem"], "Поддержка недоступна, показатели совпали")
         return
     key = case["stat"]
     x, y = before.get(key, 0), after[key]

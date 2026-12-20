@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
 type characterItem struct {
@@ -167,24 +168,35 @@ func (c *Calculator) characterGem(item characterItem) (gem, error) {
 		if name == "" {
 			continue
 		}
-		var found gem
-		for _, g := range c.Gems {
-			if !strings.EqualFold(name, g.Name) && !strings.EqualFold(name, g.RU) && name != g.ID {
-				continue
-			}
-			if g.unavailable() {
-				continue
-			}
-			if found.ID != "" && found.ID != g.ID {
-				return gem{}, fmt.Errorf("неоднозначное имя камня %q", name)
-			}
-			found = g
+		found, err := c.lookupCharacterGem(name)
+		if err != nil {
+			return gem{}, err
 		}
 		if found.ID != "" {
 			return found, nil
 		}
 	}
 	return gem{}, fmt.Errorf("камень %q отсутствует в каталоге клиента", item.TypeLine)
+}
+
+func (c *Calculator) lookupCharacterGem(name string) (gem, error) {
+	var found gem
+	for _, g := range c.Gems {
+		if !strings.EqualFold(name, g.Name) && !strings.EqualFold(name, g.RU) && name != g.ID {
+			continue
+		}
+		if reason := gamedata.UnobtainableReason(g.ID); reason != "" {
+			return gem{}, fmt.Errorf("%s", reason)
+		}
+		if g.unavailable() {
+			continue
+		}
+		if found.ID != "" && found.ID != g.ID {
+			return gem{}, fmt.Errorf("неоднозначное имя камня %q", name)
+		}
+		found = g
+	}
+	return found, nil
 }
 
 func (item characterItem) gemInput(g gem) (build.SkillGroupGem, error) {

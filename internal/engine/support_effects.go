@@ -9,6 +9,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
 var supportStats = rules.Group("support")
@@ -119,6 +120,9 @@ func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Suppor
 
 func (c *Calculator) supportRule(gems []build.Gem, id string, used map[string]bool) (clientmeta.Support, string) {
 	rule, ok := c.rules[id]
+	if reason := gamedata.UnobtainableReason(id); reason != "" {
+		return rule, reason
+	}
 	switch {
 	case c.unavailable[id]:
 		return rule, "Служебная запись клиента недоступна для выбора."

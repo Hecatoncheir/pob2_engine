@@ -3,6 +3,7 @@ package engine
 import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
 const noMinionTypes = "Поддержка не может использовать типы атак приспешника и не подходит самому умению призыва."
@@ -36,6 +37,9 @@ func socketedAttack(gems []build.Gem) (build.Gem, bool) {
 }
 
 func (c *Calculator) disabledGem(gems []build.Gem, g build.Gem) string {
+	if reason := gamedata.UnobtainableReason(g.ID); reason != "" {
+		return reason + " Эффект пропущен."
+	}
 	if c.unavailable[g.ID] {
 		return "Служебная запись клиента не участвует в расчёте."
 	}

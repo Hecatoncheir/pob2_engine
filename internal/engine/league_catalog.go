@@ -16,10 +16,11 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resource"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/rules"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "104"
+const formulaVersion = "105"
 
 const gemFormat = 2
 
@@ -65,12 +66,7 @@ func actionRevision(number, attributes string) string {
 	}
 	edition, _ := strconv.Atoi(number)
 	hashes := []string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data}
-	if edition >= 104 {
-		hashes = append(hashes, clientmeta.UndeadSHA256())
-	}
-	if edition >= 103 {
-		hashes = append(hashes, clientmeta.MinionSupportSHA256())
-	}
+	hashes = append(hashes, gemDigests(edition)...)
 	if edition >= 82 {
 		hashes = append(hashes, ragingDigest(edition))
 	}
@@ -96,6 +92,21 @@ func actionRevision(number, attributes string) string {
 	}
 	return league.Hash(hashes)
 }
+
+func gemDigests(edition int) []string {
+	var hashes []string
+	if edition >= 105 {
+		hashes = append(hashes, gamedata.AvailabilityDigest())
+	}
+	if edition >= 104 {
+		hashes = append(hashes, clientmeta.UndeadSHA256())
+	}
+	if edition >= 103 {
+		hashes = append(hashes, clientmeta.MinionSupportSHA256())
+	}
+	return hashes
+}
+
 func ragingDigest(edition int) string {
 	if edition < 88 {
 		// До извлечения скорости движения и дистанции атаки неистового духа.

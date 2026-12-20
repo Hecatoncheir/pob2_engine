@@ -797,7 +797,9 @@ def report(out, rows, profiles, targets, results, controls):
             state = summary(
                 stats, old, issues, g["support"], not g["support"] or bool(eligible), changed
             )
-            if effect_cases.unavailable(g):
+            if key in effect_cases.UNOBTAINABLE:
+                state = "нельзя получить"
+            elif effect_cases.unavailable(g):
                 state = "служебная запись"
             counts[state] += 1
             details[key] = {

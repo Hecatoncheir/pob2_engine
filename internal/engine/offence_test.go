@@ -43,9 +43,9 @@ func TestDamageConditions(t *testing.T) {
 func TestSupportBleedAndPoison(t *testing.T) {
 	w, m := maceBuild(t)
 	m.Config["hitChance"] = build.ConfigValue{Value: "100"}
-	for _, id := range []string{"LacerateThree", "Envenom", "Comorbidity"} {
-		m.Groups[0].Gems = append(m.Groups[0].Gems, build.Gem{ID: "Metadata/Items/Gems/SupportGem" + id, Level: 1, Enabled: true})
-	}
+	m.Config["bleedChance"] = build.ConfigValue{Value: "100"}
+	m.Config["poisonChance"] = build.ConfigValue{Value: "40"}
+	m.Groups[0].Gems = append(m.Groups[0].Gems, build.Gem{ID: "Metadata/Items/Gems/SupportGemComorbidity", Level: 1, Enabled: true})
 	r := modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{"BleedChancePerAttempt": 100, "PoisonChancePerAttempt": 40, "PoisonDuration": 3.2})
 	if r.Stats["PoisonStacks"] <= 1 {

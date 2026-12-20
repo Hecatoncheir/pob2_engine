@@ -6,6 +6,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
 func unavailableName(name string) bool {
@@ -14,7 +15,7 @@ func unavailableName(name string) bool {
 
 func (g gem) unavailable() bool {
 	description := strings.TrimSpace(g.Description)
-	return unavailableName(g.Name) || hiddenName("", g.RU) ||
+	return gamedata.UnobtainableReason(g.ID) != "" || unavailableName(g.Name) || hiddenName("", g.RU) ||
 		strings.HasPrefix(description, "DNT-UNUSED") || description == "Disabled, does nothing."
 }
 
@@ -29,7 +30,7 @@ func unavailableGems(gems []gem) map[string]bool {
 }
 
 // Оставляем исходный документ и номера гнёзд без изменений. Выключаем
-// служебные записи до расчёта резервирования, стоимости и вторичных групп.
+// недоступные камни до расчёта резервирования, стоимости и вторичных групп.
 func (c *Calculator) availableSkills(m build.Model, r *calculation.Result) build.Model {
 	if len(m.Groups) == 0 {
 		return m

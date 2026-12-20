@@ -113,7 +113,7 @@
   {"gem":"StreamlinedRounds","skill":"ArmourPiercingRounds","inputs":{},"stat":"BoltCount"},
   {"gem":"WildshardsThree","skill":"Fireball","inputs":{},"stat":"ExpectedAdditionalProjectiles"},
   {"gem":"Incision","skill":"Perforate","inputs":{"incisionsConsumed":16},"stat":"IncisionBleedMorePct","expected":30},
-  {"gem":"LacerateFour","skill":"Fireball","inputs":{},"stat":"IncisionsApplied"},
+  {"gem":"LacerateFour","skill":"Fireball","inputs":{},"issues":["unavailable"]},
   {"gem":"Verglas","skill":"Fireball","inputs":{"recentIceCrystalLife":6000,"crystalAgeSeconds":1},"stat":"FullDPS"},
   {"gem":"EshsProwess","skill":"Arc","inputs":{},"stat":"EffectiveGemLevel","expected":11},
   {"gem":"Wildfire","skill":"Fireball","inputs":{},"stat":"IgniteSpreadRadius","expected":1.5},

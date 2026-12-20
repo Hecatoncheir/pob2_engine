@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 	"os"
 	"slices"
 )
@@ -39,6 +40,9 @@ func active(g gem) profile {
 }
 
 func support(id string, skills []string) (profile, error) {
+	if gamedata.UnobtainableReason(id) != "" {
+		return profile{}, nil
+	}
 	s, ok := clientmeta.SupportFor(id)
 	if !ok {
 		return profile{}, fmt.Errorf("нет правила для %s", id)

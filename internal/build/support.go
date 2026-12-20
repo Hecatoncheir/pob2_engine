@@ -27,6 +27,9 @@ func (edit AddSupportEdit) Resolve(data *gamedata.Dataset) (gamedata.Gem, int, e
 	if !ok || !gem.Support {
 		return gamedata.Gem{}, 0, fmt.Errorf("неизвестная или неподдерживаемая поддержка")
 	}
+	if reason := gamedata.UnobtainableReason(gem.ID); data.IsRuntime() && reason != "" {
+		return gamedata.Gem{}, 0, fmt.Errorf("%s", reason)
+	}
 	level := edit.Level
 	if level == 0 {
 		level = 1

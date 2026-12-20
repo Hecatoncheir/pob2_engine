@@ -301,15 +301,15 @@ func (d *Document) editGems(edit GemsEdit, data *gamedata.Dataset) error {
 	if edit.Delete {
 		return d.removeGemGroup(set, groups, id)
 	}
-	nodes, err := gemElements(edit.Gems, data)
-	if err != nil {
-		return err
-	}
 	group := newElement("Skill")
 	if id <= len(groups) {
 		group = groups[id-1]
 	} else {
 		set.parts = append(set.parts, part{element: group})
+	}
+	nodes, err := gemElements(edit.Gems, data, group)
+	if err != nil {
+		return err
 	}
 	if err := preserveSkillOptions(group, nodes, edit.SupportSockets); err != nil {
 		return err
@@ -422,12 +422,23 @@ func setMainGroup(info, set *element, id int) {
 	}
 }
 
-func gemElements(inputs []GemInput, data *gamedata.Dataset) ([]*element, error) {
+// Разрешаем оставить или удалить старую поддержку при правке соседних гнёзд.
+// Считаем экземпляры внутри группы, чтобы нельзя было добавить второй такой камень.
+func gemElements(inputs []GemInput, data *gamedata.Dataset, group *element) ([]*element, error) {
+	existing := make(map[string]int)
+	for _, node := range group.children("Gem") {
+		existing[node.attr("gemId", "")]++
+	}
 	nodes := make([]*element, 0, len(inputs))
 	for _, input := range inputs {
 		gem, ok := data.Gem(input.ID)
 		if !ok || !validGemInput(input, gem, data.IsRuntime()) {
 			return nil, fmt.Errorf("неверный камень %s", input.ID)
+		}
+		if existing[gem.ID] > 0 {
+			existing[gem.ID]--
+		} else if reason := gamedata.UnobtainableReason(gem.ID); data.IsRuntime() && reason != "" {
+			return nil, fmt.Errorf("%s", reason)
 		}
 		nodes = append(nodes, gemElement(input, gem))
 	}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
 func groupEdit(a row, remove bool) build.SkillGroupEdit {
@@ -201,6 +202,9 @@ func (w *Workbench) selectSkill(ctx context.Context, a row) (*build.Document, er
 
 func gemLines(g gem, level int) []row {
 	lines := []row{{"text": g.Name, "size": 20}, {"text": fmt.Sprintf("Уровень %d", level), "size": 14}}
+	if reason := gamedata.UnobtainableReason(g.ID); reason != "" {
+		lines = append(lines, row{"text": reason, "size": 14})
+	}
 	lines = append(lines, gemDescription(g))
 	lines = append(lines, skillDetails(g.ID, level)...)
 	if line := reservationLine(g, level); line != "" {

@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "104",
+  "formula": "105",
   "cases": [
     {"gem":"SupportGemCloudOfVipers","quality":0,"expected":{"ViperPeak":2,"ViperMovementSpeedPct":-30,"Group1CloudOfVipersAttackPlayerTriggers":14}},
     {"gem":"SupportGemVolatileShades","quality":0,"expected":{"Group1TriggeredVolatileShadesExplosionPlayerTriggers":6},"inputs":{"shadeLifetime":0.3}},

@@ -144,6 +144,9 @@ func catalogEntries(data *gamedata.Dataset, kind string) []CatalogEntry {
 func gemEntries(data *gamedata.Dataset) []CatalogEntry {
 	entries := []CatalogEntry{}
 	for _, gem := range data.Gems() {
+		if data.IsRuntime() && gamedata.UnobtainableReason(gem.ID) != "" {
+			continue
+		}
 		entries = append(entries, gemEntry(gem))
 	}
 	return entries

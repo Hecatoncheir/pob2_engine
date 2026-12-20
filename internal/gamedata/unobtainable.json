@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "source": "https://pathofexile2.com/community/post/683",
+  "gems": {
+    "Metadata/Items/Gems/SupportGemLacerate": "Кровотечение I",
+    "Metadata/Items/Gems/SupportGemLacerateTwo": "Кровотечение II",
+    "Metadata/Items/Gems/SupportGemLacerateThree": "Кровотечение III",
+    "Metadata/Items/Gems/SupportGemLacerateFour": "Кровотечение IV",
+    "Metadata/Items/Gems/SupportGemEnvenom": "Отравление I",
+    "Metadata/Items/Gems/SupportGemEnvenomTwo": "Отравление II",
+    "Metadata/Items/Gems/SupportGemEnvenomThree": "Отравление III"
+  }
+}
