@@ -49,18 +49,31 @@ func (p *rotationPlan) prepareTempestCopies(m build.Model, r *calculation.Result
 			missing(r, "objectProjectileGroup", "Для копирования внешнего снаряда выберите группу с выстрелом из лука, самострела, броском копья или чарами со снарядами. Взрыв льда учитывается отдельно.")
 			continue
 		}
+		r.Stats["MutewindCopySourceGroup"] = float64(source.index)
+		if index == 0 {
+			assumption(r, "rotation.tempest.source", "Для копирования выбрана единственная подходящая группа с прямым снарядом.")
+		}
 		g.prepareTempestCopy(source)
 		assumption(r, "rotation.tempest", "Внешний снаряд берёт характеристики выбранного умения. В частоту входят только прямые пролёты. Копия летит по прямой до цели или до предела дальности без повторного расхода ресурсов. В конце полёта происходит взрыв. Бонус качества берётся от среднего физического урона брошенного оружия.")
 	}
 }
 
 func (p *rotationPlan) externalShot(index int) *damageGroup {
+	var only *damageGroup
 	for _, g := range p.manual {
-		if g.index == index && (vortexAmmo(g) || tempestSpell(g)) {
-			return g
+		if index > 0 && g.index != index {
+			continue
 		}
+		if !vortexAmmo(g) && !tempestSpell(g) {
+			continue
+		}
+		// Несколько подходящих источников требуют явного выбора.
+		if only != nil {
+			return nil
+		}
+		only = g
 	}
-	return nil
+	return only
 }
 
 // В отличие от вихря буря копирует и прямые снаряды чар.

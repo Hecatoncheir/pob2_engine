@@ -277,10 +277,7 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 	}
 	switch {
 	case b.implode && a.broken:
-		a.consumed++
-		f.scavengeShards()
-		a.restore()
-		f.childArmour(g, onArmourConsumed)
+		f.implodeArmour(g)
 	case b.sunder && a.broken:
 		a.sundered = true
 		a.sunders++
@@ -293,4 +290,14 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 		f.applyBreak(g, f.breakAmount(b, d, n))
 	}
 	a.record(f.now)
+}
+
+func (f *fight) implodeArmour(g *damageGroup) {
+	if !f.runicBreak(g) {
+		return
+	}
+	f.armour.consumed++
+	f.scavengeShards()
+	f.armour.restore()
+	f.childArmour(g, onArmourConsumed)
 }

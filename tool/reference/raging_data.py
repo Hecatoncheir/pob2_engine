@@ -27,6 +27,7 @@ def extract(tools, folder):
     if low != high:
         raise ValueError("Скорость атаки духа больше не фиксирована")
     return {"build": "27491293", "variety": monsters.text(monster),
+            "moveSpeed": monsters.get(monster, 24), "attackReach": monsters.get(monster, 36),
             "damagePct": monsters.get(monster, 280), "attackMS": monsters.get(monster, 288),
             "attackSpeedMore": low, "basic": actions(table, pairs, {"MinionMeleeStep"})["MinionMeleeStep"]}
 

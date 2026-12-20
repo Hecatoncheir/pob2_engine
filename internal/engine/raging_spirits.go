@@ -17,6 +17,9 @@ const ragingSpiritsID = "Metadata/Items/Gem/SkillGemRagingSpirits"
 
 type ragingSpirits struct {
 	meta           spiritSource
+	approach       float64
+	replace        bool
+	replaced       int
 	radius, extra  float64
 	windows        witherWindow
 	casts          map[*damageGroup]ragingCast
@@ -61,8 +64,9 @@ func (p *rotationPlan) collectRagingSpirits(ctx context.Context, c *Calculator, 
 		p.groups = append(p.groups, hit)
 	}
 	p.fight.gems.raging.setupSources(m, r)
-	warn(r, ragingSpiritsID, "Огненные чары мета-приспешников и дополнительные снаряды без известного источника задаются в условиях. Передвижение духов и часть местных модификаторов их атак не рассчитаны.")
-	assumption(r, ragingSpiritsID, "Область с известным радиусом создаёт духов после применения; попадания снарядов расходуют тот же предел. При полном лимите новые духи не добавляются. Дух сразу рядом с целью, живёт до конца длительности и атакует через интервал; базовый шанс критического удара — 5%. Замена и движение требуют проверки в игре.")
+	p.fight.gems.raging.setupApproach(m, r, group.damage.Mods)
+	warn(r, ragingSpiritsID, "Огненные чары мета-приспешников и дополнительные снаряды без известного источника задаются в условиях. Маршрут к движущейся цели и часть местных модификаторов атак духов не рассчитаны.")
+	assumption(r, ragingSpiritsID, "Область и снаряды делят предел призыва. Дух движется по прямой к неподвижной цели. Отсчёт интервала атаки начинается при входе в радиус удара. Базовый шанс критического удара принят равным 5 %.")
 	return nil
 }
 
@@ -130,7 +134,7 @@ func (f *fight) spiritsFromHits(g *damageGroup, hits float64) {
 		return
 	}
 	v.windows.advance(f.now)
-	if len(v.windows.ends) >= v.limit || v.duration <= 0 {
+	if (!v.replace && len(v.windows.ends) >= v.limit) || v.duration <= 0 {
 		return
 	}
 	count := int(v.credit.take(min(float64(remaining), hits)))
@@ -152,7 +156,13 @@ func (v *ragingSpirits) summon(f *fight, g *damageGroup, count int) {
 		cast = ragingCast{use: g.uses}
 	}
 	v.windows.advance(f.now)
-	count = min(count, max(0, v.perCast-int(cast.made)), max(0, v.limit-len(v.windows.ends)))
+	count = min(count, max(0, v.perCast-int(cast.made)), v.limit)
+	free := max(0, v.limit-len(v.windows.ends))
+	if v.replace {
+		v.replaced += max(0, count-free)
+	} else {
+		count = min(count, free)
+	}
 	for range count {
 		v.windows.apply(f.now, v.duration, v.limit)
 	}
@@ -167,14 +177,15 @@ func (v *ragingSpirits) scheduleAttacks(f *fight, count int) {
 		return
 	}
 	end := f.now + v.duration
-	for at := f.now + v.hit.actor.interval; at+timeEpsilon < end && at <= f.seconds+timeEpsilon; at += v.hit.actor.interval {
-		f.actorAttack(v.hit, at, float64(count))
+	for at := f.now + v.approach + v.hit.actor.interval; at+timeEpsilon < end && at <= f.seconds+timeEpsilon; at += v.hit.actor.interval {
+		f.queueAttack(scheduledAttack{hit: v.hit, at: at, factor: float64(count), lastSpirit: v.summoned + float64(count)})
 	}
 }
 
 func (v *ragingSpirits) report(s map[string]float64, seconds float64) {
 	v.windows.advance(seconds)
 	s["RagingSpiritsSummoned"] = v.summoned
+	s["RagingSpiritsReplaced"] = float64(v.replaced)
 	s["RagingMetaCasts"] = v.meta.caster.uses
 	s["RagingMetaSummoned"] = v.meta.summoned
 	s["RagingSpiritsFinal"] = float64(len(v.windows.ends))

@@ -196,6 +196,8 @@ func (c *Calculator) applySkillPassives(m build.Model, r *calculation.Result, tr
 	c.grantedSkills(m, r, tree.Nodes)
 	if encounter.Conditions["dagger"] || r.Modifiers.Resolve("KalguurGrant", nil).Known || r.Modifiers.Resolve("MaxWardCostPct", nil).Known {
 		bladeProperties(r)
+	} else if r.Modifiers.Resolve("RunicWard", nil).Known || r.Modifiers.Resolve("WardFromDefence", nil).Known || r.Modifiers.Resolve("WardFromShield", nil).Known {
+		wardProperties(r)
 	}
 	c.linkedSkill(m, r)
 	equipmentPassives(m, r)

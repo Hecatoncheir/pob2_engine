@@ -22,6 +22,7 @@ type followup struct {
 }
 
 type scheduledAttack struct {
+	lastSpirit      float64
 	spear           *fieldSpear
 	batStorm        *batStorm
 	rune            *conductiveRune
@@ -318,6 +319,12 @@ func (a *attackSeries) spear(f *fight, g *damageGroup, factor float64) {
 }
 
 func (f *fight) resolveActorHit(e scheduledAttack) {
+	if e.lastSpirit > 0 && f.gems.raging != nil {
+		// В одной очереди могут быть удары сразу двух духов. При замене
+		// самого старого отменяем только его долю ещё не нанесённого удара.
+		v := f.gems.raging
+		e.factor = max(0, min(e.factor, e.lastSpirit-(v.summoned-float64(v.limit))))
+	}
 	f.actorStrike(e.hit, e.factor)
 	if e.orderMultiplier > 0 {
 		e.hit.weight += e.factor * (e.orderMultiplier - 1)

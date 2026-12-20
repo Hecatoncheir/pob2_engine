@@ -5,6 +5,8 @@ import (
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
@@ -65,4 +67,28 @@ func (f *fight) spiritIgnition(g *damageGroup, n float64) {
 		prior := f.stack(&hit)
 		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
 	}
+}
+
+// MonsterVarieties задаёт обе величины в единицах мира, 10 единиц на метр.
+// Время на сближение входит в длительность жизни каждого духа.
+func (v *ragingSpirits) setupApproach(m build.Model, r *calculation.Result, mods modifier.List) {
+	profile := clientmeta.RagingSpirit()
+	speed := mods.Resolve("MinionMovementSpeed", nil).Apply(profile.MoveSpeed/10, modifier.Exact)
+	reach := profile.AttackReach / 10
+	distance := configured(m, "ragingDistance", 0)
+	if distance > reach {
+		v.approach = v.duration
+		if speed > 0 {
+			v.approach = (distance - reach) / speed
+		}
+	}
+	r.Stats["RagingSpiritSpeed"] = max(0, speed)
+	r.Stats["RagingSpiritReach"] = reach
+	r.Stats["RagingSpiritApproachSeconds"] = v.approach
+	v.replace = m.Config["ragingReplaceOldest"].Value == "true"
+	policy := "На пределе дополнительные призывы пропускаются."
+	if v.replace {
+		policy = "На пределе новый дух заменяет старейшего. Его будущие удары отменяются."
+	}
+	assumption(r, "rotation.raging.limit", policy+" Поведение на пределе выбрано в условиях боя.")
 }

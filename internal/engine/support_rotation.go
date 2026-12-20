@@ -63,6 +63,7 @@ func (g *damageGroup) spendReserve(now float64) {
 }
 
 func (f *fight) paidSupport(g *damageGroup) {
+	f.windWave(g)
 	f.useSupport(g)
 	f.payGround(g)
 	s := g.damage.Stats

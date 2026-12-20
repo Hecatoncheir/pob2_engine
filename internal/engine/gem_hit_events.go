@@ -44,7 +44,7 @@ func (v *gemTrigger) prepareCombat(m build.Model, r *calculation.Result, source 
 			missing(r, "remainingBleedDamage", "Укажите оставшийся урон внешнего кровотечения для расчёта взрыва кристаллов.")
 		}
 	case nova:
-		warn(r, source, "Рассчитаны срабатывание кровавого кольца и расход текущего здоровья. Урон кровавой лужи и попадания без подтверждённой базы не учтён.")
+		assumption(r, source, "Базовый физический урон кольца равен поглощённому здоровью. Уровень соответствует усиленной атаке. Цель остаётся на кровавой земле, повторное наложение обновляет её длительность.")
 	case stormfire:
 		assumption(r, source, "Бонус молнией к поджогу усредняется по времени шока от усиленного умения.")
 	}
@@ -59,6 +59,9 @@ func (v *gemTrigger) startCombatHit(g *damageGroup, a clientmeta.Action, level i
 	v.hit = triggeredPart(g, a, level, "Physical", 1)
 	if !v.hit.prepareCooldown(a, level) || a.Cooldown[level][1] <= 0 {
 		return false
+	}
+	if v.id == nova {
+		return v.prepareBloodNova(g, a, level)
 	}
 	if v.id == crystals {
 		v.hit.hit.damage.Mods.Add("CannotBleed", modifier.Base, 1, a.ID)
@@ -128,6 +131,8 @@ func (f *fight) triggerBlood(v *gemTrigger, g *damageGroup) {
 		f.life.spend(cost)
 		f.gems.add("BloodNovaLifeConsumed", cost)
 		f.gems.add("BloodNovaTriggers", 1)
+		v.hit.casts++
+		f.extraStrike(v.hit.hit, cost)
 	case crystals:
 		if !v.bleeding || !v.ready(f.now) {
 			return
@@ -167,4 +172,33 @@ func (v *gemTrigger) novaCost(now, life, reserve float64) float64 {
 		return 0
 	}
 	return cost
+}
+
+// Для «Преданности Севиры» клиент указывает базу в размере поглощённого
+// здоровья. Величина пересчитывается перед каждым кольцом. Набор 1020
+// GrantedEffectStatSetsPerLevel имеет такой же AttackCrit (800), как 1070.
+func (v *gemTrigger) prepareBloodNova(g *damageGroup, a clientmeta.Action, level int) bool {
+	if len(a.Parts) != 2 || a.Parts[1].ID != "TriggeredBloodNovaGroundPlayer" || v.part.Damage[level] <= 0 {
+		return false
+	}
+	ground := a.Parts[1]
+	base := ground.Value(1, "base_physical_damage_to_deal_per_minute") / 60
+	if base <= 0 || ground.Stats["base_skill_effect_duration"] <= 0 {
+		return false
+	}
+	hit := v.hit.hit
+	part := v.part
+	part.Critical = map[int]float64{level: bloodNovaCrit * 100}
+	damage := triggeredDamage(g.damage, part, level, part.Damage[level]/10000, "Physical", "attack")
+	for _, key := range []string{"StoredUses", "Cooldown"} {
+		damage.Stats[key] = hit.damage.Stats[key]
+	}
+	damage.DotType = "Physical"
+	damage.Stats["Duration"] = damage.Mods.Resolve("SkillDuration", nil).Apply(ground.Stats["base_skill_effect_duration"]/1000, modifier.Exact)
+	damage.Stats["DotDPS"] = damage.Mods.Resolve("Damage", modifier.Scope{"dot": true, "physical": true, "area": true}).Apply(base, modifier.Exact)
+	hit.damage = damage
+	hit.dot = &dotWindow{}
+	v.hit.weightedAverage = true
+	g.children = append(g.children, v.hit)
+	return true
 }

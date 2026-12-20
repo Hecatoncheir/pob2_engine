@@ -219,6 +219,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	g.support.cry.pay(f.now, life)
 	f.fromLifeCost(g, life)
 	f.paidSupport(g)
+	g.support.slam.pay(f, mana+life)
 	f.spendFlasks(g, required)
 	f.spendForBreak(g)
 	if pct := g.bonus("ChaosLoss"); pct > 0 {

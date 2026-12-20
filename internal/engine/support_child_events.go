@@ -16,6 +16,9 @@ func (f *fight) childHits(g *damageGroup, ignited, bleedChance float64) {
 		return
 	}
 	hits := g.damage.ExpectedHits()
+	if slam := g.support.slam; slam != nil {
+		slam.place(f, hits)
+	}
 	for _, v := range g.children {
 		switch v.event {
 		case onManaCrit:

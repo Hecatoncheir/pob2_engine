@@ -51,11 +51,7 @@ func (p *rotationPlan) prepareRewards(m build.Model, r *calculation.Result) {
 	b.slices.limit = math.Floor(configured(m, "dismemberKills", 0))
 	b.kills.limit = max(b.slices.limit, min(1000, math.Floor(configured(m, "baseKills", 0))))
 	b.infusions.prepare(m, r)
-	for _, g := range p.manual {
-		if g.index == b.main && g.bonus("VerisiumOnKill") > 0 {
-			b.infusions.canDrop = true
-		}
-	}
+	p.prepareInfusionSources(r)
 	for _, g := range p.manual {
 		p.prepareFireball(m, r, g)
 		p.prepareWinds(r, g)
@@ -90,6 +86,9 @@ func (b *combatRewards) onHit(f *fight, g *damageGroup, hits float64) {
 	}
 	b.dismember(f, g, b.slices.due(f))
 	n := b.kills.due(f)
+	for _, v := range g.children {
+		v.killHit(f, g, n)
+	}
 	if n <= 0 {
 		return
 	}
@@ -99,7 +98,7 @@ func (b *combatRewards) onHit(f *fight, g *damageGroup, hits float64) {
 	b.sand = b.sand || g.bonus("CoatSand") > 0
 	b.infusions.drop(f.now, g.bonus("DropDurationMS"), b.verisium.take(n*g.bonus("VerisiumOnKill")/100))
 	for _, v := range g.children {
-		if v.qualify {
+		if v.qualify && v.kill == nil {
 			v.trigger(f, n)
 		}
 	}
@@ -209,8 +208,7 @@ func (v *fireSupply) advance(now float64) {
 		at := v.pending[0]
 		v.pending = v.pending[1:]
 		v.expire(at)
-		if len(v.verisium) < v.verisiumLimit {
-			v.verisium = append(v.verisium, at+20)
+		if v.grant(at + 20) {
 			v.collected++
 		}
 	}

@@ -1,0 +1,12 @@
+{
+  "client": "27491293",
+  "tree": "1.0.0",
+  "formula": "88",
+  "conditions": {"initialLife": 400, "rotationSeconds": 3, "enemyArmour": 0, "enemyHeavyStunThreshold": 1, "enemyBrokenArmour": true},
+  "ward": 200,
+  "levels": [
+    {"level": 1, "cost": 7, "bloodNovaAverage": 108},
+    {"level": 10, "cost": 18, "bloodNovaAverage": 197.64},
+    {"level": 20, "cost": 37, "bloodNovaAverage": 285.12}
+  ]
+}

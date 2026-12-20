@@ -597,6 +597,9 @@ func (f *fight) cycle(manual []*damageGroup) float64 {
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
+	if g.rite != nil && g.rite.id == verisiumAction && !f.readyForVerisium(g) {
+		return false
+	}
 	if f.needsThrownWeapon(g) {
 		return false
 	}
@@ -613,6 +616,10 @@ func (f *fight) readyFor(g *damageGroup) bool {
 	if g.sequence != nil && g.sequence.earliest(f) > f.now+timeEpsilon {
 		return false
 	}
+	return f.attackStockReady(g)
+}
+
+func (f *fight) attackStockReady(g *damageGroup) bool {
 	if g.grenade != nil {
 		return f.stockReady(g.grenade, g.damage.Stats)
 	}

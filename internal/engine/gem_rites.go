@@ -42,6 +42,8 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	case eclipseAction, refutationAction, selfSacrificeAction, contingencyAction, echoAction, triskelionAction, mantraAction:
 	case tempestAction, sealAction, voltaicAction, exchangeAction:
 	case riftAction, mirageAction, freezeAction, snapAction, jadeAction:
+	case verisiumAction:
+		describeVerisium(r, skill, a, source)
 	case conductiveRunesAction, stolenRunesAction:
 		describeConductiveRunes(r, skill, a, source)
 	case demonAction, feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
@@ -199,6 +201,10 @@ func (f *fight) castRite(g *damageGroup) {
 	if f.castMagic(g) || f.castTimeMagic(g) || f.castGift(g) {
 		return
 	}
+	f.applyRite(g)
+}
+
+func (f *fight) applyRite(g *damageGroup) {
 	switch g.rite.id {
 	case agonyAction:
 		f.castAgony(g)
@@ -212,6 +218,8 @@ func (f *fight) castRite(g *damageGroup) {
 		f.manaDrain(g)
 	case "BlazingVortexPlayer", "TornadoShotPlayer":
 		f.placeVortex(g)
+	case verisiumAction:
+		f.generateVerisium(g)
 	case conductiveRunesAction, stolenRunesAction:
 		f.placeConductiveRunes(g.conductive)
 	case demonAction:

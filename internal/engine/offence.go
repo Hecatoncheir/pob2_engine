@@ -19,6 +19,8 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"ragingDistance", "Расстояние от места призыва неистового духа до цели, м", "float", 0, 200},
+	{"ragingReplaceOldest", "Заменять старейшего неистового духа при достижении предела", "check", 0, 1},
 	{"ragingMetaCastRate", "Огненных чар мета-приспешника в секунду", "float", 0, 100},
 	{"ragingMetaRadius", "Радиус огненных чар мета-приспешника, м", "float", 0, 100},
 	{"ragingMetaProjectileHits", "Попаданий снарядами за применение чар мета-приспешника", "integer", 0, 100},
@@ -136,6 +138,8 @@ var offenceFields = []offenceField{
 	{"starbornExplosionHits", "Первые взрывы звездопада, попадающие по цели", "integer", 0, 40},
 	{"wetPlants", "Растения намокли", "check", 0, 1},
 	{"hazardDelay", "Задержка до контакта с ловушкой, с", "float", 0, 20},
+	{"fieldSpearsPlaced", "Всего копий за применение, включая копья вне пути", "integer", 0, 70},
+	{"fieldSpearsBeforePath", "Копий, поставленных до пересечения с путём цели", "integer", 0, 70},
 	{"hazardsCrossed", "Ловушек на пути цели за применение", "integer", 0, 20},
 	{"travelFootsteps", "Шагов с попаданием за перемещение", "integer", 0, 50},
 	{"sprintedRecently", "Недавно совершён спринт", "check", 0, 1},
@@ -361,6 +365,7 @@ var offenceFields = []offenceField{
 	{"fireboltHits", "Попаданий малыми огненными снарядами за взрыв", "integer", 0, 12},
 	{"killsIgnitedBySkill", "Убитые враги подожжены основной атакой", "check", 0, 1},
 	{"dismemberKills", "Расчленений основной атакой за бой", "integer", 0, 1000},
+	{"lifeBeforeShatter", "Здоровье замороженного врага перед последним ударом", "float", 0, 1000000000},
 	{"supportKillDistance", "Расстояние от погибшего врага до цели, м", "float", 0, 100},
 	{"minionRevivals", "Возрождений приспешников за бой", "integer", 0, 1200},
 	{"injuredAllies", "Раненых союзников рядом с героем", "integer", 0, 100},

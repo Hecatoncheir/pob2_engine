@@ -283,3 +283,48 @@ func TestRagingSpiritMetaCast(t *testing.T) {
 		t.Fatal("Без запаса духа призыва быть не должно")
 	}
 }
+
+func TestSpiritApproachAndExpiry(t *testing.T) {
+	w, m := rotationModel(t)
+	w.Gems = append(w.Gems, gem{ID: ragingSpiritsID})
+	m.Groups = []build.Group{{Enabled: true, Gems: []build.Gem{{ID: ragingSpiritsID, Level: 10, Enabled: true}}}}
+	m.MainGroup = 1
+	m.Config = map[string]build.ConfigValue{
+		"campaignSpirit": {Value: "100"}, "rotationSeconds": {Value: "4"},
+		"ragingMetaCastRate": {Value: "1"}, "ragingMetaRadius": {Value: "1.5"},
+	}
+	for _, tc := range []struct {
+		distance    string
+		delay, hits float64
+	}{{"1.2", 0, 7}, {"5.7", 1, 3}, {"23.7", 5, 0}} {
+		m.Config["ragingDistance"] = build.ConfigValue{Value: tc.distance}
+		s := modelResult(t, w, m).Stats
+		if math.Abs(s["RagingSpiritApproachSeconds"]-tc.delay) > 1e-8 || s["RagingSpiritAttacks"] != tc.hits || s["RagingSpiritsSummoned"] != 4 {
+			t.Fatal(tc.distance, s["RagingSpiritApproachSeconds"], s["RagingSpiritAttacks"], s["RagingSpiritsSummoned"])
+		}
+	}
+	m.Config["customMods"] = build.ConfigValue{Value: "Minions have 100% increased Movement Speed"}
+	s := modelResult(t, w, m).Stats
+	if s["RagingSpiritSpeed"] != 9 || s["RagingSpiritApproachSeconds"] != 2.5 {
+		t.Fatal("Путь духа должен зависеть от его скорости", s["RagingSpiritSpeed"], s["RagingSpiritApproachSeconds"])
+	}
+}
+
+func TestSpiritReplacementKeepsOtherAttacker(t *testing.T) {
+	h := &actorHit{interval: 1}
+	h.parts.Add("Physical", 10)
+	g := &damageGroup{id: ragingSpiritsID, actor: h}
+	v := &ragingSpirits{limit: 2, perCast: 2, duration: 5, replace: true, hit: g}
+	f := &fight{seconds: 1.1, gems: gemTimeline{raging: v}}
+	v.summon(f, &damageGroup{uses: 1}, 2)
+	f.now = .5
+	v.summon(f, &damageGroup{uses: 1}, 1)
+	if v.replaced != 1 || len(f.attacks) != 1 {
+		t.Fatal(v.replaced, len(f.attacks))
+	}
+	f.now = 1
+	f.resolveActorHit(f.attacks[0])
+	if g.strikes != 1 {
+		t.Fatal("Отменить нужно только один удар", g.strikes)
+	}
+}

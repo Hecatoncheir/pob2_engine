@@ -48,3 +48,18 @@ func TestMutewindCopyReach(t *testing.T) {
 		})
 	}
 }
+
+func TestMutewindRequiresUnambiguousSource(t *testing.T) {
+	a := &damageGroup{id: fireballID, index: 2}
+	a.damage.Stats = map[string]float64{"AverageDamage": 1}
+	b := *a
+	b.index = 3
+	p := rotationPlan{manual: []*damageGroup{a, &b}}
+	if p.externalShot(0) != nil || p.externalShot(2) != a || p.externalShot(3) != &b || p.externalShot(1) != nil {
+		t.Fatal("Некорректный выбор источника снаряда")
+	}
+	b.automatic = true
+	if p.externalShot(0) != a || p.externalShot(3) != nil {
+		t.Fatal("Принят автоматический источник")
+	}
+}

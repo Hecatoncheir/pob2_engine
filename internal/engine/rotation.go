@@ -710,6 +710,9 @@ func (g *damageGroup) minionContribution(s map[string]float64) native.Contributi
 }
 
 func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
+	if g.id == "TriggeredFrozenVortexPlayer" {
+		return native.Contribution{Dot: g.damage.OngoingDPS()}
+	}
 	if g.blockHex != nil {
 		return native.Contribution{}
 	}

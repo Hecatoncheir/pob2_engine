@@ -30,7 +30,7 @@ func TestBloodNovaUsesLifeFlaskAndCurrentLife(t *testing.T) {
 		"AttackDamagePct": 191, "AverageDamage": 191, "HitChance": 100, "BloodNovaHits": 1,
 		"BloodNovaLifeConsumed": 100, "SkillRadius": 25, "Cooldown": 4,
 	})
-	if r.Modifiers.Resolve("CritChance", nil).Base != flaskBloodNovaCrit {
+	if r.Modifiers.Resolve("CritChance", nil).Base != bloodNovaCrit {
 		t.Fatal("Шанс критического удара кольца крови взят из оружия")
 	}
 	if r.Stats["FullDPS"] > 0 {

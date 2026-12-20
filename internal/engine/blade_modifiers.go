@@ -32,10 +32,7 @@ func bladeProperties(r *calculation.Result) {
 	s, mods := r.Stats, r.Modifiers
 	base := func(k string) float64 { return mods.Resolve(k, nil).Base }
 	s["MaxDarkness"] = 30 + base("MaxDarkness")
-	ward := math.Floor((base("BodyBaseArmour")+base("BodyBaseEvasion"))/5) * base("WardFromDefence")
-	ward += math.Floor(base("BodyBaseEnergyShield")/5) * base("WardFromShield")
-	s["MaxRunicWard"] = mods.Resolve("RunicWard", nil).Apply(ward, modifier.Floor)
-	s["RunicWardRegen"] = s["MaxRunicWard"] * .05
+	wardProperties(r)
 	s["LifeOnKillPct"] = base("LifeOnKillPct")
 	s["ManaOnCriticalKill"] = base("ManaOnCriticalKill")
 	s["IncomingUnluckyPct"] = base("IncomingUnlucky")
@@ -136,4 +133,13 @@ func applyProximity(m build.Model, r *calculation.Result) {
 	if m.Config["enemyDistance"].Value == "" {
 		assumption(r, "config.enemyDistance", "Для «Боя вплотную» принято расстояние 2 м. Его можно изменить в условиях.")
 	}
+}
+
+func wardProperties(r *calculation.Result) {
+	s, mods := r.Stats, r.Modifiers
+	base := func(k string) float64 { return mods.Resolve(k, nil).Base }
+	ward := math.Floor((base("BodyBaseArmour")+base("BodyBaseEvasion"))/5) * base("WardFromDefence")
+	ward += math.Floor(base("BodyBaseEnergyShield")/5) * base("WardFromShield")
+	s["MaxRunicWard"] = mods.Resolve("RunicWard", nil).Apply(ward, modifier.Floor)
+	s["RunicWardRegen"] = s["MaxRunicWard"] * .05
 }

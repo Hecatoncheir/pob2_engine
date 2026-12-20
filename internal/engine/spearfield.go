@@ -11,7 +11,7 @@ const spearfieldHazard = "SpearfieldHazardPlayer"
 
 type spearfieldContact struct {
 	delay, lifetime, penalty, slow, interval, chance float64
-	contacts, limit, extra                           int
+	placed, before, contacts, limit, extra           int
 	active                                           []*fieldSpear
 	rearms, maims                                    remainder
 	maimUntil                                        float64
@@ -40,13 +40,29 @@ func (g *damageGroup) prepareSpearfield(m build.Model, r *calculation.Result, pl
 		slow:    clientmeta.Hazards().Maim[0] + place.Value(level, "spearfield_maim_slows_an_additional_%"),
 		chance:  min(1, max(0, chance/100)), extra: int(configured(m, "trapRearms", 0)),
 	}
+	v.placement(m, r)
 	v.interval = max(v.delay, g.bonus("HazardArmSeconds"))
 	if v.delay < g.bonus("HazardArmSeconds") || v.delay >= v.lifetime {
 		v.contacts = 0
 	}
 	g.series.spearfield = v
 	assumption(r, "attack.spearfield", "Учитываются копья на пути цели. Задержка до контакта задаёт и промежуток между повторными касаниями. Вероятность взведения накапливается по событиям.")
-	warn(r, "attack.spearfield.geometry", "Точное размещение копий вне пути цели и их влияние на общий предел поля неизвестны.")
+}
+
+func (v *spearfieldContact) placement(m build.Model, r *calculation.Result) {
+	placed := int(configured(m, "fieldSpearsPlaced", 0))
+	before := int(configured(m, "fieldSpearsBeforePath", 0))
+	v.placed = v.contacts
+	if placed == 0 {
+		warn(r, "attack.spearfield.geometry", "Укажите число копий за применение и их положение относительно пути цели. Пока учтены только пересекаемые копья.")
+		return
+	}
+	if placed > v.limit || before+v.contacts > placed {
+		missing(r, "fieldSpearsPlaced", "Число копий до пути и на пути не должно превышать число установленных копий, а оно не должно превышать предел поля.")
+		return
+	}
+	v.placed, v.before = placed, before
+	assumption(r, "attack.spearfield.layout", "Копья на пути цели устанавливаются подряд после указанного числа копий вне пути. При переполнении поля первыми исчезают старейшие.")
 }
 
 func (f *fight) scheduleSpearfield(g *damageGroup, factor float64) {
@@ -55,7 +71,7 @@ func (f *fight) scheduleSpearfield(g *damageGroup, factor float64) {
 		return
 	}
 	v.active = slices.DeleteFunc(v.active, func(p *fieldSpear) bool { return p.end <= f.now })
-	for range min(v.contacts, v.limit) {
+	for i := range min(v.placed, v.limit) {
 		if len(v.active) == v.limit {
 			v.active[0].end = f.now
 			v.active = v.active[1:]
@@ -63,7 +79,10 @@ func (f *fight) scheduleSpearfield(g *damageGroup, factor float64) {
 		}
 		p := &fieldSpear{field: v, start: f.now, end: f.now + v.lifetime}
 		v.active = append(v.active, p)
-		f.queueAttack(scheduledAttack{hit: g, at: f.now + v.delay, factor: factor, spear: p})
+		f.gems.add("FieldSpearsPlaced", 1)
+		if i >= v.before && i < v.before+v.contacts {
+			f.queueAttack(scheduledAttack{hit: g, at: f.now + v.delay, factor: factor, spear: p})
+		}
 	}
 }
 

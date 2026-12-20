@@ -19,12 +19,14 @@ type burstRule struct {
 }
 
 var bursts = map[string]burstRule{
-	"SupportManaFlarePlayer":     {"TriggeredManaFlarePlayer", "Fire", "support_mana_flare_%_of_current_mana_consumed", onManaCrit},
-	"SupportFieryDeathPlayer":    {"TriggeredFieryDeathPlayer", "Fire", "corpse_explosion_monster_life_%", onIgnitedKill},
-	"SupportFrozenSpitePlayer":   {"TriggeredSupportFrozenSpiteIceFragmentPlayer", "Cold", "ice_fragments_%_enemy_maximum_life_dealt_as_secondary_cold_damage", onFrozenKill},
-	"SupportEonyrsThunderPlayer": {"TriggeredLightningDetonateDeadPlayer", "Lightning", "skill_specific_stat_description_mode", onElectrocutedKill},
-	"SupportSoulbreakerPlayer":   {"TriggeredSoulbreakerPlayer", "Chaos", "support_soulbreaker_%_enemy_energy_shield_dealt_as_chaos_damage", onShieldBreak},
-	"SupportBoneSpirePlayer":     {"TriggeredBoneSpirePlayer", "Physical", "spell_minimum_base_physical_damage", onPinnedHit},
+	"SupportFrozenVortexPlayer":   {"TriggeredFrozenVortexPlayer", "Cold", "frozen_overkill_damage_%_dealt_per_second_as_icy_vortex", onShatter},
+	"SupportBurstingPlaguePlayer": {"PlagueBurstPlayer", "Physical", "plague_burst_%_stored_value_to_deal_as_physical_damage", onPlague},
+	"SupportManaFlarePlayer":      {"TriggeredManaFlarePlayer", "Fire", "support_mana_flare_%_of_current_mana_consumed", onManaCrit},
+	"SupportFieryDeathPlayer":     {"TriggeredFieryDeathPlayer", "Fire", "corpse_explosion_monster_life_%", onIgnitedKill},
+	"SupportFrozenSpitePlayer":    {"TriggeredSupportFrozenSpiteIceFragmentPlayer", "Cold", "ice_fragments_%_enemy_maximum_life_dealt_as_secondary_cold_damage", onFrozenKill},
+	"SupportEonyrsThunderPlayer":  {"TriggeredLightningDetonateDeadPlayer", "Lightning", "skill_specific_stat_description_mode", onElectrocutedKill},
+	"SupportSoulbreakerPlayer":    {"TriggeredSoulbreakerPlayer", "Chaos", "support_soulbreaker_%_enemy_energy_shield_dealt_as_chaos_damage", onShieldBreak},
+	"SupportBoneSpirePlayer":      {"TriggeredBoneSpirePlayer", "Physical", "spell_minimum_base_physical_damage", onPinnedHit},
 }
 
 func burstChain(active, id string) (burstRule, clientmeta.Chain, clientmeta.Action, bool) {
@@ -77,6 +79,10 @@ func (p *rotationPlan) prepareBurst(m build.Model, r *calculation.Result, g *dam
 		level = 1
 	}
 	v := &childAttack{event: rule.event, chance: 1, delay: (part.Stats["base_skill_detonation_time"] + part.Stats["explosion_delay_ms"]) / 1000}
+	if v.event == onShatter || v.event == onPlague {
+		v.prepareKill(m, r, g, a, c.Root.Parts[0], mod.Source)
+		return
+	}
 	base := rule.prepare(v, m, r, part, c.Root.Parts[0], level, mod.Source)
 	hit := &damageGroup{id: a.ID, index: g.index, automatic: true, grantedAttack: true}
 	hit.damage = rule.damage(g.damage, part, level, base)

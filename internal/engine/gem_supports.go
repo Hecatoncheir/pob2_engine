@@ -38,6 +38,8 @@ func (a supportAction) eventSlot(gems []build.Gem, slot int) bool {
 		return false
 	}
 	switch chains[0].Root.ID {
+	case "SupportKnockbackWavePlayer":
+		return a.windWave(chains[0])
 	case battershout:
 		flat("BreakCry")(a, 1)
 	case staticShocks:

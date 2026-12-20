@@ -32,6 +32,11 @@ const (
 	onElectrocutedKill
 	onManaCrit
 	onChargeGift
+	onShatter
+	onPlague
+	onRunicStun
+	onRunicBreak
+	onRunicSlam
 )
 
 type childRule struct {
@@ -40,6 +45,9 @@ type childRule struct {
 }
 
 var childRules = map[string]childRule{
+	"SupportFistOfKalguurPlayer":      {onRunicSlam, ""},
+	"SupportConcussiveRunesPlayer":    {onRunicStun, ""},
+	"SupportRuneforgedBladesPlayer":   {onRunicBreak, ""},
 	"SupportDismemberPlayer":          {onDismember, "support_%_chance_trigger_flesh_chunks_on_slice"},
 	"SupportDismemberPlayerTwo":       {onDismember, "support_%_chance_trigger_flesh_chunks_on_slice"},
 	"SupportImpalingBladePlayer":      {onAttackHit, "support_%_chance_to_trigger_forward_sword_on_attack_hit"},
@@ -54,6 +62,8 @@ var childRules = map[string]childRule{
 }
 
 type childAttack struct {
+	ward                          float64
+	kill                          *killEffect
 	weightedAverage               bool
 	pinned, qualify               bool
 	shield, manaPct, manaConsumed float64
@@ -128,6 +138,13 @@ func (p *rotationPlan) prepareChild(m build.Model, r *calculation.Result, g *dam
 		warn(r, mod.Source, "Для срабатывания поддержки не хватает данных атаки, уровня или перезарядки.")
 		return
 	}
+	if child.event == onRunicSlam && !prepareRunicSlam(r, g, mod.Source) {
+		g.support.slam = nil
+		return
+	}
+	if child.ward > 0 {
+		p.describeRune(child, r, mod.Source)
+	}
 	p.addChild(g, child, r, mod.Source)
 }
 
@@ -154,24 +171,35 @@ func (g *damageGroup) newChild(gems []build.Gem, slot int, unique bool) *childAt
 	if !ok {
 		return nil
 	}
-	rule := childRules[c.Root.ID]
 	s := g.damage.Stats
 	level := cmp.Or(int(s["LinkedLevel"]), int(s["EffectiveGemLevel"]), gems[0].Level)
 	part := a.Parts[0]
 	if part.Damage[level] <= 0 || (!a.Has("NonWeaponAttack") && s["WeaponPhysicalMax"] <= 0) {
 		return nil
 	}
+	return g.childFromAction(a, c.Root, level, gems[slot].Level, unique)
+}
+
+func (g *damageGroup) childFromAction(a, root clientmeta.Action, level, rank int, unique bool) *childAttack {
+	rule := childRules[root.ID]
+	part := a.Parts[0]
 	hit := &damageGroup{index: g.index, id: a.ID, automatic: true, grantedAttack: true, life: g.life, mana: g.mana}
 	hit.damage = childDamage(g.damage, a, level, unique)
 	if g.armour.alternate.Stats != nil {
 		hit.armour.alternate = childDamage(g.armour.alternate, a, level, unique)
 	}
 	v := &childAttack{hit: hit, event: rule.event, delay: part.Value(level, "base_skill_detonation_time") / 1000}
-	v.chance = rule.probability(c.Root.Parts[0], gems[slot].Level, part, level)
+	if !v.prepareRune(a, level) {
+		return nil
+	}
+	v.chance = rule.probability(root.Parts[0], rank, part, level)
 	if rule.event == onDismember {
-		v.windChance = c.Root.Parts[0].Stats["support_%_chance_trigger_flesh_chunks_on_windblade_stack_hit"] / 100
+		v.windChance = root.Parts[0].Stats["support_%_chance_trigger_flesh_chunks_on_windblade_stack_hit"] / 100
 	}
 	if v.chance <= 0 || !v.prepareCooldown(a, level) {
+		return nil
+	}
+	if v.event == onRunicSlam && !g.initRunicSlam(v, root.Parts[0], part) {
 		return nil
 	}
 	return v
@@ -259,6 +287,11 @@ func (p *rotationPlan) finishChildren(r *calculation.Result) {
 		for _, v := range g.children {
 			hit := v.hit
 			v.report(r.Stats, g.index)
+			if v.event == onShatter && len(v.kill.zones) > 0 {
+				v.finishVortex(p.fight.seconds, r.Stats)
+				p.groups = append(p.groups, hit)
+				continue
+			}
 			if hit.strikes == 0 {
 				continue
 			}
@@ -285,6 +318,14 @@ func (v *childAttack) report(s map[string]float64, index int) {
 	hit := v.hit
 	prefix := fmt.Sprintf("Group%d%s", index, hit.id)
 
+	if v.ward > 0 {
+		s[prefix+"WardCost"] = v.ward
+		s[prefix+"WardSpent"] = v.casts * v.ward
+	}
+	if hit.dot != nil {
+		s[prefix+"GroundSeconds"] = hit.dot.seconds
+		s[prefix+"GroundDamage"] = hit.damage.OngoingDPS() * hit.dot.seconds
+	}
 	s[prefix+"Level"] = hit.damage.Stats["SupportLevel"]
 	s[prefix+"Triggers"] = v.casts
 	s[prefix+"Strikes"] = hit.strikes

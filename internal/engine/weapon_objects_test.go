@@ -99,9 +99,16 @@ func TestMutewindCopyAndQuality(t *testing.T) {
 	w.Gems = append(w.Gems, gem{ID: id})
 	m.Groups = append([]build.Group{{Enabled: true, Gems: []build.Gem{{ID: id, Level: 10, Enabled: true}}}}, m.Groups...)
 	m.Config = map[string]build.ConfigValue{"rotationSeconds": {Value: "4"}, "objectProjectileRate": {Value: "1"}}
+	auto := modelResult(t, w, m)
+	checkValues(t, auto, map[string]float64{"MutewindCopySourceGroup": 2, "Group1MutewindProjectileCopyTriggers": 3})
+	m.Config["objectProjectileGroup"] = build.ConfigValue{Value: "3"}
 	absent := modelResult(t, w, m)
+	if absent.Stats["Group1MutewindProjectileCopyTriggers"] != 0 {
+		t.Fatal("Ошибочный номер группы не должен переключать поиск на другую группу")
+	}
 	m.Config["objectProjectileGroup"] = build.ConfigValue{Value: "2"}
 	copy := modelResult(t, w, m)
+	checkValues(t, copy, map[string]float64{"FullDPS": auto.Stats["FullDPS"]})
 	m.Groups[0].Gems[0].Quality = 20
 	quality := modelResult(t, w, m)
 	checkValues(t, quality, map[string]float64{"Group1MutewindProjectileCopyTriggers": 3, "Group1MutewindTempestSnowballPlayerTriggers": 3, "Group2Uses": 0, "MutewindQualityColdPct": 10})

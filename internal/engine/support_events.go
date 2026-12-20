@@ -8,6 +8,8 @@ import (
 )
 
 type useEffects struct {
+	slam                                 *runicSlam
+	waveStuns                            remainder
 	thornOnChannel, channelReturns       native.HitParts
 	burn                                 burnEffects
 	forge                                forgingStrike

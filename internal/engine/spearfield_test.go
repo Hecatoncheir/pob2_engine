@@ -73,3 +73,17 @@ func TestSpearfieldContactsAndRearm(t *testing.T) {
 		t.Fatal(v)
 	}
 }
+
+func TestFieldSpearsOffPath(t *testing.T) {
+	w, m := spearfieldBuild(t)
+	m.Config["hazardsCrossed"] = build.ConfigValue{Value: "1"}
+	m.Config["fieldSpearsPlaced"] = build.ConfigValue{Value: "36"}
+	m.Config["hazardDelay"] = build.ConfigValue{Value: "1.2"}
+	m.Config["rotationSeconds"] = build.ConfigValue{Value: "2.4"}
+	// После двух постановок из 72 копий остаются последние 70.
+	first := modelResult(t, w, m)
+	checkValues(t, first, map[string]float64{"FieldSpearsPlaced": 72, "FieldSpearsReplaced": 2, "Group1Strikes": 0})
+	m.Config["fieldSpearsBeforePath"] = build.ConfigValue{Value: "2"}
+	third := modelResult(t, w, m)
+	checkValues(t, third, map[string]float64{"FieldSpearsPlaced": 72, "FieldSpearsReplaced": 2, "Group1Strikes": 1})
+}

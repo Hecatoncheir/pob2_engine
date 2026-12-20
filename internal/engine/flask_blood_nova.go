@@ -11,8 +11,8 @@ import (
 
 const (
 	flaskBloodNova = "TriggeredBloodNovaFromLifeFlaskPlayer"
-	// GrantedEffectStatSetsPerLevel, набор 1070, AttackCrit клиента 27491293.
-	flaskBloodNovaCrit = 8
+	// GrantedEffectStatSetsPerLevel, наборы 1020 и 1070, AttackCrit клиента 27491293.
+	bloodNovaCrit = 8
 )
 
 func flaskBloodNovaBeltLine(r *calculation.Result, e equipment, line, source string) bool {
@@ -44,7 +44,7 @@ func (c *Calculator) addFlaskBloodNova(m build.Model, r *calculation.Result, g b
 	r.Stats["FlaskBloodNovaCorruptedBloodPct"] = p[0].Value(g.Level, "inflict_%_of_damage_as_corrupted_blood_on_hit")
 	r.Modifiers.Add("AreaHit", modifier.Base, 1, source)
 	r.Modifiers.Add("AlwaysHit", modifier.Base, 1, source)
-	addCritical(r, flaskBloodNovaCrit, source)
+	addCritical(r, bloodNovaCrit, source)
 	warn(r, source, "Показан один удар при использовании флакона. Расчёт берёт заданное здоровье перед срабатыванием. Расход зарядов флакона, Осквернённая кровь и кровавая земля пока не включены в ротацию.")
 	return "physical"
 }

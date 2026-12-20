@@ -8,6 +8,7 @@ from pathlib import Path
 
 from gems import Client, add, extra_skill
 from support_scenarios import report, with_conditions
+from conditional_scenarios import verify_conditional
 
 # Условия до и после меняют только указанное событие. Для вихря исходный
 # снаряд поглощается, поэтому копирование может уменьшить урон по одной цели.
@@ -100,6 +101,23 @@ def verify_spirits(client, doc, key):
     if not both.get("RagingSpiritIgniteDPS", 0) > area.get("RagingSpiritIgniteDPS", 0) > 0:
         raise ValueError("Поджог должен учитывать атаки призванных духов")
 
+    verify_spirit_distance(client, doc, key)
+
+
+def verify_spirit_distance(client, doc, key):
+    with_conditions(doc, {"ragingMetaProjectileHits": 0})
+    for distance, hits in ((0, 7), (5.7, 3), (23.7, 0)):
+        stats, _ = measure(client, doc, key, "ragingDistance", distance)
+        if stats.get("RagingSpiritAttacks", 0) != hits:
+            raise ValueError((key, distance, hits, stats.get("RagingSpiritAttacks")))
+    with_conditions(doc, {"ragingDistance": 0, "ragingMetaRadius": 3, "ragingMetaCastRate": 2})
+    for replace, count, hits in ((False, 10, 30), (True, 16, 28)):
+        stats, _ = measure(client, doc, key, "ragingReplaceOldest", replace)
+        if stats.get("RagingSpiritsSummoned") != count or stats.get("RagingSpiritAttacks") != hits:
+            raise ValueError((key, replace, count, hits))
+        if stats.get("RagingSpiritsPeak") != 10 or stats.get("RagingSpiritsReplaced", 0) != count - 10:
+            raise ValueError("Нарушена замена старейшего духа на пределе")
+
 
 def elapsed(client, doc, seconds):
     with_conditions(doc, {"rotationSeconds": seconds})
@@ -155,13 +173,18 @@ def verify_tempest_spell(client, doc):
 
 def verify_tempest(client, doc):
     doc.find(".//Item[@id='2']").text = "Shortbow"
-    extra_skill(doc, "Metadata/Items/Gem/SkillGemPoisonBurstArrow")
     with_conditions(doc, {"objectProjectileRate": 1, "slamEventRate": 0})
     absent, issues = report(client, doc)
     if "missing" not in issues or absent.get("Group1MutewindProjectileCopyTriggers", 0):
         raise ValueError("Урон копии назначен без источника")
+    extra_skill(doc, "Metadata/Items/Gem/SkillGemPoisonBurstArrow")
+    auto = elapsed(client, doc, 4)
+    if auto.get("MutewindCopySourceGroup") != 2:
+        raise ValueError("Не определена единственная группа с подходящим снарядом")
     with_conditions(doc, {"objectProjectileGroup": 2})
     base = elapsed(client, doc, 4)
+    if not math.isclose(auto["FullDPS"], base["FullDPS"]):
+        raise ValueError("Явный и автоматический выбор источника дают разный урон")
     doc.find(".//Gem").set("quality", "20")
     quality = elapsed(client, doc, 4)
     if quality["Group1MutewindProjectileCopyTriggers"] != 3 or quality["FullDPS"] <= base["FullDPS"]:
@@ -300,8 +323,10 @@ def run(engine, folder):
     rows = []
     checked = set()
     try:
+        files = {}
         with (folder / "gems.csv").open(encoding="utf-8-sig", newline="") as src:
             for row in csv.DictReader(src):
+                files[row["ID"].split("/")[-1]] = folder / "xml" / row["XML"]
                 key = row["ID"].split("/SkillGem")[-1]
                 if key not in PAIRS and key not in TIMED:
                     continue
@@ -313,6 +338,7 @@ def run(engine, folder):
                     checked.add(key)
                 else:
                     rows.append(verify(client, doc, key))
+        verify_conditional(client, files)
         if checked != TIMED.keys():
             raise ValueError("Нет проверок отложенной потери здоровья или проклятия при блоке")
         if {r[0] for r in rows} != PAIRS.keys() or len(rows) != len(PAIRS):

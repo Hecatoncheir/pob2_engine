@@ -199,6 +199,7 @@ func (f *fight) heavyStun(g *damageGroup) {
 	w := &f.gains
 	w.stun = 0
 	w.stuns++
+	f.runicStun(g)
 	if chance := g.bonus("StunCharge"); chance > 0 {
 		n := g.effects.stun.take(f.charges.enemyPower * chance / 100)
 		f.charges.grant(f.now, g, endurance, n)
@@ -267,6 +268,9 @@ func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDam
 	}
 	if g.armour.disk {
 		gain[3] += g.bonus("DiskLightning")
+	}
+	if slam := g.support.slam; slam != nil && slam.boosted {
+		gain[0] += slam.gain
 	}
 	gain[4] += g.magic.mantra + f.flameGain(g)
 	gain[3] += g.magic.lightning + f.gems.magic.voltaic.at(f.now)

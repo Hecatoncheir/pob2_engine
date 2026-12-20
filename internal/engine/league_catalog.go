@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "87"
+const formulaVersion = "88"
 
 const gemFormat = 2
 
@@ -66,7 +66,7 @@ func actionRevision(number, attributes string) string {
 	edition, _ := strconv.Atoi(number)
 	hashes := []string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data}
 	if edition >= 82 {
-		hashes = append(hashes, clientmeta.RagingSHA256())
+		hashes = append(hashes, ragingDigest(edition))
 	}
 	if edition >= 54 {
 		hashes = append(hashes, clientmeta.PoiseSHA256())
@@ -90,6 +90,14 @@ func actionRevision(number, attributes string) string {
 	}
 	return league.Hash(hashes)
 }
+func ragingDigest(edition int) string {
+	if edition < 88 {
+		// До извлечения скорости движения и дистанции атаки неистового духа.
+		return "3ba429ff13581da5a87bf2ed36482b58fbf27ea93a0aaf3c8cc1867bc9e47f7b"
+	}
+	return clientmeta.RagingSHA256()
+}
+
 func companionDigest(edition int) string {
 	digest := clientmeta.CompanionSHA256()
 	if edition <= 72 {
