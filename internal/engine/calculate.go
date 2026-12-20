@@ -816,6 +816,7 @@ func (c *Calculator) supportedMain(m build.Model, r *calculation.Result, group b
 		skill = leveledSummon(group.Gems, r.Modifiers)
 	} else {
 		applySkillStats(r, skill, source, m.Config["piercedEnemy"].Value == "true")
+		spellHitEffects(r, skill, source)
 		if bonus := r.Stats["MoreAgainstChilled"]; bonus > 0 && m.Config["enemyChilled"].Value == "true" {
 			r.Modifiers.Add("Damage.hit", modifier.More, bonus, source+".quality")
 		}

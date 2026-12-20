@@ -166,7 +166,7 @@ SPECIAL_SHOTS = {
 
 
 FORM_CASES = {
-    "BearMaul": {"currentRage": 0}, "FuriousSlam": {"currentRage": 10},
+    "MoltenCrash": {"currentRage": 0}, "BearMaul": {"currentRage": 0}, "FuriousSlam": {"currentRage": 10},
     "LunarAssault": {"freezeThreshold": 500}, "WolfCrossSlash": {},
     "Rend": {"powerCharges": 1}, "WingBlast": {}, "RollingMagma": {},
 }

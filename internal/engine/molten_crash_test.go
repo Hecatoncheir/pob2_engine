@@ -30,8 +30,9 @@ func TestMoltenCrashImpact(t *testing.T) {
 			"AttackDamagePct": sample.ratio,
 			"AttackSeconds":   1.45,
 			"Group1Uses":      1,
-			"Group1Strikes":   1,
-			"FullDPS":         (low + high) / 4,
+			"Group1Strikes":   2,
+			"FissuresCreated": 2,
+			"FullDPS":         (low + high) / 2,
 		})
 	}
 }

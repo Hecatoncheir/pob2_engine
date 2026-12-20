@@ -17,9 +17,11 @@ import (
 )
 
 type damageGroup struct {
+	corpseCredit                    remainder
 	vipers                          *viperBites
 	shadeBlast                      *childAttack
 	triggerSource                   *damageGroup
+	companion                       *hireling
 	hand                            *handEffects
 	grounding                       *childAttack
 	resolve                         *deadlyResolve
@@ -615,7 +617,7 @@ func rotation(groups []*damageGroup, seconds float64, r *calculation.Result) map
 		poison *= chaosMultiplier(dot, added, "Chaos")
 		ignite *= chaosMultiplier(dot, added, g.damage.IgniteType())
 		ailments := bleed*dot + poison + ignite
-		lightning := g.stormfireDamage(ignite, s["RotationSeconds"])
+		lightning := g.supportOwner().stormfireDamage(ignite, s["RotationSeconds"])
 		if lightning > 0 {
 			s["StormfireDPS"] += lightning
 			ailments += lightning
@@ -658,7 +660,7 @@ func recordContribution(s map[string]float64, g *damageGroup, dps float64) {
 		s["DPSGroups"]++
 	}
 	s[key] += dps
-	if g.minion {
+	if g.minion || g.companion != nil {
 		s["FullMinionDPS"] += dps
 	}
 	if g.actor != nil {

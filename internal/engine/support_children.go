@@ -115,6 +115,7 @@ func (p *rotationPlan) prepareChildren(m build.Model, r *calculation.Result, sto
 		if g.triggerSource != nil {
 			continue
 		}
+		owner := g.supportOwner()
 		for _, mod := range g.damage.Mods {
 			switch mod.Stat {
 			case "OriginSlot":
@@ -123,9 +124,9 @@ func (p *rotationPlan) prepareChildren(m build.Model, r *calculation.Result, sto
 			case "ChargeGiftSlot":
 				p.prepareChargeGift(m, r, g, mod, storms)
 			case "GemEventSlot":
-				p.prepareGemEvent(m, r, g, mod, storms)
+				p.prepareGemEvent(m, r, owner, mod, storms)
 			case "BurstSlot":
-				p.prepareBurst(m, r, g, mod, storms)
+				p.prepareBurst(m, r, owner, mod, storms)
 			case "TriggeredSupportSlot":
 				p.prepareChild(m, r, g, mod, storms)
 			}

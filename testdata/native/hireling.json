@@ -1,0 +1,137 @@
+{
+  "client": "27491293",
+  "tree": "1.0.0",
+  "formula": "103",
+  "cases": [
+    {
+      "support": "DarktonguesReproach",
+      "inputs": {
+        "enemyPinned": true
+      },
+      "expected": {
+        "Group1TriggeredBoneSpirePlayerTriggers": 1
+      }
+    },
+    {
+      "support": "DeadlyCurrent",
+      "inputs": {
+        "companionLightningDamage": 20,
+        "nearbyDrenchedEnemies": 3,
+        "shockChance": 100
+      },
+      "expected": {
+        "DeadlyCurrentNearbyHits": 30,
+        "DeadlyCurrentNearbyDamage": 450
+      }
+    },
+    {
+      "support": "EonyrsThunder",
+      "inputs": {
+        "baseKills": 10,
+        "enemyElectrocuted": true,
+        "corpseLife": 800,
+        "companionLightningDamage": 15,
+        "electrocutionThreshold": 3
+      },
+      "expected": {
+        "Group1TriggeredLightningDetonateDeadPlayerTriggers": 10
+      }
+    },
+    {
+      "support": "EternalFlameThree",
+      "inputs": {
+        "minionCritChance": 100,
+        "enemyIgnited": true,
+        "igniteRemainingSeconds": 12,
+        "enemyIgniteDPS": 50
+      },
+      "expected": {
+        "IgniteRefreshes": 2
+      }
+    },
+    {
+      "support": "FieryDeath",
+      "inputs": {
+        "enemyIgnited": true,
+        "baseKills": 10,
+        "corpseLife": 800
+      },
+      "expected": {
+        "Group1TriggeredFieryDeathPlayerTriggers": 6
+      }
+    },
+    {
+      "support": "Frostfire",
+      "inputs": {
+        "enemyFrozen": true,
+        "igniteChance": 100,
+        "companionFireDamage": 25
+      },
+      "expected": {
+        "FrostfireConsumed": 1
+      }
+    },
+    {
+      "support": "FrozenVortex",
+      "inputs": {
+        "enemyFrozen": true,
+        "baseKills": 4,
+        "lifeBeforeShatter": 1,
+        "corpseLife": 800
+      },
+      "expected": {
+        "Group1TriggeredFrozenVortexPlayerTriggers": 4
+      }
+    },
+    {
+      "support": "MorrigansInsight",
+      "inputs": {
+        "enemyFrozen": true
+      },
+      "expected": {
+        "CompanionMorriganGuardGranted": 122
+      }
+    },
+    {
+      "support": "SevirasMalice",
+      "inputs": {
+        "enemyFrozen": true
+      },
+      "expected": {
+        "MaliceApplications": 1
+      }
+    },
+    {
+      "support": "ShockingRift",
+      "inputs": {
+        "shockedForRift": 5,
+        "companionLightningDamage": 20
+      },
+      "expected": {
+        "Group1TriggeredShockingRiftAttackPlayerStrikes": 5
+      }
+    },
+    {
+      "support": "Stormfire",
+      "inputs": {
+        "companionLightningDamage": 15,
+        "companionFireDamage": 20,
+        "shockChance": 100,
+        "igniteChance": 100
+      },
+      "increases": "StormfireDPS"
+    }
+  ],
+  "forbidden": [
+    "BurstingPlague",
+    "FlamePillar",
+    "FrozenSpite",
+    "GroundingRod",
+    "Haemocrystals",
+    "ManaFlare",
+    "ManaFlareTwo",
+    "SevirasDevotion",
+    "Soulbreaker",
+    "StaticShocks"
+  ]
+}

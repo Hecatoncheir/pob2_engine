@@ -126,7 +126,7 @@ func (c *Calculator) heraldBonuses(m build.Model, r *calculation.Result, index i
 		if !g.Enabled {
 			continue
 		}
-		rule, reason := c.supportRule(group.Gems[0].ID, g.ID, used)
+		rule, reason := c.supportRule(group.Gems, g.ID, used)
 		if reason != "" || rule.Costs[g.Level] <= 0 {
 			continue
 		}

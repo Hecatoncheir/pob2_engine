@@ -67,6 +67,9 @@ func (plan *rotationPlan) preparePets(r *calculation.Result) {
 			}
 		}
 		f.bindCompanion(r, g)
+		if g.pet.hireling != nil {
+			f.startHireling(g)
+		}
 	}
 }
 func (f *fight) bindCompanion(r *calculation.Result, g *damageGroup) {
@@ -103,7 +106,9 @@ func (p *defenceSeries) shareWithCompanion(hit float64, s map[string]float64) fl
 		return hit
 	}
 	pct := min(100, max(0, s["CompanionIntercept"]+p.loyalty))
-	diverted := min(p.companion, hit*pct/100)
+	protected := p.absorbCompanion(hit * pct / 100)
+	s["CompanionGuardAbsorbed"] += protected
+	diverted := min(p.companion, hit*pct/100-protected)
 	p.companion -= diverted
 	s["CompanionDamageTaken"] += diverted
 	if p.pet != nil && p.companion <= 0 {
@@ -119,5 +124,18 @@ func (p *defenceSeries) shareWithCompanion(hit float64, s map[string]float64) fl
 		p.conditionalRecoup(s, duration, amount, "Life")
 		s["RomiraRecoupCreated"] += amount
 	}
-	return hit - diverted
+	return hit - diverted - protected
+}
+
+func (p *defenceSeries) absorbCompanion(hit float64) float64 {
+	if p.pet == nil || p.pet.hireling == nil {
+		return 0
+	}
+	h := p.pet.hireling
+	if p.at >= h.guardEnd {
+		return 0
+	}
+	blocked := min(h.guard, hit)
+	h.guard -= blocked
+	return blocked
 }

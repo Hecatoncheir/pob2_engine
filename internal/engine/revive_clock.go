@@ -192,11 +192,17 @@ func (f *fight) riteReady(id string) float64 {
 }
 
 func (f *fight) corpseReady() float64 {
-	v := &f.gems.revival
-	if !v.sacrifice || v.fallen == 0 {
-		return f.seconds
+	next := f.seconds
+	for _, v := range f.gems.offers.rituals {
+		if v.saved > 0 {
+			next = min(next, v.at)
+		}
 	}
-	return v.boundary(f.seconds)
+	v := &f.gems.revival
+	if v.sacrifice && v.fallen > 0 {
+		next = v.boundary(next)
+	}
+	return next
 }
 
 func (f *fight) eternalMarch() {

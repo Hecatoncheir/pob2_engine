@@ -40,7 +40,7 @@ func (c *Calculator) CompatibleSupports(ctx context.Context, d *build.Document, 
 	if fullSockets(gems) {
 		result.SupportIDs = []string{}
 	} else {
-		result.SupportIDs = c.matchingSupports(result.EffectID, used)
+		result.SupportIDs = c.matchingSupports(gems, used)
 	}
 	if id := target.SupportID; id != "" {
 		result.Candidate = c.supportCandidate(gems, id, used)
@@ -66,7 +66,7 @@ func (c *Calculator) supportCandidate(gems []build.Gem, id string, used map[stri
 	if fullSockets(gems) {
 		return &build.SupportEligibility{SupportID: id, Reason: "Нет свободных ячеек поддержки.", ReasonCode: "NO_FREE_SOCKET"}
 	}
-	_, reason := c.supportRule(gems[0].ID, id, used)
+	_, reason := c.supportRule(gems, id, used)
 	result := &build.SupportEligibility{SupportID: id, Compatible: reason == "", Reason: reason}
 	if reason == "" {
 		return result
@@ -91,13 +91,13 @@ func fullSockets(gems []build.Gem) bool {
 	return len(gems) > 0 && gems[0].SupportSockets != nil && len(gems)-1 >= *gems[0].SupportSockets
 }
 
-func (c *Calculator) matchingSupports(active string, used map[string]bool) []string {
+func (c *Calculator) matchingSupports(gems []build.Gem, used map[string]bool) []string {
 	ids := []string{}
 	for _, g := range c.Gems {
 		if !g.Support || g.unavailable() {
 			continue
 		}
-		if _, reason := c.supportRule(active, g.ID, used); reason == "" {
+		if _, reason := c.supportRule(gems, g.ID, used); reason == "" {
 			ids = append(ids, g.ID)
 		}
 	}

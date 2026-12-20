@@ -44,7 +44,7 @@ func (g *damageGroup) prepareForm(m build.Model, r *calculation.Result) {
 	case "BearMaulPlayer":
 		assumption(r, source, "Свирепость накапливается по ожидаемому числу попаданий с общим интервалом получения. Естественная потеря при паузах не учитывается.")
 	case moltenCrashAction:
-		warn(r, source, "Учтено одно попадание приземления. Второй удар, зависимость времени от расстояния, расселины и расход свирепости не рассчитаны.")
+		g.prepareMoltenCrash(m, r)
 	case "FuriousSlamPlayer":
 		v.hits = min(2, max(1, g.damage.Target.HitsPerUse))
 		assumption(r, source, "При достаточной свирепости применён усиленный вариант. По умолчанию цель пересекает одну волну. Можно задать два попадания за применение.")
@@ -106,6 +106,8 @@ func (f *fight) payForm(g *damageGroup) {
 	a := g.series
 	v := a.form
 	switch a.id {
+	case moltenCrashAction:
+		f.payCrash(g)
 	case "FuriousSlamPlayer":
 		cost := a.part.Stats["bear_slam_spend_X_rage_for_stronger_slam"]
 		v.charged = cost > 0 && f.rage.current >= cost
@@ -132,6 +134,8 @@ func (f *fight) formStrike(g *damageGroup, factor float64) {
 		v.enhanced++
 	}
 	switch a.id {
+	case moltenCrashAction:
+		f.moltenCrash(g, factor)
 	case "WolfCrossSlashPlayer":
 		f.crossSlash(g, factor)
 	case "WingBlastPlayer":

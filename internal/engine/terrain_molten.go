@@ -32,14 +32,38 @@ func (g *damageGroup) aftershockFactor() float64 {
 	return 1
 }
 func (f *fight) createFissure(g *damageGroup, a *attackSeries, factor float64) {
-	b := &f.gems.terrain
-	q := a.terrain
-	b.fissures = slices.DeleteFunc(b.fissures, func(v moltenFissure) bool { return v.end <= f.now })
-	b.fissures = append(b.fissures, moltenFissure{g, f.now + q.seconds, q.bonus * factor})
-	b.fissures = b.fissures[max(0, len(b.fissures)-q.limit):]
+	f.storeFissures(g, factor, 1)
 	f.gems.add("FissuresCreated", 1)
 	f.gems.add("FissureBranches", a.part.Value(a.level, "number_of_branching_fissures"))
 }
+
+// Лимит относится к умению. Вытесняем самые старые разломы того же вида.
+func (f *fight) storeFissures(g *damageGroup, factor float64, n int) int {
+	b := &f.gems.terrain
+	q := g.series.terrain
+	b.fissures = slices.DeleteFunc(b.fissures, func(v moltenFissure) bool { return v.end <= f.now })
+	live := 0
+	for _, v := range b.fissures {
+		if v.owner.id == g.id {
+			live++
+		}
+	}
+	n = min(n, max(0, q.limit))
+	excess := live + n - q.limit
+	b.fissures = slices.DeleteFunc(b.fissures, func(v moltenFissure) bool {
+		if excess <= 0 || v.owner.id != g.id {
+			return false
+		}
+		excess--
+		live--
+		return true
+	})
+	for range n {
+		b.fissures = append(b.fissures, moltenFissure{g, f.now + q.seconds, q.bonus * factor})
+	}
+	return live + n
+}
+
 func (f *fight) terrainContact(g *damageGroup) {
 	b := &f.gems.terrain
 	if v := &b.anvil; v.owner != nil && v.end > f.now && clientmeta.HasTag(g.id, "Strike") {
@@ -53,7 +77,11 @@ func (f *fight) terrainContact(g *damageGroup) {
 		if v.owner.id == g.id || v.end <= f.now || hits >= v.owner.series.terrain.hits {
 			continue
 		}
-		f.extraStrike(v.owner, v.factor)
+		if v.owner.series.id == moltenCrashAction {
+			f.followupHit(v.owner, v.owner.series.follow.normal, v.factor)
+		} else {
+			f.extraStrike(v.owner, v.factor)
+		}
 		v.owner.aftershocks++
 		f.gems.add("FissureAftershocks", 1)
 		hits++

@@ -99,16 +99,24 @@ func (f *fight) igniteEvent(g *damageGroup, prior float64) {
 		return
 	}
 	chance, duration := g.damage.IgniteWindow(prior)
-	if duration <= 0 || t.ignites.take(chance) < 1 {
+	credit := &t.ignites
+	if g.companion != nil {
+		credit = &g.companion.ignites
+	}
+	if duration <= 0 || credit.take(chance) < 1 {
 		return
 	}
-	f.actionGlory(g, "Ignite")
+	if g.companion == nil {
+		f.actionGlory(g, "Ignite")
+	}
 	if x := &g.support.power; x.onIgnite > 0 && x.archon.take(x.onIgnite) > 0 {
 		f.passive.gainArchon(f.now)
 	}
 	base := g.damage.IgnitePotency(prior)
 	dps := base * f.frostfire(g)
-	f.breakByIgnite(g, dps, duration)
+	if g.companion == nil {
+		f.breakByIgnite(g, dps, duration)
+	}
 	if t.igniteUntil <= f.now || t.igniteDPS <= dps {
 		t.igniteDPS, t.igniteUntil, t.igniteDuration = dps, f.now+duration, duration
 	}

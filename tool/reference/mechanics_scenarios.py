@@ -576,6 +576,74 @@ def object_triggers(cases):
         expect(gem, supported_action(cases, gem, "CloudOfVipers"), ViperPeak=2)
 
 
+def hireling_events(cases):
+    suite = json.loads((ROOT / "testdata/native/hireling.json").read_bytes())
+
+    def build(support, gem="SummonMercenaryCompanion"):
+        doc = cases.build("SkillGem" + gem)
+        key = "SupportGem" + support
+        child = next(v for v in cases.build(key).iter("Gem") if v.get("gemId").endswith("/" + key))
+        doc.find(".//Skill").append(child)
+        return doc
+
+    for row in suite["cases"]:
+        key, inputs = row["support"], row["inputs"]
+        before = cases.evaluate(cases.build("SkillGemSummonMercenaryCompanion"), **inputs)
+        after = cases.evaluate(build(key), **inputs)
+        expect(key, after, FullMinionDPS=after["FullDPS"], **row.get("expected", {}))
+        no_event(after, "RotationManaSpent", "MorriganGuardGranted")
+        for field in row.get("expected", {}):
+            no_event(before, field)
+        if "increases" in row:
+            increases(key, row["increases"], before, after)
+    for key in ["DeadlyCurrent", "ShockingRift"]:
+        audit(cases, build(key), {}, ["missing"])
+    for key in suite["forbidden"]:
+        for gem in (["SummonMercenaryCompanion", "AzmerianWolf"] if key == "Soulbreaker" else ["SummonMercenaryCompanion"]):
+            before = cases.evaluate(cases.build("SkillGem" + gem))
+            after = audit(cases, build(key, gem), {}, ["unavailable"])
+            expect(key, after, FullDPS=before["FullDPS"])
+            no_event(after, "TriggeredDPS")
+
+
+def impact_quality(cases):
+    def run(gem, quality, extra=None, **inputs):
+        doc = cases.build("SkillGem" + gem, extra)
+        doc.find(".//Gem").set("quality", str(quality))
+        return cases.evaluate(doc, **inputs)
+
+    jump = run("MoltenCrash", 20, currentRage=30, moltenCrashDistance=3)
+    expect("Прыжок", jump, Group1Uses=5, Group1Strikes=10, MoltenCrashTravelSeconds=.3,
+           MoltenCrashFissureSeconds=10, MoltenCrashRageSpent=30,
+           MoltenCrashExtraFissures=3, FissuresCreated=13, MoltenCrashPeakFissures=8)
+    outside, inside = [run("MoltenCrash", 0, "FuriousSlam", currentRage=30, fissuresInRange=n) for n in (0, 1)]
+    no_event(outside, "FissureAftershocks")
+    expect("Повторные толчки", inside, FissureAftershocks=3, Group1Strikes=11)
+    increases("Повторные толчки", "FullDPS", outside, inside)
+    for gem, field in [("VolatileDead", "VolatileExplosions"), ("ProfaneRitual", "ProfaneRitualsCompleted")]:
+        basic, better = [run(gem, q, nearbyCorpses=10, rotationSeconds=30) for q in (0, 20)]
+        expect(gem, basic, **{field: 10})
+        expect(gem, better, CorpsesPreserved=1, **{field: 11})
+        increases(gem, "FullDPS", basic, better)
+    early = run("VolatileDead", 0, rotationSeconds=2)
+    expect("Поджог до взрыва", early, VolatileCoreIgnites=2, FullDPS=4.92)
+    no_event(early, "VolatileExplosions", "Group1Strikes")
+    late = run("VolatileDead", 0, coreApproachSeconds=5)
+    no_event(late, "VolatileCoreIgnites")
+    for gem, field, params in [
+        ("ShieldCharge", "ShieldDistanceMorePct", {"shieldChargeDistancePct": 100}),
+        ("LightningWarp", "ShockTakenPct", {"shockChance": 100}),
+        ("ArcticArmour", "ArcticStages", {}),
+        ("EnervatingNova", "ElectrocutionBuildupPct", {}),
+        ("LeapSlam", "FullDPS", {"enemyArmour": 100, "enemyBrokenArmour": True, "hitChance": 100}),
+    ]:
+        basic, better = [run(gem, q, **params) for q in (0, 20)]
+        increases(gem, field, basic, better)
+    expect("Расход разрушения", better, ArmourBreakConsumed=1)
+    intact = run("LeapSlam", 0)
+    expect("Целая броня", run("LeapSlam", 20), FullDPS=intact["FullDPS"])
+
+
 def event_quality(cases):
     lightning_variants(cases)
     sequence_hits(cases)
@@ -589,6 +657,8 @@ def event_quality(cases):
     mortar_supports(cases)
     hand_contacts(cases)
     socketed_attacks(cases)
+    hireling_events(cases)
+    impact_quality(cases)
     suite = json.loads((ROOT / "testdata/native/event-quality.json").read_bytes())
     for row in suite["cases"]:
         doc = cases.build(row["gem"])

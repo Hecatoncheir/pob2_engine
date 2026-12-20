@@ -22,6 +22,11 @@ func (s Support) Matches(skill string) bool {
 			}
 		}
 	}
+	return s.MatchesRoot(skill)
+}
+
+// MatchesRoot проверяет только действие владельца камня.
+func (s Support) MatchesRoot(skill string) bool {
 	tags, ok := data.Tags[skill]
 	if !ok {
 		return len(s.Required)+len(s.Excluded) == 0

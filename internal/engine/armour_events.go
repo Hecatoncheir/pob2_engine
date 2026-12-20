@@ -102,6 +102,7 @@ func (a *armourEvents) report(s map[string]float64, seconds float64) {
 type armourStrike struct {
 	breakSupport
 	bonusParts                                                                  native.HitParts
+	consumeStun                                                                 float64
 	implode                                                                     bool
 	parts                                                                       native.HitParts
 	alternate                                                                   native.SkillDamage
@@ -152,6 +153,10 @@ func (g *damageGroup) breakRule(mult float64) bool {
 	}
 	b.sunder = g.series != nil && g.series.id == "SunderPlayer" || g.bonus("SunderOnHit") > 0
 	b.consume = g.bonus("ConsumeBreak")
+	if g.series != nil && g.series.id == "LeapSlamPlayer" {
+		b.consumeStun = g.series.part.Value(g.series.level, "active_skill_consume_enemy_fully_broken_armour_to_gain_hit_damage_stun_multiplier_+%")
+		b.consume += g.damage.Stats["QualityAgainstBroken"]
+	}
 	if b.sunder || b.consume > 0 || g.shot != nil && g.shot.id == "HighVelocityRoundsPlayer" {
 		return true
 	}
@@ -164,7 +169,7 @@ func (g *damageGroup) breakRule(mult float64) bool {
 	b.fromChaos = mult * g.bonus("ChaosBreak") / 100
 	b.fromHit = mult * g.bonus("ArmourBreakFromHit") / 100
 	b.charge = g.bonus("ArmourBreakCharge") / 100
-	return g.prepareBreakSupport(mult) || g.bonus("StunBreak") > 0 || b.fromChaos > 0 || b.flat > 0 || b.fromHit > 0 || b.fromPhysical > 0 || b.fromFire > 0
+	return g.prepareBreakSupport(mult) || b.consumeStun > 0 || g.bonus("StunBreak") > 0 || b.fromChaos > 0 || b.flat > 0 || b.fromHit > 0 || b.fromPhysical > 0 || b.fromFire > 0
 }
 
 func (p *rotationPlan) prepareBreak(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, t native.Target) error {
@@ -282,7 +287,7 @@ func (f *fight) hitArmour(g *damageGroup, d native.SkillDamage, weight float64) 
 		a.sundered = true
 		a.sunders++
 		a.until = f.now + b.duration
-	case b.consume > 0 && a.broken:
+	case (b.consume > 0 || b.consumeStun > 0) && a.broken:
 		a.consumed++
 		f.scavengeShards()
 		a.restore()

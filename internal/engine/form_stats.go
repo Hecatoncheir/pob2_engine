@@ -17,6 +17,13 @@ func formStats(m build.Model, r *calculation.Result, g build.Gem, source string)
 	s := r.Stats
 	s["ActionRadiusMetres"] = value("active_skill_base_area_of_effect_radius") / 10
 	switch a.ID {
+	case moltenCrashAction:
+		r.Modifiers.Add("UsesRage", modifier.Base, 1, source)
+		distance := configured(m, "moltenCrashDistance", 0)
+		if distance*10 >= value("leap_slam_animation_distance_threshold") {
+			s["MoltenCrashTravelSeconds"] = value("skill_added_attack_time_by_distance_ms") / 1000
+			r.Modifiers.Add("Seconds", modifier.Base, s["MoltenCrashTravelSeconds"], source+".travel")
+		}
 	case "BearMaulPlayer":
 		r.Modifiers.Add("UsesRage", modifier.Base, 1, source)
 		r.Modifiers.Add("RageOnMeleeHit", modifier.Base, math.Floor(value("gain_x_rage_on_attack_hit")), source)

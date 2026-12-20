@@ -28,7 +28,7 @@ func (c *Calculator) supportLevels(gems []build.Gem) (level, quality int) {
 	var parts []clientmeta.Part
 	used := map[string]bool{}
 	for _, g := range gems[1:] {
-		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
+		rule, reason := c.supportRule(gems, g.ID, used)
 		if !g.Enabled || reason != "" || rule.Costs[g.Level] <= 0 {
 			continue
 		}

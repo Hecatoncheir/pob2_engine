@@ -118,3 +118,29 @@ func applyLimitSupport(r *calculation.Result, skill string, g build.Gem, source 
 	r.Modifiers.Add("SkillDuration", modifier.More, duration, source)
 	return true
 }
+
+// Множитель из таблицы уровня и прибавка качества меняют одно свойство.
+func spellHitEffects(r *calculation.Result, skill build.Gem, source string) {
+	chains := clientmeta.Actions(skill.ID)
+	if len(chains) != 1 || skill.StatSet > 1 || !clientmeta.IsSpell(skill.ID) {
+		return
+	}
+	a := chains[0].Root
+	if len(a.Parts) == 0 {
+		return
+	}
+	p := a.Parts[0]
+	switch a.ID {
+	case "EnervatingNovaPlayer":
+		const key = "active_skill_electrocutes_as_though_dealt_damage_+%_final"
+		if p.Has("base_lightning_damage_can_electrocute") {
+			r.Modifiers.Add("CanElectrocute", modifier.Base, 1, source)
+		}
+		r.Modifiers.Add("ElectrocuteBuildup", modifier.More, p.Value(skill.Level, key)+a.QualityBonus(skill.Quality, key), source)
+		assumption(r, source+".ring", "Цель находится в кольце. Урон у внешней границы и электризация от других умений во время ослабления не учтены.")
+	case "VileDisruptionPlayer":
+		r.Modifiers.Add("SupportImpales", modifier.Base, p.Value(skill.Level, "inflict_impale_X_times_on_hit"), source)
+		r.Modifiers.Add("ImpaleMagnitude", modifier.Increase, p.Value(skill.Level, "impale_magnitude_+%"), source)
+		assumption(r, source+".impale", "Рассчитано попадание взрыва по соседней цели после добивания. Момент добивания принят равным моменту применения.")
+	}
+}

@@ -242,7 +242,7 @@ func (f *fight) applyRite(g *damageGroup) {
 	case "SnipersMarkPlayer":
 		f.gems.mark.hand = false
 		f.gems.mark.until = f.now + g.rite.value("base_skill_effect_duration")/1000
-		f.gems.mark.bonus = g.rite.value("enemy_additional_critical_strike_multiplier_against_self")
+		f.gems.mark.bonus = g.rite.value("enemy_additional_critical_strike_multiplier_against_self") + g.damage.Stats["QualityMarkBonus"]
 	case "BoneOfferingPlayer":
 		f.gems.shield.place(g.rite, f.now)
 		g.ready = f.gems.shield.until

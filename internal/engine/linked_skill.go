@@ -43,7 +43,7 @@ func (c *Calculator) fireBonus(gems []build.Gem) float64 {
 		if !g.Enabled {
 			continue
 		}
-		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
+		rule, reason := c.supportRule(gems, g.ID, used)
 		if reason != "" || rule.Costs[g.Level] <= 0 {
 			continue
 		}

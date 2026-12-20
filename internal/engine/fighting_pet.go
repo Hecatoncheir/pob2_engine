@@ -168,6 +168,7 @@ func newFightingPet(m build.Model, r *calculation.Result, g *damageGroup) *fight
 	s["MinionCritChance"], s["MinionCritBonus"] = p.base.chance, p.base.bonus
 	if s["HirelingLevel"] > 0 {
 		p.hireling = newHireling(m, s, p.rate)
+		p.prepareHirelingHit(m, g)
 	}
 	if s["PackSize"] > 0 {
 		p.pack = newPackFight(m, g)
@@ -226,10 +227,13 @@ func (p *fightingPet) contribute(g *damageGroup, s map[string]float64) native.Co
 	var out native.Contribution
 	if p.pack != nil {
 		out = p.pack.run(p, g, s, k, seconds)
+	} else if h := p.hireling; h != nil && h.hit != nil {
+		out = p.base.contribution(h.weight, seconds)
+		h.addElements(&out, s, p.ordinary, seconds)
 	} else {
 		out = p.base.contribution(p.attacks(stop), seconds)
 	}
-	out.Ignite = p.ignite * stop / seconds
+	out.Ignite += p.ignite * stop / seconds
 	out.Taken = g.bonus("TargetTaken")
 	if g.damage.Target.Shocked {
 		out.Shock = clientmeta.Ailments().ShockPct

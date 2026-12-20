@@ -63,7 +63,11 @@ func (f *fight) strikeImpale(g *damageGroup) {
 	}
 	if count > 0 {
 		v.extraLimit = int(g.bonus("MaxImpales"))
-		mult := d.Mods.Resolve("ImpaleMagnitude", nil).Apply(1, modifier.Exact)
+		magnitude := d.Mods.Resolve("ImpaleMagnitude", nil)
+		if clientmeta.IsSpell(g.id) {
+			magnitude.Increased += d.Mods.Resolve("SpellImpaleMagnitude", nil).Increased
+		}
+		mult := magnitude.Apply(1, modifier.Exact)
 		f.darkImpales(d.Stats["PhysicalAverage"], count*landed)
 		v.add(d.Stats["PhysicalAverage"]*clientmeta.Hazards().ImpalePct/100*mult, count*landed)
 		return

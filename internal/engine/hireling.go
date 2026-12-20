@@ -106,10 +106,12 @@ func applyHirelingSkill(m build.Model, r *calculation.Result, gem build.Gem, p c
 		return
 	}
 	s := r.Stats
-	s["PetPhysical"] = base * float64(attack.Damage[gem.Level]) / 10000
+	s["PetMultiplier"] = float64(attack.Damage[gem.Level]) / 10000
+	s["PetPhysical"] = base * s["PetMultiplier"]
 	s["PetCrit"] = configured(m, "minionCritChance", 5)
 	s["PetAttackSeconds"] = (seconds + lv.AddedTime) / speed
-	s["HirelingManaCost"] = math.Floor(float64(lv.Mana) * (100 + p.Stats["active_skill_minion_mana_cost_+%_final"]) / 100)
+	s["HirelingManaBase"] = float64(lv.Mana) * (100 + p.Stats["active_skill_minion_mana_cost_+%_final"]) / 100
+	s["HirelingManaCost"] = math.Floor(s["HirelingManaBase"])
 	if s["HirelingManaCost"] > 0 && m.Config["companionMana"].Value == "" {
 		missing(r, source, "Укажите начальную ману компаньона для оплаты вложенного умения.")
 		s["PetAttackSeconds"] = 0
@@ -118,6 +120,10 @@ func applyHirelingSkill(m build.Model, r *calculation.Result, gem build.Gem, p c
 }
 
 type hireling struct {
+	hit                                 *damageGroup
+	ignites, shocks                     remainder
+	weight, remaining, last             float64
+	guard, guardEnd                     float64
 	mana, regen, cost, interval, recent float64
 	boosted                             int
 }
@@ -135,22 +141,19 @@ func (h *hireling) waitMana(mana float64) float64 {
 
 func (h *hireling) attack(p *fightingPet, seconds float64) float64 {
 	h.boosted = 0
-	last := math.Inf(-1)
-	mana, at := h.mana, 0.
+	h.last = math.Inf(-1)
+	h.remaining = h.mana
+	at := 0.
 	for p.ordinary < eventLimit {
-		if h.cost > mana {
-			at += h.waitMana(mana)
-			mana = h.cost
+		if h.cost > h.remaining {
+			at += h.waitMana(h.remaining)
+			h.remaining = h.cost
 		}
 		if at+h.interval > seconds+timeEpsilon {
 			break
 		}
-		if h.recent > 0 && at-last < 8 {
-			h.boosted++
-		}
+		h.complete(at)
 		p.ordinary++
-		mana = min(h.mana, mana-h.cost+h.interval*h.regen)
-		last = at
 		at += h.interval
 	}
 	return float64(p.ordinary) + float64(h.boosted)*h.recent

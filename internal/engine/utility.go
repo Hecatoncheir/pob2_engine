@@ -265,7 +265,7 @@ func (c *Calculator) utilitySupports(m build.Model, r *calculation.Result, gems 
 			continue
 		}
 		source := gemSource(index, j+2, g)
-		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
+		rule, reason := c.supportRule(gems, g.ID, used)
 		if reason != "" || rule.Costs[g.Level] <= 0 {
 			warn(r, source, g.Name+" — поддержка не применена. "+reason)
 			continue

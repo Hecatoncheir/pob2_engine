@@ -190,7 +190,11 @@ func (f *fight) buildStun(g *damageGroup) {
 		f.heavyStun(g)
 		return
 	}
-	w.stun += g.damage.HeavyStunWithBonus(g.damage.DirectHits(), g.isMelee(), clientmeta.HasTag(g.id, "Projectile"), f.mounted.bonus(f.now))
+	bonus := f.mounted.bonus(f.now)
+	if g.damage.Target.BrokenArmour {
+		bonus += g.armour.consumeStun
+	}
+	w.stun += g.damage.HeavyStunWithBonus(g.damage.DirectHits(), g.isMelee(), clientmeta.HasTag(g.id, "Projectile"), bonus)
 	if w.stun < w.threshold {
 		return
 	}

@@ -8,6 +8,16 @@ import (
 )
 
 var qualityByAction = map[string]struct{ stat, kind, metric string }{
+	"shock_effect_+%":                                           {"ShockMagnitude", modifier.Increase, "QualityShockMagnitude"},
+	"impale_magnitude_+%":                                       {"ImpaleMagnitude", modifier.Increase, "QualityImpaleMagnitude"},
+	"base_chance_to_not_consume_corpse_%":                       {"PreserveCorpse", modifier.Base, "QualityCorpsePreserveChance"},
+	"active_skill_physical_damage_+%_final":                     {"Damage.physical", modifier.More, "QualityPhysicalMore"},
+	"active_skill_cold_damage_+%_final":                         {"Damage.cold", modifier.More, "QualityColdMore"},
+	"active_skill_lightning_damage_+%_final":                    {"Damage.lightning", modifier.More, "QualityLightningMore"},
+	"active_skill_damage_+%_final":                              {"Damage", modifier.More, "QualityDamageMore"},
+	"active_skill_hit_damage_stun_multiplier_+%_final":          {"StunBuildup", modifier.More, "QualityStunMore"},
+	"active_skill_bleeding_effect_+%_final":                     {"BleedMagnitude", modifier.More, "QualityBleedMore"},
+	"attack_speed_+%":                                           {"Speed.attack", modifier.Increase, "QualityAttackSpeed"},
 	"spell_skills_fire_2_additional_projectiles_final_chance_%": {"SpellProjectilePairChance", modifier.Base, "QualityExtraPairChance"},
 	"active_skill_ignite_chance_+%_final":                       {"IgniteChance", modifier.More, "QualityIgniteChanceMore"},
 	"shade_duration_+%":                                         {"ShadeDuration", modifier.Increase, "QualityShadeDuration"},
@@ -21,6 +31,10 @@ var qualityByAction = map[string]struct{ stat, kind, metric string }{
 
 // Эти эффекты относятся к отдельному событию, а не ко всем ударам группы.
 var eventQuality = map[string]string{
+	"active_skill_damage_+%_final_vs_fully_broken_armour":           "QualityAgainstBroken",
+	"enemy_additional_critical_strike_multiplier_against_self":      "QualityMarkBonus",
+	"broken_stance_hit_limit":                                       "QualityStanceHits",
+	"empower_barrage_damage_-%_final_with_repeated_projectiles":     "QualityRepeatPenalty",
 	"lightning_rod_%_chance_for_additional_burst_on_landing":        "RodExtraBurstChance",
 	"lightning_strike_damage_+%_final_per_power_charge":             "ThunderMorePerCharge",
 	"earthshatter_damage_+%_final_per_spike":                        "SpikeMorePerSpike",
@@ -60,12 +74,15 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 
 // Эти прибавки читаются при подготовке действия или события ротации.
 var rotationQuality = map[string]string{
-	sandDiskAction: sandDiskDuration,
-	verisiumAction: verisiumDuration,
-	snowAction:     "tempest_of_the_mutewind_projectile_added_cold_damage_%_of_weapon_damage",
-	forgeAction:    "redblade_forge_maximum_durability",
-	seaAction:      "brinerot_conduit_maximum_durability",
-	whispersAction: "dark_whispers_cry_gain_all_damage_%_as_chaos",
+	"ArcticArmourPlayer":   "maximum_number_of_arctic_armour_stationary_stacks",
+	"ShieldChargePlayer":   "base_additional_damage_from_distance_+%_final",
+	"EnervatingNovaPlayer": "active_skill_electrocutes_as_though_dealt_damage_+%_final",
+	sandDiskAction:         sandDiskDuration,
+	verisiumAction:         verisiumDuration,
+	snowAction:             "tempest_of_the_mutewind_projectile_added_cold_damage_%_of_weapon_damage",
+	forgeAction:            "redblade_forge_maximum_durability",
+	seaAction:              "brinerot_conduit_maximum_durability",
+	whispersAction:         "dark_whispers_cry_gain_all_damage_%_as_chaos",
 }
 
 func rootQuality(r *calculation.Result, g build.Gem, source string, a clientmeta.Action) bool {

@@ -31,7 +31,7 @@ func unavailableGems(gems []gem) map[string]bool {
 // Оставляем исходный документ и номера гнёзд без изменений. Выключаем
 // служебные записи до расчёта резервирования, стоимости и вторичных групп.
 func (c *Calculator) availableSkills(m build.Model, r *calculation.Result) build.Model {
-	if len(c.unavailable) == 0 {
+	if len(m.Groups) == 0 {
 		return m
 	}
 	groups := slices.Clone(m.Groups)
@@ -48,14 +48,18 @@ func (c *Calculator) availableSkills(m build.Model, r *calculation.Result) build
 func (c *Calculator) availableGroup(gems []build.Gem, index int, r *calculation.Result) []build.Gem {
 	var copyGems []build.Gem
 	for j, g := range gems {
-		if !g.Enabled || !c.unavailable[g.ID] {
+		if !g.Enabled {
+			continue
+		}
+		reason := c.disabledGem(gems, g)
+		if reason == "" {
 			continue
 		}
 		if copyGems == nil {
 			copyGems = slices.Clone(gems)
 		}
 		copyGems[j].Enabled = false
-		diagnostic(r, "unavailable", gemSource(index, j+1, g), "Служебная запись клиента не участвует в расчёте. "+g.ID)
+		diagnostic(r, "unavailable", gemSource(index, j+1, g), reason+" "+g.ID)
 	}
 	if copyGems != nil {
 		return copyGems

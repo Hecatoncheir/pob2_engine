@@ -15,7 +15,7 @@ func TestUnavailableGemsNotOffered(t *testing.T) {
 		g.ID, g.Support, g.Levels = rapidID, true, []int{1}
 		w.Gems = []gem{g}
 		w.unavailable = unavailableGems(w.Gems)
-		if len(w.gemEntries("supports")) != 0 || len(w.matchingSupports(frostboltID, nil)) != 0 || w.supportCandidate(m.Groups[0].Gems, g.ID, nil).Compatible {
+		if len(w.gemEntries("supports")) != 0 || len(w.matchingSupports(m.Groups[0].Gems, nil)) != 0 || w.supportCandidate(m.Groups[0].Gems, g.ID, nil).Compatible {
 			t.Errorf("Служебная поддержка %q предложена для выбора", g.Name)
 		}
 		if _, err := w.characterGem(characterItem{TypeLine: g.ID}); err == nil {

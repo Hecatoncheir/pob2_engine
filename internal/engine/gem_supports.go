@@ -140,7 +140,11 @@ func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *
 		a, ok := linkedEventAction(c, supportUsesAttack(g.id))
 		level := g.triggerLevel(gems[0].Level)
 		if !ok || !v.prepareHit(g, a, level) {
-			warn(r, mod.Source, triggerFailure(a, level))
+			if g.companion != nil && needsFlatDamage(a, level) {
+				missing(r, mod.Source, "У срабатывания нет собственной базы урона. Укажите добавленный урон молнией или огнём к атакам компаньона.")
+			} else {
+				warn(r, mod.Source, triggerFailure(a, level))
+			}
 			return
 		}
 	}
@@ -153,8 +157,11 @@ func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *
 	}
 }
 
+func needsFlatDamage(a clientmeta.Action, level int) bool {
+	return a.Has("NonWeaponAttack") && len(a.Parts) > 0 && a.Parts[0].Damage[level] > 0 && a.Parts[0].Has("replace_main_hand_unarmed_attack_stats_with_nothing_type")
+}
 func triggerFailure(a clientmeta.Action, level int) string {
-	if a.Has("NonWeaponAttack") && len(a.Parts) > 0 && a.Parts[0].Damage[level] > 0 && a.Parts[0].Has("replace_main_hand_unarmed_attack_stats_with_nothing_type") {
+	if needsFlatDamage(a, level) {
 		return "Для отдельной атаки поддержки в данных клиента нет базового диапазона урона. Проверьте добавленный урон к атакам на экипировке."
 	}
 	return "В данных GGG нет параметров срабатывания этого уровня."

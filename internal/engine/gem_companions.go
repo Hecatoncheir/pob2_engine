@@ -13,7 +13,7 @@ import (
 // с движущимся ядром не следует приравнивать к попаданию взрыва.
 func addVolatileCore(m build.Model, r *calculation.Result, gem build.Gem, source string) string {
 	c := clientmeta.Actions(gem.ID)
-	if len(c) != 1 || c[0].Root.ID != "VolatileDeadPlayer" || len(c[0].Root.Parts) < 2 {
+	if len(c) != 1 || c[0].Root.ID != "VolatileDeadPlayer" || len(c[0].Root.Parts) < 3 {
 		return ""
 	}
 	a := c[0].Root
@@ -31,7 +31,11 @@ func addVolatileCore(m build.Model, r *calculation.Result, gem build.Gem, source
 	if configured(m, "nearbyCorpses", 0) == 0 {
 		missing(r, "nearbyCorpses", "Для создания ядер укажите начальный запас доступных трупов.")
 	}
-	warn(r, source+".aura", "Взрывы ядер рассчитаны по времени. Поджог от приближения движущегося ядра не рассчитан.")
+	aura := a.Parts[2]
+	r.Stats["CoreAuraBase"] = (aura.Value(gem.Level, "spell_minimum_base_fire_damage") + aura.Value(gem.Level, "spell_maximum_base_fire_damage")) / 2
+	r.Stats["CoreAuraRadiusMetres"] = aura.Value(gem.Level, "active_skill_base_area_of_effect_radius") / 10
+	r.Stats["CoreApproachSeconds"] = configured(m, "coreApproachSeconds", 0)
+	assumption(r, source+".aura", "Ядро один раз поджигает цель при сближении до взрыва. По умолчанию цель уже в области. Урон перекрывающихся поджогов определяется сильнейшим эффектом.")
 	return addGemDamage(r, []any{"fire", lo, hi}, source)
 }
 
@@ -61,8 +65,9 @@ func (f *fight) createCore(g *damageGroup) {
 		return
 	}
 	g.uses++
-	f.spendCorpses(n)
+	f.spendCorpses(n - f.savedCorpses(g, n))
 	f.gems.add("VolatileCores", 1)
+	f.approachCore(g)
 	f.queueAttack(scheduledAttack{at: f.now + s["CoreSeconds"], hit: g, factor: 1, core: true})
 }
 

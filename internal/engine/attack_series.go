@@ -450,13 +450,23 @@ func (a *attackSeries) after(f *fight, g *damageGroup, factor float64) {
 	case "VaultingImpactPlayer":
 		if f.now < f.control.dazedUntil && f.now >= f.stance.until && g.damage.Stats["HitChance"] > 0 {
 			s := a.other.Stats
-			f.stance = brokenStance{until: f.now + clientmeta.Hazards().DazeSeconds, remaining: int(s["broken_stance_hit_limit"]), amount: g.damage.Stats["PhysicalAverage"] * factor * s["exploit_debuff_attack_damage_to_convert_to_magnitude_%"] / 100}
+			f.stance = brokenStance{until: f.now + clientmeta.Hazards().DazeSeconds, remaining: int(s["broken_stance_hit_limit"] + g.damage.Stats["QualityStanceHits"]), amount: g.damage.Stats["PhysicalAverage"] * factor * s["exploit_debuff_attack_damage_to_convert_to_magnitude_%"] / 100}
 			f.consumeDaze()
 		}
 	}
 }
 
 func (f *fight) extraStrike(g *damageGroup, factor float64) {
+	if g.companion != nil {
+		if g.strikes == 0 {
+			g.firstHit = f.now
+		}
+		g.lastHit = f.now
+		g.strikes++
+		g.weight += factor
+		f.recordStrike(g, factor)
+		return
+	}
 	before := f.charges.primed
 	f.charges.primed = false
 	f.strikeOnce(g, factor)

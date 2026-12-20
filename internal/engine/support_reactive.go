@@ -98,7 +98,14 @@ func (f *fight) morriganFactor(g *damageGroup) float64 {
 		}
 		f.takeGemFreeze()
 		if v.canLaunch(f.now) {
-			f.naturesExchange(v)
+			if g.companion != nil {
+				h := g.companion
+				h.guard = v.value("morrigan_ward_gain_X_guard")
+				h.guardEnd = f.now + v.value("base_skill_effect_duration")/1000
+				f.gems.add("CompanionMorriganGuardGranted", h.guard)
+			} else {
+				f.naturesExchange(v)
+			}
 		}
 		return 1 + v.linked.root.value("support_morrigans_refuge_damage_+%_final_vs_frozen_enemies")/100
 	}

@@ -50,7 +50,7 @@ func (c *Calculator) addSupports(m build.Model, r *calculation.Result, index int
 		}
 		source := gemSource(index, i+2, g)
 		supportQuality(r, g, source)
-		rule, reason := c.supportRule(gems[0].ID, g.ID, used)
+		rule, reason := c.supportRule(gems, g.ID, used)
 		if reason != "" {
 			warn(r, source, g.Name+" ("+g.ID+"). "+reason)
 			known = known && r.Stats["LinkedLevel"] != 0
@@ -117,14 +117,20 @@ func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Suppor
 	applySupport(r, source, g, rule, m.Config["enemyBleeding"].Value == "true")
 }
 
-func (c *Calculator) supportRule(active, id string, used map[string]bool) (clientmeta.Support, string) {
+func (c *Calculator) supportRule(gems []build.Gem, id string, used map[string]bool) (clientmeta.Support, string) {
 	rule, ok := c.rules[id]
 	switch {
 	case c.unavailable[id]:
 		return rule, "Служебная запись клиента недоступна для выбора."
 	case !ok:
 		return rule, "Нет условий поддержки в таблицах клиента."
-	case !rule.Matches(active):
+	}
+	if reason := companionMismatch(gems, id, rule); reason != "" {
+		return rule, reason
+	}
+	_, nested := socketedAttack(gems)
+	switch {
+	case !nested && !rule.Matches(gems[0].ID):
 		return rule, "Тип умения не соответствует требованиям поддержки."
 	case used[c.family(id)]:
 		return rule, "Повторная поддержка этой группы не учтена."

@@ -32,6 +32,7 @@ type offeringWindow struct {
 }
 
 type ritualEnd struct {
+	saved int
 	owner *damageGroup
 	at    float64
 }
@@ -120,6 +121,8 @@ func (f *fight) tickOfferings() {
 			return false
 		}
 		f.charges.grant(f.now, v.owner, power, 1)
+		f.gems.corpses += v.saved
+		f.gems.add("ProfaneCorpsesReturned", float64(v.saved))
 		f.gems.add("ProfaneRitualsCompleted", 1)
 		return true
 	})
@@ -160,9 +163,10 @@ func (f *fight) castRitual(g *damageGroup) {
 	if duration <= 0 || limit <= 0 {
 		return
 	}
+	saved := f.savedCorpses(g, 1)
 	f.spendCorpses(1)
 	end := f.now + duration
-	o.rituals = append(o.rituals, ritualEnd{g, end})
+	o.rituals = append(o.rituals, ritualEnd{owner: g, at: end, saved: saved})
 	if len(o.rituals) >= limit {
 		g.ready = max(g.ready, o.rituals[0].at)
 	}

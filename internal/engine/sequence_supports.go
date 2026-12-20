@@ -15,6 +15,11 @@ func (g *damageGroup) triggerGroup() *damageGroup {
 // У пассивных серий нет ручного применения, но есть собственные поддержки.
 func (p *rotationPlan) supportGroups() []*damageGroup {
 	groups := slices.Clone(p.manual)
+	for _, g := range p.groups {
+		if owner := g.supportOwner(); owner != g {
+			groups = append(groups, owner)
+		}
+	}
 	for _, a := range p.fight.chainState.active {
 		if !slices.Contains(groups, a.owner) {
 			groups = append(groups, a.owner)

@@ -65,8 +65,9 @@ func configureShield(m build.Model, r *calculation.Result, g build.Gem, a client
 	if m.Config["shieldCollisionMiss"].Value != "true" {
 		s["ShieldCollision"] = 1
 	}
+	const distanceKey = "base_additional_damage_from_distance_+%_final"
 	travel := configured(m, "shieldChargeDistancePct", 0)
-	s["ShieldDistanceMorePct"] = travel * p.Value(g.Level, "base_additional_damage_from_distance_+%_final") / 100
+	s["ShieldDistanceMorePct"] = travel * (p.Value(g.Level, distanceKey) + a.QualityBonus(g.Quality, distanceKey)) / 100
 	assumption(r, source, "Доля разгона задаётся отдельно. На столкнувшуюся цель приходятся контакт и конус, на соседнюю только конус. Щит поднят во время поддержания.")
 }
 

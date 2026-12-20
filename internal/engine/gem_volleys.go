@@ -89,7 +89,7 @@ func (f *fight) empowerBarrage(g *damageGroup) {
 	}
 	f.gems.barrage = barrageBuff{source: g, until: f.now + v("base_osm_duration")/1000,
 		repeats:    int(v("empower_barrage_base_number_of_barrage_repeats") + charges*v("empower_barrage_number_of_barrage_repeats_per_frenzy_charge")),
-		multiplier: 1 - v("empower_barrage_damage_-%_final_with_repeated_projectiles")/100,
+		multiplier: 1 - (v("empower_barrage_damage_-%_final_with_repeated_projectiles")+g.damage.Stats["QualityRepeatPenalty"])/100,
 		delay:      v("empower_barrage_cooldown_%_of_attack_time") / 100, cap: v("empowered_barrage_maximum_cooldown_ms") / 1000}
 }
 

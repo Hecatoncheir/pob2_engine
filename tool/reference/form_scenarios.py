@@ -11,6 +11,7 @@ from support_scenarios import with_conditions
 
 # Внутри каждой пары меняется только перечисленное условие.
 CASES = {
+    "MoltenCrash": ({"moltenCrashDistance": 3}, {"moltenCrashDistance": 0}, "Group1Strikes", 10, 12),
     "BearMaul": ({"rotationSeconds": 1.2}, {"quality": 20}, "RotationRageRemaining", 5, 7),
     "FuriousSlam": ({"currentRage": 9, "rotationSeconds": 2}, {"currentRage": 10}, "Group1EnhancedStrikes", 0, 1),
     "LunarAssault": ({}, {"quality": 20}, "LunarColdPct", 0, 20),
@@ -43,7 +44,8 @@ def verify(client, xml, key):
         raise ValueError(f"{key} — дополнительный урон не вошёл в ротацию")
     if key == "BearMaul" and active["FullDPS"] != base["FullDPS"]:
         raise ValueError("Свирепость от удара не должна усиливать сам удар")
-    wrong = xml.replace("Changeling Talisman", "Wooden Club")
+    weapon = "Rarity: UNIQUE\nFury of the King\nAshbark Talisman" if key == "MoltenCrash" else "Changeling Talisman"
+    wrong = xml.replace(weapon, "Wooden Club")
     disabled, issues = check(client, wrong)
     if disabled.get("FullDPS", 0) or not any("талисман" in i["message"] for i in issues):
         raise ValueError(f"{key} — не распознано неверное оружие")
