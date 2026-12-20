@@ -25,6 +25,16 @@ type linkedHit struct {
 var damageElements = []string{"Physical", "Cold", "Fire", "Lightning", "Chaos"}
 
 func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]float64 {
+	return h.attackRanges(d, p, 0)
+}
+
+// Множитель из таблицы GGG задан в десятитысячных долях. Округляем
+// каждую границу до усреднения, учёта удачи и критических ударов.
+func attackBounds(lo, hi, coefficient float64) (float64, float64) {
+	return math.Round(lo * coefficient / 10000), math.Round(hi * coefficient / 10000)
+}
+
+func (h linkedHit) attackRanges(d native.SkillDamage, p clientmeta.Part, coefficient float64) map[string]float64 {
 	v := map[string]float64{}
 	for _, element := range damageElements {
 		lo, hi := addedRange(d.Mods, strings.ToLower(element))
@@ -37,6 +47,9 @@ func (h linkedHit) ranges(d native.SkillDamage, p clientmeta.Part) map[string]fl
 			maximum := d.Mods.Resolve("DamageMax", modifier.Scope{"physical": true})
 			maximum.Base = 0
 			hi = maximum.Apply(hi, modifier.Exact)
+		}
+		if coefficient > 0 {
+			lo, hi = attackBounds(lo, hi, coefficient)
 		}
 		v[element] = rules.Number("linked_range", lo, hi, min(1, h.lucky+native.LuckyChance(d.Mods, strings.ToLower(element))))
 	}

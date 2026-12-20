@@ -254,12 +254,17 @@ func childDamage(d native.SkillDamage, a clientmeta.Action, level int, unique bo
 
 func partDamage(d native.SkillDamage, a clientmeta.Action, level int) native.SkillDamage {
 	p := a.Parts[0]
-	values := (linkedHit{}).ranges(d, p)
+	coefficient := p.Damage[level]
+	var base float64
+	if a.ID == "WolfPouncePlayer" || a.ID == "BladePlungePlayer" {
+		base, coefficient = coefficient, 10000
+	}
+	values := (linkedHit{}).attackRanges(d, p, base)
 	crit, bonus := native.CriticalStats(d.Mods, childScope(a, "physical"))
 	if !d.Mods.Resolve("CritChanceFinal", nil).Known {
 		crit = rules.Number("confirmed_crit", crit, d.Stats["HitChance"])
 	}
-	mult := rules.Number("linked_factor", p.Damage[level], crit, bonus)
+	mult := rules.Number("linked_factor", coefficient, crit, bonus)
 	s := map[string]float64{"HitChance": d.Stats["HitChance"], "CritChance": crit, "CritBonus": bonus, "SupportLevel": float64(level)}
 	for _, element := range damageElements {
 		mods := d.Mods.Resolve("Damage", childScope(a, strings.ToLower(element)))

@@ -1,8 +1,11 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "99",
+  "formula": "100",
   "cases": [
+    {"gem":"SkillGemWolfPounce","quality":0,"expected":{"Group1Strikes":1,"Group1ImpactDPS":2.7},"inputs":{"rotationSeconds":2}},
+    {"gem":"SkillGemBladePlunge","quality":0,"expected":{"Group1BladePlungePlayerStrikes":6,"Group1BladePlungePlayerDPS":1.81125}},
+    {"gem":"SkillGemBlueflameBracersChargedflame","quality":0,"expected":{"Group1Strikes":16,"Group1ImpactDPS":80.224},"inputs":{"shockChance":0}},
     {"gem":"SkillGemCorpseCloud","quality":0,"expected":{"FullDPS":4,"Group1GasClouds":1},"inputs":{"chainImpactOffset":2.24}},
     {"gem":"SkillGemWolfPounce","quality":0,"expected":{"PredatorMarks":2,"PredatorCapPct":45,"PredatorDamageTakenPct":3}},
     {"gem":"SkillGemWolfPounce","quality":20,"expected":{"PredatorMarks":2,"PredatorCapPct":60,"PredatorDamageTakenPct":60},"inputs":{"predatorAllies":25}},

@@ -99,7 +99,13 @@ func (a *actionSeries) partAmounts(p clientmeta.Part, origin string) map[string]
 	}
 	for _, element := range damageElements {
 		key := suffix + strings.ToLower(element) + "_damage"
-		v[element] = (p.Value(a.level, origin+"_minimum"+key) + p.Value(a.level, origin+"_maximum"+key)) / 2 * mult
+		lo, hi := p.Value(a.level, origin+"_minimum"+key), p.Value(a.level, origin+"_maximum"+key)
+		if a.kind == "chargedflame" {
+			lo, hi = attackBounds(lo, hi, p.Damage[a.level])
+			v[element] = (lo + hi) / 2
+			continue
+		}
+		v[element] = (lo + hi) / 2 * mult
 	}
 	base := v["Physical"]
 	for _, element := range damageElements[1:] {
