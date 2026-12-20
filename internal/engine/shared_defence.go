@@ -80,6 +80,7 @@ func (f *fight) receiveDefence() {
 	f.mana.current, f.life.current = p.mana, max(0, p.life-1)
 	if p.life > 0 && d.hits > hits {
 		f.returnThorns()
+		f.resolveRetaliation(s["Armour"])
 		f.fromIncoming(max(0, shield-p.shield))
 	}
 	if p.life <= 0 {

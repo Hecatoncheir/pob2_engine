@@ -22,7 +22,7 @@ type ragingSpirits struct {
 	replace          bool
 	replaced         int
 	radius, extra    float64
-	windows          witherWindow
+	windows          timedStacks
 	casts            map[*damageGroup]ragingCast
 	hit              *damageGroup
 	summoned         float64

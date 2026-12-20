@@ -169,7 +169,7 @@ func (c *eventTest) wither() []float64 {
 	var now float64
 	var limit int
 	c.read(&times, &now, &limit)
-	var w witherWindow
+	var w timedStacks
 	for _, at := range times {
 		if at <= now {
 			w.apply(at/1000, c.rite.value("active_skill_withered_base_duration_ms")/1000, limit)

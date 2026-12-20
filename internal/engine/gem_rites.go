@@ -95,6 +95,9 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	thefts                      []*gemTrigger
+	grounding                   *childAttack
+	resolves                    []*deadlyResolve
 	raging                      *ragingSpirits
 	orders                      orderState
 	khatal                      khatalClock
@@ -141,7 +144,7 @@ type gemTimeline struct {
 	outside     bool
 	barrage     barrageBuff
 	power, life sigilState
-	wither      witherWindow
+	wither      timedStacks
 }
 
 func (t *gemTimeline) setup(m build.Model, s map[string]float64) {
@@ -307,13 +310,13 @@ func (t *gemTimeline) spellFactor(g *damageGroup, now float64) float64 {
 
 // Сначала учитываем время жизни старых эффектов, затем освобождаем
 // места. Продление на пределе заменяет самый ранний срок окончания.
-type witherWindow struct {
+type timedStacks struct {
 	ends       []float64
 	last, area float64
 	peak       int
 }
 
-func (w *witherWindow) advance(now float64) {
+func (w *timedStacks) advance(now float64) {
 	for _, end := range w.ends {
 		w.area += max(0, min(now, end)-w.last)
 	}
@@ -321,7 +324,7 @@ func (w *witherWindow) advance(now float64) {
 	w.ends = slices.DeleteFunc(w.ends, func(end float64) bool { return end <= now+timeEpsilon })
 }
 
-func (w *witherWindow) apply(now, duration float64, limit int) {
+func (w *timedStacks) apply(now, duration float64, limit int) {
 	w.advance(now)
 	if duration <= 0 || limit <= 0 {
 		return

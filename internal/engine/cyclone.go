@@ -183,6 +183,7 @@ func (f *fight) cycloneStep(g *damageGroup) {
 		f.until(min(f.seconds, f.now+max(cast, v.endSeconds)))
 		return
 	}
+	g.channelResolve(f.now, end-f.now)
 	f.spinCyclone(g, end, cast)
 	if f.now+timeEpsilon >= v.until {
 		v.active = false

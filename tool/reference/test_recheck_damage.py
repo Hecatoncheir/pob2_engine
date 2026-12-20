@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-from recheck_damage import explain, frenzy, hidden, scenario
+from recheck_damage import einhar, explain, frenzy, hidden, scenario
 
 
 class DamageReviewTest(unittest.TestCase):
@@ -39,4 +39,12 @@ class DamageReviewTest(unittest.TestCase):
         report.return_value = (zero, [])
         with self.assertRaises(ValueError):
             frenzy(None, ET.fromstring("<Config><ConfigSet/></Config>"))
+        self.assertEqual(report.call_count, 2)
+
+    @patch("recheck_damage.report")
+    def test_einhar_must_restore_damage_at_threshold(self, report):
+        report.return_value = ({"FullDPS": 0, "EinharDamageBlocked": 1}, [])
+        doc = ET.fromstring("<Build><Skill><Gem/><Gem/></Skill><Config><ConfigSet/></Config></Build>")
+        with self.assertRaises(ValueError):
+            einhar(None, doc, {"FullDPS": "10"})
         self.assertEqual(report.call_count, 2)

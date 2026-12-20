@@ -56,7 +56,9 @@ func (a supportAction) eventSlot(gems []build.Gem, slot int) bool {
 		flat("CannotFreeze")(a, 1)
 	case crystals:
 		flat("CannotBleed")(a, 1)
-	case flareTwo, currentChain, stormfire, beheadOne, behead, tempo, nova:
+	case einhar:
+		a.restrictEinhar()
+	case flareTwo, currentChain, stormfire, beheadOne, behead, tempo, nova, deadlyResolveID, groundingRodID:
 	default:
 		if !a.linkedSlot(chains[0].Root.ID) {
 			return false
@@ -98,7 +100,11 @@ func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *
 	c := clientmeta.Actions(support.ID)[0]
 	v := &gemTrigger{id: c.Root.ID, part: c.Root.Parts[0], level: support.Level}
 	switch v.id {
-	case malice, stormfire, beheadOne, behead, tempo:
+	case groundingRodID, deadlyResolveID:
+		level := cmp.Or(int(g.damage.Stats["EffectiveGemLevel"]), gems[0].Level)
+		p.fight.prepareReaction(m, r, g, c, level, mod.Source)
+		return
+	case malice, stormfire, beheadOne, behead, einhar, tempo:
 	default:
 		a, ok := linkedEventAction(c, clientmeta.HasTag(g.id, "Attack"))
 		level := cmp.Or(int(g.damage.Stats["EffectiveGemLevel"]), gems[0].Level)
@@ -277,6 +283,7 @@ func (t *targetStates) setup(m build.Model) {
 }
 
 func (f *fight) consumeGemStates(g *damageGroup) {
+	f.groundingBeam(g)
 	if g.bloodOnHit > 0 {
 		f.applyBloodBeam(g)
 	} else if f.gems.blood > 0 {
@@ -284,7 +291,7 @@ func (f *fight) consumeGemStates(g *damageGroup) {
 	}
 	for _, v := range g.events {
 		switch v.id {
-		case beheadOne, behead:
+		case beheadOne, behead, einhar:
 			v.startStealing(f, g)
 		case riftTrigger, pillarTrigger:
 			f.consumeNearby(g, v)

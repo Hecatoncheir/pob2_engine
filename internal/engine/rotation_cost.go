@@ -179,6 +179,7 @@ func (f *fight) advanceResources(now float64) {
 	f.gems.elements.decay(f.gems.stats, f.now, now)
 	f.advanceDarkness(now)
 	f.gems.offeringHits(now)
+	f.gems.advanceResolve(now)
 	f.passiveAdvance(now)
 	f.agony.advance(now)
 	f.arena.advance(now)

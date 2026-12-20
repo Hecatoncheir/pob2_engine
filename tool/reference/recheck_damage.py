@@ -50,6 +50,20 @@ def infusion(client, doc, old, ice):
     return "Урон Вестника льда сохранён. У Вестника крови усилено кровотечение с 16 до 20"
 
 
+def einhar(client, doc, old):
+    support = doc.find(".//Skill").findall("Gem")[-1]
+    expected = float(old["FullDPS"])
+    for life, enabled, dps in [(351, "true", 0), (350, "true", expected), (351, "false", expected)]:
+        support.set("enabled", enabled)
+        with_conditions(doc, {"enemyMaxLife": 1000, "enemyCurrentLife": life})
+        stats, issues = report(client, doc)
+        if issues or not math.isclose(stats["FullDPS"], dps, abs_tol=1e-8):
+            raise ValueError(("Ритуал Эйнара", life, enabled, stats.get("FullDPS"), issues))
+        if bool(stats.get("EinharDamageBlocked")) != (dps == 0):
+            raise ValueError(("Ритуал Эйнара, условие малого здоровья", life, enabled))
+    return "На 351 из 1000 здоровья урона нет. При 350 или без поддержки прежний урон восстановлен"
+
+
 def explain(client, folder, old, rows):
     key = old["ID"]
     row = rows.get(key)
@@ -57,6 +71,8 @@ def explain(client, folder, old, rows):
         return None
     if row["Результат"] == "служебная запись" and old["Камень"].startswith("[DNT") and row["Коды"] == "unavailable":
         return hidden(client, scenario(folder, row))
+    if key == "Metadata/Items/Gems/SupportGemEinharsBeastrite" and old["Умение"] == row["Умение"]:
+        return einhar(client, scenario(folder, row), old)
     if key == "Metadata/Items/Gems/SkillGemEviscerate":
         return frenzy(client, scenario(folder, row))
     if key == "Metadata/Items/Gems/SupportGemInfusion" and old["Умение"].endswith("/SkillGemHeraldOfIce"):

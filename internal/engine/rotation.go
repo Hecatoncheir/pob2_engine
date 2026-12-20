@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	grounding                       *childAttack
+	resolve                         *deadlyResolve
 	dash                            dashState
 	world                           *worldcutter
 	mountedStun                     float64

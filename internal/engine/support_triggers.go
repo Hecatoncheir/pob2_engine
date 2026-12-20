@@ -275,14 +275,14 @@ func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDam
 	}
 	gain[4] += g.magic.mantra + f.flameGain(g)
 	gain[3] += g.magic.lightning + f.gems.magic.voltaic.at(f.now)
-	if g.magic.fire == 0 && spell == 0 && gain == [5]float64{} {
-		return d
-	}
-	attack := d.Stats["AttackDamagePct"] > 0
-	if !attack {
+	if d.Stats["AttackDamagePct"] <= 0 {
 		gain[2] = 0
 	}
 	gain[2] += g.magic.fire
+	f.applyStolen(&gain)
+	if spell == 0 && gain == [5]float64{} {
+		return d
+	}
 	if !clientmeta.HasTag(g.id, "Spell") {
 		spell = 0
 	}

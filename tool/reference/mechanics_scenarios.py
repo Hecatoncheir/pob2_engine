@@ -49,6 +49,67 @@ def runes(cases, prefix, cost):
            ConductiveRuneDetonationSeconds=.2, **{hit+"FirstHitSeconds": 1.5})
 
 
+def grounding_rod(cases):
+    label = "Group1TriggeredLightningBurstPlayer"
+
+    def run(beam="Arc", enabled=True, **inputs):
+        doc = cases.build("SupportGemGroundingRod", beam)
+        skill = doc.find(".//Skill")
+        if not enabled:
+            skill.remove(skill[-1])
+        skill.append(cases.build("SupportGemElectrocute").find(".//Skill")[-1])
+        doc.find(".//Item[@id='1']").text += "\nAdds 11 to 22 Lightning Damage to Attacks"
+        cfg = dict(electrocutionThreshold=1, hitChance=100, critChance=0, enemyArmour=0)
+        return cases.evaluate(doc, **(cfg | inputs))
+
+    burst = run()
+    expect("Разряд в стержень", burst, GroundingRodsApplied=2,
+           **{label+"Triggers": 5, label+"Cooldown": .3, label+"Average": 18.615})
+    without = run(enabled=False)
+    expect("Урон вспышек", burst, FullDPS=without["FullDPS"] + burst[label+"DPS"])
+    expect("Без разряда", run(None), **{label+"Triggers": 0})
+    expect("Нет электризации", run(electrocutionThreshold=100000), **{label+"Triggers": 0})
+    expect("Электризация израсходована", run(electrocuteConsumeRate=10), **{label+"Triggers": 0})
+
+
+def deadly_resolve(cases):
+    label = "Group1TriggeredDeadlyResolvePlayer"
+
+    def run(armour=0, **inputs):
+        doc = cases.build("SupportGemDeadlyResolve")
+        if armour:
+            doc.find(".//Item[@id='1']").text += f"\n+{armour} to Armour"
+        cfg = dict(physicalHit=10, incomingInterval=.5, hitChance=100, critChance=0, enemyArmour=0)
+        return cases.evaluate(doc, **(cfg | inputs))
+
+    expect("Без входящих ударов", cases.evaluate(cases.build("SupportGemDeadlyResolve")),
+           DeadlyResolvePeakStages=3, **{label+"Triggers": 0})
+    expect("Без брони", run(), DeadlyResolveStagesGained=10, DeadlyResolveStagesSpent=10,
+           **{label+"Average": 179.55, label+"FirstHitSeconds": 1, label+"Cooldown": .3})
+    expect("Броня", run(1100), DeadlyResolveArmourMorePct=100, **{label+"Average": 359.1})
+    expect("Предел", run(5000), DeadlyResolveArmourMorePct=200, **{label+"Average": 538.65})
+    expect("Дальность", run(enemyDistance=3.1), **{label+"Triggers": 10, label+"Strikes": 0})
+    expect("Промах", run(hitChance=0), **{label+"DPS": 0})
+    expect("Редкие удары", run(incomingInterval=5), DeadlyResolvePeakStages=3, **{label+"Triggers": 2})
+
+
+def stolen_modifiers(cases):
+    def run(name, **kwargs):
+        doc = cases.build("SupportGem" + name)
+        cfg = dict(hitChance=100, critChance=0, enemyMaxLife=1000, enemyCurrentLife=350)
+        return cases.evaluate(doc, **(cfg | kwargs))
+
+    for name, duration, count in [("Behead", 30, 1), ("BeheadTwo", 20, 2), ("EinharsBeastrite", 300, 2)]:
+        base = run(name)
+        expect(name, base, BeheadActiveModifiers=0, BeheadDurationSeconds=duration, BeheadModifiersPerKill=count)
+        choice = dict(stolenFire=True, stolenChaos=count == 2)
+        active = run(name, rareKillsPerSecond=1, **choice)
+        increases(name, "FullDPS", base, active)
+        expect("Без повторного сложения", active, BeheadActiveModifiers=count)
+        expect("До убийства", run(name, rareKillsPerSecond=.01, **choice), FullDPS=base["FullDPS"])
+    expect("Цель выше порога", run("EinharsBeastrite", enemyCurrentLife=351), FullDPS=0, EinharDamageBlocked=1)
+
+
 def combat_supports(cases):
     for name, count, duration in [("Behead", 1, 30), ("BeheadTwo", 2, 20)]:
         for seconds, chance, expected in [(10, 0, 0), (10, 100, 9*count), (40, 100, duration*count)]:
@@ -293,6 +354,9 @@ def main(engine, folder):
         runes(cases, "SkillGem", 38)
         runes(cases, "SkillGemAscendancy", 19)
         combat_supports(cases)
+        grounding_rod(cases)
+        deadly_resolve(cases)
+        stolen_modifiers(cases)
         persistent_buffs(cases)
         siphon(cases)
         bastion(cases)

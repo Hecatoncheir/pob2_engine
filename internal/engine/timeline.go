@@ -336,6 +336,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 	f.exertSquire(g)
 	f.applyGift(g, cast)
 	f.raiseChannelShield(g, cast)
+	g.channelResolve(f.now, cast)
 	f.shiftAction(g)
 	f.consumeAmmo(g)
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
@@ -700,11 +701,7 @@ func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
 }
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
-	for _, v := range g.events {
-		if v.id == behead || v.id == beheadOne {
-			s["BeheadActiveModifiers"] += v.stealCount(seconds)
-		}
-	}
+	g.reportTheft(s, seconds)
 	if g.actor != nil {
 		g.rate = g.weight / seconds
 		return
@@ -728,6 +725,11 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	}
 	g.reportGrenade(s, prefix, seconds)
 	g.reportActions(s, prefix, seconds)
+	g.reportUses(s, prefix)
+	g.finishEvents(s, prefix, seconds)
+}
+
+func (g *damageGroup) reportUses(s map[string]float64, prefix string) {
 	if g.damage.Stats["SocketedTrap"] > 0 {
 		s[prefix+"SocketedTrapUses"] += g.uses
 	} else {
@@ -747,7 +749,7 @@ func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	if g.strikes > g.uses && g.damage.Stats["SequencePart"] == 0 {
 		s["RepeatedStrikes"] += g.strikes - g.uses
 	}
-	g.finishEvents(s, prefix, seconds)
+
 }
 
 func (g *damageGroup) reportActions(s map[string]float64, prefix string, seconds float64) {
