@@ -98,7 +98,7 @@ func (p *defenceSeries) shareWithCompanion(hit float64, s map[string]float64) fl
 		if duration <= 0 {
 			duration = rules.Number("recoup_duration", 0)
 		}
-		p.recoup = append(p.recoup, recoupWindow{p.at + duration, amount / duration, "Life"})
+		p.conditionalRecoup(s, duration, amount, "Life")
 		s["RomiraRecoupCreated"] += amount
 	}
 	return hit - diverted

@@ -90,7 +90,7 @@ func (p *defenceSeries) oasisRecovery(s map[string]float64, hit float64) {
 	for _, pool := range []string{"Life", "Mana"} {
 		amount := hit * s["Oasis"+pool+"Pct"] / 100
 		d := s["RecoupSeconds"]
-		p.recoup = append(p.recoup, recoupWindow{p.at + d, amount / d, pool})
+		p.conditionalRecoup(s, d, amount, pool)
 		s["Oasis"+pool+"Scheduled"] += amount
 	}
 }

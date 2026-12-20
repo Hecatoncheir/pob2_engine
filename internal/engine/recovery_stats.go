@@ -179,9 +179,25 @@ func recoupStats(r *calculation.Result) {
 			active = true
 		}
 	}
+	shareLifeRecoup(r)
 	speed := r.Modifiers.Resolve("RecoupSpeed", nil).Increased
 	if active || speed > 0 {
 		s["RecoupSeconds"] = rules.Number("recoup_duration", speed)
+	}
+}
+
+func shareLifeRecoup(r *calculation.Result) {
+	if r.Modifiers.Resolve("LifeRecoupAlsoEnergyShield", nil).Base <= 0 {
+		return
+	}
+	s := r.Stats
+	s["LifeRecoupAlsoEnergyShield"] = 1
+	// Восполнение щита независимо от того, сколько здоровья недостаёт.
+	for _, kind := range []string{"", "Physical", "Elemental"} {
+		if life := s[kind+"LifeRecoupPct"]; life > 0 {
+			key := kind + "EnergyShieldRecoup"
+			s[key+"Pct"] = max(0, r.Modifiers.Resolve(key, nil).Base) + life
+		}
 	}
 }
 
@@ -189,14 +205,14 @@ func recoupStats(r *calculation.Result) {
 // Урон щиту тоже входит в полученный удар. Переданная тени часть исключена.
 func (p *defenceSeries) recoupHit(s map[string]float64, hit float64) {
 	duration := s["RecoupSeconds"]
-	if duration <= 0 && s["ShieldRecoupPerHit"]+s["DeflectedLifeRecoup"] > 0 {
+	if duration <= 0 && s["ShieldRecoupPerHit"]+s["DeflectedLifeRecoup"]+s["LifeRecoupPerPhysicalHit"] > 0 {
 		duration = rules.Number("recoup_duration", 0)
 	}
 	if duration <= 0 || s["EstimatedHitTaken"] <= 0 {
 		return
 	}
-	if v := s["DeflectedLifeRecoup"]; v > 0 {
-		p.recoup = append(p.recoup, recoupWindow{p.at + duration, v / duration, "Life"})
+	if v := s["DeflectedLifeRecoup"] + s["LifeRecoupPerPhysicalHit"]; v > 0 {
+		p.conditionalRecoup(s, duration, v, "Life")
 	}
 	if v := s["ShieldRecoupPerHit"]; v > 0 {
 		p.recoup = append(p.recoup, recoupWindow{p.at + duration, v / duration, "EnergyShield"})
@@ -209,6 +225,16 @@ func (p *defenceSeries) recoupHit(s map[string]float64, hit float64) {
 		if amount > 0 {
 			p.recoup = append(p.recoup, recoupWindow{p.at + duration, amount / (100 * duration), key})
 		}
+	}
+}
+
+// Временные эффекты создают собственные порции вне постоянных процентов.
+func (p *defenceSeries) conditionalRecoup(s map[string]float64, duration, amount float64, pool string) {
+	w := recoupWindow{p.at + duration, amount / duration, pool}
+	p.recoup = append(p.recoup, w)
+	if pool == "Life" && s["LifeRecoupAlsoEnergyShield"] > 0 {
+		w.pool = "EnergyShield"
+		p.recoup = append(p.recoup, w)
 	}
 }
 

@@ -667,6 +667,11 @@ bindings:
   - {group: support, key: "extraProjectiles", stat: "AdditionalProjectiles", kind: BASE, label: "Дополнительные снаряды"}
   - {group: support, key: "actionSpeedMore", stat: "Speed", kind: MORE, label: "Множитель скорости умения"}
   - {group: support, key: "terrainArrowChance", stat: "TerrainArrowChance", kind: INC, label: "Изменение шанса закрепления стрелы на поверхности"}
+  - {group: property, key: "temporary minion skills have +# to limit of minions summoned", stat: "TemporaryMinionLimit", kind: BASE}
+  - {group: property, key: "+# to limit of minions summoned by temporary minion skills", stat: "TemporaryMinionLimit", kind: BASE}
+  - {group: property, key: "+# к лимиту приспешников, призываемых умениями временных приспешников", stat: "TemporaryMinionLimit", kind: BASE}
+  - {group: property, key: "#% полученного урона восполняется в виде здоровья", stat: "LifeRecoup", kind: BASE}
+  - {group: property, key: "#% of damage taken recouped as energy shield", stat: "EnergyShieldRecoup", kind: BASE}
   - {group: property, key: "#% of damage taken recouped as life", stat: "LifeRecoup", kind: BASE}
   - {group: property, key: "#% of damage taken recouped as mana", stat: "ManaRecoup", kind: BASE}
   - {group: property, key: "#% of damage taken recouped as life, mana and energy shield", stat: "LifeRecoup ManaRecoup EnergyShieldRecoup", kind: BASE}

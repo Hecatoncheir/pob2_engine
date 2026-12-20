@@ -208,11 +208,21 @@ func (e *equipment) applyRunes() string {
 		e.level = max(e.level, effect.entry.Level)
 		key := fmt.Sprintf("rune.%d", i+1)
 		appendRune(&e.mods, effect.mods, key)
-		appendRune(&e.local, effect.defence, key)
+		e.addRuneDefence(effect.defence, key)
 		appendRune(&s.weapon, effect.weapon, key)
 		s.selected[i] = effect.entry.ID
 	}
 	return ""
+}
+
+// Общий множитель руны усиливает только имеющиеся на предмете виды защиты.
+func (e *equipment) addRuneDefence(mods modifier.List, source string) {
+	for i, key := range []string{"Armour", "Evasion", "EnergyShield"} {
+		value := mods.Resolve(key, nil)
+		if value.Known && (e.definition.Defence[i] > 0 || e.local.Resolve(key, nil).Base > 0) {
+			e.local.Add(key, modifier.Increase, value.Increased, source)
+		}
+	}
 }
 
 func appendRune(dst *modifier.List, mods modifier.List, source string) {

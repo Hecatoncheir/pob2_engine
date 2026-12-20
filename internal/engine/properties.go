@@ -56,6 +56,8 @@ func parsePercentage(line, source string, custom bool) modifier.List {
 // Формулировки stat_descriptions.csd (27491293). В названии UniquePoisonOnCrit1
 // сохранилось старое условие. Фактический параметр — poison_on_ambushing_hit.
 var fixedEquipment = map[string]string{
+	"damage taken recouped as life is also recouped as energy shield": "LifeRecoupAlsoEnergyShield",
+	"восполняемый в виде здоровья получаемый урон также восполняется в виде энергетического щита": "LifeRecoupAlsoEnergyShield",
 	"life leech effects are not removed when unreserved life is filled":                        "RetainLifeLeech",
 	"ambushing hits inflict poison":                                                            "AmbushPoison",
 	"every 4 seconds, recover 4 life for every 0.5 life recovery per second from regeneration": "PeriodicLifeFromRegen",

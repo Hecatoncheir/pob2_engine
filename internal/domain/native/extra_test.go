@@ -67,7 +67,7 @@ func TestBonusCoverage(t *testing.T) {
 			}
 		}
 	}
-	if main != (bonusCoverage{2436, 1843, 285}) || asc != (bonusCoverage{180, 135, 26}) || overrides != (bonusCoverage{99, 72, 13}) {
+	if main != (bonusCoverage{2437, 1844, 284}) || asc != (bonusCoverage{180, 135, 26}) || overrides != (bonusCoverage{99, 72, 13}) {
 		t.Errorf("Изменилось покрытие свойств дерева GGG %s", tree.Version)
 	}
 	t.Logf("Основное дерево %+v, восхождения %+v, замены %+v", main, asc, overrides)
@@ -98,5 +98,17 @@ func TestMinionPower(t *testing.T) {
 	i := slices.IndexFunc(all, func(v Impact) bool { return v.ID == 3823 })
 	if i < 0 || all[i].Value != 20 {
 		t.Fatal("Не учтена замена пассива Ведьмы")
+	}
+}
+
+func TestTemporaryMinionLimitOnce(t *testing.T) {
+	tree, err := official()
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := Node{Position: 47420, passive: tree.Nodes[47420].passive}
+	mods := n.effects(nil)
+	if mods.Resolve("TemporaryMinionLimit", nil).Base != 2 || mods.Resolve("MinionDuration", nil).Increased != 20 {
+		t.Fatal("Предел и длительность от узла должны учитываться один раз", mods)
 	}
 }
