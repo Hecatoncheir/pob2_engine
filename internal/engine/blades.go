@@ -15,6 +15,7 @@ import (
 const shadowAssault = "ShadowAssaultPlayer"
 
 type bladeSeries struct {
+	dies                                                               bool
 	parts                                                              native.HitParts
 	hands                                                              []native.SkillDamage
 	ambush                                                             []native.SkillDamage
@@ -126,7 +127,9 @@ func (b *bladeSeries) initShades(m build.Model, d native.SkillDamage, a *attackS
 	if protected {
 		s["ShadesProtected"] = 1
 	} else {
-		b.lifetime = min(b.lifetime, configured(m, "shadeLifetime", math.Inf(1)))
+		death := configured(m, "shadeLifetime", math.Inf(1))
+		b.dies = death > 0 && death < b.lifetime
+		b.lifetime = min(b.lifetime, death)
 	}
 	if !math.IsInf(b.lifetime, 1) {
 		s["ShadeDuration"] = b.lifetime
@@ -242,6 +245,7 @@ func (b *bladeSeries) shadowStep(f *fight, g *damageGroup, hands []native.SkillD
 	b.hit(f, g, hands, factor*g.series.ratio)
 	g.armour.final = false
 	b.spawn(f.now)
+	b.watchShade(f, g)
 	f.shadeCreated()
 	hands = shadeHands(hands)
 	for range b.expiry {

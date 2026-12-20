@@ -245,6 +245,7 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 	f.until(min(f.seconds, end))
 	if paid && !f.dead {
 		g.uses++
+		f.completedSupports(g)
 		for range extra + 1 {
 			f.place(g)
 		}
@@ -965,16 +966,7 @@ func (f *fight) planStrikes(g *damageGroup, cast float64) {
 
 func (f *fight) afterStrike(g *damageGroup, prior, factor, bleedChance, ignited float64) {
 	if g.automatic {
-		if f.gems.burns.exclusive && !g.minion && g.damage.IgniteBase() > 0 {
-			f.igniteEvent(g, prior)
-		}
-		f.runeContact(g)
-		frozen := f.frost.hit(g.damage, f.now, f.seconds)
-		if frozen {
-			f.charges.frozen(f.now)
-			f.chargedGround(f.now)
-		}
-		f.hitWindows(g, prior, frozen)
+		f.automaticHit(g, prior, bleedChance, ignited)
 	} else {
 		f.burstFireball(g, factor)
 		electricBefore := f.hazards.electric.count

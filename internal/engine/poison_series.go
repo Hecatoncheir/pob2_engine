@@ -102,6 +102,7 @@ func (f *fight) poisonHit(g *damageGroup) {
 	p.advance(f.now)
 	if g.gas != nil {
 		p.throw(g)
+		f.startVipers(g)
 	}
 	if g.burst != nil {
 		p.add(g, *g.burst, min(1, g.damage.ExpectedHits()))

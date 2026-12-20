@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "100"
+const formulaVersion = "101"
 
 const gemFormat = 2
 

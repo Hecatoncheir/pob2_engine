@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "100",
+  "formula": "101",
   "class": "Witch",
   "level": 90,
   "conditions": {"campaignSpirit": "100", "critChance": "100", "enemyAilmentThreshold": "94", "enemyPower": "20", "rotationSeconds": "8"},

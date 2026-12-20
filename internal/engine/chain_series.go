@@ -274,6 +274,11 @@ func (p *rotationPlan) planSequence(ctx context.Context, c *Calculator, m build.
 
 func (p *rotationPlan) registerSequence(g *damageGroup, a *actionSeries, r *calculation.Result) {
 	g.sequence = a
+	for _, hit := range a.hits {
+		if hit.automatic && hit.grantedAttack && !hit.minion {
+			hit.triggerSource = g
+		}
+	}
 	v := &p.fight.chainState
 	v.capacity, v.regen = r.Stats["MaxRunicWard"], r.Stats["RunicWardRegen"]
 	v.ward = v.capacity

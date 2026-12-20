@@ -102,6 +102,7 @@ func (a *actionSeries) channelBlades(f *fight, cast float64) {
 	}
 	a.owner.uses++
 	f.fromCast(a.owner)
+	f.completedSupports(a.owner)
 	a.attack(f, 0, f.now, 1)
 	a.plantBlades(f)
 	a.stanceArea(f, release)

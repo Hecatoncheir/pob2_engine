@@ -65,6 +65,7 @@ func (f *fight) createCloud(g *damageGroup, h linkedHit, weight float64) {
 	p := f.poison
 	p.advance(f.now)
 	p.clouds = append(p.clouds, gasCloud{owner: g, trap: &h, start: f.now, end: c.until, dps: cloudDamage(g, h), weight: weight})
+	f.startVipers(g)
 }
 
 // Один детонатор забирает только облака, существовавшие до этого события.

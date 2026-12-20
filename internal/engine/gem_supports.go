@@ -19,6 +19,11 @@ const (
 	malice       = "SupportSevirasMalicePlayer"
 )
 
+func (g *damageGroup) triggerLevel(base int) int {
+	s := g.damage.Stats
+	return cmp.Or(int(s["LinkedLevel"]), int(s["EffectiveGemLevel"]), int(s["ChainLevel"]), base)
+}
+
 type gemTrigger struct {
 	hitEventState
 	linked *gemCascade
@@ -38,6 +43,11 @@ func (a supportAction) eventSlot(gems []build.Gem, slot int) bool {
 		return false
 	}
 	switch chains[0].Root.ID {
+	case soleraiSupport:
+		flat("CannotIgnite")(a, 1)
+	case viperSupport, shadeSupport:
+		flat("OriginSlot")(a, float64(slot))
+		return true
 	case "SupportKnockbackWavePlayer":
 		return a.windWave(chains[0])
 	case battershout:
@@ -91,7 +101,7 @@ func linkedEventAction(c clientmeta.Chain, attack bool) (clientmeta.Action, bool
 }
 
 func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *damageGroup, mod modifier.Modifier, storms bool) {
-	if storms || g.minion || g.automatic || g.link != nil {
+	if storms || g.minion || g.automatic {
 		warn(r, mod.Source, "Это срабатывание поддерживается только в обычной ротации самостоятельно применяемых умений.")
 		return
 	}
@@ -100,14 +110,17 @@ func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *
 	c := clientmeta.Actions(support.ID)[0]
 	v := &gemTrigger{id: c.Root.ID, part: c.Root.Parts[0], level: support.Level}
 	switch v.id {
+	case soleraiSupport:
+		p.fight.prepareSun(m, r, g, c, mod.Source)
+		return
 	case groundingRodID, deadlyResolveID:
-		level := cmp.Or(int(g.damage.Stats["EffectiveGemLevel"]), gems[0].Level)
+		level := g.triggerLevel(gems[0].Level)
 		p.fight.prepareReaction(m, r, g, c, level, mod.Source)
 		return
 	case malice, stormfire, beheadOne, behead, einhar, tempo:
 	default:
 		a, ok := linkedEventAction(c, clientmeta.HasTag(g.id, "Attack"))
-		level := cmp.Or(int(g.damage.Stats["EffectiveGemLevel"]), gems[0].Level)
+		level := g.triggerLevel(gems[0].Level)
 		if !ok || !v.prepareHit(g, a, level) {
 			warn(r, mod.Source, "В данных GGG нет параметров срабатывания этого уровня.")
 			return
@@ -289,10 +302,12 @@ func (f *fight) consumeGemStates(g *damageGroup) {
 	} else if f.gems.blood > 0 {
 		f.spendCorruptedBlood(g)
 	}
-	for _, v := range g.events {
+	for _, v := range g.triggerGroup().events {
 		switch v.id {
 		case beheadOne, behead, einhar:
 			v.startStealing(f, g)
+		case soleraiSupport:
+			f.consumeForSun(g, v)
 		case riftTrigger, pillarTrigger:
 			f.consumeNearby(g, v)
 		case nova, crystals:
@@ -339,7 +354,7 @@ func (f *fight) useAilments(v *gemTrigger, damage float64) {
 // Свойство hits_cannot_consume_corrupted_blood действует только на
 // усиленные удары. Потеря здоровья от расхода не создаёт ещё одно попадание.
 func (f *fight) spendCorruptedBlood(g *damageGroup) {
-	for _, v := range g.events {
+	for _, v := range g.triggerGroup().events {
 		if v.id == malice {
 			return
 		}
@@ -426,7 +441,7 @@ func (f *fight) fireElectricEvents(g *damageGroup, shocked, electrocuted bool, d
 	if !shocked && !electrocuted {
 		return
 	}
-	for _, v := range g.events {
+	for _, v := range g.triggerGroup().events {
 		f.electricEvent(v, shocked, duration)
 	}
 }

@@ -92,7 +92,7 @@ func (f *fight) morriganFactor(g *damageGroup) float64 {
 	if f.frost.until <= f.now+timeEpsilon && (!f.gems.initialFreeze || f.usedInitialFreeze) {
 		return 1
 	}
-	for _, v := range g.events {
+	for _, v := range g.triggerGroup().events {
 		if v.id != morrigan || v.credit.take(g.damage.ExpectedHits()) < 1 {
 			continue
 		}

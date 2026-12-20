@@ -382,8 +382,17 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 		g.support.guarantee(d)
 		d = guaranteedHit(d)
 	}
+	original := g.damage
+	g.damage = d
+	if factor := f.morriganFactor(g); factor != 1 {
+		d = d.Scaled(factor)
+	}
+	g.damage = d
+	f.consumeGemStates(g)
+	g.damage = original
 	f.impale(g, &d, act.Parts[index], h)
 	f.arenaHit(g, d, 0, 0, weight)
+	electricBefore := f.hazards.electric.count
 	electricUses := 1 + f.hazards.rareUses + int(d.Mods.Resolve("ExtraElectrocuteUses", nil).Base)
 	f.electricHit(g, d, g.damage.Stats["ElectrocuteMultiplier"], electricUses)
 	a.addStrike(d, weight)
@@ -393,13 +402,14 @@ func (f *fight) strikePart(g *damageGroup, h linkedHit, act clientmeta.Action, i
 	}
 	g.strikes += weight
 	g.weight += weight
-	original := g.damage
 	g.damage = d
 	before := f.frost.count
 	prior := f.stack(g)
+	f.recordBurn(d, prior)
 	f.igniteExposure(d, prior)
 	f.drain(g, d)
 	f.direct(g, prior)
+	f.observeGemStates(g, prior, f.hazards.electric.count > electricBefore)
 	f.childHits(g, ignited, 0)
 	if f.frost.count > before {
 		f.onFreeze(d)

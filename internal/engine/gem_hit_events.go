@@ -96,7 +96,7 @@ func (g *damageGroup) stormfireDamage(ignite, seconds float64) float64 {
 	if ignite <= 0 || seconds <= 0 {
 		return 0
 	}
-	for _, v := range g.events {
+	for _, v := range g.triggerGroup().events {
 		if v.id == stormfire {
 			return ignite * v.value("support_stormfire_targets_shocked_by_this_take_%_of_damage_from_ignite_as_lightning_damage") / 100 * v.shockTime / seconds
 		}

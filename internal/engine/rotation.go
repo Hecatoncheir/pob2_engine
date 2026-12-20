@@ -17,6 +17,9 @@ import (
 )
 
 type damageGroup struct {
+	vipers                          *viperBites
+	shadeBlast                      *childAttack
+	triggerSource                   *damageGroup
 	hand                            *handEffects
 	grounding                       *childAttack
 	resolve                         *deadlyResolve
@@ -956,7 +959,7 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 }
 
 func (g *damageGroup) applyBurnBonus(p *native.Contribution, s map[string]float64) {
-	if g.burnHistory != nil && g.burnHistory.exclusive && s["RotationSeconds"] > 0 {
+	if g.burnHistory != nil && (g.burnHistory.exclusive || g.burnHistory.timed) && s["RotationSeconds"] > 0 {
 		p.Ignite = g.burnDamage / s["RotationSeconds"]
 		s[fmt.Sprintf("Group%dAppliedIgniteDPS", g.index)] = p.Ignite
 		return

@@ -123,7 +123,7 @@ func pillarPart(g *damageGroup, a clientmeta.Action, i, level int) *damageGroup 
 		return v.Stat == "Damage.attack" && g.series != nil && strings.HasSuffix(v.Source, "."+g.series.id)
 	})
 	d = partDamage(d, a, level)
-	return &damageGroup{index: g.index, id: g.id, automatic: true, grantedAttack: true, damage: d, bladeBeam: i > 0}
+	return &damageGroup{index: g.index, id: g.id, automatic: true, grantedAttack: true, damage: d, bladeBeam: i > 0, triggerSource: g}
 }
 
 func (v *bladeSource) electric(m build.Model, r *calculation.Result, a clientmeta.Action, level int) {

@@ -112,8 +112,14 @@ func childSupport(r *calculation.Result, gems []build.Gem, slot int, source stri
 
 func (p *rotationPlan) prepareChildren(m build.Model, r *calculation.Result, storms bool) {
 	for _, g := range p.groups {
+		if g.triggerSource != nil {
+			continue
+		}
 		for _, mod := range g.damage.Mods {
 			switch mod.Stat {
+			case "OriginSlot":
+				g.prepareOrigin(m, r, mod, storms)
+				p.fight.initialShades(g)
 			case "ChargeGiftSlot":
 				p.prepareChargeGift(m, r, g, mod, storms)
 			case "GemEventSlot":
@@ -288,7 +294,7 @@ func childScope(a clientmeta.Action, element string) modifier.Scope {
 }
 
 func (p *rotationPlan) finishChildren(r *calculation.Result) {
-	for _, g := range p.manual {
+	for _, g := range p.supportGroups() {
 		for _, v := range g.children {
 			hit := v.hit
 			v.report(r.Stats, g.index)

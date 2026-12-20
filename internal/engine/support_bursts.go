@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"math"
 	"slices"
 	"strings"
@@ -63,7 +62,7 @@ func (a supportAction) burstSlot(active, id string, slot int) bool {
 }
 
 func (p *rotationPlan) prepareBurst(m build.Model, r *calculation.Result, g *damageGroup, mod modifier.Modifier, storms bool) {
-	if storms || g.minion || g.automatic || g.link != nil {
+	if storms || g.minion || g.automatic {
 		warn(r, mod.Source, "Срабатывание этой поддержки доступно для самостоятельно применяемых умений.")
 		return
 	}
@@ -73,7 +72,7 @@ func (p *rotationPlan) prepareBurst(m build.Model, r *calculation.Result, g *dam
 		warn(r, mod.Source, "Не удалось сопоставить действие поддержки с таблицей клиента.")
 		return
 	}
-	level := cmp.Or(int(g.damage.Stats["EffectiveGemLevel"]), gems[0].Level)
+	level := g.triggerLevel(gems[0].Level)
 	part := a.Parts[0]
 	if len(part.Base) == 0 {
 		level = 1

@@ -5,21 +5,21 @@ import "github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 // Проверяем условие до того, как текущий удар сможет поджечь цель.
 // У самой атаки поддержки нет списка дочерних срабатываний.
 func (f *fight) burnBeforeHit(g *damageGroup) float64 {
-	if len(g.children) == 0 || !f.hazards.trackIgnition {
+	if len(g.triggerGroup().children) == 0 || !f.hazards.trackIgnition {
 		return 0
 	}
 	return f.hazards.ignition(f.now)
 }
 
 func (f *fight) childHits(g *damageGroup, ignited, bleedChance float64) {
-	if len(g.children) == 0 {
+	if len(g.triggerGroup().children) == 0 {
 		return
 	}
 	hits := g.damage.ExpectedHits()
-	if slam := g.support.slam; slam != nil {
+	if slam := g.triggerGroup().support.slam; slam != nil {
 		slam.place(f, hits)
 	}
-	for _, v := range g.children {
+	for _, v := range g.triggerGroup().children {
 		switch v.event {
 		case onManaCrit:
 			v.trigger(f, hits*g.damage.Stats["CritChance"]/100)
@@ -39,7 +39,7 @@ func (f *fight) childHits(g *damageGroup, ignited, bleedChance float64) {
 }
 
 func (f *fight) childArmour(g *damageGroup, event supportEvent) {
-	for _, v := range g.children {
+	for _, v := range g.triggerGroup().children {
 		if v.event == event {
 			v.trigger(f, 1)
 		}

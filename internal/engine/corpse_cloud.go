@@ -74,6 +74,7 @@ func (f *fight) createCorpseCloud(g *damageGroup) {
 	f.gems.add("CorpseCloudsConsumedCorpses", 1)
 	f.poison.advance(f.now)
 	f.poison.spawnGas(g, 1, g.gas.rate, 1)
+	f.startVipers(g)
 	if g.gas.burning {
 		f.explodeClouds()
 	}

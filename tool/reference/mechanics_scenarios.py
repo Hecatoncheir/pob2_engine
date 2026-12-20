@@ -494,7 +494,74 @@ def flame_triggers(cases):
         no_event(cases.evaluate(doc), "Group1Strikes", "FullDPS")
 
 
+def supported_action(cases, active, support, **inputs):
+    doc = cases.build("SkillGem" + active)
+    doc.find(".//Skill").append(cases.build("SupportGem" + support).find(".//Skill")[-1])
+    return cases.evaluate(doc, **inputs)
+
+
+def sequence_hits(cases):
+    cast = supported_action(cases, "WolfPounce", "StompingGround", travelFootsteps=3)
+    expect("Шаги броска", cast, Group1Uses=2, Group1StompingGroundShockwavePlayerTriggers=2,
+           Group1StompingGroundShockwavePlayerStrikes=6)
+    crit = supported_action(cases, "BladePlunge", "ManaFlare", critChance=100)
+    expect("Общая перезарядка", crit, Group1Uses=6, Group1Strikes=12,
+           Group1TriggeredManaFlareAttackPlayerTriggers=6, RotationManaSpent=140)
+    plain = supported_action(cases, "BladePlunge", "ManaFlare", critChance=0)
+    no_event(plain, "Group1TriggeredManaFlareAttackPlayerTriggers")
+    expect("Без критических ударов", plain, RotationManaSpent=crit["RotationManaSpent"])
+    paid = supported_action(cases, "BladePlunge", "ManaFlareTwo")
+    expect("При оплате с полной маной", paid, Group1TriggeredManaFlareTwoAttackPlayerTriggers=2,
+           Group1TriggeredManaFlareTwoAttackPlayerManaConsumed=425)
+    trap = supported_action(cases, "FreezingTrap", "DarktonguesReproach", enemyPinned=True)
+    expect("Пригвождение до попадания", trap, Group1TriggeredBoneSpirePlayerTriggers=1)
+    no_event(supported_action(cases, "FreezingTrap", "DarktonguesReproach"), "Group1TriggeredBoneSpirePlayerTriggers")
+    frozen = supported_action(cases, "FireTrap", "Frostfire", enemyFrozen=True, igniteChance=100)
+    expect("Поджог от ловушки", frozen, FrostfireConsumed=1)
+
+
+def automatic_actions(cases):
+    charge = "BlueflameBracersChargedflame"
+    nova = supported_action(cases, charge, "SevirasDevotion")
+    expect("Волна от разряда", nova, Group1Strikes=16, BloodNovaTriggers=3,
+           Group1TriggeredBloodNovaPlayerStrikes=3, BloodNovaLifeConsumed=815.15625)
+    no_event(supported_action(cases, charge, "SevirasDevotion", igniteChance=0),
+             "BloodNovaTriggers", "BloodNovaLifeConsumed")
+    cold = supported_action(cases, "BlueflameBracersFrostflame", "DarktonguesReproach", enemyPinned=True)
+    expect("Один расход на два попадания", cold, Group1Strikes=2, Group1TriggeredBoneSpirePlayerTriggers=1)
+    # Разряд поглощает поджог в момент его наложения. Огненная часть
+    # разряда может наложить свой поджог, повторный запуск ограничен перезарядкой.
+    nested = supported_action(cases, "BlueflameBracersFrostflame", "ElementalDischarge", rotationSeconds=2)
+    expect("Вложенный разряд", nested, Group2Strikes=1, DischargedAilments=1,
+           Group1TriggeredElementalDischargePlayerFireTriggers=1, Group1AppliedIgniteDPS=.6)
+    no_event(nested, "Group2AppliedIgniteDPS")
+    empty = supported_action(cases, "CorpseCloud", "ElementalDischarge", enemyShocked=True)
+    no_event(empty, "ElementalDischarges", "DischargedAilments")
+    burst = supported_action(cases, "CorpseCloud", "ElementalDischarge",
+                             enemyShocked=True, enemyFrozen=True, ignitedGround=True)
+    expect("Взрыв газа", burst, ElementalDischarges=1, DischargedAilments=2,
+           Group1TriggeredElementalDischargePlayerColdTriggers=1, Group1TriggeredElementalDischargePlayerLightningTriggers=1)
+
+
+def object_triggers(cases):
+    cloud = cases.build("SupportGemCloudOfVipers")
+    no_event(cases.evaluate(cloud, hitChance=0), "Group1CloudOfVipersAttackPlayerTriggers")
+    spell = supported_action(cases, "CorpseCloud", "CloudOfVipers")
+    expect("Облако от чар", spell, Group1CloudOfVipersSpellPlayerTriggers=6)
+    burnt = supported_action(cases, "CorpseCloud", "CloudOfVipers", ignitedGround=True)
+    no_event(burnt, "Group1CloudOfVipersSpellPlayerTriggers")
+    shadows = cases.build("SupportGemVolatileShades")
+    no_event(cases.evaluate(shadows, shadeLifetime=5), "Group1TriggeredVolatileShadesExplosionPlayerTriggers")
+    sun = cases.build("SupportGemSoleraisSpite")
+    no_event(cases.evaluate(sun, igniteChance=100), "SoleraiSuns", "IgniteDPS")
+    for gem in ("GasArrow", "GasGrenade", "PoisonTrap"):
+        expect(gem, supported_action(cases, gem, "CloudOfVipers"), ViperPeak=2)
+
+
 def event_quality(cases):
+    sequence_hits(cases)
+    automatic_actions(cases)
+    object_triggers(cases)
     conditional_attacks(cases)
     flame_triggers(cases)
     wolf_attacks(cases)

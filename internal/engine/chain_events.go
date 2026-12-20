@@ -22,6 +22,7 @@ func (f *fight) completeSequence(g *damageGroup, cast float64) {
 	}
 	g.uses++
 	f.fromCast(g)
+	f.completedSupports(g)
 	f.runSequence(g)
 	f.completeCry(g, 0)
 }
@@ -222,6 +223,7 @@ func (a *actionSeries) shade(f *fight) {
 	f.mirrorShade(a)
 	if a.death > 0 && a.death < a.duration {
 		a.attack(f, 0, f.now+a.death, 1)
+		a.owner.explodeShade(f, a.death)
 	}
 }
 

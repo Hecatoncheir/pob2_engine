@@ -74,9 +74,6 @@ func (b blueFlame) strike(f *fight, serial int, dps float64) {
 	b.hit.damage.Stats[b.effect+"Multiplier"] = mult
 	t.stats["BlueFlame"+b.effect+"Multiplier"] = mult
 	f.extraStrike(b.hit, 1)
-	if b.effect == "Electrocute" {
-		f.electricHit(b.hit, b.hit.damage, mult, 1+f.hazards.rareUses+int(b.hit.bonus("ExtraElectrocuteUses")))
-	}
 	if b.interval > 0 && f.now+b.interval < f.seconds {
 		f.queueAttack(scheduledAttack{at: f.now + b.interval, event: func(f *fight) { b.strike(f, serial, dps) }})
 	}

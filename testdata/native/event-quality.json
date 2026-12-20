@@ -1,8 +1,11 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "100",
+  "formula": "101",
   "cases": [
+    {"gem":"SupportGemCloudOfVipers","quality":0,"expected":{"ViperPeak":2,"ViperMovementSpeedPct":-30,"Group1CloudOfVipersAttackPlayerTriggers":14}},
+    {"gem":"SupportGemVolatileShades","quality":0,"expected":{"Group1TriggeredVolatileShadesExplosionPlayerTriggers":6},"inputs":{"shadeLifetime":0.3}},
+    {"gem":"SupportGemSoleraisSpite","quality":0,"expected":{"SoleraiIgniteConsumed":480,"SoleraiNearbyIgnites":3,"SoleraiSuns":1},"inputs":{"enemyIgnited":true,"igniteRemainingSeconds":6,"enemyIgniteDPS":100,"nearbyEnemies":3}},
     {"gem":"SkillGemWolfPounce","quality":0,"expected":{"Group1Strikes":1,"Group1ImpactDPS":2.7},"inputs":{"rotationSeconds":2}},
     {"gem":"SkillGemBladePlunge","quality":0,"expected":{"Group1BladePlungePlayerStrikes":6,"Group1BladePlungePlayerDPS":1.81125}},
     {"gem":"SkillGemBlueflameBracersChargedflame","quality":0,"expected":{"Group1Strikes":16,"Group1ImpactDPS":80.224},"inputs":{"shockChance":0}},

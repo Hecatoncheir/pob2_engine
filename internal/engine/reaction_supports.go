@@ -45,8 +45,8 @@ func (g *damageGroup) prepareGroundingRod(r *calculation.Result, a clientmeta.Ac
 // Для нового периода электризации предыдущий источник больше не подходит.
 func (f *fight) attachGroundingRod(g *damageGroup) {
 	f.gems.grounding = nil
-	if g != nil && g.grounding != nil {
-		f.gems.grounding = g.grounding
+	if g != nil && g.triggerGroup().grounding != nil {
+		f.gems.grounding = g.triggerGroup().grounding
 		f.gems.add("GroundingRodsApplied", 1)
 	}
 }

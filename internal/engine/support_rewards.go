@@ -52,7 +52,7 @@ func (p *rotationPlan) prepareRewards(m build.Model, r *calculation.Result) {
 	b.kills.limit = max(b.slices.limit, min(1000, math.Floor(configured(m, "baseKills", 0))))
 	b.infusions.prepare(m, r)
 	p.prepareInfusionSources(r)
-	for _, g := range p.manual {
+	for _, g := range p.supportGroups() {
 		p.prepareFireball(m, r, g)
 		p.prepareWinds(r, g)
 		for _, v := range g.children {
@@ -81,12 +81,12 @@ func killSupport(g *damageGroup) bool {
 func (b *combatRewards) onHit(f *fight, g *damageGroup, hits float64) {
 	b.wind.add(f, g, hits)
 	b.hitShield(f, g)
-	if g.index != b.main || g.automatic || b.kills.limit == 0 || b.landed.take(hits) == 0 {
+	if g.index != b.main || g.triggerGroup().automatic || b.kills.limit == 0 || b.landed.take(hits) == 0 {
 		return
 	}
 	b.dismember(f, g, b.slices.due(f))
 	n := b.kills.due(f)
-	for _, v := range g.children {
+	for _, v := range g.triggerGroup().children {
 		v.killHit(f, g, n)
 	}
 	if n <= 0 {
@@ -97,7 +97,7 @@ func (b *combatRewards) onHit(f *fight, g *damageGroup, hits float64) {
 	b.blood = b.blood || g.bonus("CoatBlood") > 0
 	b.sand = b.sand || g.bonus("CoatSand") > 0
 	b.infusions.drop(f.now, g.bonus("DropDurationMS"), b.verisium.take(n*g.bonus("VerisiumOnKill")/100))
-	for _, v := range g.children {
+	for _, v := range g.triggerGroup().children {
 		if v.qualify && v.kill == nil {
 			v.trigger(f, n)
 		}
@@ -120,7 +120,7 @@ func (b *combatRewards) dismember(f *fight, g *damageGroup, n float64) {
 		b.edgePeak = max(b.stacks, b.edgePeak)
 		b.edge.start(f.now, f.seconds, g.bonus("EdgeMS"), b.stacks*g.bonus("EdgePhysical"))
 	}
-	for _, v := range g.children {
+	for _, v := range g.triggerGroup().children {
 		if v.event == onDismember {
 			v.trigger(f, n)
 		}

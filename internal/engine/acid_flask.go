@@ -55,6 +55,9 @@ func (f *fight) preparePoison(m build.Model, groups []*damageGroup) {
 		case s["GasSeconds"] <= 0 && g.shattering == nil && !stealthPoison(m, g):
 			continue
 		}
+		if g.gas != nil && g.gas.explosion != nil {
+			g.gas.explosion.hit.triggerSource = g
+		}
 		f.poison = &poisonSeries{}
 	}
 	if f.poison == nil {
@@ -68,12 +71,16 @@ func (f *fight) preparePoison(m build.Model, groups []*damageGroup) {
 	f.poison.add(nil, native.PoisonHit{Seconds: duration, Limit: initial}, initial)
 }
 
+func (g *damageGroup) setConcoctionRange(s map[string]float64, level int) {
+	parts := clientmeta.Actions(g.id)[0].Root.Parts
+	s["WeaponPhysicalMin"] = parts[0].Value(level, "main_hand_weapon_minimum_physical_damage")
+	s["WeaponPhysicalMax"] = parts[0].Value(level, "main_hand_weapon_maximum_physical_damage")
+}
 func (g *damageGroup) prepareAcid(level int) {
 	parts := clientmeta.Actions(g.id)[0].Root.Parts
 	d := g.damage
 	d.Stats = maps.Clone(d.Stats)
-	d.Stats["WeaponPhysicalMin"] = parts[0].Value(level, "main_hand_weapon_minimum_physical_damage")
-	d.Stats["WeaponPhysicalMax"] = parts[0].Value(level, "main_hand_weapon_maximum_physical_damage")
+	g.setConcoctionRange(d.Stats, level)
 	cloud := parts[1].Stats
 	part := parts[2]
 	a := clientmeta.Action{ID: part.ID, Kind: "attack", Parts: []clientmeta.Part{part}, Tags: []string{"Attack", "Area", "Hit"}}
