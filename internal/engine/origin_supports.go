@@ -20,7 +20,7 @@ const (
 func (g *damageGroup) prepareOrigin(m build.Model, r *calculation.Result, mod modifier.Modifier, storms bool) {
 	gems := m.Groups[g.index-1].Gems
 	c := clientmeta.Actions(gems[int(mod.Value)].ID)[0]
-	a, ok := linkedEventAction(c, clientmeta.HasTag(g.id, "Attack"))
+	a, ok := linkedEventAction(c, supportUsesAttack(g.id))
 	if !ok || storms || g.minion || g.automatic {
 		warn(r, mod.Source, "Нет источника события поддержки в этой ротации.")
 		return

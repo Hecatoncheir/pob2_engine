@@ -500,6 +500,24 @@ def supported_action(cases, active, support, **inputs):
     return cases.evaluate(doc, **inputs)
 
 
+def lightning_variants(cases):
+    def run(active, support, added):
+        doc = cases.build("SkillGem" + active)
+        doc.find(".//Skill").append(cases.build("SupportGem" + support).find(".//Skill")[-1])
+        doc.find(".//Item[@id='1']").text += f"\nAdds {added} to {2 * added} Lightning Damage to Attacks"
+        return cases.evaluate(doc, nearbyDrenchedEnemies=3, shockChance=100, shockedForRift=5, nearbyEnemies=2)
+
+    for active, hits in (("WolfPounce", 6), ("BladePlunge", 54), ("BlueflameBracersChargedflame", 48)):
+        for added in (10, 20):
+            stats = run(active, "DeadlyCurrent", added)
+            expect(active, stats, DeadlyCurrentNearbyHits=hits, DeadlyCurrentNearbyDamage=hits * .75 * 1.5 * added)
+    rift = run("BlueflameBracersChargedflame", "ShockingRift", 10)
+    expect("Разлом от атаки", rift, Group1TriggeredShockingRiftAttackPlayerAverage=7.98, RiftShocksConsumed=3)
+    no_event(rift, "Group1TriggeredShockingRiftPlayerTriggers")
+    shocks = run("WolfPounce", "StaticShocks", 10)
+    expect("Собственный и добавленный урон", shocks, StaticShockNearbyDamage=791.34, StaticShockNearbyHits=22)
+
+
 def sequence_hits(cases):
     cast = supported_action(cases, "WolfPounce", "StompingGround", travelFootsteps=3)
     expect("Шаги броска", cast, Group1Uses=2, Group1StompingGroundShockwavePlayerTriggers=2,
@@ -559,6 +577,7 @@ def object_triggers(cases):
 
 
 def event_quality(cases):
+    lightning_variants(cases)
     sequence_hits(cases)
     automatic_actions(cases)
     object_triggers(cases)

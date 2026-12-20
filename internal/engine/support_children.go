@@ -235,10 +235,12 @@ func childBase(d native.SkillDamage, a clientmeta.Action, level int, unique bool
 		if strings.HasPrefix(x.Source, "gem.") {
 			return true
 		}
-		return a.Has("NonWeaponAttack") && (strings.HasPrefix(x.Source, "weapon.") || strings.HasPrefix(x.Source, "tree.hollowPalm"))
+		weapon := strings.HasPrefix(x.Source, "weapon.") || strings.HasPrefix(x.Source, "tree.hollowPalm")
+		critical := x.Stat == "CritChance" && x.Kind == modifier.Base && strings.HasSuffix(x.Source, ".critical")
+		return a.Has("NonWeaponAttack") && (weapon || critical)
 	})
 	if a.Has("NonWeaponAttack") {
-		d.Stats = map[string]float64{"HitChance": d.Stats["HitChance"]}
+		setNonWeaponBase(&d, a, level)
 	}
 	d.Mods.Add("AddedMin.fire", modifier.Base, p.Value(level, "main_hand_weapon_minimum_fire_damage"), a.ID)
 	d.Mods.Add("AddedMax.fire", modifier.Base, p.Value(level, "main_hand_weapon_maximum_fire_damage"), a.ID)
@@ -252,6 +254,20 @@ func childBase(d native.SkillDamage, a clientmeta.Action, level int, unique bool
 		d.Mods.Add("Damage", modifier.More, p.Value(level, "active_skill_damage_+%_final_vs_unique_enemies"), a.ID)
 	}
 	return d
+}
+
+func setNonWeaponBase(d *native.SkillDamage, a clientmeta.Action, level int) {
+	p := a.Parts[0]
+	chance, ok := d.Stats["HitChance"]
+	if !ok {
+		chance = 100
+	}
+	d.Stats = map[string]float64{"HitChance": chance}
+	// У Статического шока есть собственная база, у Скачущего
+	// напряжения остаются только внешние прибавки к урону атак.
+	d.Mods.Add("AddedMin.lightning", modifier.Base, p.Value(level, "main_hand_weapon_minimum_lightning_damage"), a.ID)
+	d.Mods.Add("AddedMax.lightning", modifier.Base, p.Value(level, "main_hand_weapon_maximum_lightning_damage"), a.ID)
+	d.Mods.Add("CritChance", modifier.Base, p.Critical[level]/100, a.ID)
 }
 
 func childDamage(d native.SkillDamage, a clientmeta.Action, level int, unique bool) native.SkillDamage {

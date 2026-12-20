@@ -58,3 +58,15 @@ func TestSequenceSupportOwners(t *testing.T) {
 		t.Fatal("Пассивная серия должна учитываться один раз без ручной оплаты")
 	}
 }
+
+func TestTriggerUsesDamageAction(t *testing.T) {
+	for id, attack := range map[string]bool{
+		chargedflameID: true, frostflameID: false, corpseCloudID: false,
+		"Metadata/Items/Gem/SkillGemWolfLunarBlessing": true,
+		"Metadata/Items/Gems/SkillGemWolfPounce":       true,
+	} {
+		if supportUsesAttack(id) != attack {
+			t.Errorf("%s, ожидался признак атаки %t", id, attack)
+		}
+	}
+}

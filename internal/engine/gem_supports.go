@@ -88,6 +88,24 @@ func usesStormTimeline(m build.Model, gems []build.Gem) bool {
 	return hasGroup(m, orbID) || hasGroup(m, rainID) || hasGroup(m, stormID)
 }
 
+// Резервирование само по себе не наносит урон. У таких камней
+// вариант поддержки определяет связанное попадание из таблицы GGG.
+func supportUsesAttack(id string) bool {
+	if clientmeta.HasTag(id, "Attack") {
+		return true
+	}
+	chains := clientmeta.Actions(id)
+	if len(chains) != 1 || chains[0].Root.Has("Hit") {
+		return false
+	}
+	for _, a := range chains[0].Linked {
+		if a.Has("Hit") && (a.Kind == "attack" || a.Kind == "spell") {
+			return a.Kind == "attack"
+		}
+	}
+	return false
+}
+
 func linkedEventAction(c clientmeta.Chain, attack bool) (clientmeta.Action, bool) {
 	for _, a := range c.Linked {
 		if len(a.Parts) == 0 {
@@ -119,10 +137,10 @@ func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *
 		return
 	case malice, stormfire, beheadOne, behead, einhar, tempo:
 	default:
-		a, ok := linkedEventAction(c, clientmeta.HasTag(g.id, "Attack"))
+		a, ok := linkedEventAction(c, supportUsesAttack(g.id))
 		level := g.triggerLevel(gems[0].Level)
 		if !ok || !v.prepareHit(g, a, level) {
-			warn(r, mod.Source, "В данных GGG нет параметров срабатывания этого уровня.")
+			warn(r, mod.Source, triggerFailure(a, level))
 			return
 		}
 	}
@@ -133,6 +151,13 @@ func (p *rotationPlan) prepareGemEvent(m build.Model, r *calculation.Result, g *
 	if v.linked != nil {
 		v.setupLanding(m, r, mod.Source)
 	}
+}
+
+func triggerFailure(a clientmeta.Action, level int) string {
+	if a.Has("NonWeaponAttack") && len(a.Parts) > 0 && a.Parts[0].Damage[level] > 0 && a.Parts[0].Has("replace_main_hand_unarmed_attack_stats_with_nothing_type") {
+		return "Для отдельной атаки поддержки в данных клиента нет базового диапазона урона. Проверьте добавленный урон к атакам на экипировке."
+	}
+	return "В данных GGG нет параметров срабатывания этого уровня."
 }
 
 func (v *gemTrigger) describe(r *calculation.Result, source string) {
@@ -154,7 +179,7 @@ func triggeredPart(g *damageGroup, a clientmeta.Action, level int, element strin
 		kind = "secondary"
 	}
 	d := triggeredDamage(g.damage, a.Parts[0], level, base, element, kind)
-	if a.Kind == "attack" && element == "Lightning" && !a.Has("NonWeaponAttack") {
+	if a.Kind == "attack" && element == "Lightning" {
 		d = childDamage(g.damage, a, level, false)
 	}
 	return &childAttack{hit: &damageGroup{index: g.index, id: a.ID, damage: d, automatic: true, grantedAttack: true}}

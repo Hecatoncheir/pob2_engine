@@ -34,7 +34,7 @@ func burstChain(active, id string) (burstRule, clientmeta.Chain, clientmeta.Acti
 		return burstRule{}, clientmeta.Chain{}, clientmeta.Action{}, false
 	}
 	rule, ok := bursts[c[0].Root.ID]
-	if ok && rule.event == onManaCrit && clientmeta.HasTag(active, "Attack") {
+	if ok && rule.event == onManaCrit && supportUsesAttack(active) {
 		rule.id = "TriggeredManaFlareAttackPlayer"
 	}
 	for _, a := range c[0].Linked {
