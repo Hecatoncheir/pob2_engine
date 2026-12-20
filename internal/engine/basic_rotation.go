@@ -17,6 +17,7 @@ import (
 // Время применения берём у следующей руки. Само переключение происходит
 // только после успешной оплаты и завершения атаки.
 type basicSeries struct {
+	swordStrike                                 *swordStrikeState
 	off                                         native.SkillDamage
 	ambush                                      bool
 	ambushFactor                                float64
@@ -32,16 +33,10 @@ func (g *damageGroup) prepareBasic(m build.Model, r *calculation.Result, a *atta
 	g.series = a
 	g.basic = b
 	if g.damage.Stats["OffHandSpeed"] > 0 {
-		b.off = bladeHand(g.damage, true, false)
-		if b.off.Stats["Speed"] <= 0 {
-			warn(r, "attack.hands", "Нет скорости для удара второй рукой.")
+		if !g.prepareOtherHand(r) {
 			return
 		}
-		g.damage.Stats["OffHandAverageDamage"] = b.off.Stats["AverageDamage"]
-		g.damage.Stats["OffHandAttackSeconds"] = 1 / b.off.Stats["Speed"]
-		g.damage.Stats["OffHandCritChance"] = b.off.Stats["CritChance"]
 		assumption(r, "attack.hands", "Руки чередуются с первого удара основной рукой. Для каждой используются её время атаки, урон и шанс критического удара. Состояния, кроме кровотечения, оцениваются по основной руке.")
-		a.blood = &native.BleedSeries{}
 	}
 	switch a.id {
 	case "MeleeDaggerDaggerPlayer":
@@ -115,6 +110,10 @@ func (b *basicSeries) otherHand(uses float64) bool {
 
 func (f *fight) basicStrike(g *damageGroup, factor float64) {
 	b := g.basic
+	if b.swordStrike != nil {
+		f.deliverSwordStrike(g, factor)
+		return
+	}
 	if b.ambush {
 		b.ambush = false
 		f.basicHand(g, false, factor, true)
@@ -241,7 +240,25 @@ func (f *fight) diskHit(g *damageGroup, factor float64) {
 	before := f.charges.primed
 	f.charges.primed = false
 	g.armour.disk = true
-	f.waveHit(g, factor, true)
+	if g.basic.swordStrike != nil {
+		f.sandScourDisk(g, factor)
+	} else {
+		f.waveHit(g, factor, true)
+	}
 	g.armour.disk = false
 	f.charges.primed = before
+}
+
+func (g *damageGroup) prepareOtherHand(r *calculation.Result) bool {
+	b := g.basic
+	b.off = bladeHand(g.damage, true, false)
+	if b.off.Stats["Speed"] <= 0 {
+		warn(r, "attack.hands", "Нет скорости для удара второй рукой.")
+		return false
+	}
+	g.damage.Stats["OffHandAverageDamage"] = b.off.Stats["AverageDamage"]
+	g.damage.Stats["OffHandAttackSeconds"] = 1 / b.off.Stats["Speed"]
+	g.damage.Stats["OffHandCritChance"] = b.off.Stats["CritChance"]
+	g.series.blood = &native.BleedSeries{}
+	return true
 }

@@ -102,22 +102,13 @@ func (a supportAction) attach(gems []build.Gem, slot int, rule clientmeta.Suppor
 	if reservedEffect(r, gems[0].ID, g.ID, source) {
 		return
 	}
-	if a.eventSlot(gems, slot) {
-		return
-	}
-	if a.linked(gems, slot) {
+	if a.eventSlot(gems, slot) || a.linked(gems, slot) {
 		return
 	}
 	if r.Stats["LinkedLevel"] > 0 && linkedSupport(r, g, source) {
 		return
 	}
-	if sealSupport(m, r, g, source) {
-		return
-	}
-	if attackSupport(r, g, source, gems[0].ID) {
-		return
-	}
-	if applyLimitSupport(r, gems[0].ID, g, source) {
+	if a.skillSupport(gems[0].ID, g) {
 		return
 	}
 	if len(rule.Effects) == 0 && a.apply(g.ID, g.Level) {
@@ -209,4 +200,11 @@ func supportLines(id string, level int) []string {
 		lines = append(lines, label)
 	}
 	return lines
+}
+
+func (a supportAction) skillSupport(skill string, g build.Gem) bool {
+	if sealSupport(a.m, a.r, g, a.source) || attackSupport(a.r, g, a.source, skill) {
+		return true
+	}
+	return a.breachReturn(g) || applyLimitSupport(a.r, skill, g, a.source)
 }

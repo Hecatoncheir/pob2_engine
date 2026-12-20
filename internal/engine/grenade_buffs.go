@@ -18,16 +18,17 @@ func flashStats(m build.Model, r *calculation.Result, p clientmeta.Part, source 
 		return false
 	}
 	r.Modifiers.Add("StunBuildup", modifier.More, stun, source)
-	if m.Config["enemyBlinded"].Value != "" || r.Modifiers.Resolve("CannotBlind", nil).Known {
-		return true
-	}
-	s := r.Stats
-	s["FlashChance"] = chance
-	s["FlashBlindPct"] = min(100, r.Modifiers.Resolve("BlindEffect", nil).Apply(clientmeta.Combat().BlindPct, modifier.Exact))
-	// Длительность ослепления из KeywordPopups клиента GGG.
-	s["FlashBlindMS"] = r.Modifiers.Resolve("BlindDuration", nil).Apply(4000, modifier.Exact)
-	assumption(r, source+".blind", "Ослепление уменьшает уклонение цели после попадания. Для дробной вероятности накапливаются ожидаемые попадания. Постоянная защита показана без временного ослепления.")
+	prepareBlind(m, r, chance, source)
 	return true
+}
+
+func prepareBlind(m build.Model, r *calculation.Result, chance float64, source string) {
+	chance, ms, pct := blindStats(m, r.Modifiers, chance)
+	if chance <= 0 {
+		return
+	}
+	r.Stats["FlashChance"], r.Stats["FlashBlindMS"], r.Stats["FlashBlindPct"] = chance, ms, pct
+	assumption(r, source+".blind", "Ослепление уменьшает уклонение цели после попадания. Для дробной вероятности накапливаются ожидаемые попадания. Постоянная защита показана без временного ослепления.")
 }
 
 func sulphiteStats(m build.Model, r *calculation.Result, g build.Gem, p clientmeta.Part, source string) bool {
@@ -91,4 +92,13 @@ func (f *fight) afterFlash(g *damageGroup) {
 	g.support.extraHits += (chance - s["HitChance"]) * max(1, g.damage.Target.HitsPerUse) / 100
 	g.damage.Stats = maps.Clone(s)
 	g.damage.Stats["HitChance"] = chance
+}
+
+func blindStats(m build.Model, mods modifier.List, chance float64) (float64, float64, float64) {
+	if m.Config["enemyBlinded"].Value != "" || mods.Resolve("CannotBlind", nil).Known {
+		return 0, 0, 0
+	}
+	pct := min(100, mods.Resolve("BlindEffect", nil).Apply(clientmeta.Combat().BlindPct, modifier.Exact))
+	// Базовая длительность из KeywordPopups клиента GGG.
+	return chance, mods.Resolve("BlindDuration", nil).Apply(4000, modifier.Exact), pct
 }

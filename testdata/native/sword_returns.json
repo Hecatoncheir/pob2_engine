@@ -1,0 +1,13 @@
+{
+  "client": "27491293",
+  "tree": "1.0.0",
+  "formula": "91",
+  "cases": [
+    {"gem":"SkillGemSkewer","config":{"enemyHeavyStunned":false},"expected":{"SkewerWeaknessPct":8,"InflictedWeaknesses":1}},
+    {"gem":"SkillGemSkewer","config":{"enemyHeavyStunned":true},"expected":{"SkewerWeaknessPct":16,"InflictedWeaknesses":1}},
+    {"gem":"SkillGemSandScour","config":{"frenzyCharges":1,"enemyPrimedForStun":true,"sandScourDisks":3,"sandDiskContactSeconds":0.3},"expected":{"FrenzyChargesSpent":1,"SandScourDisksCreated":3,"SandScourCrushes":1,"Group1ReadiedDiskHits":6}},
+    {"gem":"SkillGemSandScour","config":{"frenzyCharges":0,"holdSandScour":true},"expected":{"Group1ReadiedDiskHits":0}},
+    {"gem":"SupportGemBreachlordsAmalgam","config":{},"expected":{"StoredUses":3,"Cooldown":6,"Group1Uses":4,"BreachReturnHits":4}},
+    {"gem":"SupportGemBreachlordsAmalgam","config":{"breachReturnSeconds":8},"expected":{"Group1Uses":4,"BreachReturnHits":1}}
+  ]
+}

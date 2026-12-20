@@ -32,7 +32,7 @@ func (p *rotationPlan) checkStunEnergy(r *calculation.Result) {
 
 func (p *rotationPlan) hasStunSource() bool {
 	for _, g := range p.groups {
-		if g.meleeStunSource() && (g.damage.Stats["AlwaysLightStun"] > 0 || p.fight.gains.threshold > 0) {
+		if g.meleeStunSource() && (g.damage.Stats["AlwaysLightStun"] > 0 || p.fight.gains.threshold > 0 || g.swordStunSource()) {
 			return true
 		}
 	}
@@ -45,16 +45,11 @@ func (f *fight) stunOnHit(g *damageGroup) {
 		return
 	}
 	g.mountedStun += f.mounted.bonus(f.now)
-	if f.gains.threshold > 0 {
-		if f.forgeHit(g) {
-			return
-		}
-		before := f.gains.stuns
-		f.buildStun(g)
-		if f.gains.stuns > before {
-			f.meleeStunEnergy(g, 0, 1)
-			return
-		}
+	if f.sandScourCrush(g) {
+		return
+	}
+	if f.gains.threshold > 0 && f.reachedHeavyStun(g) {
+		return
 	}
 	if s["AlwaysLightStun"] == 0 || f.gains.lightImmune {
 		return
@@ -86,4 +81,17 @@ func (f *fight) meleeStunEnergy(g *damageGroup, light, heavy float64) {
 			f.charge(b, b.power*gain)
 		}
 	}
+}
+
+func (f *fight) reachedHeavyStun(g *damageGroup) bool {
+	if f.forgeHit(g) {
+		return true
+	}
+	before := f.gains.stuns
+	f.buildStun(g)
+	if f.gains.stuns <= before {
+		return false
+	}
+	f.meleeStunEnergy(g, 0, 1)
+	return true
 }

@@ -111,5 +111,5 @@ func (f *fight) darkImpales(physical float64, count int) {
 }
 
 func grantsBlind(id string) bool {
-	return id == "Metadata/Items/Gems/SkillGemCulturalBannerMaraketh" || id == "Metadata/Items/Gem/SkillGemBlackPowderBlitz" || id == "Metadata/Items/Gems/SkillGemDuplicity" || id == "Metadata/Items/Gems/SkillGemNullTrap" || id == "Metadata/Items/Gem/SkillGemEngulfInDarknessFromHitWithChaosSkills"
+	return id == "Metadata/Items/Gems/SkillGemSandScour" || id == "Metadata/Items/Gems/SkillGemCulturalBannerMaraketh" || id == "Metadata/Items/Gem/SkillGemBlackPowderBlitz" || id == "Metadata/Items/Gems/SkillGemDuplicity" || id == "Metadata/Items/Gems/SkillGemNullTrap" || id == "Metadata/Items/Gem/SkillGemEngulfInDarknessFromHitWithChaosSkills"
 }

@@ -13,6 +13,7 @@ import (
 // и шок не выводятся из величины попадания.
 type Target struct {
 	// Эти свойства появляются в ходе боя и не задаются в профиле.
+	OpenWeakness         bool               `json:"-"`
 	BreakEffects         ArmourEffects      `json:"-"`
 	ExposurePct          float64            `json:"exposurePct,omitempty"`
 	ArmourBreakFire      bool               `json:"armourBreakFire,omitempty"`

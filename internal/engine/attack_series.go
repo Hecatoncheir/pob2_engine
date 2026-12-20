@@ -50,7 +50,7 @@ func attackRule(effect string) bool {
 		return true
 	case "StormWavePlayer", "WhirlingAssaultPlayer", "GaleStrikePlayer", "TempestFlurryPlayer", "RakePlayer":
 		return true
-	case bloodiedBlade, "Melee1HAxePlayer", "FallingThunderPlayer", "LightningRodPlayer", "PerforatePlayer":
+	case skewerAction, sandScourAction, bloodiedBlade, "Melee1HAxePlayer", "FallingThunderPlayer", "LightningRodPlayer", "PerforatePlayer":
 		return true
 	case "ShadowAssaultPlayer", "ViperStrikePlayer", "BladeOfNightPlayer":
 		return true
@@ -123,25 +123,7 @@ func (a *attackSeries) prepareCombo(r *calculation.Result, parts []clientmeta.Pa
 }
 
 func (g *damageGroup) setupSeries(m build.Model, r *calculation.Result, gem build.Gem, choice clientmeta.Attack, a *attackSeries, parts []clientmeta.Part) {
-	if a.id == batwingBrumeAction {
-		g.prepareBatwing(m, r, a)
-		return
-	}
-	if clientmeta.SunderingExplosion(a.id) {
-		g.prepareSundering(m, choice, a)
-		return
-	}
-	if a.id == spearfieldHazard || a.id == bonespearHazard {
-		g.series = a
-		g.prepareSpearfield(m, r, parts[0])
-		return
-	}
-	if a.id == shatteringSpite {
-		g.prepareShattering(m, r, gem, a)
-		return
-	}
-	if isCyclone(a.id) {
-		g.prepareCyclone(m, r, a, parts)
+	if g.specialSeries(m, r, gem, choice, a, parts) {
 		return
 	}
 	a.ratio = a.other.Damage[gem.Level] / a.part.Damage[gem.Level]
@@ -271,6 +253,9 @@ func (a *attackSeries) projectile(g *damageGroup, factor float64) {
 }
 
 func (g *damageGroup) attackTime() float64 {
+	if g.basic != nil && g.basic.swordStrike != nil {
+		return g.swordStrikeTime()
+	}
 	if g.cyclone == nil && g.basic != nil && g.basic.otherHand(g.uses) {
 		return 1 / g.basic.off.Stats["Speed"]
 	}
@@ -286,6 +271,10 @@ func (g *damageGroup) attackTime() float64 {
 	if rate := g.damage.Stats["BoltFiringRate"]; rate > 0 {
 		return 1 / rate
 	}
+	return g.comboTime()
+}
+
+func (g *damageGroup) comboTime() float64 {
 	cast := 1 / g.damage.Stats["Speed"]
 	if g.series != nil && g.series.id == "TempestFlurryPlayer" {
 		return cast / g.series.tempestTime(int(g.uses))
@@ -564,4 +553,25 @@ func (f *fight) bloodiedStrike(g *damageGroup, factor float64) {
 	f.parriedChance = 0
 	f.resolveStrike(g, factor*a.ratio, 100, 0)
 	a.secondaryHits++
+}
+
+func (g *damageGroup) specialSeries(m build.Model, r *calculation.Result, gem build.Gem, choice clientmeta.Attack, a *attackSeries, parts []clientmeta.Part) bool {
+	switch {
+	case swordStrike(a.id):
+		g.prepareSwordStrike(m, r, a)
+	case a.id == batwingBrumeAction:
+		g.prepareBatwing(m, r, a)
+	case clientmeta.SunderingExplosion(a.id):
+		g.prepareSundering(m, choice, a)
+	case a.id == spearfieldHazard || a.id == bonespearHazard:
+		g.series = a
+		g.prepareSpearfield(m, r, parts[0])
+	case a.id == shatteringSpite:
+		g.prepareShattering(m, r, gem, a)
+	case isCyclone(a.id):
+		g.prepareCyclone(m, r, a, parts)
+	default:
+		return false
+	}
+	return true
 }

@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	weakness                               swordWeakness
 	tempest                                *tempestPlacement
 	winds                                  *windSeries
 	thrownUntil                            float64

@@ -39,14 +39,20 @@ func finalSupportStats(r *calculation.Result) {
 }
 
 func (g *damageGroup) prepareUses() {
-	if g.link != nil || g.grenade != nil || g.bonus("DoubleCooldownUses") == 0 {
+	if g.link != nil || g.grenade != nil {
 		return
 	}
 	s := g.damage.Stats
 	if s["Cooldown"] <= 0 {
 		return
 	}
-	s["StoredUses"] = 2 * max(1, s["StoredUses"]+g.bonus("ExtraCooldownUses"))
+	if g.bonus("DoubleCooldownUses") > 0 {
+		s["StoredUses"] = 2 * max(1, s["StoredUses"]+g.bonus("ExtraCooldownUses"))
+	} else if s["BreachReturn"] > 0 {
+		s["StoredUses"] += g.bonus("ExtraCooldownUses")
+	} else {
+		return
+	}
 	g.reserve = &useStock{stock: int(s["StoredUses"])}
 }
 

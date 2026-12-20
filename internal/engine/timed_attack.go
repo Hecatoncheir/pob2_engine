@@ -131,5 +131,13 @@ func chooseTimedPart(m build.Model, r *calculation.Result, g build.Gem, action c
 }
 
 func canPairStrike(main, off equipment, skill string) bool {
+	if basicWeapon(main, "/OneHandSwords/") && basicWeapon(off, "/OneHandSwords/") {
+		actions := clientmeta.Actions(skill)
+		if len(actions) == 0 {
+			return false
+		}
+		root := actions[0].Root
+		return swordStrike(root.ID) && len(root.Parts) > 0 && root.Parts[0].Has("display_skill_hits_with_both_weapons_when_dual_wielding")
+	}
 	return pairedHammer(skill) && main.matchesWeapon("mace") && off.matchesWeapon("mace") && strings.Contains(main.definition.ID, "/OneHandMaces/") && strings.Contains(off.definition.ID, "/OneHandMaces/")
 }

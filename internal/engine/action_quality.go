@@ -89,7 +89,7 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 
 func weaponQuality(id string) bool {
 	switch id {
-	case detonateMinionAction, hollowFocusAction, oilBarrageAction, flameBreathAction, cracklingPalmAction, bladeVortexAction:
+	case sandScourAction, detonateMinionAction, hollowFocusAction, oilBarrageAction, flameBreathAction, cracklingPalmAction, bladeVortexAction:
 		return true
 	case starbornOnslaught:
 		return true

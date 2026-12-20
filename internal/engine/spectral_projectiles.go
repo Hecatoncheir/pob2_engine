@@ -36,6 +36,9 @@ func (p *rotationPlan) prepareSpectral(r *calculation.Result) {
 }
 
 func (f *fight) strike(g *damageGroup, factor float64) {
+	if g.damage.Stats["BreachReturn"] > 0 {
+		f.scheduleReturn(g, factor)
+	}
 	if f.copyShot(g, factor) {
 		return
 	}

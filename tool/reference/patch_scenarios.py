@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -340,27 +341,46 @@ def verify_block(client, doc):
 TIMED = {"AscendancyInevitableAgony": verify_agony, "CastCurseOnBlock": verify_block}
 
 
+def verify_sword_returns(client, files):
+    path = Path(__file__).resolve().parents[2] / "testdata/native/sword_returns.json"
+    cases = json.loads(path.read_text(encoding="utf-8"))
+    for case in cases["cases"]:
+        doc = ET.parse(files[case["gem"]]).getroot()
+        with_conditions(doc, {"hitChance": 100, "critChance": 0, **case["config"]})
+        stats = elapsed(client, doc, 10)
+        for key, expected in case["expected"].items():
+            if not math.isclose(stats[key], expected, abs_tol=1e-8):
+                raise ValueError((case["gem"], key, expected, stats[key]))
+    print(f"Проверено сценариев мечей и возврата снарядов — {len(cases['cases'])}")
+
+
+def verify_catalog(client, folder, rows, checked):
+    files = {}
+    with (folder / "gems.csv").open(encoding="utf-8-sig", newline="") as src:
+        for row in csv.DictReader(src):
+            files[row["ID"].split("/")[-1]] = folder / "xml" / row["XML"]
+            key = row["ID"].split("/SkillGem")[-1]
+            if key not in PAIRS and key not in TIMED:
+                continue
+            doc = ET.parse(folder / "xml" / row["XML"]).getroot()
+            if doc.find(".//Gem").get("gemId") != row["ID"]:
+                raise ValueError(f"В XML другой камень — {key}")
+            if key in TIMED:
+                TIMED[key](client, doc)
+                checked.add(key)
+            else:
+                rows.append(verify(client, doc, key))
+    return files
+
+
 def run(engine, folder):
     client = Client(str(engine.resolve()))
     rows = []
     checked = set()
     try:
-        files = {}
-        with (folder / "gems.csv").open(encoding="utf-8-sig", newline="") as src:
-            for row in csv.DictReader(src):
-                files[row["ID"].split("/")[-1]] = folder / "xml" / row["XML"]
-                key = row["ID"].split("/SkillGem")[-1]
-                if key not in PAIRS and key not in TIMED:
-                    continue
-                doc = ET.parse(folder / "xml" / row["XML"]).getroot()
-                if doc.find(".//Gem").get("gemId") != row["ID"]:
-                    raise ValueError(f"В XML другой камень — {key}")
-                if key in TIMED:
-                    TIMED[key](client, doc)
-                    checked.add(key)
-                else:
-                    rows.append(verify(client, doc, key))
+        files = verify_catalog(client, folder, rows, checked)
         verify_conditional(client, files)
+        verify_sword_returns(client, files)
         if checked != TIMED.keys():
             raise ValueError("Нет проверок отложенной потери здоровья или проклятия при блоке")
         if {r[0] for r in rows} != PAIRS.keys() or len(rows) != len(PAIRS):

@@ -111,6 +111,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	}
 	f.applyBlockHexes(g)
 	f.applyStance(g)
+	f.weakness.hit(g, f.now)
 	f.applyRiven(g)
 	f.consumeGemStates(g)
 	ignited := f.burnBeforeHit(g)
@@ -140,22 +141,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		f.finishDash(g)
 	}
 	f.drainBoosted(g, g.damage, boost)
-	if g.automatic {
-		f.runeContact(g)
-		frozen := f.frost.hit(g.damage, f.now, f.seconds)
-		if frozen {
-			f.charges.frozen(f.now)
-			f.chargedGround(f.now)
-		}
-		f.hitWindows(g, prior, frozen)
-	} else {
-		f.burstFireball(g, factor)
-		electricBefore := f.hazards.electric.count
-		f.direct(g, prior)
-		f.observeGemStates(g, prior, f.hazards.electric.count > electricBefore)
-		f.childHits(g, ignited, bleedChance)
-		f.grenadeBuffs(g)
-	}
+	f.afterStrike(g, prior, factor, bleedChance, ignited)
 	g.damage = original
 }
 
@@ -936,9 +922,7 @@ func (f *fight) planStrikes(g *damageGroup, cast float64) {
 	}
 	plan := f.charges.plan(g)
 	plan.factor *= (1 + g.magic.penalty/100) * (1 + g.magic.dark)
-	if g.basic != nil && g.basic.throw && f.charges.pools[frenzy].current >= 1 {
-		g.basic.charged = f.charges.consume(g, frenzy, 1) > 0
-	}
+	f.consumeFrenzyForStrike(g)
 	if g.rageFactor > 0 && clientmeta.HasTag(g.id, "Attack") {
 		plan.factor *= g.rageFactor
 	}
@@ -968,4 +952,32 @@ func (f *fight) planStrikes(g *damageGroup, cast float64) {
 		defer func() { f.charges.pools[frenzy].paused = false }()
 	}
 	f.repeatStrikes(g, plan, cast/(1+g.support.faster/100), surges, apparition)
+}
+
+func (f *fight) afterStrike(g *damageGroup, prior, factor, bleedChance, ignited float64) {
+	if g.automatic {
+		f.runeContact(g)
+		frozen := f.frost.hit(g.damage, f.now, f.seconds)
+		if frozen {
+			f.charges.frozen(f.now)
+			f.chargedGround(f.now)
+		}
+		f.hitWindows(g, prior, frozen)
+	} else {
+		f.burstFireball(g, factor)
+		electricBefore := f.hazards.electric.count
+		f.direct(g, prior)
+		f.observeGemStates(g, prior, f.hazards.electric.count > electricBefore)
+		f.childHits(g, ignited, bleedChance)
+		f.grenadeBuffs(g)
+	}
+}
+
+func (f *fight) consumeFrenzyForStrike(g *damageGroup) {
+	if g.basic == nil || f.charges.pools[frenzy].current < 1 {
+		return
+	}
+	if g.basic.throw || g.series.id == sandScourAction {
+		g.basic.charged = f.charges.consume(g, frenzy, 1) > 0
+	}
 }

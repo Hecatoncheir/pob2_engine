@@ -221,21 +221,12 @@ func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, 
 		reportAttackWeapon(r, source, action.Weapon, main, off)
 		return ""
 	}
-	if action.Effect == moltenCrashAction && !moltenCrashWeapon(main) {
-		diagnostic(r, "missing", source, "Это умение дарует уникальный талисман «Ярость Хозяина» в активном наборе.")
-		return ""
-	}
-	if action.Effect == wyvernDevourAction && !prepareWyvernDevour(m, r, g, source) {
-		return ""
-	}
-	if action.Effect == toxicPustuleAction && !prepareToxicPustule(m, r, g, source, main) {
-		return ""
-	}
-	if action.Weapon == "crossbow" && action.Effect != kineticOverloadAction && !setupRanged(m, r, main, g, source, index) {
+	if !prepareArmedAction(m, r, g, source, action, main, index) {
 		return ""
 	}
 	item := "weapon." + main.definition.ID
 	w := main.weapon
+	swordStrikeStats(r, g, main, off, source, action.Effect)
 	if pairedHammer(g.ID) && off.matchesWeapon("mace") {
 		w = pairedStrike(*w, *off.weapon, r, source, g)
 	}
@@ -465,4 +456,19 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 func addRange(r *calculation.Result, kind string, w weaponStats, factor float64, source string) {
 	r.Modifiers.Add("DamageMin."+kind, modifier.Base, w.Min*factor, source)
 	r.Modifiers.Add("DamageMax."+kind, modifier.Base, w.Max*factor, source)
+}
+
+func prepareArmedAction(m build.Model, r *calculation.Result, g build.Gem, source string, action clientmeta.Attack, main equipment, index int) bool {
+	switch action.Effect {
+	case moltenCrashAction:
+		if !moltenCrashWeapon(main) {
+			diagnostic(r, "missing", source, "Это умение дарует уникальный талисман «Ярость Хозяина» в активном наборе.")
+			return false
+		}
+	case wyvernDevourAction:
+		return prepareWyvernDevour(m, r, g, source)
+	case toxicPustuleAction:
+		return prepareToxicPustule(m, r, g, source, main)
+	}
+	return action.Weapon != "crossbow" || action.Effect == kineticOverloadAction || setupRanged(m, r, main, g, source, index)
 }

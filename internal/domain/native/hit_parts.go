@@ -42,6 +42,12 @@ func (d SkillDamage) hitParts() HitParts {
 			parts[i+1] = avg * d.mitigation(element, true) * (1 + d.Mods.Resolve(element+"Taken", nil).Base/100)
 		}
 	}
+	if d.Target.OpenWeakness {
+		// GameConstants.OpenWeaknessInherentDamageBonus (Steam 27491293).
+		for i := range parts {
+			parts[i] *= 1.2
+		}
+	}
 	return parts
 }
 

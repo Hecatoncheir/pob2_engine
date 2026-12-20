@@ -117,6 +117,7 @@ func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
 		return
 	}
 	f.loadOnKills(g)
+	f.swordContact(g)
 	f.stunOnHit(g)
 	if g.support.procs.enabled {
 		f.hitProcs(g, prior, frozen)
