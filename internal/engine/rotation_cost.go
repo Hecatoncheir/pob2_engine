@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	tempest                                *tempestPlacement
 	winds                                  *windSeries
 	thrownUntil                            float64
 	thrownHand                             int
@@ -352,6 +353,32 @@ func (f *fight) nextStep(next float64) float64 {
 	limit = f.gems.lines.boundary(f, limit)
 	limit = f.grenadeBoundary(limit)
 	limit = f.hazards.trapBoundary(limit)
+	limit = f.attackBoundary(limit)
+	if f.runes.interval > 0 {
+		limit = min(limit, f.runes.next)
+	}
+	for _, death := range f.dyingTotems {
+		limit = min(limit, death.at)
+	}
+	limit = f.chainBoundary(limit)
+	limit = f.spectralBoundary(limit)
+	if v := f.gems.raging; v != nil && v.meta.next > f.now {
+		limit = min(limit, v.meta.next)
+	}
+	if f.vortexPath.next > f.now {
+		limit = min(limit, f.vortexPath.next)
+	}
+	limit = f.tempest.boundary(limit)
+	limit = f.ice.boundary(limit)
+	limit = f.hazards.boundary(limit)
+	dt := limit - f.now
+	for _, b := range f.banks {
+		dt = b.boundary(f.now, dt)
+	}
+	return dt
+}
+
+func (f *fight) attackBoundary(limit float64) float64 {
 	if len(f.hazards.delayed) > 0 {
 		limit = min(limit, f.hazards.delayed[0].at)
 	}
@@ -370,27 +397,7 @@ func (f *fight) nextStep(next float64) float64 {
 	if w := &f.rewards.wind; len(w.damage) > 0 {
 		limit = min(limit, w.expires)
 	}
-	if f.runes.interval > 0 {
-		limit = min(limit, f.runes.next)
-	}
-	for _, death := range f.dyingTotems {
-		limit = min(limit, death.at)
-	}
-	limit = f.chainBoundary(limit)
-	limit = f.spectralBoundary(limit)
-	if v := f.gems.raging; v != nil && v.meta.next > f.now {
-		limit = min(limit, v.meta.next)
-	}
-	if f.vortexPath.next > f.now {
-		limit = min(limit, f.vortexPath.next)
-	}
-	limit = f.ice.boundary(limit)
-	limit = f.hazards.boundary(limit)
-	dt := limit - f.now
-	for _, b := range f.banks {
-		dt = b.boundary(f.now, dt)
-	}
-	return dt
+	return limit
 }
 
 // Между попаданиями энергия и ресурсы прибывают непрерывно.
@@ -413,6 +420,7 @@ func (f *fight) until(next float64) {
 		f.explodeTotems()
 		f.rewards.wind.release(f)
 		f.addDiskWinds()
+		f.tempest.tick(f)
 		f.healAllies()
 		f.hazards.kills.process(f)
 		f.consumeElectric()

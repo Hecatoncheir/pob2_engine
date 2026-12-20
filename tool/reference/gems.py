@@ -180,7 +180,7 @@ PATCH_INPUTS = {
     "WhispersOfTheDamned": {"warcryPower": 30, "nearbyEnemies": 2},
     "AscendancyRedbladeForge": {"objectStrikeRate": 2, "slamEventRate": 1},
     "BrinerotConduit": {"objectProjectileRate": 2, "objectStrikeRate": 1},
-    "TempestOfTheMutewind": {"objectProjectileRate": 1, "slamEventRate": 1},
+    "TempestOfTheMutewind": {"objectProjectileGroup": 2, "slamEventRate": 1},
     "VolatileDead": {"nearbyCorpses": 3},
     "BonespearField": {"hazardsCrossed": 1, "hazardDelay": 1},
     "Spearfield": {"hazardsCrossed": 1, "hazardDelay": 1},
@@ -294,6 +294,16 @@ def weapon_for(key, profile):
     return chain_cases.WEAPONS.get(key, profile.get("weapon"))
 
 
+COMPANION_SKILLS = {
+    "RagingSpirits": "Gem/SkillGemFireball",
+    "TempestOfTheMutewind": "Gem/SkillGemFireball",
+    "Detonate": "Gems/SkillGemConcussiveTrap",
+    "ScrapCollector": "Gem/SkillGemGasGrenade",
+    "TempestBell": "Gems/SkillGemIceStrike",
+    "AscendancyHollowResonance": "Gems/SkillGemIceStrike",
+}
+
+
 def prepare_equipment(doc, key, tags, weapon):
     if "ThrowsTrap" in tags or key in {"AscendancyDartTraps", "Detonate"}:
         weapon = "trap"
@@ -307,13 +317,10 @@ def prepare_equipment(doc, key, tags, weapon):
         ET.SubElement(doc.find(".//ConfigSet"),"Input",name="enemyIgnited",boolean="true")
     if key == "AscendancyDartTraps":
         dart_trigger(doc)
-    if key == "Detonate":
-        extra_skill(doc, "Metadata/Items/Gems/SkillGemConcussiveTrap")
+    if key in COMPANION_SKILLS:
+        extra_skill(doc, "Metadata/Items/" + COMPANION_SKILLS[key])
     if key == "ScrapCollector":
         weapon = "crossbow"
-        extra_skill(doc, "Metadata/Items/Gem/SkillGemGasGrenade")
-    if key in {"TempestBell", "AscendancyHollowResonance"}:
-        extra_skill(doc, "Metadata/Items/Gems/SkillGemIceStrike")
     equip(doc, weapon, key)
 
 
@@ -543,7 +550,7 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"Detonate", "CastCurseOnBlock", "VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "AscendancyHollowResonance", "TempestBell", "ScrapCollector", "PainOffering",
+    paired = {*COMPANION_SKILLS, "CastCurseOnBlock", "VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "PainOffering",
               *granted_cases.SPELL_PAIRS, *granted_cases.GIFT_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith("/SkillGemSeismicCry") and doc.find(".//Input[@name='wallSegments']") is not None:

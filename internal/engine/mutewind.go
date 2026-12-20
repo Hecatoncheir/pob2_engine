@@ -21,7 +21,7 @@ func describeMutewind(r *calculation.Result, g build.Gem) {
 	}
 	a := chains[0].Root
 	p := a.Parts[0]
-	durability := p.Value(g.Level, "tempest_of_the_mutewind_base_durability")
+	durability := p.Value(g.Level, "tempest_of_the_mutewind_base_durability") + r.Modifiers.Resolve("AdditionalObjectUses", nil).Base
 	cost := p.Value(g.Level, "tempest_of_the_mutewind_durability_consumed_by_slams")
 	r.Stats["MutewindDurability"] = durability
 	r.Stats["MutewindSlamHitCost"] = cost
@@ -36,26 +36,35 @@ func describeMutewind(r *calculation.Result, g build.Gem) {
 const tempestCopy = "MutewindProjectileCopy"
 
 func (p *rotationPlan) prepareTempestCopies(m build.Model, r *calculation.Result) {
-	if configured(m, "objectProjectileRate", 0) <= 0 {
-		return
-	}
 	index := int(configured(m, "objectProjectileGroup", 0))
 	for _, g := range p.manual {
 		if g.rite == nil || g.rite.id != snowAction || g.payload == nil {
 			continue
 		}
-		source := p.externalShot(index)
-		if source == nil {
-			missing(r, "objectProjectileGroup", "Для копирования внешнего снаряда выберите группу с выстрелом из лука, самострела, броском копья или чарами со снарядами. Взрыв льда учитывается отдельно.")
-			continue
-		}
-		r.Stats["MutewindCopySourceGroup"] = float64(source.index)
-		if index == 0 {
-			assumption(r, "rotation.tempest.source", "Для копирования выбрана единственная подходящая группа с прямым снарядом.")
-		}
-		g.prepareTempestCopy(source)
-		assumption(r, "rotation.tempest", "Внешний снаряд берёт характеристики выбранного умения. В частоту входят только прямые пролёты. Копия летит по прямой до цели или до предела дальности без повторного расхода ресурсов. В конце полёта происходит взрыв. Бонус качества берётся от среднего физического урона брошенного оружия.")
+		p.connectTempest(g, r, index, index > 0 && m.Config["objectProjectileRate"].Value == "")
 	}
+}
+
+func (p *rotationPlan) connectTempest(g *damageGroup, r *calculation.Result, index int, byCast bool) {
+	s := g.damage.Stats
+	if !byCast && s["ObjectMissiles"] <= 0 {
+		return
+	}
+	source := p.externalShot(index)
+	if source == nil {
+		s["ObjectMissiles"] = 0
+		missing(r, "objectProjectileGroup", "Для копирования выберите одну группу с выстрелом из лука, самострела, броском копья или чарами со снарядами. Без источника учтены только сотрясения.")
+		return
+	}
+	r.Stats["MutewindCopySourceGroup"] = float64(source.index)
+	g.prepareTempestCopy(source)
+	if byCast {
+		g.payload.projectiles = source
+		assumption(r, "rotation.tempest.source", "Один прямой невозвращающийся снаряд пересекает бурю при каждом завершённом применении выбранной группы. Повторы и вторичные попадания новых копий не создают.")
+	} else {
+		assumption(r, "rotation.tempest.source", "Указанная частота прямых пролётов через бурю заменяет события применения умения выбранной группы.")
+	}
+	assumption(r, "rotation.tempest", "Копия летит по прямой до цели или до предела дальности без повторного расхода ресурсов. В конце полёта происходит взрыв. Бонус качества берётся от среднего физического урона брошенного оружия.")
 }
 
 func (p *rotationPlan) externalShot(index int) *damageGroup {

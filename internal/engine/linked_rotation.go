@@ -536,7 +536,7 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 	if f.hazards.kills.interval > 0 {
 		next = min(next, f.hazards.kills.next)
 	}
-	return f.scrapBoundary(next)
+	return f.tempest.boundary(f.scrapBoundary(next))
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {

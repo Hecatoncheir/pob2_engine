@@ -14,7 +14,6 @@ func TestWeaponObjectContacts(t *testing.T) {
 		{"Metadata/Items/Gem/SkillGemAscendancyRedbladeForge", "slamEventRate", "RedbladeForgeEruptionPlayer", 6},
 		{brinerotID, "objectStrikeRate", "BrinerotLivingLightningZapPlayer", 30},
 		{brinerotID, "objectProjectileRate", "BrinerotArcingLightningPlayer", 10},
-		{"Metadata/Items/Gems/SkillGemTempestOfTheMutewind", "objectProjectileRate", "MutewindTempestSnowballPlayer", 10},
 		{"Metadata/Items/Gems/SkillGemTempestOfTheMutewind", "slamEventRate", "MutewindTempestSnowballPlayer", 5},
 	} {
 		t.Run(tc.metric, func(t *testing.T) {

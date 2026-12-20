@@ -19,6 +19,7 @@ type offenceField struct {
 }
 
 var offenceFields = []offenceField{
+	{"ragingTargetSpeed", "Скорость удаления цели от неистового духа, м/с", "float", 0, 100},
 	{"ragingDistance", "Расстояние от места призыва неистового духа до цели, м", "float", 0, 200},
 	{"ragingReplaceOldest", "Заменять старейшего неистового духа при достижении предела", "check", 0, 1},
 	{"ragingMetaCastRate", "Огненных чар мета-приспешника в секунду", "float", 0, 100},

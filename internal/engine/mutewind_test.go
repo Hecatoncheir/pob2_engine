@@ -63,3 +63,35 @@ func TestMutewindRequiresUnambiguousSource(t *testing.T) {
 		t.Fatal("Принят автоматический источник")
 	}
 }
+
+func TestMutewindContactNeedsSource(t *testing.T) {
+	w, m := maceBuild(t)
+	g := rotationGem("SkillGemTempestOfTheMutewind", 10)
+	w.Gems = []gem{{ID: g.ID}}
+	m.Groups[0].Gems = []build.Gem{g}
+	m.Config = map[string]build.ConfigValue{"rotationSeconds": {Value: "5.5"}, "objectProjectileRate": {Value: "10"}}
+	r := modelResult(t, w, m)
+	if r.Stats["MutewindDurabilityUsed"] != 0 || r.Stats["Group1MutewindTempestSnowballPlayerTriggers"] != 0 || r.Stats["FullDPS"] != 0 {
+		t.Fatal("Без источника создано попадание")
+	}
+	for _, issue := range r.Issues {
+		if issue.Code == "missing" && issue.Path == "config.objectProjectileGroup" {
+			return
+		}
+	}
+	t.Fatal("Не указан недостающий источник", r.Issues)
+}
+
+func TestMutewindDurabilitySupport(t *testing.T) {
+	w, m := maceBuild(t)
+	g := rotationGem("SkillGemTempestOfTheMutewind", 10)
+	support := build.Gem{ID: "Metadata/Items/Gem/SupportGemDurability", Level: 1, Enabled: true}
+	long := rotationGem("SupportGemPersistence", 1)
+	w.Gems = []gem{{ID: g.ID}, {ID: support.ID, Support: true}, {ID: long.ID, Support: true}}
+	m.Groups[0].Gems = []build.Gem{g, support, long}
+	m.Config = map[string]build.ConfigValue{"rotationSeconds": {Value: "5.5"}, "slamEventRate": {Value: "10"}, "objectRecallSeconds": {Value: "4"}}
+	r := modelResult(t, w, m)
+	checkValues(t, r, map[string]float64{"ObjectDuration": 4, "MutewindDurability": 12, "MutewindMaxSlamsNoOtherHits": 6, "MutewindDurabilityUsed": 12, "MutewindSlams": 6, "Group1MutewindTempestSnowballPlayerTriggers": 6, "ThrownWeaponSeconds": .6, "ThrownRecalls": 0})
+	delete(m.Config, "objectRecallSeconds")
+	checkValues(t, modelResult(t, w, m), map[string]float64{"ObjectDuration": 13})
+}

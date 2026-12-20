@@ -167,6 +167,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.forms.marked = m.Config["enemyMarked"].Value == "true"
 	plan.fight.openControl(m)
 	plan.prepareVortexPath(m, &r)
+	plan.checkSpiritSources(&r)
 	plan.prepareTempestCopies(m, &r)
 	plan.prepareWhispers(m, &r)
 	plan.fight.sacrifice = newSacrifice(m, &r)

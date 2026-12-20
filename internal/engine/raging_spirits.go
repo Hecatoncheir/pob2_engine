@@ -16,18 +16,19 @@ import (
 const ragingSpiritsID = "Metadata/Items/Gem/SkillGemRagingSpirits"
 
 type ragingSpirits struct {
-	meta           spiritSource
-	approach       float64
-	replace        bool
-	replaced       int
-	radius, extra  float64
-	windows        witherWindow
-	casts          map[*damageGroup]ragingCast
-	hit            *damageGroup
-	summoned       float64
-	limit, perCast int
-	duration, step float64
-	credit         remainder
+	meta             spiritSource
+	approach, escape float64
+	escaping         bool
+	replace          bool
+	replaced         int
+	radius, extra    float64
+	windows          witherWindow
+	casts            map[*damageGroup]ragingCast
+	hit              *damageGroup
+	summoned         float64
+	limit, perCast   int
+	duration, step   float64
+	credit           remainder
 }
 
 type ragingCast struct{ use, made float64 }
@@ -55,19 +56,34 @@ func (p *rotationPlan) collectRagingSpirits(ctx context.Context, c *Calculator, 
 	a := chains[0].Root
 	part := a.Parts[0]
 	limit := part.Value(gem.Level, "base_number_of_raging_spirits_allowed") + a.QualityBonus(gem.Quality, "base_number_of_raging_spirits_allowed")
+	limit += group.bonus("RagingSpiritLimit") + group.bonus("TemporaryMinionLimit")
 	hit := ragingAttack(m, &group, gem, part)
 	if hit == nil {
 		warn(r, ragingSpiritsID, "Нет параметров атаки духа для выбранного уровня приспешника.")
 	}
-	p.fight.gems.raging = &ragingSpirits{hit: hit, limit: int(math.Floor(limit)), perCast: int(part.Value(gem.Level, "skill_raging_spirits_max_per_action")), duration: group.damage.Stats["SkillEffectSeconds"], step: part.Value(gem.Level, "skill_raging_spirit_per_x_radius")}
+	p.fight.gems.raging = &ragingSpirits{
+		hit: hit, limit: int(math.Floor(limit)), duration: group.damage.Stats["SkillEffectSeconds"],
+		perCast: int(part.Value(gem.Level, "skill_raging_spirits_max_per_action")),
+		step:    part.Value(gem.Level, "skill_raging_spirit_per_x_radius"),
+	}
 	if hit != nil {
 		p.groups = append(p.groups, hit)
+		hit.describeSpirit(r, gem.Level)
 	}
 	p.fight.gems.raging.setupSources(m, r)
 	p.fight.gems.raging.setupApproach(m, r, group.damage.Mods)
-	warn(r, ragingSpiritsID, "Огненные чары мета-приспешников и дополнительные снаряды без известного источника задаются в условиях. Маршрут к движущейся цели и часть местных модификаторов атак духов не рассчитаны.")
-	assumption(r, ragingSpiritsID, "Область и снаряды делят предел призыва. Дух движется по прямой к неподвижной цели. Отсчёт интервала атаки начинается при входе в радиус удара. Базовый шанс критического удара принят равным 5 %.")
+	assumption(r, ragingSpiritsID, "Область и снаряды делят предел призыва. Для каждого призыва расстояние задано в момент появления. Дух преследует цель по прямой и может следовать за ней во время атак. Отсчёт интервала атаки начинается при входе в радиус удара. Базовый шанс критического удара принят равным 5 %.")
 	return nil
+}
+
+func (g *damageGroup) describeSpirit(r *calculation.Result, level int) {
+	r.Stats["RagingSpiritGemLevel"] = float64(level)
+	r.Stats["RagingSpiritLevel"] = g.damage.Stats["RagingSpiritLevel"]
+	r.Stats["RagingSpiritHitBeforeDefence"] = g.actor.average
+	if radius := g.damage.Stats["MinionSplashRadiusMetres"]; radius > 0 {
+		r.Stats["RagingSpiritSplashRadiusMetres"] = radius
+		r.Stats["RagingSpiritSplashHitBeforeDefence"] = g.actor.average
+	}
 }
 
 func ragingAttack(m build.Model, owner *damageGroup, gem build.Gem, part clientmeta.Part) *damageGroup {
@@ -79,6 +95,7 @@ func ragingAttack(m build.Model, owner *damageGroup, gem build.Gem, part clientm
 	if level < 1 || level > len(clientmeta.Summons().Damage) {
 		return nil
 	}
+	owner.damage.Stats["RagingSpiritLevel"] = float64(level)
 	owner.damage.Mods = slices.Clone(owner.damage.Mods)
 	owner.damage.Mods.Add("MinionAttackSpeed", modifier.More, profile.AttackSpeedMore, ragingSpiritsID)
 	skill := profile.Basic
@@ -177,6 +194,9 @@ func (v *ragingSpirits) scheduleAttacks(f *fight, count int) {
 		return
 	}
 	end := f.now + v.duration
+	if v.escaping {
+		end = min(end, f.now+v.escape)
+	}
 	for at := f.now + v.approach + v.hit.actor.interval; at+timeEpsilon < end && at <= f.seconds+timeEpsilon; at += v.hit.actor.interval {
 		f.queueAttack(scheduledAttack{hit: v.hit, at: at, factor: float64(count), lastSpirit: v.summoned + float64(count)})
 	}

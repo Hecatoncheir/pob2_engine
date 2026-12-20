@@ -76,12 +76,13 @@ func (v *ragingSpirits) setupApproach(m build.Model, r *calculation.Result, mods
 	speed := mods.Resolve("MinionMovementSpeed", nil).Apply(profile.MoveSpeed/10, modifier.Exact)
 	reach := profile.AttackReach / 10
 	distance := configured(m, "ragingDistance", 0)
-	if distance > reach {
-		v.approach = v.duration
-		if speed > 0 {
-			v.approach = (distance - reach) / speed
-		}
+	target := configured(m, "ragingTargetSpeed", 0)
+	if m.Config["enemyMoving"].Value == "true" && m.Config["ragingTargetSpeed"].Value == "" {
+		missing(r, "ragingTargetSpeed", "Для движущейся цели укажите скорость удаления от духов. Пока расстояние сокращается как для неподвижной цели.")
 	}
+	v.contact(distance-reach, max(0, speed)-target)
+	r.Stats["RagingTargetSpeed"] = target
+	r.Stats["RagingSpiritContactSeconds"] = max(0, min(v.duration, v.escape)-v.approach)
 	r.Stats["RagingSpiritSpeed"] = max(0, speed)
 	r.Stats["RagingSpiritReach"] = reach
 	r.Stats["RagingSpiritApproachSeconds"] = v.approach
@@ -91,4 +92,51 @@ func (v *ragingSpirits) setupApproach(m build.Model, r *calculation.Result, mods
 		policy = "На пределе новый дух заменяет старейшего. Его будущие удары отменяются."
 	}
 	assumption(r, "rotation.raging.limit", policy+" Поведение на пределе выбрано в условиях боя.")
+}
+
+// Расстояние отсчитывается от границы удара. Дух может не догнать
+// противника или потерять контакт до окончания своего времени жизни.
+func (v *ragingSpirits) contact(gap, closing float64) {
+	v.escape = v.duration
+	if gap > 0 {
+		v.approach = v.duration
+		if closing > 0 {
+			v.approach = gap / closing
+		}
+		return
+	}
+	if closing < 0 {
+		v.escaping = true
+		v.escape = gap / closing
+	}
+}
+
+func (p *rotationPlan) checkSpiritSources(r *calculation.Result) {
+	v := p.fight.gems.raging
+	if v == nil {
+		return
+	}
+	found := v.meta.period > 0
+	for _, g := range p.manual {
+		if !ragingSource(g) {
+			continue
+		}
+		if clientmeta.HasTag(g.id, "Projectile") {
+			found = true
+			continue
+		}
+		if clientmeta.HasTag(g.id, "Area") {
+			found = true
+			v.checkRadius(r, g)
+		}
+	}
+	if !found {
+		missing(r, "ragingMetaCastRate", "Для призыва духов добавьте огненные чары с областью или снарядами либо задайте частоту и параметры чар мета-приспешника.")
+	}
+}
+
+func (v *ragingSpirits) checkRadius(r *calculation.Result, g *damageGroup) {
+	if g.damage.Stats["SkillRadius"] <= 0 && v.radius <= 0 {
+		missing(r, "ragingAreaRadius", "Укажите радиус огненных чар для призыва духов.")
+	}
 }

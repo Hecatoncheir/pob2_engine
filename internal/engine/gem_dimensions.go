@@ -26,6 +26,18 @@ func gemDimensions(r *calculation.Result, g build.Gem) {
 	if distance := p.Value(g.Level, "melee_range_+"); distance != 0 {
 		r.Stats["ActionMeleeRangeBonus"] = distance / 10
 	}
+	gemRadii(r, g, p)
+	if ms := p.Value(g.Level, "base_skill_effect_duration"); ms > 0 {
+		r.Stats["GemEffectSeconds"] = ms / 1000
+	}
+	if g.ID == ragingSpiritsID {
+		if duration := r.Modifiers.Resolve("MinionDuration", nil); duration.Known {
+			r.Modifiers.Add("SkillDuration", modifier.Increase, duration.Increased, g.ID)
+		}
+	}
+}
+
+func gemRadii(r *calculation.Result, g build.Gem, p clientmeta.Part) {
 	read := func(key string) float64 {
 		// В Frost Bomb прибавка уровня к радиусу хранится отдельно от базы.
 		if p.ID == "FrostBombPlayer" && key == "active_skill_base_area_of_effect_radius" {
@@ -45,9 +57,6 @@ func gemDimensions(r *calculation.Result, g build.Gem) {
 	// Фиксированный радиус и масштабируемая область могут быть у одной части.
 	if fixed := read("active_skill_unscalable_area_of_effect_radius"); fixed > 0 {
 		r.Stats["UnscalableRadius"] = fixed
-	}
-	if ms := read("base_skill_effect_duration"); ms > 0 {
-		r.Stats["GemEffectSeconds"] = ms / 1000
 	}
 }
 
@@ -83,7 +92,7 @@ func resolveDimensions(r *calculation.Result) {
 
 // Бонус к пределу применяем в той очереди, которая действительно создаёт объекты.
 func applyLimitSupport(r *calculation.Result, skill string, g build.Gem, source string) bool {
-	if skill != orbID {
+	if skill != orbID && skill != ragingSpiritsID {
 		return false
 	}
 	chains := clientmeta.Actions(g.ID)
@@ -91,7 +100,7 @@ func applyLimitSupport(r *calculation.Result, skill string, g build.Gem, source 
 		return false
 	}
 	p := chains[0].Root.Parts[0]
-	if p.Has("skill_has_double_limit") && p.Has("randomly_curse_self_on_skill_use") {
+	if skill == orbID && p.Has("skill_has_double_limit") && p.Has("randomly_curse_self_on_skill_use") {
 		r.Modifiers.Add("DoubleOrbLimit", modifier.Base, 1, source)
 		warn(r, source, "Предел сфер удвоен. Случайное проклятие на персонаже при создании сферы не рассчитано.")
 		return true
@@ -101,7 +110,11 @@ func applyLimitSupport(r *calculation.Result, skill string, g build.Gem, source 
 	if !ok || n <= 0 || len(p.Stats) != 2 || len(p.Flags)+len(p.Values) != 0 {
 		return false
 	}
-	r.Modifiers.Add("OrbLimit", modifier.Base, n, source)
+	limit := "OrbLimit"
+	if skill == ragingSpiritsID {
+		limit = "RagingSpiritLimit"
+	}
+	r.Modifiers.Add(limit, modifier.Base, n, source)
 	r.Modifiers.Add("SkillDuration", modifier.More, duration, source)
 	return true
 }

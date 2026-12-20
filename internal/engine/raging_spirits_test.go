@@ -328,3 +328,46 @@ func TestSpiritReplacementKeepsOtherAttacker(t *testing.T) {
 		t.Fatal("Отменить нужно только один удар", g.strikes)
 	}
 }
+
+func TestRagingSpiritPursuit(t *testing.T) {
+	w, m := rotationModel(t)
+	w.Gems = append(w.Gems, gem{ID: ragingSpiritsID})
+	m.Groups = []build.Group{{Enabled: true, Gems: []build.Gem{{ID: ragingSpiritsID, Level: 10, Enabled: true}}}}
+	m.MainGroup = 1
+	m.Config = map[string]build.ConfigValue{
+		"campaignSpirit": {Value: "100"}, "rotationSeconds": {Value: "4"},
+		"ragingMetaCastRate": {Value: "1"}, "ragingMetaRadius": {Value: "1.5"},
+	}
+	for _, tc := range []struct {
+		distance, speed string
+		seconds, hits   float64
+	}{{"5.7", "1.5", 3.5, 2}, {"5.7", "4.5", 0, 0}, {"1.2", "4.5", 5, 7}, {"0.2", "5.5", 1, 3}, {"1.2", "5.5", 0, 0}} {
+		m.Config["ragingDistance"] = build.ConfigValue{Value: tc.distance}
+		m.Config["ragingTargetSpeed"] = build.ConfigValue{Value: tc.speed}
+		r := modelResult(t, w, m)
+		checkValues(t, r, map[string]float64{"RagingSpiritContactSeconds": tc.seconds, "RagingSpiritAttacks": tc.hits, "RagingSpiritsSummoned": 4})
+	}
+}
+
+func TestRagingSpiritSupportScope(t *testing.T) {
+	w, m := rotationModel(t)
+	spirit := build.Gem{ID: ragingSpiritsID, Level: 10, Enabled: true}
+	w.Gems = append(w.Gems, gem{ID: spirit.ID})
+	m.Groups = []build.Group{{Enabled: true, Gems: []build.Gem{spirit}}, {Enabled: true, Gems: []build.Gem{rotationGem("SkillGemFireball", 10)}}}
+	m.MainGroup = 2
+	m.Config = map[string]build.ConfigValue{"campaignSpirit": {Value: "100"}, "rotationSeconds": {Value: "5"}}
+	plain := modelResult(t, w, m)
+	for _, name := range []string{"MinionMastery", "OverabundanceTwo", "MinionMeleeSplashTwo"} {
+		support := rotationGem("SupportGem"+name, 1)
+		w.Gems = append(w.Gems, gem{ID: support.ID, Support: true})
+		m.Groups[0].Gems = append(m.Groups[0].Gems, support)
+	}
+	m.Config["customMods"] = build.ConfigValue{Value: "+2 to Limit of Minions summoned by Temporary Minion Skills\n20% increased Minion Duration\n+1 to Level of all Minion Skills"}
+	r := modelResult(t, w, m)
+	checkValues(t, r, map[string]float64{"RagingSpiritGemLevel": 12, "RagingSpiritsLimit": 13, "RagingSpiritsDuration": 3.6,
+		"Group2ImpactDPS": plain.Stats["Group2ImpactDPS"], "RagingSpiritSplashRadiusMetres": 1.5 * math.Sqrt(1.2),
+		"RagingSpiritSplashHitBeforeDefence": r.Stats["RagingSpiritHitBeforeDefence"]})
+	if r.Stats["RagingSpiritHitBeforeDefence"] <= plain.Stats["RagingSpiritHitBeforeDefence"] {
+		t.Fatal("Прибавка уровня не повысила урон духа", r.Issues)
+	}
+}

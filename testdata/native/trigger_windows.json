@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "89",
+  "formula": "90",
   "level": 10,
   "cases": [
     {"gem":"ByrnabasTornadoCold","config":{"rotationSeconds":"10","twisterContact":"2"},"stats":{"Group1GrantedAverage":26.88,"Group1Strikes":20,"Group1TriggeredCasts":2,"FullHitDPS":53.76}},

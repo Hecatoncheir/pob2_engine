@@ -30,20 +30,8 @@ func (c *Calculator) weaponObject(m build.Model, r *calculation.Result, g build.
 	if q, ok := sequenceOf(g); ok {
 		q.describe(r)
 	}
-	main, off := c.held(m, "Weapon 1"), c.held(m, "Weapon 2")
-	hand := 1
-	if a.ID != chariotAction && m.Config["throwOffHand"].Value == "true" && !martialWeapon(off) {
-		missing(r, "throwOffHand", "Для броска левой рукой выберите воинское оружие во второй руке.")
-		return true
-	}
-	if !martialWeapon(main) || (a.ID != chariotAction && m.Config["throwOffHand"].Value == "true") {
-		hand = 2
-		main, off = off, main
-	}
-	if !martialWeapon(main) || main.weapon.Speed <= 0 {
-		if a.ID != seaAction {
-			diagnostic(r, "missing", source, "Для расчёта удара требуется воинское оружие в активном наборе.")
-		}
+	main, off, hand := c.objectWeapon(m, r, a.ID, source)
+	if hand == 0 {
 		return true
 	}
 	s := r.Stats
@@ -64,7 +52,43 @@ func (c *Calculator) weaponObject(m build.Model, r *calculation.Result, g build.
 		s["ObjectCritDelta"] = off.weapon.Crit - main.weapon.Crit
 	}
 	p := a.Parts[0]
-	s["ObjectDuration"] = r.Modifiers.Resolve("Duration", nil).Apply((p.Value(g.Level, "base_skill_effect_duration")+r.Modifiers.Resolve("DurationMs", nil).Base)/1000, modifier.Exact)
+	setObjectStats(m, r, g, a, p, source)
+	t := a.Timing(g.Level)
+	r.Modifiers.Add("Seconds", modifier.Base, 1/main.weapon.Speed+t.Added, source)
+	r.Modifiers.Add("Speed.attack", modifier.More, t.Speed, source)
+	addCastTime(r, g.ID, source)
+	assumption(r, source+".contact", "Частоты внешних ударов и пролётов через объект задаются в условиях. Цель в зоне действия, очередной контакт происходит через один интервал. Брошенное оружие повторно размещается после исчерпания прочности или срока и восстановления умения.")
+	return true
+}
+
+func (c *Calculator) objectWeapon(m build.Model, r *calculation.Result, action, source string) (equipment, equipment, int) {
+	main, off := c.held(m, "Weapon 1"), c.held(m, "Weapon 2")
+	hand := 1
+	left := action != chariotAction && m.Config["throwOffHand"].Value == "true"
+	if left && !martialWeapon(off) {
+		missing(r, "throwOffHand", "Для броска левой рукой выберите воинское оружие во второй руке.")
+		return main, off, 0
+	}
+	if !martialWeapon(main) || left {
+		hand = 2
+		main, off = off, main
+	}
+	if !martialWeapon(main) || main.weapon.Speed <= 0 {
+		if action != seaAction {
+			diagnostic(r, "missing", source, "Для расчёта удара требуется воинское оружие в активном наборе.")
+		}
+		return main, off, 0
+	}
+	return main, off, hand
+}
+
+func setObjectStats(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, p clientmeta.Part, source string) {
+	s := r.Stats
+	duration := "Duration"
+	if a.ID == snowAction {
+		duration = "SkillDuration"
+	}
+	s["ObjectDuration"] = r.Modifiers.Resolve(duration, nil).Apply((p.Value(g.Level, "base_skill_effect_duration")+r.Modifiers.Resolve("DurationMs", nil).Base)/1000, modifier.Exact)
 	objectConditions(m, r, p, g, source)
 	if a.ID == snowAction {
 		s["MutewindCopyDistance"] = configured(m, "mutewindCopyDistance", 0)
@@ -75,17 +99,12 @@ func (c *Calculator) weaponObject(m build.Model, r *calculation.Result, g build.
 	s["ObjectFlight"] = configured(m, "projectileFlightSeconds", 0)
 	key := "redblade_forge_maximum_durability"
 	s["ForgeDurability"] = math.Floor(p.Value(g.Level, key) + a.QualityBonus(g.Quality, key))
-	t := a.Timing(g.Level)
-	r.Modifiers.Add("Seconds", modifier.Base, 1/main.weapon.Speed+t.Added, source)
-	r.Modifiers.Add("Speed.attack", modifier.More, t.Speed, source)
-	addCastTime(r, g.ID, source)
-	assumption(r, source+".contact", "Частоты внешних ударов и пролётов через объект задаются в условиях. Цель в зоне действия, очередной контакт происходит через один интервал. Брошенное оружие повторно размещается после исчерпания прочности или срока и восстановления умения.")
-	return true
 }
 
 type objectPayload struct {
-	attacks map[string]*childAttack
-	actions map[string]clientmeta.Action
+	projectiles *damageGroup
+	attacks     map[string]*childAttack
+	actions     map[string]clientmeta.Action
 }
 
 func (g *damageGroup) preparePayload() {
@@ -163,7 +182,8 @@ func (g *damageGroup) useObject(f *fight) {
 	case seaAction:
 		end = g.useConduit(f)
 	case snowAction:
-		end = g.useTempest(f)
+		f.placeTempest(g)
+		return
 	}
 	f.finishPlacement(g, min(end, s["ObjectDuration"]))
 }
@@ -199,40 +219,6 @@ func (g *damageGroup) useForge(f *fight) float64 {
 		}
 		n--
 		f.gems.add("ForgeDurabilityUsed", 1)
-		if n == 0 {
-			return at
-		}
-	}
-	return s["ObjectDuration"]
-}
-
-func (g *damageGroup) useTempest(f *fight) float64 {
-	s := g.damage.Stats
-	shot, slam := newObjectClock(s["ObjectMissiles"]), newObjectClock(s["ObjectSlams"])
-	n := s["MutewindDurability"]
-	for n > 0 {
-		at := min(shot.next, slam.next)
-		if at >= s["ObjectDuration"] || f.now+at > f.seconds {
-			return s["ObjectDuration"]
-		}
-		cost, delay := 1.0, s["ObjectFlight"]
-		isSlam := at == slam.next
-		if isSlam {
-			slam.advance()
-			cost, delay = s["MutewindSlamHitCost"], s["MutewindSlamDelaySeconds"]
-		} else {
-			shot.advance()
-		}
-		if cost <= 0 || n < cost {
-			continue
-		}
-		n -= cost
-		f.gems.add("MutewindDurabilityUsed", cost)
-		if isSlam {
-			g.launchPayload(f, "MutewindTempestSnowballPlayer", f.now+at+delay)
-		} else {
-			g.tempestMissile(f, f.now+at+delay)
-		}
 		if n == 0 {
 			return at
 		}

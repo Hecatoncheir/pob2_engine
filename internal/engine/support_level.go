@@ -34,14 +34,22 @@ func (c *Calculator) supportLevels(gems []build.Gem) (level, quality int) {
 		}
 		used[c.family(g.ID)] = true
 		level += int(rule.Effects["lightningLevel"])
+		if gems[0].ID == ragingSpiritsID {
+			level += int(rule.Effects["minionLevel"])
+		}
 		if p, ok := supportPart(g.ID); ok && rule.Effects["lightningLevel"] == 0 && mappedSupport(g.ID) {
 			parts = append(parts, p)
 		}
 	}
+	extra, quality := levelFromParts(parts, len(used)-1)
+	return level + extra, quality
+}
+
+func levelFromParts(parts []clientmeta.Part, neighbours int) (level, quality int) {
 	for _, p := range parts {
 		quality += int(p.Stats[qualityKey])
 		for key, other := range levelKeys {
-			if other < 0 || other == len(used)-1 {
+			if other < 0 || other == neighbours {
 				level += int(p.Stats[key])
 			}
 		}
@@ -51,7 +59,7 @@ func (c *Calculator) supportLevels(gems []build.Gem) (level, quality int) {
 
 func (c *Calculator) supportedLevel(group build.Group, r *calculation.Result) build.Gem {
 	g := group.Gems[0]
-	if len(group.Gems) == 1 && !clientmeta.HasTag(g.ID, "Melee") && !clientmeta.HasTag(g.ID, "Lightning") {
+	if len(group.Gems) == 1 && g.ID != ragingSpiritsID && !clientmeta.HasTag(g.ID, "Melee") && !clientmeta.HasTag(g.ID, "Lightning") {
 		return g
 	}
 	bonus, quality := c.supportLevels(group.Gems)
@@ -61,6 +69,9 @@ func (c *Calculator) supportedLevel(group build.Group, r *calculation.Result) bu
 	}
 	if clientmeta.HasTag(g.ID, "Melee") {
 		bonus += int(r.Modifiers.Resolve("MeleeSkillLevel", nil).Base)
+	}
+	if g.ID == ragingSpiritsID {
+		bonus += int(r.Modifiers.Resolve("MinionGemLevel", nil).Base)
 	}
 	if bonus == 0 && !clientmeta.HasTag(g.ID, "Lightning") {
 		return g

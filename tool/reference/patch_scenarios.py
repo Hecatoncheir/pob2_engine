@@ -27,16 +27,28 @@ PAIRS = {
 }
 
 
+def isolate_tempest(doc):
+    skills = doc.find(".//SkillSet")
+    config = doc.find(".//ConfigSet")
+    for group in skills.findall("Skill")[1:]:
+        skills.remove(group)
+    for field in config.findall("Input[@name='objectProjectileGroup']"):
+        config.remove(field)
+
+
 def prepare(doc, key):
     # Прочность общая для обеих реакций. Изолируем один источник контакта.
     if key == "AscendancyRedbladeForge":
         with_conditions(doc, {"slamEventRate": 0})
     if key in {"BrinerotConduit", "TempestOfTheMutewind"}:
         with_conditions(doc, {"objectProjectileRate": 0})
+    if key == "TempestOfTheMutewind":
+        isolate_tempest(doc)
     if key in ("BlazingVortex", "TornadoShot"):
         extra_skill(doc, "Metadata/Items/Gem/SkillGemPoisonBurstArrow")
     if key == "RagingSpirits":
-        extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
+        if len(doc.findall(".//Skill")) == 1:
+            extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
         with_conditions(doc, {"fireInfusions": 1})
     if key == "WhispersOfTheDamned":
         items = doc.find("Items")
@@ -157,7 +169,16 @@ def verify_weapons(client, doc, key):
 
 def verify_tempest_spell(client, doc):
     extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
-    with_conditions(doc, {"objectProjectileRate": 1, "slamEventRate": 0, "objectProjectileGroup": 2})
+    with_conditions(doc, {"objectProjectileGroup": 2, "slamEventRate": 0, "objectProjectileRate": 0})
+    disabled = elapsed(client, doc, 4)
+    config = doc.find(".//ConfigSet")
+    config.remove(config.find("Input[@name='objectProjectileRate']"))
+    casts = elapsed(client, doc, 4)
+    if disabled.get("MutewindDurabilityUsed") or casts["Group2Uses"] != 2 or casts["MutewindProjectiles"] != 2:
+        raise ValueError("Копия должна следовать завершённому применению, если частота не задана")
+    if casts["RotationManaSpent"] != disabled["RotationManaSpent"]:
+        raise ValueError("Копия не должна повторно расходовать ману")
+    with_conditions(doc, {"objectProjectileRate": 1})
     costs = set()
     for distance, direct, blast in ((6, 3, 3), (6.01, 0, 3), (7, 0, 3), (7.01, 0, 0)):
         with_conditions(doc, {"mutewindCopyDistance": distance})
@@ -175,7 +196,8 @@ def verify_tempest(client, doc):
     doc.find(".//Item[@id='2']").text = "Shortbow"
     with_conditions(doc, {"objectProjectileRate": 1, "slamEventRate": 0})
     absent, issues = report(client, doc)
-    if "missing" not in issues or absent.get("Group1MutewindProjectileCopyTriggers", 0):
+    if "missing" not in issues or any(absent.get(key, 0) for key in (
+            "MutewindDurabilityUsed", "Group1MutewindProjectileCopyTriggers", "Group1MutewindTempestSnowballPlayerTriggers")):
         raise ValueError("Урон копии назначен без источника")
     extra_skill(doc, "Metadata/Items/Gem/SkillGemPoisonBurstArrow")
     auto = elapsed(client, doc, 4)
