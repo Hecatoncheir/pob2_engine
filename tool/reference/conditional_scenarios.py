@@ -204,6 +204,23 @@ def weapon_spell_levels(client, doc):
     expect(measure(client, doc), EffectiveGemLevel=11)
 
 
+def triggered_spell_levels(client, doc):
+    item = doc.find("Items/Item")
+    initial = item.text
+    item.text += "\n+3 to Level of all Spell Skills"
+    equipped = measure(client, doc)
+    item.text = initial
+    curse = doc.findall(".//Skill")[0].findall("Gem")[1]
+    fireball = doc.findall(".//Skill")[1].find("Gem")
+    fireball.set("level", "13")
+    only_hit = measure(client, doc)
+    curse.set("level", "13")
+    manual = measure(client, doc)
+    if manual["FullDPS"] <= only_hit["FullDPS"]:
+        raise ValueError("Повышение уровня проклятия при блоке не изменило урон следующих попаданий")
+    expect(equipped, FullDPS=manual["FullDPS"], RotationManaSpent=manual["RotationManaSpent"])
+
+
 def verify_conditional(client, files):
     def example(name):
         return ET.parse(files[name]).getroot()
@@ -228,3 +245,4 @@ def verify_conditional(client, files):
     worldcutter(client, example("SkillGemWorldcutter"))
     spell_levels(client, example("SkillGemComet"))
     weapon_spell_levels(client, example("SkillGemComet"))
+    triggered_spell_levels(client, example("SkillGemCastCurseOnBlock"))

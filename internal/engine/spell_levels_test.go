@@ -56,3 +56,29 @@ func TestChronomancerEquipment(t *testing.T) {
 		checkValues(t, modelResult(t, w, m), map[string]float64{"LifeFlaskChargesPerSecond": .3, "ManaFlaskChargesPerSecond": .3, "ChillImmune": 1, "FreezeImmune": 1})
 	}
 }
+
+func TestSocketedCurseSpellLevels(t *testing.T) {
+	for _, id := range []string{"SkillGemBlasphemy", "SkillGemCastCurseOnBlock"} {
+		t.Run(id, func(t *testing.T) {
+			w, m := rotationModel(t)
+			meta := rotationGem(id, 10)
+			curse := rotationGem("SkillGemFlammability", 7)
+			w.Gems = append(w.Gems, gem{ID: meta.ID}, gem{ID: curse.ID})
+			m.Groups = []build.Group{{Enabled: true, Gems: []build.Gem{meta, curse}}, {Enabled: true, Gems: []build.Gem{rotationGem("SkillGemFireball", 7)}}}
+			m.MainGroup = 2
+			m.Config = map[string]build.ConfigValue{"campaignSpirit": {Value: "100"}, "blockRate": {Value: "2"}, "enemyDistance": {Value: "0.5"}, "rotationSeconds": {Value: "10"}}
+			m.Items = []build.Item{{ID: 1, Raw: "Brimmed Helm\n+3 to Level of all Spell Skills"}}
+			m.Slots = map[string]int{"Helmet": 1}
+			equipped := modelResult(t, w, m)
+			delete(m.Slots, "Helmet")
+			m.Groups[1].Gems[0].Level = 10
+			plain := modelResult(t, w, m)
+			m.Groups[0].Gems[1].Level = 10
+			manual := modelResult(t, w, m)
+			if manual.Stats["FullDPS"] == plain.Stats["FullDPS"] {
+				t.Fatal("Уровень вложенного проклятия не изменил урон")
+			}
+			checkValues(t, equipped, map[string]float64{"FullDPS": manual.Stats["FullDPS"], "RotationManaSpent": manual.Stats["RotationManaSpent"]})
+		})
+	}
+}

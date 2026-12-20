@@ -99,7 +99,7 @@ func (p *rotationPlan) collectHex(m build.Model, r *calculation.Result, target n
 			continue
 		}
 		p.hexes[key] = true
-		h := hexEvent{key: key, action: c.Linked[0], level: group.Gems[0].Level, duration: r.Stats[root.ID+"Duration"], seconds: p.fight.seconds, root: gemRite{id: c.Root.ID, part: c.Root.Parts[0], level: int(r.Stats[key])}}
+		h := hexEvent{key: key, action: c.Linked[0], level: equippedSpellLevel(group.Gems[0], r.Modifiers), duration: r.Stats[root.ID+"Duration"], seconds: p.fight.seconds, root: gemRite{id: c.Root.ID, part: c.Root.Parts[0], level: int(r.Stats[key])}}
 		h.schedule(p, m, r, target, index)
 	}
 }

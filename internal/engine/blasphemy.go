@@ -50,6 +50,7 @@ func applyBlasphemy(m build.Model, r *calculation.Result, gems []build.Gem, inde
 }
 
 func applyCurseAura(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, local modifier.List, source string) {
+	g.Level = equippedSpellLevel(g, r.Modifiers)
 	if !activeCurse(m, r, a.Parts[0], g.Level, source) {
 		return
 	}

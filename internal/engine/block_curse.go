@@ -28,6 +28,7 @@ func blockCurse(meta, gem build.Gem) bool {
 }
 
 func prepareBlockCurse(m build.Model, r *calculation.Result, index int, spell build.Gem, supports []build.Gem) *damageGroup {
+	spell.Level = equippedSpellLevel(spell, r.Modifiers)
 	source := gemSource(index, 1, spell)
 	chains := clientmeta.Actions(spell.ID)
 	if len(chains) != 1 || !knownCurse(chains[0].Root) || len(chains[0].Root.Parts) == 0 || chains[0].Root.Timing(spell.Level).Cast <= 0 {

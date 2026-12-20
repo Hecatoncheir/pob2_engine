@@ -53,6 +53,12 @@ func spellLevelBonus(g build.Gem, mods modifier.List) int {
 	return int(bonus)
 }
 
+// Для вложенного проклятия нет отдельного прохода расчёта основной группы.
+// Вызывается один раз для исходного уровня камня из документа.
+func equippedSpellLevel(g build.Gem, mods modifier.List) int {
+	return max(1, g.Level+spellLevelBonus(g, mods))
+}
+
 // Уровни нужны до выбора части умения, цены, резерва и действий других групп.
 // Каждая группа рассчитывается по собственной копии исходного документа.
 func withSpellLevels(m build.Model, r *calculation.Result) build.Model {
@@ -65,11 +71,12 @@ func withSpellLevels(m build.Model, r *calculation.Result) build.Model {
 			continue
 		}
 		g := group.Gems[0]
-		bonus := spellLevelBonus(g, r.Modifiers)
+		level := equippedSpellLevel(g, r.Modifiers)
+		bonus := level - g.Level
 		if bonus == 0 {
 			continue
 		}
-		g.Level = max(1, g.Level+bonus)
+		g.Level = level
 		m.Groups[i].Gems = slices.Clone(group.Gems)
 		m.Groups[i].Gems[0] = g
 		if i+1 == m.MainGroup {
