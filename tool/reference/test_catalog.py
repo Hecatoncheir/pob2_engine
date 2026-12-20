@@ -1,7 +1,7 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from catalog import assign_skeletons, compare_numbers, counts, METRICS, expected, selection, row_for
+from catalog import assign_pack, assign_skeletons, compare_numbers, counts, METRICS, expected, selection, row_for
 from compare import adapt
 from changes import compare
 
@@ -37,6 +37,26 @@ class CatalogTests(unittest.TestCase):
                              '<ConfigSet><Input name="minionCount" number="2"/></ConfigSet></Doc>')
         assign_skeletons(tree)
         self.assertEqual(tree.find("Skill/Gem").get("count"), "2")
+
+    def test_pack_count_and_hit(self):
+        tree = ET.fromstring('<Doc><Skill><Gem skillId="WolfPackPlayer"/></Skill></Doc>')
+        assign_pack(tree, {"Group1CompanionCount": 4})
+        self.assertEqual(tree.find("Skill/Gem").get("count"), "4")
+        with self.assertRaises(ValueError):
+            assign_pack(tree, {"Group1CompanionCount": 2.5})
+        row = self.hit_row(dict(MinionAverageDamage=36.75, MinionHitAfterDefence=9.1875,
+                                FullDPS=44.1, PackSteadyHitDPS=45.9375),
+                           MinionHit=9.1875, MinionDPS=11.484375, FullDPS=45.9375)
+        self.assertEqual(row["Различия"], "FullDPS")
+        self.assertEqual(row["Go MinionAverageDamage"], 36.75)
+        self.assertEqual(row["Go PackSteadyHitDPS"], row["PoB FullDPS"])
+
+    def test_missing_companion_keeps_raw_difference(self):
+        row = self.hit_row(dict(CompanionGroup=1, FullDPS=5), FullDPS=0, sources=[])
+        self.assertIn("нет источника", row["Основание сравнения FullDPS"])
+        self.assertEqual(row["Различия"], "FullDPS")
+        row = self.hit_row(dict(CompanionGroup=1, FullDPS=5), FullDPS=0, sources=[["A", 0, 1]])
+        self.assertFalse(row["Основание сравнения FullDPS"])
 
     def test_changed_rows(self):
         before = {"a": {"FullDPS": "0"}, "b": {"FullDPS": "2"}}

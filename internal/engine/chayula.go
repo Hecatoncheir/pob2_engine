@@ -149,6 +149,8 @@ func (h *handEffects) onHit(f *fight) {
 	case "SnipersMarkPlayer":
 		f.gems.mark.until = f.now + h.duration
 		f.gems.mark.bonus = h.bonus
+		f.gems.mark.hand = true
+		f.gems.mark.remaining = 1
 	case "FreezingMarkPlayer":
 		m := &f.frost.mark
 		m.appliedAt = len(m.starts)

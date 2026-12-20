@@ -70,7 +70,7 @@ type damageGroup struct {
 	flask                           flaskUse
 	basic                           *basicSeries
 	children                        []*childAttack
-	grantedAttack                   bool
+	grantedAttack, wolfMelee        bool
 	pillar                          *bladeSource
 	bladeCold                       float64
 	bladeBeam                       bool

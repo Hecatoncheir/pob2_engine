@@ -88,13 +88,14 @@ func hasPartValue(a clientmeta.Action, level int, key string) bool {
 func rootEffect(r *calculation.Result, g build.Gem, a clientmeta.Action, source, key string) bool {
 	amount := a.QualityBonus(g.Quality, key)
 	switch key {
-	case "skill_wolf_pack_size", "skill_werewolf_pack_size", "active_skill_minion_life_+%_final":
-		profile, ok := packProfiles[a.ID]
-		return ok && (profile.size == key || key == packLife)
+	case "skill_wolf_pack_size", "skill_werewolf_pack_size", packLife:
+		return packQuality(a.ID, key)
 	case "companion_all_attributes_+%":
 		return a.ID == mercenaryAction
 	case "additional_all_attributes":
 		return a.ID == squireAction
+	case lunarCold:
+		return a.ID == "WolfLunarBlessingPlayer"
 	case mortarArea:
 		return g.ID == mortarID
 	case efficiencyQuality:

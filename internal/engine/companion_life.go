@@ -56,6 +56,12 @@ func (plan *rotationPlan) preparePets(r *calculation.Result) {
 		if g.pet == nil || g.rate <= 0 {
 			continue
 		}
+		if g.pet.pack != nil {
+			g.pet.pack.moon = &f.gems.moon
+			if g.pet.pack.kind == hyenaPack {
+				f.gems.hyenas = append(f.gems.hyenas, g.pet)
+			}
+		}
 		f.bindCompanion(r, g)
 	}
 }
@@ -77,6 +83,14 @@ func (f *fight) bindCompanion(r *calculation.Result, g *damageGroup) {
 	v.loyalty = pct
 	v.romira = g.bonus("LoyaltyRecoup")
 }
+func (p *fightingPet) interceptDeath(at float64) {
+	if p.pack != nil {
+		p.pack.firstDeath = at
+		return
+	}
+	p.uptime = at
+}
+
 func (p *defenceSeries) shareWithCompanion(hit float64, s map[string]float64) float64 {
 	if p.companion <= 0 || hit <= 0 {
 		return hit
@@ -89,7 +103,7 @@ func (p *defenceSeries) shareWithCompanion(hit float64, s map[string]float64) fl
 	p.companion -= diverted
 	s["CompanionDamageTaken"] += diverted
 	if p.pet != nil && p.companion <= 0 {
-		p.pet.uptime = p.at
+		p.pet.interceptDeath(p.at)
 		s["CompanionDeathSeconds"] = p.at
 	}
 	if p.romira > 0 && diverted > 0 {

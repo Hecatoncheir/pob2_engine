@@ -63,6 +63,7 @@ for key, field in {
     "SpiritsOfSolerai": "Group1RelatedEvents",
 }.items():
     CASES[key] = (field, CONTROL[key])
+CASES["WolfLunarBlessing"] = ("Group1WolfLunarBlessingBeamAttackPlayerStrikes", {"rotationSeconds": 1})
 CASES["HandOfChayula"] = ("DespairPlayerTriggered", {"enemyLevel": 70})
 CASES["MortarCannon"] = ("Group1Mortar1Explosions", {"totemTargetDistance": 13})
 for companion in ("SummonMercenaryCompanion", "AscendancySquireCompanion"):

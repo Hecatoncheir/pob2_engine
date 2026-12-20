@@ -38,7 +38,9 @@ python3 -B tool/reference/changes.py tool/reference/gems-7.11.csv out/gems/gems.
 python3 -B tool/reference/catalog.py out/gems out/pob --src "$SRC" --runtime "$RUNTIME" --native "$NATIVE"
 ```
 
-Для повторного извлечения профилей используйте проверенные таблицы клиента 27398086 и `python3 -B tool/reference/companion_data.py ../pob2_data/tool "$TABLES"`. Файлы игры открываются только для чтения. После смены снимка сверьте идентификаторы действий, версию формул и контрольные значения критических ударов.
+Для повторного извлечения профилей используйте проверенные таблицы клиента 27491293 и `python3 -B tool/reference/companion_data.py ../pob2_data/tool "$TABLES"`. Файлы игры открываются только для чтения. После смены снимка сверьте идентификаторы действий, версию формул и контрольные значения критических ударов.
+
+Профили стай и дополнительные действия волка азмири проверяются по спискам умений в MonsterVarieties. Редакция 97 использует также разброс 20% из MonsterTypes (256, 258, 259, 1765), усиление 20% из BuffDefinitions (3096), длительность сковывания из KeywordPopups и описание затрат и перезарядки из `data/statdescriptions/meta_gem_stat_descriptions.csd`. При смене снимка эти значения нужно сверить отдельно.
 
 ## Как повторить в Linux
 

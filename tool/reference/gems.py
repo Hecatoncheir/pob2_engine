@@ -175,7 +175,7 @@ FORM_CASES = {
 PATCH_INPUTS = {
     "SummonMercenaryCompanion": {"baseCompanionDamage": 100, "companionAttackSeconds": 1},
     "AscendancySquireCompanion": {"baseCompanionDamage": 100, "companionAttackSeconds": 1},
-    "HandOfChayula": {"enemyLevel": 30, "critChance": 100},
+    "HandOfChayula": {"enemyLevel": 30},
     "SummonBeast": {"beastSpiritCost": 60, "minionBaseHit": 100, "beastAttackSeconds": 1},
     "HyenaCackle": {"baseCompanionLife": 1000},
     "ValakosCharge": {"valakoLightningHitDamage": 166},
@@ -300,6 +300,7 @@ def weapon_for(key, profile):
 
 
 COMPANION_SKILLS = {
+    "WolfLunarBlessing": "Gem/SkillGemLunarAssault",
     "RagingSpirits": "Gem/SkillGemFireball",
     "TempestOfTheMutewind": "Gem/SkillGemFireball",
     "Detonate": "Gems/SkillGemConcussiveTrap",

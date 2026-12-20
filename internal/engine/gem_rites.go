@@ -96,6 +96,9 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	inspiration, wolfMaim       buffWindow
+	hyenas                      []*fightingPet
+	moon                        lunarBlessing
 	thefts                      []*gemTrigger
 	grounding                   *childAttack
 	resolves                    []*deadlyResolve
@@ -235,6 +238,7 @@ func (f *fight) applyRite(g *damageGroup) {
 	case profaneRitual:
 		f.castRitual(g)
 	case "SnipersMarkPlayer":
+		f.gems.mark.hand = false
 		f.gems.mark.until = f.now + g.rite.value("base_skill_effect_duration")/1000
 		f.gems.mark.bonus = g.rite.value("enemy_additional_critical_strike_multiplier_against_self")
 	case "BoneOfferingPlayer":

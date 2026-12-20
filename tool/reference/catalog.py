@@ -17,7 +17,7 @@ ROOT = TOOLS.parents[1]
 METRICS = {
     "FullDPS": "FullDPS", "SkillDPS": "ComparableHitDPS", "AverageDamage": "DamagePerAttempt",
     "ManaCost": "ManaCost", "Rate": "UsesPerSecond", "TriggerRate": "SkillTriggerRate",
-    "MinionHit": "MinionAverageDamage", "MinionRate": "MinionAttackRate", "MinionDPS": "MinionUnitDPS",
+    "MinionHit": "ComparableMinionHit", "MinionRate": "MinionAttackRate", "MinionDPS": "MinionUnitDPS",
 }
 
 
@@ -63,9 +63,21 @@ def assign_skeletons(tree):
         root.set("count", count.get("number", "1"))
 
 
+def assign_pack(tree, stats):
+    root = tree.find(".//Skill/Gem")
+    if root.get("skillId") not in {"WolfPackPlayer", "HyenaCacklePlayer", "WerewolfPackPlayer"}:
+        return
+    size = stats.get("Group1CompanionCount", 0)
+    if size and (not 1 <= size <= 100 or size != int(size)):
+        raise ValueError(f"Недопустимый размер стаи {size}")
+    if size:
+        root.set("count", str(int(size)))
+
+
 def prepare(src, folder, out):
     out.mkdir(parents=True, exist_ok=True)
     data = snapshot(src)
+    details = json.loads((folder / "details.json").read_bytes())
     cases = {}
     count = 0
     with (folder / "gems.csv").open(encoding="utf-8") as f:
@@ -82,6 +94,7 @@ def prepare(src, folder, out):
             continue
         tree = compare.adapt(doc, *data)
         assign_skeletons(tree)
+        assign_pack(tree, details[key]["stats"])
         case.update(expected(tree, key), index=count)
         (out / f"case{count}.xml").write_bytes(ET.tostring(tree, encoding="utf-8"))
         count += 1
@@ -154,16 +167,40 @@ def compare_numbers(ours, other):
             yield key
 
 
+def basis(stats, result):
+    if stats.get("CompanionGroup") and result.get("FullDPS") == 0 and not result.get("sources") and result.get("MinionHit") is None:
+        return "в PoB нет источника урона спутника"
+    if "PackSteadyHitDPS" in stats and result.get("MinionDPS") is not None:
+        return "стая за время боя и непрерывные атаки"
+    if "Group1Mortar1SteadyHitDPS" in stats:
+        return "установка с запалом и непрерывная стрельба"
+    if "LunarBlessingColdPct" in stats:
+        return "временное благословение и непрерывные лучи"
+    if "Group1WolfPackleaderDashAttackStrikes" in stats:
+        return "действия волка и обычная атака"
+    if "HandMarkMagnitude" in stats:
+        return "метка после попадания и постоянная метка"
+    return ""
+
+
 def row_for(key, case, entry, result):
     state = selection(case, result)
     stats = entry["stats"]
     field = hit_dps_field(result)
-    s = dict(stats, ComparableHitDPS=stats.get(field))
+    s = dict(stats, ComparableHitDPS=stats.get(field),
+             ComparableMinionHit=stats.get("MinionHitAfterDefence", stats.get("MinionAverageDamage")))
     row = {"ID": key, "Камень": case["name"], "Тип": case["kind"], "XML": case["xml"],
            "Выбор": state, "Ожидалось": case.get("root", ""), "Получено": result.get("main", ""),
            "Источник DPS попаданий": field, "PoB HitSpeed": result.get("HitSpeed", ""),
            "Go AverageDamage": s.get("AverageDamage", ""), "Go SkillPartDPS": s.get("SkillPartDPS", ""),
            "Go DirectHitDPS": s.get("DirectHitDPS", ""), "Go SingleStreamDPS": s.get("SingleStreamDPS", ""),
+           "Go MinionAverageDamage": stats.get("MinionAverageDamage", ""),
+           "Основание сравнения FullDPS": basis(stats, result) if state == "действие выбрано" else "",
+           "Go PackSteadyHitDPS": stats.get("PackSteadyHitDPS", ""),
+           "Go MortarSteadyHitDPS": stats.get("Group1Mortar1SteadyHitDPS", ""),
+           "PoB MortarHitDPS": result.get("MortarHitDPS", ""),
+           "Go CritChance": stats.get("CritChance", ""),
+           "PoB CritChance": result.get("CritChance", ""),
            "Причина": result.get("error", ", ".join(case["missing"])),
            "Источники PoB": json.dumps(result.get("sources", []), ensure_ascii=False),
            "Ограничения": " | ".join(x["message"] for x in entry["issues"])}
@@ -197,7 +234,8 @@ def counts(rows):
     matched = [r for r in rows if r["Выбор"] == "действие выбрано"]
     shared = {k: sum(r["Go " + v] not in ("", None) and r["PoB " + k] not in ("", None) for r in matched)
               for k, v in METRICS.items()}
-    return {"выбор": states, "сопоставлено показателей": shared, "различия показателей": changes}
+    reasons = Counter(r["Основание сравнения FullDPS"] for r in matched if r.get("Основание сравнения FullDPS"))
+    return {"выбор": states, "отдельные условия FullDPS": reasons, "сопоставлено показателей": shared, "различия показателей": changes}
 
 
 def report(gems, folder):

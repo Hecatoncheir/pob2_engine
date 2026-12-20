@@ -91,7 +91,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.afterFlash(g)
 	g.applyConduit(f.mana.current, factor)
 	f.empowerWhispers(g, factor)
-	g.applyMark(f.frost.mark.cold(f.now), factor)
+	g.applyMark(f.frost.mark.cold(f.now)+f.gems.moon.at(f.now), factor)
 	g.damage = g.armour.empower(f.againstArmour(g)).Scaled(factor)
 	g.damage = g.empoweredCritical(g.damage, factor)
 	g.damage = f.charges.criticalHit(g, g.damage)

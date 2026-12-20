@@ -11,6 +11,7 @@ import (
 )
 
 type creature struct {
+	leader                                                               *wolfLeader
 	beetleLimit                                                          float64
 	detonationLimit, searchRadius                                        float64
 	explosionMiss                                                        bool
@@ -34,7 +35,6 @@ func hasSummon(g build.Gem) bool {
 }
 
 var creatureLimits = map[string]string{
-	"SummonAzmerianWolfPlayer":        "В расчёт входят обычная атака и великая охота. Выбор укуса, вой и лунное благословение не моделируются.",
 	"SummonMistRavenPlayer":           "Рассчитано пикирование по команде. Добивание и выбор цели вороном не моделируются.",
 	"SummonInfernalHoundPlayer":       "Учитываются удары и взрыв. Поджог от присутствия гончей не рассчитан.",
 	"SummonSpiralingConspiracyPlayer": "Учтены начальный размер стаи и расход воронов. Пополнение стаи от убийств и присутствия врагов не рассчитано.",
@@ -88,6 +88,9 @@ func (a *actionSeries) newCreature(m build.Model, r *calculation.Result, stop fl
 	}
 	c.basic = a.creatureAction(m, c, v.Basic)
 	c.order = a.creatureAction(m, c, c.profile.Command)
+	if a.Root.ID == azmeriWolf {
+		a.prepareLeader(m, r, c)
+	}
 	return c
 }
 
@@ -128,14 +131,23 @@ func (p *rotationPlan) planCreature(m build.Model, r *calculation.Result, a *act
 	if c.profile.Command.ID == beetleOrder {
 		a.prepareBeetles(p.fight, m, r)
 	}
-	if c.basic != nil && c.autonomous() {
-		a.period = c.basic.actor.interval
-		a.next = c.last + a.period
-	}
+	a.startBasic()
 	if a.owner.index == m.MainGroup {
 		c.stats(r.Stats, "")
 	}
 	p.registerSequence(a.owner, a, r)
+}
+
+func (a *actionSeries) startBasic() {
+	c := a.creature
+	if c.basic == nil || !c.autonomous() {
+		return
+	}
+	a.period = c.basic.actor.interval
+	a.next = c.last + a.period
+	if c.leader != nil {
+		a.planWolfAction(c.last)
+	}
 }
 
 func (c *creature) autonomous() bool {
@@ -154,6 +166,9 @@ func (c *creature) stats(s map[string]float64, key string) {
 	}
 	h := c.basic.actor
 	s[key+"MinionAverageDamage"] = h.average
+	if c.leader != nil {
+		s[key+"MinionHitAfterDefence"] = h.parts.Total()
+	}
 	s[key+"MinionCritChance"], s[key+"MinionCritBonus"] = h.chance, h.bonus
 	s[key+"MinionAttackRate"] = 1 / h.interval
 	s[key+"MinionDPSBeforeDefence"] = h.average * c.count / h.interval
@@ -169,6 +184,10 @@ func (a *actionSeries) basicAction(f *fight) {
 	}
 	if c.profile.Command.ID == beetleOrder {
 		a.hatch(f)
+		return
+	}
+	if c.leader != nil {
+		a.wolfAction(f)
 		return
 	}
 	f.actorAttack(c.basic, f.now, c.count)

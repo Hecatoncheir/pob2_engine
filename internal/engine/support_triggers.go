@@ -104,6 +104,7 @@ func (g *damageGroup) hasHitProc() bool {
 }
 
 func (f *fight) hitWindows(g *damageGroup, prior float64, frozen bool) {
+	f.moonbeams(g)
 	f.bolts.observeShock(g.damage, f.now)
 	f.logHitEffects(g.damage, prior, frozen)
 	f.siphonHit(g, prior, frozen)
@@ -260,7 +261,7 @@ func (f *fight) grantHit(g *damageGroup, d native.SkillDamage) native.SkillDamag
 func (f *fight) timedGains(g *damageGroup, d native.SkillDamage) native.SkillDamage {
 	w := &f.gains
 	spell := w.spell.at(f.now)
-	gain := [5]float64{w.physical.at(f.now) + f.rewards.edgeAt(f.now), w.cold.at(f.now) + f.gems.guardEffects.fang.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire + g.support.forge.fire, w.lightning.at(f.now) + w.rod.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
+	gain := [5]float64{w.physical.at(f.now) + f.rewards.edgeAt(f.now) + f.gems.inspiration.at(f.now), w.cold.at(f.now) + f.gems.guardEffects.fang.at(f.now), w.fire.at(f.now) + w.angerFont.at(f.now) + g.temporaryFire + g.support.forge.fire, w.lightning.at(f.now) + w.rod.at(f.now) + w.thrill.at(f.now) + w.sulphite.at(f.now) + w.rend.at(f.now), 0}
 	if p := &f.gems.powerEffects; f.now < p.until {
 		gain[4] += p.chaos
 	}

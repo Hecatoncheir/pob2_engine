@@ -82,10 +82,13 @@ func (f *fight) afterFlash(g *damageGroup) {
 		pct = max(20, pct)
 	}
 	s := g.damage.Stats
-	if pct <= 0 || s["FlashTargetEvasion"] <= 0 {
-		return
+	chance := s["HitChance"]
+	if pct > 0 && s["FlashTargetEvasion"] > 0 {
+		chance = rules.Number("player_hit_chance", s["EffectiveAccuracy"], s["FlashTargetEvasion"]*(1-pct/100))
 	}
-	chance := rules.Number("player_hit_chance", s["EffectiveAccuracy"], s["FlashTargetEvasion"]*(1-pct/100))
+	if s["EstimatedHitChance"] > 0 && s["AttackDamagePct"] > 0 && chance < 100 {
+		chance = f.maimedChance(s, pct, chance)
+	}
 	if chance <= s["HitChance"] {
 		return
 	}

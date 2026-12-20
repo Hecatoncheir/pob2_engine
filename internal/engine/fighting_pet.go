@@ -123,6 +123,7 @@ func prepareManifest(r *calculation.Result, g build.Gem, w equipment, a clientme
 }
 
 type fightingPet struct {
+	pack                                     *packFight
 	hireling                                 *hireling
 	count                                    int
 	spawnGap                                 float64
@@ -168,6 +169,12 @@ func newFightingPet(m build.Model, r *calculation.Result, g *damageGroup) *fight
 	if s["HirelingLevel"] > 0 {
 		p.hireling = newHireling(m, s, p.rate)
 	}
+	if s["PackSize"] > 0 {
+		p.pack = newPackFight(m, g)
+		s["MinionHitAfterDefence"] = p.base.parts.Total()
+		s["MinionUnitDPS"] = s["MinionHitAfterDefence"] * p.rate
+		s["PackSteadyHitDPS"] = s["MinionUnitDPS"] * s["PackSize"]
+	}
 	p.prepareEcho(m, r, g)
 	return p
 }
@@ -196,13 +203,6 @@ func (p *fightingPet) attacks(seconds float64) float64 {
 	if p.hireling != nil {
 		return p.hireling.attack(p, seconds)
 	}
-	if p.count > 1 {
-		for i := range p.count {
-			span := max(0, seconds-float64(i)*p.spawnGap)
-			p.ordinary = min(eventLimit, p.ordinary+int(math.Floor(span*p.rate+timeEpsilon)))
-		}
-		return float64(p.ordinary)
-	}
 	ready := 0.
 	count := min(eventLimit, int(math.Floor(seconds*p.rate+timeEpsilon)))
 	for i := range count {
@@ -222,14 +222,18 @@ func (p *fightingPet) contribute(g *damageGroup, s map[string]float64) native.Co
 		return native.Contribution{}
 	}
 	stop := min(seconds, p.uptime)
-	weight := p.attacks(stop)
-	out := p.base.contribution(weight, seconds)
+	k := fmt.Sprintf("Group%d", g.index)
+	var out native.Contribution
+	if p.pack != nil {
+		out = p.pack.run(p, g, s, k, seconds)
+	} else {
+		out = p.base.contribution(p.attacks(stop), seconds)
+	}
 	out.Ignite = p.ignite * stop / seconds
 	out.Taken = g.bonus("TargetTaken")
 	if g.damage.Target.Shocked {
 		out.Shock = clientmeta.Ailments().ShockPct
 	}
-	k := fmt.Sprintf("Group%d", g.index)
 	if p.hireling != nil {
 		p.hireling.report(s, k, g.damage.Stats, p.ordinary)
 	}

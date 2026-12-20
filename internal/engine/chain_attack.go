@@ -17,6 +17,7 @@ type sequenceRule struct {
 }
 
 var attackSequences = map[string]sequenceRule{
+	"WolfLunarBlessingPlayer":            {"WolfLunarBlessingBeamAttackPlayer", "talisman", "moon"},
 	"WolfPouncePlayer":                   {"SupportWolfPouncePlayer", "talisman", "pounce"},
 	"AncestralCryPlayer":                 {"AncestralCryShockwavePlayer", "", "ancestral"},
 	"IceTippedArrowsPlayer":              {"IceTippedArrowsIceFragmentPlayer", "", "arrows"},
@@ -102,6 +103,9 @@ func (c *Calculator) prepareSequence(m build.Model, r *calculation.Result, g bui
 func (q sequence) options(m build.Model, r *calculation.Result, source, kind string) {
 	s := r.Stats
 	switch kind {
+	case "moon":
+		r.Modifiers.Add("UsesRage", modifier.Base, 1, source)
+		assumption(r, source+".moon", "Благословение действует на героя, волков и волколаков. По одной цели попадает первый луч, число пересекающихся лучей можно изменить в условиях боя.")
 	case "wolf":
 		assumption(r, source+".wolf", "Два первых взмаха, три быстрых и двойной завершающий удар. Осколки появляются при попадании по уже замороженной цели.")
 	case "stakes":
@@ -184,7 +188,7 @@ func (q sequence) period(r *calculation.Result, kind string, t clientmeta.Action
 			return 0
 		}
 		return t.Cast
-	case "arrows", "ancestral", "prey", "nightmare", "counter", "blades", "staff", "winds", "shock", "infernal", "intimidate", "fortify":
+	case "moon", "arrows", "ancestral", "prey", "nightmare", "counter", "blades", "staff", "winds", "shock", "infernal", "intimidate", "fortify":
 		return t.Cast
 	}
 	period := q.attackPeriod(r, q.Root)

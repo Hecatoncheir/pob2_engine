@@ -64,6 +64,9 @@ func (a *actionSeries) issueOrder(f *fight) {
 		a.next = max(a.next, at+a.period)
 	}
 	c.ready = max(c.ready, at)
+	if c.leader != nil {
+		a.planWolfAction(at)
+	}
 	if at > c.stop+timeEpsilon {
 		return
 	}

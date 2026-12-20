@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "96"
+const formulaVersion = "97"
 
 const gemFormat = 2
 
@@ -99,7 +99,11 @@ func ragingDigest(edition int) string {
 }
 
 func companionDigest(edition int) string {
-	digest := clientmeta.CompanionSHA256()
+	if edition > 96 {
+		return clientmeta.CompanionSHA256()
+	}
+	// До добавления профилей стай.
+	digest := "939c264f27552d0f04a410551a04f73048c5db152cbf30ba2b52d519c16ca92c"
 	if edition <= 72 {
 		// До выделения команд джиннов и оруженосца.
 		digest = "91ce44b802b755f1fc62f2857f1bdc717a90c470acf86a684c99a8cdbca59c86"

@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"math"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
@@ -65,6 +67,8 @@ func (f *fight) createCore(g *damageGroup) {
 }
 
 type sniperMark struct {
+	hand                  bool
+	remaining             float64
 	until, bonus, charges float64
 	crit                  remainder
 }
@@ -75,6 +79,9 @@ func (f *fight) sniperFactor(g *damageGroup) float64 {
 		return 1
 	}
 	crit := g.damage.Stats["CritChance"] / 100
+	if p.hand {
+		return f.handMarkFactor(p, g, crit)
+	}
 	if p.crit.take(crit*g.damage.ExpectedHits()) < 1 {
 		return 1
 	}
@@ -82,6 +89,33 @@ func (f *fight) sniperFactor(g *damageGroup) float64 {
 	f.charges.grant(f.now, g, frenzy, p.charges)
 	f.gems.add("SniperMarkActivations", 1)
 	return 1 + p.bonus/(100+crit*g.damage.Stats["CritBonus"])/max(1, g.damage.Target.HitsPerUse)
+}
+
+// Метка расходуется первым критическим попаданием. Урон усредняем
+// сразу, а целые заряды выдаём по накопленной вероятности активации.
+func (p *sniperMark) consume(crit, hits float64) float64 {
+	if hits <= 0 || crit <= 0 || p.remaining <= 0 {
+		return 0
+	}
+	attempts := math.Ceil(hits)
+	prob := 1 - math.Pow(1-min(1, crit*hits/attempts), attempts)
+	used := p.remaining * prob
+	p.remaining -= used
+	return used
+}
+
+func (f *fight) handMarkFactor(p *sniperMark, g *damageGroup, crit float64) float64 {
+	hits := g.damage.ExpectedHits()
+	used := p.consume(crit, hits)
+	if used <= 0 {
+		return 1
+	}
+	f.gems.add("SniperMarkExpectedActivations", used)
+	if p.crit.take(used) > 0 {
+		f.charges.grant(f.now, g, frenzy, p.charges)
+		f.gems.add("SniperMarkActivations", 1)
+	}
+	return 1 + used*p.bonus/(100+crit*g.damage.Stats["CritBonus"])/hits
 }
 
 type boneShield struct {

@@ -12,9 +12,9 @@ import (
 var companionData []byte
 
 type Companion struct {
-	Variety             string
-	DamagePct, AttackMS float64
-	Basic, Command      CreatureSkill
+	Variety                      string
+	DamagePct, AttackMS, CritPct float64
+	Basic, Command               CreatureSkill
 }
 
 type CreatureSkill struct {
@@ -25,10 +25,12 @@ type CreatureSkill struct {
 }
 
 var creatures struct {
+	Leader map[string]CreatureSkill
 	Build  string
 	Scale  float64
 	Actors map[string]Companion
 	Orders map[string]Companion
+	Packs  map[string]Companion
 }
 
 func loadCreatures() {
@@ -44,6 +46,10 @@ func loadCreatures() {
 		}
 	}
 }
+
+func LeaderSkill(id string) CreatureSkill { return creatures.Leader[id] }
+
+func Pack(root string) (Companion, bool) { v, ok := creatures.Packs[root]; return v, ok }
 
 func Order(root string) (Companion, bool) { v, ok := creatures.Orders[root]; return v, ok }
 

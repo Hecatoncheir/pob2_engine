@@ -3,7 +3,7 @@
 import xml.etree.ElementTree as ET
 
 WEAPONS = {
-    "HandOfChayula": "staff", "MortarCannon": "crossbow",
+    "WolfLunarBlessing": "talisman", "HandOfChayula": "staff", "MortarCannon": "crossbow",
     "WolfShred": "talisman", "GravenStakes": "crossbow",
     "ShockwaveTotem": "mace", "ArtilleryBallista": "crossbow", "RipwireBallista": "crossbow",
     "Stormhunt": "spear", "SiegeOfSands": "sword", "SiegeOfTime": "sword",

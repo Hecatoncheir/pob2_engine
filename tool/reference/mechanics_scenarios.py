@@ -349,6 +349,7 @@ def hollow(cases):
 
 def hand_contacts(cases):
     doc = cases.build("SkillGemHandOfChayula")
+    with_conditions(doc, {"critChance": 100})
     mark, curse = doc.findall(".//Gem")[1:]
     both = cases.evaluate(doc)
     for nested in (mark, curse):
@@ -368,7 +369,7 @@ def socketed_attacks(cases):
     flash = cases.build("SkillGemFlashGrenade").find(".//Gem")
     doc.find(".//Skill").append(flash)
     expect("Две гранаты", cases.evaluate(doc), Group1Mortar1Shots=3,
-           Group1Mortar2Shots=2, Group1Mortar2Explosions=2, RotationManaSpent=50)
+           Group1Mortar2Shots=2, Group1Mortar2Explosions=2, RotationManaSpent=25)
     for gem in doc.findall(".//Gem")[1:]:
         gem.set("enabled", "false")
     empty = audit(cases, doc, {}, ["missing"])
@@ -409,7 +410,49 @@ def mortar_supports(cases):
     increases("Соседние тотемы", "FullDPS", alone, nearby)
 
 
+def azmeri_wolf(cases):
+    doc = cases.build("SkillGemWolfLunarBlessing", "AzmerianWolf")
+    plain = cases.evaluate(doc, wolfBasicOnly=True)
+    active = cases.evaluate(doc, wolfBasicOnly=False)
+    howl = cases.evaluate(doc, wolfHowlSeconds=5)
+    expect("Вой", howl, AzmeriHowls=1, PrimalInspirationSeconds=5)
+    increases("Воодушевление героя", "Group2DPS", active, howl)
+    increases("Кровотечение", "FullAilmentDPS", plain, active)
+    increases("Волк луны", "AzmeriLunarCold", {}, active)
+    doc.find(".//Skill").set("enabled", "false")
+    expect("Без благословения", cases.evaluate(doc), AzmeriLunarCold=0)
+
+
+def wolf_attacks(cases):
+    metric = "Group1WolfLunarBlessingBeamAttackPlayerStrikes"
+    for gem in ("WolfShred", "WolfCrossSlash", "WolfPounce", "Fireball"):
+        doc = cases.build("SkillGemWolfLunarBlessing")
+        groups = doc.find(".//SkillSet")
+        groups.remove(groups.findall("Skill")[1])
+        groups.append(cases.build("SkillGem" + gem).find(".//Skill"))
+        stats = audit(cases, doc, {}, ["unsupported"] if gem == "WolfPounce" else [])
+        if (stats.get(metric, 0) > 0) != (gem != "Fireball"):
+            raise ValueError(f"{gem} — неверное условие появления лунного луча")
+
+
+def pack_blessing(cases):
+    for gem in ("WolfPack", "WerewolfPack", "HyenaCackle"):
+        doc = cases.build("SkillGemWolfLunarBlessing", gem)
+        stats = cases.evaluate(doc, currentRage=10)
+        value = stats["Group3LunarAttackColdDPS"]
+        if (value > 0) != (gem != "HyenaCackle"):
+            raise ValueError(f"{gem} — усиление не той стаи")
+        doc.find(".//Skill").set("enabled", "false")
+        without = cases.evaluate(doc)
+        expect(gem, without, Group3LunarAttackColdDPS=0)
+        if value > 0:
+            increases(gem, "Group3DPS", without, stats)
+
+
 def event_quality(cases):
+    wolf_attacks(cases)
+    azmeri_wolf(cases)
+    pack_blessing(cases)
     mortar_supports(cases)
     hand_contacts(cases)
     socketed_attacks(cases)

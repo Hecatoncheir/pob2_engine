@@ -45,17 +45,29 @@ func prepareBeast(m build.Model, r *calculation.Result, g build.Gem, a clientmet
 	}
 }
 
-type packProfile struct {
-	size             string
-	damage, attackMS float64
+const (
+	wolfPack     = "WolfPackPlayer"
+	hyenaPack    = "HyenaCacklePlayer"
+	werewolfPack = "WerewolfPackPlayer"
+)
+
+var packSize = map[string]string{
+	wolfPack: "skill_wolf_pack_size", hyenaPack: "skill_hyena_cackle_size", werewolfPack: "skill_werewolf_pack_size",
 }
 
-// MonsterVarieties 27491293, строки 1771, 1776 и 3141. Коэффициент базового
-// урона и интервал относятся к одному существу, резерв — ко всей стае.
-var packProfiles = map[string]packProfile{
-	"WolfPackPlayer":     {"skill_wolf_pack_size", 70, 800},
-	"HyenaCacklePlayer":  {"skill_hyena_cackle_size", 77, 1000},
-	"WerewolfPackPlayer": {"skill_werewolf_pack_size", 105, 1170},
+// MonsterTypes 27491293, строки 256, 258, 259 и 1765. Разброс 20%.
+// Округление границ диапазона предшествует усреднению и криту.
+func packBase(ally, pct float64) float64 {
+	v := rules.Number("minion_base", ally, pct)
+	return (math.Floor(v*.8) + math.Floor(v*1.2)) / 2
+}
+
+func packQuality(id, key string) bool {
+	if id == azmeriWolf {
+		return key == packLife
+	}
+	size, ok := packSize[id]
+	return ok && (key == size || key == packLife)
 }
 
 func packLevel(m build.Model, gemLevel int) int {
@@ -67,7 +79,7 @@ func packLevel(m build.Model, gemLevel int) int {
 }
 
 func preparePack(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, source string) bool {
-	profile, ok := packProfiles[a.ID]
+	profile, ok := clientmeta.Pack(a.ID)
 	if !ok {
 		return false
 	}
@@ -76,24 +88,25 @@ func preparePack(m build.Model, r *calculation.Result, g build.Gem, a clientmeta
 	level := packLevel(m, g.Level)
 	table := clientmeta.Summons().Damage
 	part := a.Parts[0]
-	n := math.Floor(part.Value(g.Level, profile.size) + a.QualityBonus(g.Quality, profile.size))
+	key := packSize[a.ID]
+	n := math.Floor(part.Value(g.Level, key) + a.QualityBonus(g.Quality, key))
 	if level < 1 || level > len(table) || n < 1 || n > 100 {
 		missing(r, source, "Для этого уровня нет размера стаи или базового урона её участников.")
 		return true
 	}
 	s["PackSize"] = n
 	s["PackDelay"] = part.Value(g.Level, "skill_minion_summon_delay_interval_ms") / 1000
-	s["PetPhysical"] = configured(m, "minionBaseHit", rules.Number("minion_base", table[level-1], profile.damage))
-	s["PetAttackSeconds"] = profile.attackMS / 1000
-	s["PetCrit"] = configured(m, "minionCritChance", 5)
+	s["PetPhysical"] = configured(m, "minionBaseHit", packBase(table[level-1], profile.DamagePct))
+	s["PetAttackSeconds"] = profile.AttackMS / 1000
+	s["PetCrit"] = configured(m, "minionCritChance", profile.CritPct)
 	s["MinionLevel"] = float64(level)
 	r.Modifiers.Add("MinionLife", modifier.More, part.Value(g.Level, packLife)+a.QualityBonus(g.Quality, packLife), source)
-	assumption(r, source, "Стая появляется по одному существу с интервалом из данных умения. Время жизни ограничивает общее окно атак.")
+	assumption(r, source, "Существа появляются по очереди и атакуют одну цель. Время жизни отсчитывается отдельно от появления каждого существа.")
 	switch a.ID {
-	case "HyenaCacklePlayer":
-		warn(r, source, "Учтены атаки и здоровье гиен. Сковывание при появлении и увечье при попадании не рассчитаны.")
-	case "WerewolfPackPlayer":
-		warn(r, source, "Учтены атаки волколаков. Взрыв при гибели и усиление от лунного благословения не рассчитаны.")
+	case hyenaPack:
+		assumption(r, source, "Близкая цель слышит крик при появлении каждой гиены. Для увечья рассчитано ожидаемое время действия при независимых попаданиях.")
+	case werewolfPack:
+		assumption(r, source, "Взрыв учитывается при гибели рядом с целью. Обычная атака волколака выбрана без особых действий босса.")
 	}
 	return true
 }

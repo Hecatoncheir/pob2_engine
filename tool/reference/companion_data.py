@@ -80,6 +80,40 @@ def actions(table, pairs, selected):
     return result
 
 
+PACKS = {
+    "WolfPackPlayer": ("Wolves/WolfCompanionPlayerSummoned", "MeleeAtAnimationSpeedWolfCompanion", "WolfLeapAttackMinion"),
+    "HyenaCacklePlayer": ("HyenaMonster/HyenaCompanionPlayerSummoned", "HyenaCompanionMelee", "HyenaHinderWhoopMinion"),
+    "WerewolfPackPlayer": ("Werewolves/WerewolfCompanionPlayerSummoned", "MeleeAtAnimationSpeed", "GSBaronWolfSummonDeathExplodeMinion"),
+}
+
+
+LEADER = ("WolfPackleaderDashAttack", "WolfPackleaderLungeBite", "EGPackleaderPrimalInspiration")
+
+
+def leader_actions(table, monsters, indices, skills):
+    path = ACTORS["SummonAzmerianWolfPlayer"][0]
+    row = indices["Metadata/Monsters/" + path]
+    effects = table("grantedeffects", 298)
+    available = {effects.text(j) for j in monsters.array(row, 208)}
+    if not available.issuperset(LEADER):
+        raise ValueError("Изменились действия волка азмири")
+    return {name: skills[name] for name in LEADER}
+
+
+def packs(table, monsters, indices, skills):
+    effects = table("grantedeffects", 298)
+    result = {}
+    for key, (path, basic, special) in PACKS.items():
+        i = indices["Metadata/Monsters/" + path]
+        available = {effects.text(j) for j in monsters.array(i, 208)}
+        if not {basic, special} <= available:
+            raise ValueError(f"Изменились действия стаи {key}")
+        result[key] = dict(variety=monsters.text(i), damagePct=monsters.get(i, 280),
+                           attackMS=monsters.get(i, 288), critPct=round(monsters.get(i, 875, 'f') * 100, 2),
+                           basic=skills[basic], command=skills[special])
+    return result
+
+
 def generate(table, pairs, build):
     monsters = table("monstervarieties", 1046)
     indices = monsters.index()
@@ -88,6 +122,8 @@ def generate(table, pairs, build):
     scale = constants.get(k, 8, "i") / constants.get(k, 12, "i")
     selected = {v for _, *skills in ACTORS.values() for v in skills if v}
     selected.update(skill for _, skill in ORDERS.values())
+    selected.update(skill for _, *pair in PACKS.values() for skill in pair)
+    selected.update(LEADER)
     skills = actions(table, pairs, selected)
     result = {}
     for name, (path, basic, command) in ACTORS.items():
@@ -99,7 +135,9 @@ def generate(table, pairs, build):
         i = indices["Metadata/Monsters/" + path]
         orders[key] = dict(variety=monsters.text(i), damagePct=monsters.get(i, 280),
                            attackMS=monsters.get(i, 288), command=skills[name])
-    return dict(build=build, scale=scale, actors=result, orders=orders)
+    return dict(build=build, scale=scale, actors=result, orders=orders,
+                packs=packs(table, monsters, indices, skills),
+                leader=leader_actions(table, monsters, indices, skills))
 
 
 def main():

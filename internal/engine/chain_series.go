@@ -152,7 +152,7 @@ func (a *actionSeries) parts(r *calculation.Result) bool {
 		required = 4
 	}
 	switch a.kind {
-	case "totem", "shade", "caltrops", "blades", "staff", "winds", "shock", "infernal", "intimidate", "fortify":
+	case "moon", "totem", "shade", "caltrops", "blades", "staff", "winds", "shock", "infernal", "intimidate", "fortify":
 		required = 1
 	}
 	if len(a.hits) < required {
@@ -166,6 +166,7 @@ func (a *actionSeries) addHits(effect clientmeta.Action) {
 	if !effect.Has("Attack") || effect.ID == "GravenStakesAmmoPlayer" {
 		return
 	}
+	wolfMelee := effect.Has("Wolf") && effect.Has("Melee")
 	for _, part := range effect.Parts {
 		if part.Damage[a.level] <= 0 {
 			continue
@@ -185,7 +186,8 @@ func (a *actionSeries) addHits(effect clientmeta.Action) {
 			d.Target.Resist = maps.Clone(d.Target.Resist)
 			delete(d.Target.Resist, "Physical")
 		}
-		hit := &damageGroup{id: part.ID, index: a.owner.index, damage: d, automatic: true, grantedAttack: true}
+		hit := &damageGroup{id: part.ID, index: a.owner.index, damage: d, automatic: true, grantedAttack: true,
+			wolfMelee: wolfMelee}
 		a.hits = append(a.hits, hit)
 	}
 }

@@ -36,6 +36,8 @@ func (f *fight) runSequence(g *damageGroup) {
 		return
 	}
 	switch a.kind {
+	case "moon":
+		a.bless(f)
 	case "mortar":
 		a.deployMortar(f)
 	case "totem", "volcano", "wall":

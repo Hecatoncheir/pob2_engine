@@ -13,6 +13,9 @@ import (
 // Один профиль на действие. Броня применяется к одиночному удару,
 // до умножения на количество существ и завершённых атак.
 type actorHit struct {
+	wolf                                         bool
+	coldTotal, bleedBase                         float64
+	bleed                                        *native.BleedSeries
 	fire, extraFire                              float64
 	skill                                        clientmeta.CreatureSkill
 	interval, delay, chance, bonus, average, dot float64
@@ -26,6 +29,10 @@ func (h *actorHit) contribution(weight, seconds float64) native.Contribution {
 	}
 	d.Parts.AddScaled(h.parts, weight/seconds)
 	d.Parts.Add("Fire", h.extraFire/seconds)
+	d.Parts.Add("Cold", h.coldTotal/seconds)
+	if h.bleed != nil {
+		d.Bleed = h.bleed.Mean(seconds)
+	}
 	d.Hits = d.Parts.Total()
 	d.Dot = h.dot * weight / seconds
 	return d
@@ -34,6 +41,9 @@ func (h *actorHit) contribution(weight, seconds float64) native.Contribution {
 func (h *actorHit) add(t native.Target, element string, base float64) {
 	v := max(0, base) * (1 + h.chance*h.bonus/10000)
 	h.average += v
+	if element == "Physical" {
+		h.bleedBase += v
+	}
 	if element == "Fire" {
 		h.fire += v
 	}
@@ -108,7 +118,11 @@ func (h *actorHit) spell(c *creature, d native.SkillDamage) {
 
 func (h *actorHit) attack(m build.Model, c *creature, g *damageGroup) {
 	d := g.damage
-	base := rules.Number("minion_base", clientmeta.Summons().Damage[c.level-1], c.profile.DamagePct)
+	ally := clientmeta.Summons().Damage[c.level-1]
+	base := rules.Number("minion_base", ally, c.profile.DamagePct)
+	if c.profile.Command.ID == "GreatHuntPackleaderMinion" {
+		base = packBase(ally, c.profile.DamagePct)
+	}
 	hit := h.scale(c, d, "Physical", configured(m, "minionBaseHit", base)*h.skill.Attack/10000)
 	converted := 0.
 	for _, element := range []string{"Fire", "Cold", "Lightning", "Chaos"} {
@@ -133,6 +147,9 @@ func (f *fight) actorStrike(g *damageGroup, n float64) {
 		return
 	}
 	f.actorExposure(g, n)
+	if g.actor.wolf {
+		f.wolfStrike(g, n)
+	}
 	if g.id == ragingSpiritsID {
 		f.spiritIgnition(g, n)
 	}

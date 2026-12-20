@@ -35,9 +35,25 @@ local function placementCost(xml)
  end
 end
 
+-- Вложенная атака и установка имеют разные затраты. Основной снимок
+-- оставляем на установке, для гранаты отдельно читаем прямой урон.
+local function mortarHit(xml)
+ if not xml:find('skillId="MetaMortarCannonPlayer"', 1, true) then return end
+ local shot = xml:gsub('mainActiveSkill="1"', 'mainActiveSkill="2"', 1)
+ loadBuildFromXML(shot, "mortar")
+ runCallback("OnFrame")
+ local tab = build.calcsTab
+ local gem = build.skillsTab.socketGroupList[1].gemList[2]
+ local main = tab.mainEnv.player.mainSkill.activeEffect
+ if gem and main.srcInstance == gem then
+  return tab.mainOutput.TotalDPS
+ end
+end
+
 local function capture(i)
  local xml = read("case"..i..".xml")
  local placement = placementCost(xml)
+ local mortar = mortarHit(xml)
  loadBuildFromXML(xml, "case"..i)
  runCallback("OnFrame")
  local tab = build.calcsTab
@@ -56,6 +72,7 @@ local function capture(i)
  return {
   gems = gems, effects = effects(env, group), main = main.grantedEffect.id,
   part = main.statSet and main.statSet.index, sources = sources,
+  MortarHitDPS = mortar, CritChance = output.CritChance,
   FullDPS = output.FullDPS, SkillDPS = output.TotalDPS, AverageDamage = output.AverageDamage,
   ManaCost = placement or output.ManaCost, Rate = output.Speed, HitSpeed = output.HitSpeed or 0, TriggerRate = output.SkillTriggerRate,
   MinionHit = pet.AverageDamage, MinionRate = pet.Speed, MinionDPS = pet.TotalDPS,

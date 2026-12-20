@@ -43,7 +43,7 @@ func (p *rotationPlan) planMortar(ctx context.Context, c *Calculator, m build.Mo
 		return nil
 	}
 	a.prepareMortar(m)
-	assumption(r, source, "Одна мортира выбирает готовые гранаты по кругу. К затратам и перезарядке установки добавляются затраты и базовая перезарядка вложенных гранат. У каждой свой запас выстрелов и запал.")
+	assumption(r, source, "Одна мортира выбирает готовые гранаты по кругу. К перезарядке установки добавляется базовая перезарядка вложенных гранат. Герой оплачивает установку, сниженная стоимость гранаты показана отдельно. У каждой свой запас выстрелов и запал.")
 	p.registerSequence(g, a, r)
 	return nil
 }
@@ -117,12 +117,14 @@ func (a *actionSeries) prepareMortar(m build.Model) {
 	}
 	speed := d.Mods.Resolve("TotemPlacementSpeed", nil).Apply(1, modifier.Exact)
 	s["TotemPlacementSeconds"] = max(.05, placement/max(.01, d.Mods.Resolve("SupportedPlacementSpeed", nil).Apply(speed, modifier.Exact)))
-	var cost, extra float64
+	// MetaGemStatDescriptions явно прибавляет перезарядку. Скидка на
+	// вложенное умение относится к гранате, а не к установке баллисты.
+	var extra float64
 	for _, h := range a.hits {
-		cost += h.damage.Stats["ManaCost"]
-		extra += h.damage.Stats["BaseCooldown"]
+		shot := h.damage.Stats
+		shot["MortarShotCost"] = math.Floor(shot["ManaCost"] * (1 + a.child("meta_totem_support_mana_cost_+%_final")/100))
+		extra += shot["BaseCooldown"]
 	}
-	s["ManaCost"] += math.Floor(cost * (1 + a.child("meta_totem_support_mana_cost_+%_final")/100))
 	s["Speed"] = 1 / s["TotemPlacementSeconds"]
 	s["BaseCooldown"] += extra
 	s["Cooldown"] = s["BaseCooldown"] / max(.01, effectRecovery(d.Mods, a.Root, a.quality, nil))
@@ -205,6 +207,8 @@ func (a *actionSeries) reportMortar(s map[string]float64, key string) {
 	for i, h := range a.hits {
 		prefix := fmt.Sprintf("%sMortar%d", key, i+1)
 		s[prefix+"Shots"] = h.uses
+		s[prefix+"ShotCost"] = h.damage.Stats["MortarShotCost"]
+		s[prefix+"SteadyHitDPS"] = h.damage.Scaled(h.damage.Stats["MortarFactor"]).DirectHits() / max(h.damage.Stats["MortarInterval"], h.damage.Stats["Cooldown"])
 		s[prefix+"Explosions"] = h.strikes
 		s[prefix+"Cooldown"] = h.damage.Stats["Cooldown"]
 		s[prefix+"Radius"] = h.damage.Stats["MortarRadius"]
