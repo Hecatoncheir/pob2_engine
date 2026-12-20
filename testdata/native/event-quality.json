@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "103",
+  "formula": "104",
   "cases": [
     {"gem":"SupportGemCloudOfVipers","quality":0,"expected":{"ViperPeak":2,"ViperMovementSpeedPct":-30,"Group1CloudOfVipersAttackPlayerTriggers":14}},
     {"gem":"SupportGemVolatileShades","quality":0,"expected":{"Group1TriggeredVolatileShadesExplosionPlayerTriggers":6},"inputs":{"shadeLifetime":0.3}},
@@ -67,8 +67,8 @@
     {"gem":"SkillGemWeaverTrap","quality":20,"inputs":{"rotationSeconds":20},"expected":{"Group1Trap1Cooldown":5.454545454545454}},
     {"gem":"SkillGemAncestralCry","quality":0,"inputs":{"enduranceCharges":2,"rotationSeconds":20},"expected":{"AncestralCrySeconds":16}},
     {"gem":"SkillGemAncestralCry","quality":20,"inputs":{"enduranceCharges":2,"rotationSeconds":20},"expected":{"AncestralCrySeconds":19.2}},
-    {"gem":"SkillGemBoneOffering","quality":0,"inputs":{"offeringMinionLife":100,"offeringHitDamage":1000,"offeringHitInterval":1},"issues":["unsupported"],"expected":{"OfferingMinionDamageTaken":6600}},
-    {"gem":"SkillGemBoneOffering","quality":20,"inputs":{"offeringMinionLife":100,"offeringHitDamage":1000,"offeringHitInterval":1},"issues":["unsupported"],"expected":{"OfferingMinionDamageTaken":6200}},
+    {"gem":"SkillGemBoneOffering","quality":0,"inputs":{"offeringMinionLife":100,"offeringHitDamage":1000,"offeringHitInterval":1},"expected":{"BoneShieldExplosions":1,"OfferingMinionDamageTaken":6600}},
+    {"gem":"SkillGemBoneOffering","quality":20,"inputs":{"offeringMinionLife":100,"offeringHitDamage":1000,"offeringHitInterval":1},"expected":{"BoneShieldExplosions":1,"OfferingMinionDamageTaken":6200}},
     {"gem":"SkillGemWarBanner","quality":20,"inputs":{"campaignSpirit":28},"expected":{"SpiritReserved":28,"Group1BannerSpeedPct":25}},
     {"gem":"SkillGemEnduringLegacyReservation","quality":0,"inputs":{"campaignSpirit":60},"expected":{"SpiritReserved":60,"WarBannerPlayerAccuracy":20,"WarBannerPlayerAuraRadiusMetres":3.57}},
     {"gem":"SkillGemEnduringLegacyReservation","quality":10,"inputs":{"campaignSpirit":60},"expected":{"SpiritReserved":58,"WarBannerPlayerAccuracy":20,"WarBannerPlayerAuraRadiusMetres":3.57}},

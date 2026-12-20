@@ -44,7 +44,7 @@ func addMinionBase(r *calculation.Result, g build.Gem, v clientmeta.Minion, sour
 		r.Stats["SummonSeconds"] = v.CastMS / 1000
 		addOngoing(r, g, source)
 	}
-	if g.Quality == 0 {
+	if spectreBase(r, g, source) || undeadBase(r, g, source) || g.Quality == 0 {
 		return
 	}
 	for key, value := range v.Quality {
@@ -162,6 +162,9 @@ func minionWeight(m build.Model, d native.SkillDamage, n float64) float64 {
 }
 
 func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.Minion) bool {
+	if g.id == clientmeta.SpectreGem && !g.spectreProfile(m, r, &v) {
+		return false
+	}
 	d := g.damage
 	s := d.Stats
 	if v.CastMS > 0 && s["Duration"] <= 0 {
@@ -178,6 +181,16 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 		return false
 	}
 	n := summonCount(m, g.index, g.id)
+	g.undeadLife(m, level)
+	if g.id == clientmeta.ClericGem {
+		g.minion = true
+		s["MinionLevel"], s["MinionCount"] = float64(level), n
+		s["MinionLifetime"] = configured(m, "minionLifetime", 0)
+		return true
+	}
+	if g.id == clientmeta.HuskGem {
+		n = min(n, s["HuskLimit"])
+	}
 	if v.CastMS > 0 && s["ZombieLimit"] > 0 {
 		s["ZombieLimit"] += d.Mods.Resolve("TemporaryMinionLimit", nil).Base
 		n = min(100, max(1, requestedMinions(m, g.index)), s["ZombieLimit"])
@@ -189,8 +202,8 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	}
 	base = configured(m, "minionBaseHit", base)
 	bonus := d.Mods.Resolve("MinionCritBonus", nil).Apply(clientmeta.Combat().MonsterCritBonus+summons.CritBonus, modifier.Exact)
-	chance := min(100, d.Mods.Resolve("MinionCritChance", nil).Apply(configured(m, "minionCritChance", 5), modifier.Exact))
-	if m.Config["minionCritChance"].Value == "" {
+	chance := min(100, d.Mods.Resolve("MinionCritChance", nil).Apply(configured(m, "minionCritChance", minionBaseCrit(s)), modifier.Exact))
+	if s["MinionBaseCritChance"] == 0 && m.Config["minionCritChance"].Value == "" {
 		assumption(r, "minion.crit", "Для обычной атаки призванного существа принят базовый шанс критического удара 5%. Его можно уточнить в условиях.")
 	}
 	damage := d.Mods.Resolve("MinionDamage", nil)
@@ -231,6 +244,10 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 		s["MinionTravelSeconds"] = configured(m, "minionTravelSeconds", 0)
 		s["MinionLifetime"] = min(s["Duration"], configured(m, "minionLifetime", s["Duration"]))
 		g.limitMinionLife(m)
+		if g.id == clientmeta.HuskGem {
+			g.prepareHusk(m, r)
+			return true
+		}
 		assumption(r, fmt.Sprintf("gem.%d.minion", g.index), "Атаки отсчитываются после призыва и подхода до гибели или окончания действия. По умолчанию цель рядом и зомби живёт весь срок. В данных клиента есть бонус критического удара, его шанс можно задать отдельно.")
 		return true
 	}
@@ -339,4 +356,11 @@ func (g *damageGroup) aliveUntil(seconds float64) float64 {
 		return min(seconds, life)
 	}
 	return seconds
+}
+
+func minionBaseCrit(s map[string]float64) float64 {
+	if v, ok := s["MinionBaseCritChance"]; ok {
+		return v
+	}
+	return 5
 }

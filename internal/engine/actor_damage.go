@@ -13,7 +13,9 @@ import (
 // Один профиль на действие. Броня применяется к одиночному удару,
 // до умножения на количество существ и завершённых атак.
 type actorHit struct {
+	raven                                        *ravenCull
 	wolf                                         bool
+	hound                                        *houndAura
 	coldTotal, bleedBase                         float64
 	bleed                                        *native.BleedSeries
 	fire, extraFire                              float64
@@ -147,6 +149,9 @@ func (f *fight) actorStrike(g *damageGroup, n float64) {
 		return
 	}
 	f.actorExposure(g, n)
+	if g.actor.raven != nil {
+		g.actor.raven.strike(f)
+	}
 	if g.actor.wolf {
 		f.wolfStrike(g, n)
 	}

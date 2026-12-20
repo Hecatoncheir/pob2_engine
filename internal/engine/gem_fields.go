@@ -90,6 +90,9 @@ func (f *fight) extractSoul(g *damageGroup) {
 }
 
 func (g *damageGroup) riteDamage(s map[string]float64) native.Contribution {
+	if g.blast != nil {
+		return g.boneDamage(s)
+	}
 	if g.dot == nil {
 		return native.Contribution{}
 	}

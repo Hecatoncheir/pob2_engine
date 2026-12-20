@@ -17,10 +17,11 @@ const (
 )
 
 func petQuality(id string) bool {
-	return id == manifestAction || id == tameAction || id == sacrificeAction || id == marchAction
+	return id == beetleSwarmAction || id == manifestAction || id == tameAction || id == sacrificeAction || id == marchAction
 }
 
 type reviveClock struct {
+	clerics                       clericClock
 	packs                         []*minionPack
 	fallen                        int
 	delay, due, marchReady, retry float64
@@ -42,18 +43,20 @@ func revivalAura(r *calculation.Result, a clientmeta.Action, g build.Gem, value 
 func (f *fight) setupRevival(m build.Model, r *calculation.Result, groups []*damageGroup) {
 	v := &f.gems.revival
 	s := r.Stats
+	v.prepareClerics(m, r, groups, f.seconds)
 	v.sacrifice = s["SkeletonSacrifice"] > 0
 	v.delay = configured(m, "minionReviveSeconds", 8) / max(.01, r.Modifiers.Resolve("MinionReviveSpeed", nil).Apply(1, modifier.Exact))
 	for _, g := range groups {
-		if !g.minion || g.rate <= 0 || !clientmeta.HasTag(g.id, "CreatesSkeletonMinion") {
+		if g.id == clientmeta.ClericGem || !g.minion || g.rate <= 0 || !clientmeta.HasTag(g.id, "CreatesSkeletonMinion") {
 			continue
 		}
-		if !v.sacrifice && s["MarchLifePct"] <= 0 && g.bonus("RevivalCold") == 0 {
+		if configured(m, "initialDeadMinions", 0) <= 0 && len(v.clerics.units) == 0 && !v.sacrifice && s["MarchLifePct"] <= 0 && g.bonus("RevivalCold") == 0 {
 			continue
 		}
 		v.addPack(g, m, r)
 	}
 	if len(v.packs) == 0 {
+		f.reviveStep()
 		if s["MarchLifePct"] > 0 {
 			missing(r, "gem.march", "Для возрождения нужны постоянные приспешники с известным профилем.")
 		}
@@ -68,6 +71,9 @@ func (v *reviveClock) addPack(g *damageGroup, m build.Model, r *calculation.Resu
 	s := g.damage.Stats
 	p := &minionPack{count: int(s["MinionCount"]), rate: s["MinionAttackRate"], group: g}
 	p.life = g.damage.Mods.Resolve("MinionLife", nil).Apply(configured(m, "minionLifeBase", configured(m, "deadMinionLife", 0)), modifier.Floor)
+	if m.Config["minionLifeBase"].Value == "" && s["MinionMaximumLife"] > 0 {
+		p.life = s["MinionMaximumLife"]
+	}
 	if r.Stats["MarchLifePct"] > 0 && (p.life <= 0 || r.Stats["MaxRunicWard"] <= 0) {
 		missing(r, fmt.Sprintf("gem.%d.revive", g.index), "Для Вечного марша укажите здоровье скелета и источник рунического оберега.")
 	}
@@ -76,6 +82,9 @@ func (v *reviveClock) addPack(g *damageGroup, m build.Model, r *calculation.Resu
 	g.pack = p
 }
 func (v *reviveClock) boundary(end float64) float64 {
+	if v.clerics.next > 0 {
+		end = min(end, v.clerics.next)
+	}
 	if v.fallen > 0 {
 		end = min(end, v.due)
 		if v.retry > 0 {
@@ -129,9 +138,7 @@ func (v *reviveClock) kill(n int, now float64) int {
 
 func (f *fight) reviveStep() {
 	v := &f.gems.revival
-	if len(v.packs) == 0 {
-		return
-	}
+	defer v.clericStep(f.now, f.seconds, f.gems.stats)
 	for _, p := range v.packs {
 		p.freezeHit(f)
 	}

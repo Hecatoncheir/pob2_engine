@@ -11,6 +11,10 @@ import (
 )
 
 type creature struct {
+	targets                                                              int
+	ice                                                                  *iceArmour
+	arrivals                                                             []ravenArrival
+	joined                                                               float64
 	leader                                                               *wolfLeader
 	beetleLimit                                                          float64
 	detonationLimit, searchRadius                                        float64
@@ -34,14 +38,6 @@ func hasSummon(g build.Gem) bool {
 	return ok
 }
 
-var creatureLimits = map[string]string{
-	"SummonMistRavenPlayer":           "Рассчитано пикирование по команде. Добивание и выбор цели вороном не моделируются.",
-	"SummonInfernalHoundPlayer":       "Учитываются удары и взрыв. Поджог от присутствия гончей не рассчитан.",
-	"SummonSpiralingConspiracyPlayer": "Учтены начальный размер стаи и расход воронов. Пополнение стаи от убийств и присутствия врагов не рассчитано.",
-	"SummonSkeletalFrostMagesPlayer":  "Обычные чары рассчитаны. Эффекты ледяной брони на других приспешниках показаны отдельно.",
-	arsonistSummon:                    "Взрыв учитывается для одного заданного союзного приспешника. Цепная детонация и выбор других приспешников не рассчитаны.",
-}
-
 func (q sequence) describeCreature(r *calculation.Result, source string) {
 	if _, ok := clientmeta.Creature(q.Root.ID); !ok {
 		warn(r, source, q.pending(r))
@@ -50,8 +46,11 @@ func (q sequence) describeCreature(r *calculation.Result, source string) {
 	t := q.Linked[0].Timing(q.level)
 	r.Stats["MinionCommandManaCost"] = t.Cost["Mana"]
 	r.Stats["MinionCommandSeconds"] = t.Cast
-	if msg := creatureLimits[q.Root.ID]; msg != "" {
-		warn(r, source, msg)
+	if q.Root.ID == arsonistSummon {
+		assumption(r, source+".targets", "Поджигатель выбирает по одному подходящему союзнику на команду. Здоровье и расстояние заданы для одинаковых целей.")
+	}
+	if q.Root.ID == "SummonSkeletalFrostMagesPlayer" {
+		assumption(r, source+".ice", "Ледяная броня защищает союзников в области. Укажите силу и интервал ударов по приспешнику для расчёта ответного урона.")
 	}
 	assumption(r, source+".actors", "Одна цель в пределах досягаемости. Учитываются завершённые действия существ. Команда требует включения в условиях боя.")
 }
@@ -85,9 +84,14 @@ func (a *actionSeries) newCreature(m build.Model, r *calculation.Result, stop fl
 	}
 	if v.Command.ID == detonateMinionAction {
 		c.prepareArsonistExplosion(m, r, a)
+		c.targets = int(configured(m, "alliedMinionsInRange", 1))
 	}
 	c.basic = a.creatureAction(m, c, v.Basic)
 	c.order = a.creatureAction(m, c, c.profile.Command)
+	a.prepareRavens(m, r, c, stop)
+	if v.Command.ID == "IceArmourSkeletonMageMinion" {
+		c.ice = newIceArmour(m, c, a.owner)
+	}
 	if a.Root.ID == azmeriWolf {
 		a.prepareLeader(m, r, c)
 	}
@@ -128,6 +132,9 @@ func (p *rotationPlan) planCreature(m build.Model, r *calculation.Result, a *act
 		a.interval = max(a.interval, c.profile.Command.CooldownMS/1000)
 	}
 	c.last = max(0, configured(m, "minionTravelSeconds", 0))
+	if a.Root.ID == "SummonInfernalHoundPlayer" {
+		a.houndAura(m, r)
+	}
 	if c.profile.Command.ID == beetleOrder {
 		a.prepareBeetles(p.fight, m, r)
 	}

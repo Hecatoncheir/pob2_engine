@@ -127,6 +127,31 @@ def combat_supports(cases):
         expect("Броня цела " + suffix, audit(cases, doc, inputs, issues), EnduranceChargesGained=0)
 
 
+def summoned_creatures(cases):
+    data = json.loads((ROOT / "testdata/native/undead.json").read_text())
+    for test in data["cases"]:
+        key = test["gem"]
+        doc = cases.build("SkillGem"+key, test.get("extra"))
+        doc.find(".//Gem").set("quality", str(test.get("quality", 0)))
+        result = audit(cases, doc, test.get("inputs", {}), test.get("issues", []))
+        expect(key, result, **test["expected"])
+    doc = cases.build("SkillGemSkeletalBrute")
+    normal = cases.evaluate(doc, minionSpecial=True, campaignSpirit=108)
+    doc.find(".//Gem").set("quality", "20")
+    quality = cases.evaluate(doc, minionSpecial=True, campaignSpirit=108)
+    expect("Качество громилы", quality, FullDPS=normal["FullDPS"],
+           RotationHeavyStunPerSecond=1.4*normal["RotationHeavyStunPerSecond"])
+    doc = cases.build("SkillGemBoneOffering")
+    hit = dict(offeringMinionLife=1000, offeringHitDamage=60, offeringHitInterval=1)
+    early = cases.evaluate(doc, **hit, offeringSpikeLifetime=0.5)
+    normal = cases.evaluate(doc, **hit, offeringSpikeLifetime=8)
+    increases("Гибель шипа до удара", "FullDPS", early, normal)
+    doc = cases.build("SkillGemAscendancySummonInfernalHound")
+    far = cases.evaluate(doc, enemyDistance=3)
+    near = cases.evaluate(doc, enemyDistance=2)
+    increases("Поджог от присутствия", "FullAilmentDPS", far, near)
+
+
 def persistent_buffs(cases):
     doc = cases.build("SkillGemIceNova", "OakswornFlame")
     doc.findall(".//Gem")[1].set("quality", "20")
@@ -138,7 +163,7 @@ def persistent_buffs(cases):
     expect("Вестник пепла с предмета", herald, HeraldOverkillThresholdPct=20, HeraldOverkillAsFirePct=39)
     doc = cases.build("SkillGemSkeletalCleric")
     doc.find(".//Skill").set("minionCount", "3")
-    expect("Три скелета-священника", audit(cases, doc, {}, ["unsupported"]), SpiritReserved=66)
+    expect("Три скелета-священника", cases.evaluate(doc), SpiritReserved=66)
 
 
 def siphon(cases):
@@ -680,6 +705,7 @@ def main(engine, folder):
         stolen_modifiers(cases)
         event_quality(cases)
         persistent_buffs(cases)
+        summoned_creatures(cases)
         siphon(cases)
         bastion(cases)
         orb(cases)

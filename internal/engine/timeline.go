@@ -231,6 +231,7 @@ func (f *fight) summon(slot *summonSlot) {
 	}
 	g.uses++
 	f.record(g, "summon", 0, 0)
+	g.huskGround(slot.ready, f.seconds)
 	g.summonedHits(f.now, min(f.seconds-f.now, duration), weight, count, f.seconds)
 }
 

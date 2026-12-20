@@ -14,7 +14,7 @@ CONTROL = {
     "SkeletalStormMage": {"minionLifetime": 0.1},
     "SkeletalArsonist": {"minionLifetime": 0.1},
     "AzmerianWolf": {"minionLifetime": 0.1},
-    "AscendancySummonInfernalHound": {"minionLifetime": 0.1},
+    "AscendancySummonInfernalHound": {"minionLifetime": 0.1, "minionTravelSeconds": 1},
     "SpiralingConspiracy": {"minionTravelSeconds": 11},
     "AscendancySupportingFire": {"minionSpecial": False},
     "AscendancySummonFireDjinn": {"minionLifetime": 0.1},

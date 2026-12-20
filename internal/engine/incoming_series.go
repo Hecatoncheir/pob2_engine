@@ -97,9 +97,7 @@ func (p *defenceSeries) applyDot(at float64, s map[string]float64) {
 func (p *defenceSeries) take(s map[string]float64) {
 	p.lastTaken = 0
 	hit := p.adaptedHit(s) * s["DefenceRollFactor"]
-	if p.at < s["AlignedIntimidateEnd"] {
-		hit *= 1 - s["AlignedIntimidatePct"]/100
-	}
+	hit *= 1 - intimidateReduction(s, p.at)/100
 	hit = p.adjustIncoming(hit, s)
 	hit = p.redirectIncoming(hit, s)
 	hit = p.guardHit(hit, s)

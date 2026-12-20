@@ -49,6 +49,8 @@ func reserveResources(m build.Model, r *calculation.Result, effective func([]bui
 			continue
 		}
 		switch {
+		case g.Gems[0].ID == clientmeta.SpectreGem:
+			reserveSpectres(m, r, i+1, effective(g.Gems))
 		case resource.Skill(g.Gems[0].ID).Has("CreatesSkeletonMinion"):
 			reserveSummons(m, r, i+1, g.Gems)
 		case g.Gems[0].ID == beastGem:
@@ -116,7 +118,7 @@ func reservationFactor(id string) float64 {
 func reserveGroup(r *calculation.Result, index int, gems []build.Gem) {
 	rule := resource.Skill(gems[0].ID)
 	source := gemSource(index, 1, gems[0])
-	if variableReservation(r, rule, source, gems[0].ID) {
+	if variableReservation(r, rule, source) {
 		return
 	}
 	reserveCount(r, index, gems, 1)
@@ -136,7 +138,7 @@ func reserveWithBase(r *calculation.Result, index int, gems []build.Gem, count i
 		costs.Add("SpiritCost", modifier.Base, base, source)
 	}
 	for i, g := range gems {
-		if !g.Enabled {
+		if !g.Enabled || (i == 0 && g.ID == clientmeta.SpectreGem && base > 0) {
 			continue
 		}
 		addGemCost(r, rule, &costs, g, gemSource(index, i+1, g))
@@ -199,11 +201,7 @@ func addGemCost(r *calculation.Result, rule resource.Rule, costs *modifier.List,
 	}
 }
 
-func variableReservation(r *calculation.Result, rule resource.Rule, source, id string) bool {
-	if id == "Metadata/Items/Gems/SkillGemSummonSpectre" {
-		warn(r, source, "Резерв зависит от выбранного существа. Укажите его дополнительно в условиях расчёта.")
-		return true
-	}
+func variableReservation(r *calculation.Result, rule resource.Rule, source string) bool {
 	if rule.FreeMinions > 0 {
 		warn(r, source, fmt.Sprintf("Бесплатных приспешников — %d. Резерв остальных задайте в условиях расчёта.", rule.FreeMinions))
 		return true

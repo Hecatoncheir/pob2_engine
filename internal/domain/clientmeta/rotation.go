@@ -26,8 +26,7 @@ type Trigger struct {
 	Quality                                                                                        map[string]float64
 }
 
-func Summons() SummonRules            { return data.SummonRules }
-func Summon(id string) (Minion, bool) { v, ok := data.Minions[id]; return v, ok }
+func Summons() SummonRules { return data.SummonRules }
 func Automatic(id string) (Trigger, bool) {
 	v, ok := data.Triggers[id]
 	if ok {

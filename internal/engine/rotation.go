@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	blast                           *actorHit
+	swarm                           *beetleSwarm
 	corpseCredit                    remainder
 	vipers                          *viperBites
 	shadeBlast                      *childAttack
@@ -41,6 +43,7 @@ type damageGroup struct {
 	chargeGifts                     []*chargeGift
 	bloodOnHit                      float64
 	pack                            *minionPack
+	roar                            *bruteRoar
 	pet                             *fightingPet
 	magic                           spellBonus
 	burnHistory                     *burnHistory
@@ -194,6 +197,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	openingDisables(m, &r, events)
 	plan.fight.expression.setup(m, &r)
 	plan.fight.prepareSpecials(m, &r, plan.groups)
+	plan.fight.prepareRoar(m, plan.groups)
 	plan.fight.startTimeMagic(m, &r, plan.groups)
 	plan.prepareGains(m, &r)
 	plan.prepareCombatSupports(m, &r)
@@ -227,6 +231,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 		plan.preparePets(&r)
 		plan.preparePillars(m, &r)
 		plan.fight.setupRevival(m, &r, plan.groups)
+		plan.fight.setupSwarms(m, plan.groups)
 		plan.prepareBarbs(m, &r)
 		plan.prepareSalvage(m, &r, target)
 		plan.prepareRemnantBuffs(m, &r)
@@ -713,7 +718,11 @@ func (g *damageGroup) minionContribution(s map[string]float64) native.Contributi
 	if g.pet != nil {
 		return g.pet.contribute(g, s)
 	}
+	if g.swarm != nil {
+		return g.swarm.contribution(s["RotationSeconds"])
+	}
 	p := g.minionPart()
+	g.undeadContribution(s, &p)
 	if g.damage.Target.Shocked {
 		p.Shock = clientmeta.Ailments().ShockPct
 	}
@@ -732,6 +741,9 @@ func (g *damageGroup) contribution(s map[string]float64) native.Contribution {
 	}
 	if g.actor != nil {
 		part := g.actor.contribution(g.weight, s["RotationSeconds"])
+		if g.actor.hound != nil {
+			g.actor.hound.contribute(&part, s, g.index)
+		}
 		if g.id == ragingSpiritsID && len(g.ignitions) > 0 {
 			g.applyPulseIgnite(&part, g.spiritFire(), s)
 			s["RagingSpiritIgniteDPS"] = part.Ignite
@@ -939,7 +951,14 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 		g.pet = newFightingPet(m, r, &g)
 		return g, true, nil
 	}
+	if g.damage.Stats["BeetleLimit"] > 0 {
+		g.minion = true
+		return g, true, nil
+	}
 	if g.prepareRite() {
+		if g.rite.id == boneOffering {
+			g.blast = minionBlast(m, &g, clientmeta.BoneBlast(), g.rite.level)
+		}
 		return g, true, nil
 	}
 	if !g.prepare() {

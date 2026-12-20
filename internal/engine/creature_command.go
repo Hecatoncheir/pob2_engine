@@ -9,6 +9,9 @@ func (a *actionSeries) commandReady(f *fight) float64 {
 	if a.creature != nil && a.creature.beetleLimit > 0 && a.creature.count < 1 && a.next > f.now {
 		return min(a.next, f.seconds)
 	}
+	if c := a.creature; c != nil && c.profile.Command.ID == "TangmazuMadFlightMinion" {
+		return min(f.seconds, max(f.now, c.flockReady()))
+	}
 	if a.canCommand(f) {
 		return f.now
 	}
@@ -20,7 +23,10 @@ func (a *actionSeries) canCommand(f *fight) bool {
 	if c == nil || f.now >= c.stop || c.count <= 0 {
 		return false
 	}
-	if c.profile.Command.ID == "DeathStormSkeletonStormMageMinion" || c.profile.Command.ID == detonateMinionAction {
+	if c.profile.Command.ID == detonateMinionAction {
+		return c.targets > 0
+	}
+	if c.profile.Command.ID == "DeathStormSkeletonStormMageMinion" {
 		return a.owner.uses == 0
 	}
 	return c.flock >= c.profile.Command.Stats["display_commanded_skill_ravens_expended"]
@@ -34,23 +40,23 @@ func (c *creature) available(m build.Model) bool {
 	case detonateMinionAction:
 		current := c.arsonistTargetLife(m)
 		inRange := configured(m, "arsonistSearchDistance", 0) <= c.searchRadius
-		return inRange && m.Config["commandMinionAbsent"].Value != "true" && current > 0 && current <= c.detonationLimit+timeEpsilon
+		return c.targets > 0 && inRange && m.Config["commandMinionAbsent"].Value != "true" && current > 0 && current <= c.detonationLimit+timeEpsilon
 	case "DeathStormSkeletonStormMageMinion":
 		return configured(m, "deadSkeletons", 0) >= 1
 	case "TangmazuMadFlightMinion":
-		return c.flock >= c.profile.Command.Stats["display_commanded_skill_ravens_expended"]
+		return c.flockReady() <= c.stop
 	}
 	return true
 }
 
-func (c *creature) swarm(until float64) {
+func (c *creature) accumulateFlock(until float64) {
 	if c.basic == nil || c.basic.actor.dot <= 0 {
 		return
 	}
 	duration := max(0, min(c.stop, until)-c.last)
 	pct := c.profile.Basic.Stats["flock_damage_over_time_+%_final_per_tangmazu_raven_in_owners_flock"]
 	c.basic.weight += duration * (1 + pct*c.flock/100)
-	c.last = until
+	c.last = max(c.last, until)
 }
 
 func (a *actionSeries) issueOrder(f *fight) {
@@ -72,6 +78,8 @@ func (a *actionSeries) issueOrder(f *fight) {
 	}
 	switch skill.ID {
 	case detonateMinionAction:
+		c.targets--
+		f.gems.add("ArsonistConsumed", 1)
 		// Взрыв расходует цель и ману даже при промахе по противнику.
 		if !c.explosionMiss {
 			f.actorAttack(c.order, at, 1)
@@ -79,7 +87,8 @@ func (a *actionSeries) issueOrder(f *fight) {
 	case "WaterBubbleWaterDjinn":
 		f.placeBubble(c, at)
 	case "IceArmourSkeletonMageMinion":
-		return
+		f.gems.ice = c.ice
+		c.ice.begin(at, f.seconds)
 	case "DeathFromAboveDaemonMinion":
 		c.volley(f, at)
 	case "TangmazuMadFlightMinion":
@@ -126,7 +135,14 @@ func (a *actionSeries) reportCreature(s map[string]float64, key string) {
 	if c == nil {
 		return
 	}
+	if c.ice != nil {
+		c.ice.report(s, key)
+	}
 	c.swarm(c.stop)
+	if c.profile.Command.ID == "TangmazuMadFlightMinion" {
+		s[key+"RavensJoined"] = c.joined
+		s[key+"RavensRemaining"] = c.flock
+	}
 	c.stats(s, key)
 	if c.basic != nil {
 		s[key+"MinionAttacks"] = c.basic.strikes

@@ -48,8 +48,11 @@ func prepareRiteBase(r *calculation.Result, skill build.Gem, source string) bool
 	case conductiveRunesAction, stolenRunesAction:
 		describeConductiveRunes(r, skill, a, source)
 	case demonAction, feast, bloodRage, bloodSacrifice, hollowShell, extraction, soulOffering, painOffering, profaneRitual, "BarragePlayer", "WitherPlayer", "SigilOfPowerPlayer", "SacredGroundPlayer", "SnipersMarkPlayer":
+	case beetleSwarmAction:
+		describeSwarm(r, skill, a, source)
+		return true
 	case "BoneOfferingPlayer":
-		warn(r, source+".shield", "Защита одного приспешника рассчитана при наличии скелета и заданных ударах. Взрыв щита и гибель шипа не рассчитаны.")
+		assumption(r, source+".shield", "Моделируется один защищаемый приспешник. Срок жизни шипа ограничивает действие щита. Для взрыва нужна цель в радиусе.")
 	default:
 		if _, ok := clientmeta.Order(a.ID); !ok {
 			return false
@@ -96,6 +99,7 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	ice                         *iceArmour
 	flames                      []blueFlame
 	predator                    predatorState
 	inspiration, wolfMaim       buffWindow
@@ -164,6 +168,7 @@ func (t *gemTimeline) setup(m build.Model, s map[string]float64) {
 	t.mark.charges = configured(m, "sniperFrenzyCharges", 1)
 	t.shield.setup(m)
 	t.setupOfferings(m)
+	t.shield.available = m.Config["offeringSkeletons"].Value == "" || t.offers.available > 0
 	t.setupWardDrops(s)
 	t.outside = m.Config["outsideSigil"].Value == "true"
 }
@@ -244,8 +249,7 @@ func (f *fight) applyRite(g *damageGroup) {
 		f.gems.mark.until = f.now + g.rite.value("base_skill_effect_duration")/1000
 		f.gems.mark.bonus = g.rite.value("enemy_additional_critical_strike_multiplier_against_self") + g.damage.Stats["QualityMarkBonus"]
 	case "BoneOfferingPlayer":
-		f.gems.shield.place(g.rite, f.now)
-		g.ready = f.gems.shield.until
+		f.placeBone(g)
 	case "BarragePlayer":
 		f.empowerBarrage(g)
 	case "WitherPlayer":

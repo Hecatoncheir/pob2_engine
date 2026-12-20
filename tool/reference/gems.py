@@ -547,6 +547,10 @@ def build(main, profile, support=None, level=10):
     if key == "StaffConsecrate":
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="onConsecratedGround", boolean="true")
     params = conditions(key, tags)
+    if key == "SkeletalBrute":
+        params["campaignSpirit"] = 108
+    if key == "SummonSpectre":
+        params.update(spectreSpiritCost=45, minionBaseHit=100, spectreAttackSeconds=1.5)
     if key == "CorpseCloud":
         params.update(corpseLife=1000, nearbyCorpses=1)
     if key in BLUE_FLAMES:

@@ -1,0 +1,22 @@
+{
+  "client": "27491293",
+  "tree": "1.0.0",
+  "formula": "104",
+  "cases": [
+    {"gem":"RaiseHusk","quality":20,"expected":{"Group1HuskLimit":12,"Group1HuskDeaths":2,"Group1MinionMaximumLife":620,"Group1SummonedAttacks":12}},
+    {"gem":"RaiseHusk","inputs":{"rotationSeconds":4},"expected":{"Group1HuskDeaths":0,"Group1HuskPoisonDPS":0}},
+    {"gem":"SkeletalBrute","inputs":{"campaignSpirit":108,"bruteWarcry":true,"enemyFrozen":true},"expected":{"BruteRoars":3,"BruteFreezesConsumed":3,"BruteCommandMana":84,"BruteIntimidateSeconds":9}},
+    {"gem":"SkeletalBrute","inputs":{"campaignSpirit":107},"issues":["unsupported","unsupported"],"expected":{"SpiritReserved":108,"FullDPS":0}},
+    {"gem":"SkeletalCleric","extra":"SkeletalBrute","quality":20,"inputs":{"campaignSpirit":200,"initialDeadMinions":2,"alliedMinionLife":1000,"alliedMinionMissingLife":600,"alliedMinionsInRange":2},"expected":{"ClericRevived":2,"ClericLifePerSecond":148.75,"ClericProtectedSeconds":6,"ClericHealing":1200,"Group2MinionActiveSeconds":8.8}},
+    {"gem":"SkeletalCleric","extra":"SkeletalBrute","inputs":{"campaignSpirit":200,"initialDeadMinions":2,"minionReviveSeconds":1},"expected":{"SkeletonsRevived":2,"Group2MinionActiveSeconds":9}},
+    {"gem":"SummonSpectre","inputs":{"spectreSpiritCost":45,"minionBaseHit":100,"minionCritChance":0,"spectreAttackSeconds":1.5},"quality":20,"expected":{"SpiritReserved":90,"MinionAverageDamage":150}},
+    {"gem":"BoneOffering","inputs":{"offeringSkeletons":1,"offeringMinionLife":1000,"offeringHitDamage":60,"offeringHitInterval":1},"expected":{"BoneShieldExplosions":1,"BoneShieldImpales":3}},
+    {"gem":"SkeletalArsonist","inputs":{"minionSpecial":true,"allyLifePercent":20,"deadMinionLife":1000,"alliedMinionsInRange":3,"minionCommandCooldown":3},"expected":{"ArsonistConsumed":3,"Group1CommandHits":3,"MinionCommandMana":93}},
+    {"gem":"SkeletalFrostMage","inputs":{"minionSpecial":true,"minionHitSize":100,"minionHitInterval":1,"alliedMinionLife":1000},"expected":{"Group1IceArmourPrevented":160,"Group1IceArmourRetaliations":4,"Group1IceArmourLifeLeft":760}},
+    {"gem":"MistRaven","quality":20,"inputs":{"minionSpecial":true,"enemyLifePct":5},"expected":{"RavenCulls":1,"RavenFrenzyGained":1.2}},
+    {"gem":"SpiralingConspiracy","inputs":{"enemyUnique":true},"expected":{"Group1RavensJoined":6,"Group1RavensRemaining":6}},
+    {"gem":"SpiralingConspiracy","inputs":{"baseKills":10,"enemyPower":2,"minionSpecial":true},"expected":{"Group1RavensJoined":20,"Group1RavensRemaining":10,"MinionCommands":1}},
+    {"gem":"AscendancySummonInfernalHound","quality":20,"inputs":{"minionSpecial":true},"expected":{"Group1HoundMaximumLife":934,"Group1HoundIgniteSeconds":7,"Group1HoundIgniteDPS":26.152}},
+    {"gem":"BeetleSwarm","quality":20,"inputs":{"nearbyCorpses":4,"enemyArmour":10},"expected":{"BeetleLimit":12,"BeetleCorpses":4,"BeetleExplosions":11,"BeetleArmourBreak":22,"FinalEnemyArmour":0}}
+  ]
+}

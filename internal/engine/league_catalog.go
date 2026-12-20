@@ -19,7 +19,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "103"
+const formulaVersion = "104"
 
 const gemFormat = 2
 
@@ -65,6 +65,9 @@ func actionRevision(number, attributes string) string {
 	}
 	edition, _ := strconv.Atoi(number)
 	hashes := []string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data}
+	if edition >= 104 {
+		hashes = append(hashes, clientmeta.UndeadSHA256())
+	}
 	if edition >= 103 {
 		hashes = append(hashes, clientmeta.MinionSupportSHA256())
 	}

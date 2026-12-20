@@ -124,12 +124,16 @@ func (f *fight) handMarkFactor(p *sniperMark, g *damageGroup, crit float64) floa
 }
 
 type boneShield struct {
+	available                                  bool
+	owner                                      *damageGroup
+	distance                                   float64
 	rite                                       *gemRite
 	life, damage, interval, next, until, after float64
 	broken                                     bool
 }
 
 func (b *boneShield) setup(m build.Model) {
+	b.distance = configured(m, "enemyDistance", 0)
 	b.life = configured(m, "offeringMinionLife", 0)
 	b.damage = configured(m, "offeringHitDamage", 0)
 	b.interval = configured(m, "offeringHitInterval", 0)
@@ -174,6 +178,7 @@ func (t *gemTimeline) offeringHits(now float64) {
 		t.add("OfferingPreventedDamage", b.damage-damage)
 		if broken {
 			t.add("OfferingShieldsBroken", 1)
+			b.explode(t)
 		}
 		b.next += b.interval
 	}

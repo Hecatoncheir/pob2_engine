@@ -181,6 +181,7 @@ func init() {
 	loadBolts()
 	loadChainTimes()
 	loadCreatures()
+	loadUndead()
 	for i, item := range data.Items {
 		data.Items[i].ReloadMS = bolts.ReloadMS[item.ID]
 	}

@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	swarms                                 []*beetleSwarm
 	handHexes                              []*blockHex
 	weakness                               swordWeakness
 	tempest                                *tempestPlacement
@@ -180,6 +181,7 @@ func (f *fight) advanceResources(now float64) {
 	f.gems.elements.decay(f.gems.stats, f.now, now)
 	f.advanceDarkness(now)
 	f.gems.offeringHits(now)
+	f.gems.ice.hits(now)
 	f.gems.advanceResolve(now)
 	f.passiveAdvance(now)
 	f.agony.advance(now)
@@ -344,6 +346,7 @@ func (f *fight) nextStep(next float64) float64 {
 	limit = f.gems.khatal.boundary(limit)
 	limit = f.gems.timeMagic.boundary(limit)
 	limit = f.gems.revival.boundary(limit)
+	limit = f.swarmBoundary(limit)
 	limit = f.gems.pillars.boundary(limit)
 	limit = f.gems.terrain.boundary(limit)
 	if p := &f.gems.powerEffects; p.amount > 0 {
@@ -414,6 +417,7 @@ func (f *fight) until(next float64) {
 		f.collectFury()
 		f.activatePinnacle()
 		f.reviveStep()
+		f.advanceSwarms()
 		f.detonateVolatility()
 		f.chainEvents()
 		if f.dead {

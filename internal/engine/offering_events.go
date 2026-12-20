@@ -46,7 +46,7 @@ func (t *gemTimeline) setupOfferings(m build.Model) {
 func (t *gemTimeline) canOffer(g *damageGroup) bool {
 	switch g.rite.id {
 	case boneOffering:
-		return t.shield.life > 0
+		return t.shield.available && t.shield.life > 0
 	case soulOffering, painOffering:
 		return t.offers.available > 0
 	case profaneRitual:

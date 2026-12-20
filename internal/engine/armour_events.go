@@ -177,6 +177,9 @@ func (p *rotationPlan) prepareBreak(ctx context.Context, c *Calculator, m build.
 	remaining := configured(m, "enemyArmourBreakRemaining", 0)
 	active := remaining > 0
 	for _, g := range p.groups {
+		if g.damage.Stats["BeetleLimit"] > 0 && g.rate > 0 {
+			active = true
+		}
 		if !g.minion && g.breakRule(mult) {
 			active = true
 			if g.index == m.MainGroup && g.armour.flat > 0 {
