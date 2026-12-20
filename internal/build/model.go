@@ -140,13 +140,16 @@ func (d *Document) Model() (Model, error) {
 	if err != nil {
 		return m, err
 	}
-	m.MainGroup, err = mainGroup(info)
+	if info.attr("mainSkillIndex", "") != "" || info.attr("mainSocketGroup", "") != "" {
+		m.MainGroup, err = mainGroup(info)
+	}
 	if err != nil {
 		return m, err
 	}
 	if err := d.readModelSections(&m); err != nil {
 		return m, err
 	}
+	m.MainGroup = max(1, m.MainGroup)
 	d.readParty(&m)
 	d.findExtensions(&m)
 	return m, nil
@@ -291,28 +294,50 @@ func (m *Model) readItems(items *element) error {
 		return err
 	}
 	m.ActiveSets.Items = id
-	second, err := boolean(set.attr("useSecondWeaponSet", items.attr("useSecondWeaponSet", "false")), "ItemSet/useSecondWeaponSet")
+	m.WeaponSet, err = selectedWeaponSet(set, items)
 	if err != nil {
 		return err
-	}
-	third, err := boolean(set.attr("useThirdWeaponSet", "false"), "ItemSet/useThirdWeaponSet")
-	if err != nil {
-		return err
-	}
-	if second && third {
-		return fmt.Errorf("одновременно выбраны два набора оружия")
-	}
-	if third {
-		m.WeaponSet = 3
-	}
-	if second {
-		m.WeaponSet = 2
 	}
 	seen := make(map[int]bool)
 	if err := m.readItemList(items, seen); err != nil {
 		return err
 	}
 	return m.readSlots(set, seen)
+}
+
+// Редактор переключает оружие флагами. У уже сохранённого этапа
+// числовое поле может по-прежнему указывать на первый набор.
+func selectedWeaponSet(set, items *element) (int, error) {
+	for _, node := range []*element{set, items} {
+		if node.attr("useSecondWeaponSet", "") != "" || node.attr("useThirdWeaponSet", "") != "" {
+			return weaponFlags(node)
+		}
+		if id := node.attr("weaponSet", ""); id != "" {
+			return integer(id, "ItemSet/weaponSet", 1, 3)
+		}
+	}
+	return 1, nil
+}
+
+func weaponFlags(set *element) (int, error) {
+	second, err := boolean(set.attr("useSecondWeaponSet", "false"), "ItemSet/useSecondWeaponSet")
+	if err != nil {
+		return 0, err
+	}
+	third, err := boolean(set.attr("useThirdWeaponSet", "false"), "ItemSet/useThirdWeaponSet")
+	if err != nil {
+		return 0, err
+	}
+	if second && third {
+		return 0, fmt.Errorf("одновременно выбраны два набора оружия")
+	}
+	if third {
+		return 3, nil
+	}
+	if second {
+		return 2, nil
+	}
+	return 1, nil
 }
 
 func (m *Model) readItemList(items *element, seen map[int]bool) error {
@@ -355,6 +380,12 @@ func (m *Model) readSkills(skills *element) error {
 		return err
 	}
 	m.ActiveSets.Skills = id
+	if m.MainGroup == 0 {
+		m.MainGroup, err = mainGroup(set)
+		if err != nil {
+			return err
+		}
+	}
 	groups := activeSkillGroups(set)
 	// При экспорте без выбранной ротации все отметки бывают nil.
 	// Включаем только основное умение, сохраняя явные исключения.

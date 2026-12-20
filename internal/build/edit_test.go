@@ -214,3 +214,51 @@ func TestPreserveGemSockets(t *testing.T) {
 		t.Fatal("Настройки перенесены другому умению")
 	}
 }
+
+func TestSetSelections(t *testing.T) {
+	doc, err := Parse([]byte(`<PathOfBuilding2><Build className="Sorceress" level="85"/><Items weaponSet="1"><ItemSet id="1" weaponSet="2"/><ItemSet id="2" weaponSet="1"/></Items><Skills><SkillSet id="1" mainSocketGroup="2"/><SkillSet id="2" mainSocketGroup="1"/></Skills></PathOfBuilding2>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(id int) {
+		t.Helper()
+		m, err := doc.Model()
+		if err != nil || m.WeaponSet != id || m.MainGroup != id {
+			t.Fatalf("Оружие %d и группа %d, ожидалось %d, ошибка %v", m.WeaponSet, m.MainGroup, id, err)
+		}
+	}
+	check(2)
+	if err = doc.editSelection(SelectionEdit{WeaponSet: 1, MainGroup: 1}); err != nil {
+		t.Fatal(err)
+	}
+	check(1)
+	if err = doc.editSelection(SelectionEdit{Sets: &ActiveSets{Items: 2, Skills: 2}, MainGroup: 2, WeaponSet: 2}); err != nil {
+		t.Fatal(err)
+	}
+	check(2)
+	if err = doc.editSelection(SelectionEdit{Sets: &ActiveSets{Items: 1, Skills: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	check(1)
+}
+
+func TestWeaponSelectionPrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		local string
+		want  int
+	}{
+		{`weaponSet="1" useSecondWeaponSet="true" useThirdWeaponSet="false"`, 2},
+		{`weaponSet="2" useSecondWeaponSet="false"`, 1},
+		{`weaponSet="1"`, 1},
+		{"", 2},
+	} {
+		doc, err := Parse([]byte(`<PathOfBuilding2><Build className="Sorceress" level="85"/><Items weaponSet="2"><ItemSet id="1" ` + tc.local + `/></Items></PathOfBuilding2>`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := doc.Model()
+		if err != nil || m.WeaponSet != tc.want {
+			t.Errorf("%s, выбран %d, ожидался %d, ошибка %v", tc.local, m.WeaponSet, tc.want, err)
+		}
+	}
+}

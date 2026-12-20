@@ -87,11 +87,11 @@ func (d *Document) replaceActiveSkills(result *Document) error {
 		oldSet.parts = append(oldSet.parts, part{element: group})
 	}
 	newBuild, _ := result.root.child("Build")
-	main, err := mainGroup(newBuild)
+	main, err := selectedGroup(newBuild, newSet)
 	if err != nil {
 		return err
 	}
 	info, _ := d.root.child("Build")
-	setMainGroup(info, main)
+	setMainGroup(info, oldSet, main)
 	return nil
 }

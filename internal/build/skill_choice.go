@@ -81,8 +81,7 @@ func (d *Document) chooseGroup(edit SkillChoiceEdit, change SkillChoiceChange) e
 	if err != nil || info == nil {
 		return fmt.Errorf("в XML нет раздела Build")
 	}
-	setMainGroup(info, change.Group)
-	return nil
+	return d.writeGroup(info, change.Group)
 }
 
 func (d *Document) chooseSkill(edit SkillChoiceEdit, change SkillChoiceChange) error {

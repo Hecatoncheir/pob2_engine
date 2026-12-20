@@ -225,7 +225,11 @@ func (s *leagueStep) model(parent Model, f stageFragments) (Model, error) {
 		if sockets := readTreeJewels(f.equipment); len(sockets) > 0 {
 			m.PassiveJewels = sockets
 		}
-		collection.set("useSecondWeaponSet", f.equipment.attr("useSecondWeaponSet", "false"))
+		for _, attr := range []string{"useSecondWeaponSet", "useThirdWeaponSet", "weaponSet"} {
+			if v := f.equipment.attr(attr, ""); v != "" {
+				collection.set(attr, v)
+			}
+		}
 		collection.set("activeItemSet", sets[0].attr("id", "1"))
 		if err := m.readItems(collection); err != nil {
 			return m, err

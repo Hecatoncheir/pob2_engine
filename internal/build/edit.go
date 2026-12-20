@@ -382,7 +382,7 @@ func validateGemGroup(edit GemsEdit, groups []*element) (int, error) {
 func (d *Document) removeGemGroup(set *element, groups []*element, id int) error {
 	set.remove(groups[id-1])
 	info, _ := d.root.child("Build")
-	main, err := mainGroup(info)
+	main, err := selectedGroup(info, set)
 	if err != nil {
 		return err
 	}
@@ -391,11 +391,30 @@ func (d *Document) removeGemGroup(set *element, groups []*element, id int) error
 	} else if main == id {
 		main = 1
 	}
-	setMainGroup(info, main)
+	setMainGroup(info, set, main)
 	return nil
 }
 
-func setMainGroup(info *element, id int) {
+func selectedGroup(info, set *element) (int, error) {
+	if info.attr("mainSkillIndex", "") == "" && info.attr("mainSocketGroup", "") == "" {
+		return mainGroup(set)
+	}
+	return mainGroup(info)
+}
+
+func (d *Document) writeGroup(info *element, id int) error {
+	set, err := d.active("Skills", "SkillSet", "activeSkillSet")
+	if err != nil {
+		return err
+	}
+	setMainGroup(info, set, id)
+	return nil
+}
+
+func setMainGroup(info, set *element, id int) {
+	if set.attr("mainSocketGroup", "") != "" {
+		set.set("mainSocketGroup", strconv.Itoa(id))
+	}
 	value := strconv.Itoa(id)
 	info.set("mainSocketGroup", value)
 	if info.attr("mainSkillIndex", "") != "" {
@@ -506,7 +525,9 @@ func (d *Document) editSelection(edit SelectionEdit) error {
 			return fmt.Errorf("неверная основная группа")
 		}
 		info, _ := d.root.child("Build")
-		setMainGroup(info, edit.MainGroup)
+		if err := d.writeGroup(info, edit.MainGroup); err != nil {
+			return err
+		}
 	}
 	if edit.Sets != nil && edit.WeaponSet == 0 && (edit.Sets.Tree != 0 || edit.Sets.Items != 0) {
 		return d.syncWeaponSet()
@@ -532,6 +553,26 @@ func (d *Document) selectSets(sets *ActiveSets) error {
 			return err
 		}
 	}
+	if sets.Skills != 0 {
+		return d.syncSelectedGroup()
+	}
+	return nil
+}
+
+func (d *Document) syncSelectedGroup() error {
+	set, err := d.active("Skills", "SkillSet", "activeSkillSet")
+	if err != nil {
+		return err
+	}
+	if set.attr("mainSocketGroup", "") == "" {
+		return nil
+	}
+	id, err := mainGroup(set)
+	if err != nil {
+		return err
+	}
+	info, _ := d.root.child("Build")
+	setMainGroup(info, set, id)
 	return nil
 }
 
@@ -597,6 +638,13 @@ func (d *Document) selectWeaponSet(id int) error {
 	set, err := d.active("Items", "ItemSet", "activeItemSet")
 	if err != nil {
 		return err
+	}
+	items, _ := d.root.child("Items")
+	if set.attr("weaponSet", "") != "" || items.attr("weaponSet", "") != "" {
+		set.set("weaponSet", strconv.Itoa(id))
+	}
+	if items.attr("weaponSet", "") != "" {
+		items.set("weaponSet", strconv.Itoa(id))
 	}
 	set.set("useSecondWeaponSet", strconv.FormatBool(id == 2))
 	if id == 3 || set.attr("useThirdWeaponSet", "") != "" {
