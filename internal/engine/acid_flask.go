@@ -13,6 +13,9 @@ import (
 )
 
 type gasSource struct {
+	contactDelay                                            float64
+	delay                                                   float64
+	burning                                                 bool
 	explosion                                               *childAttack
 	unconditional                                           bool
 	rate                                                    float64
@@ -20,6 +23,7 @@ type gasSource struct {
 	spawned, peakArea                                       float64
 }
 type gasCloud struct {
+	contact                       float64
 	owner                         *damageGroup
 	trap                          *linkedHit
 	end, start, weight, dps, area float64
@@ -112,7 +116,7 @@ func (p *poisonSeries) throw(g *damageGroup) {
 func (p *poisonSeries) spawnGas(g *damageGroup, chance, dps, area float64) {
 	a := g.gas
 	a.spawned += chance
-	p.clouds = append(p.clouds, gasCloud{owner: g, end: p.now + a.duration, start: p.now, weight: chance, dps: dps, area: area})
+	p.clouds = append(p.clouds, gasCloud{owner: g, contact: p.now + a.contactDelay, end: p.now + a.duration, start: p.now, weight: chance, dps: dps, area: area})
 }
 
 func (c gasCloud) advance(to float64) {
@@ -162,6 +166,10 @@ func (p *poisonSeries) strongestCloud(t, to float64) (float64, float64, *damageG
 		}
 		until = min(until, c.end)
 		c.advance(to)
+		if t < c.contact {
+			until = min(until, c.contact)
+			continue
+		}
 		if dps := c.dps * min(1, c.weight); dps > best {
 			best = dps
 			owner = c.owner

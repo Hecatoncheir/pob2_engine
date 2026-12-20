@@ -22,11 +22,8 @@ var reactionRules = map[string]sequenceRule{
 
 // Действие может дать урон и всё ещё иметь неподдерживаемые эффекты.
 // Эти ограничения не снимаются по одному факту ненулевого DPS.
-var reactionLimits = map[string]string{
-	"pounce": "Рассчитан прыжок. Отдельная метка и прыжки волков не включены в урон.",
-}
-
 var reactionModels = map[string]string{
+	"pounce":     "Встроенная метка срабатывает после попадания по одной цели. Рядом с целью находятся герой и живые волки. После гибели отмеченного врага бой продолжается со следующей целью.",
 	"rune":       "Руны срабатывают через время взведения и задержку взрыва. Учитываются электризация цели, защита героя и дополнительный урон молнией от усиления.",
 	"pool":       "Кровавая земля наносит урон до конца действия знамени. Герой получает усиление при входе на каждую новую область. Доля урона от попаданий переносится на четыре секунды.",
 	"stoneBurst": "Клич разрушает накопленные камни рядом со знаменем. Броня от усиления рассчитана по предметам героя. Для других союзников экипировка не задана.",
@@ -48,9 +45,6 @@ var reactionModels = map[string]string{
 func (q sequence) describeReaction(r *calculation.Result, source, kind string) {
 	if text := reactionModels[kind]; text != "" {
 		assumption(r, source, text)
-	}
-	if msg := reactionLimits[kind]; msg != "" {
-		warn(r, source, msg)
 	}
 }
 
@@ -91,7 +85,7 @@ func (a *actionSeries) prepareReaction(m build.Model, r *calculation.Result) boo
 	if rule, ok := reactionRules[a.Root.ID]; ok {
 		a.kind = rule.kind
 	}
-	if reactionLimits[a.kind] == "" && reactionModels[a.kind] == "" {
+	if reactionModels[a.kind] == "" {
 		return false
 	}
 	v := &reactionState{

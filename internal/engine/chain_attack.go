@@ -17,6 +17,7 @@ type sequenceRule struct {
 }
 
 var attackSequences = map[string]sequenceRule{
+	"BladePlungePlayer":                  {"TriggeredBladePillarPlayer", "two_hand_sword", "plunge"},
 	"WolfLunarBlessingPlayer":            {"WolfLunarBlessingBeamAttackPlayer", "talisman", "moon"},
 	"WolfPouncePlayer":                   {"SupportWolfPouncePlayer", "talisman", "pounce"},
 	"AncestralCryPlayer":                 {"AncestralCryShockwavePlayer", "", "ancestral"},
@@ -52,10 +53,27 @@ var attackSequences = map[string]sequenceRule{
 func attackSequence(g build.Gem) (sequence, sequenceRule, bool) {
 	q, ok := sequenceOf(g)
 	rule, found := attackSequences[q.Root.ID]
-	if !ok || !found || q.Linked[0].ID != rule.child {
+	if !ok || !found || q.Linked[0].ID != rule.child || !q.validParts(rule.kind) {
 		return sequence{}, rule, false
 	}
 	return q, rule, true
+}
+
+func (q sequence) validParts(kind string) bool {
+	switch kind {
+	case "pounce":
+		return len(q.Linked) == 3 && q.Linked[1].ID == "WolfPounceMarkPlayer" && q.Linked[2].ID == "WolfPounceSummonWolfPlayer" && q.Root.Parts[0].Damage[q.level] > 0
+	case "plunge":
+		if len(q.Root.Parts) != 5 || len(q.Linked[0].Parts) < 2 || q.root("base_maximum_channel_time_ms") <= 0 {
+			return false
+		}
+		for _, part := range q.Root.Parts {
+			if part.Damage[q.level] <= 0 {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (rule sequenceRule) allowedWeapon(w equipment) bool {
@@ -90,7 +108,7 @@ func (c *Calculator) prepareSequence(m build.Model, r *calculation.Result, g bui
 	s["WeaponPhysicalMin"], s["WeaponPhysicalMax"], s["WeaponSpeed"] = w.weapon.Min, w.weapon.Max, w.weapon.Speed
 	addCritical(r, w.weapon.Crit, source)
 	s["ChainAttack"] = 1
-	if rule.kind == "storm" {
+	if rule.kind == "storm" || rule.kind == "plunge" {
 		channelStats(m, r, g, q.Root)
 	}
 	if cooldown := q.Root.Cooldown[q.level]; cooldown[1] > 0 {
@@ -200,6 +218,8 @@ func (q sequence) period(r *calculation.Result, kind string, t clientmeta.Action
 		start := period * q.root("channel_start_duration_as_%_of_use_time") / 100
 		end := period * q.root("channel_end_duration_as_%_of_use_time") / 100
 		return start + s["SandStages"]*q.root("sandstorm_waltz_stage_gain_delay_ms")/1000 + end/(1+s["SandStages"]*q.root("sandstorm_waltz_attack_speed_+%_final_per_stage")/100)
+	case "plunge":
+		return q.plungePeriod(r, period, t)
 	case "storm":
 		s["AttackSeconds"] = 1 / s["WeaponSpeed"]
 		s["ChannelBaseManaPerMinute"] = t.Cost["ManaPerMinute"]

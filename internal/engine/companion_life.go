@@ -58,6 +58,10 @@ func (plan *rotationPlan) preparePets(r *calculation.Result) {
 		}
 		if g.pet.pack != nil {
 			g.pet.pack.moon = &f.gems.moon
+			g.pet.pack.predator = &f.gems.predator
+			if g.pet.pack.kind == wolfPack {
+				f.gems.predator.packs = append(f.gems.predator.packs, g.pet)
+			}
 			if g.pet.pack.kind == hyenaPack {
 				f.gems.hyenas = append(f.gems.hyenas, g.pet)
 			}

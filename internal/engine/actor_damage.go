@@ -155,7 +155,7 @@ func (f *fight) actorStrike(g *damageGroup, n float64) {
 	}
 	f.agony.hit(f.now, g.actor.parts.Total()*n)
 	g.strikes += n
-	g.weight += n
+	g.weight += n * f.gems.predator.factor(f.now)
 	f.record(g, "hit", n, 0)
 }
 

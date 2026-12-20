@@ -96,6 +96,8 @@ func (g *damageGroup) prepareRite() bool {
 }
 
 type gemTimeline struct {
+	flames                      []blueFlame
+	predator                    predatorState
 	inspiration, wolfMaim       buffWindow
 	hyenas                      []*fightingPet
 	moon                        lunarBlessing

@@ -835,7 +835,7 @@ func (g *damageGroup) reportHits(s map[string]float64, prefix string) {
 }
 
 func (f *fight) startStrike(g *damageGroup, factor, bleedChance, bleedMore float64) float64 {
-	factor *= f.overchannelFactor(g)
+	factor *= f.overchannelFactor(g) * f.gems.predator.factor(f.now)
 	factor *= f.gems.pillars.meleeFactor(g, f.now) * (1 + g.stock.bonus/100)
 	factor *= f.leylineFactor(g) * f.mountainHit(g) * f.demonFactor(g)
 
@@ -965,6 +965,9 @@ func (f *fight) planStrikes(g *damageGroup, cast float64) {
 
 func (f *fight) afterStrike(g *damageGroup, prior, factor, bleedChance, ignited float64) {
 	if g.automatic {
+		if f.gems.burns.exclusive && !g.minion && g.damage.IgniteBase() > 0 {
+			f.igniteEvent(g, prior)
+		}
 		f.runeContact(g)
 		frozen := f.frost.hit(g.damage, f.now, f.seconds)
 		if frozen {

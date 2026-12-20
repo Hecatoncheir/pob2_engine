@@ -49,7 +49,7 @@ func (f *frostMeter) hit(d native.SkillDamage, now, end float64) bool {
 	}
 	f.count++
 	f.amount = 0
-	f.until = now + clientmeta.Ailments().FreezeSeconds*(1+d.Mods.Resolve("FreezeDuration", nil).Increased/100)
+	f.until = now + d.Mods.Resolve("FreezeDuration", nil).Apply(clientmeta.Ailments().FreezeSeconds, modifier.Exact)
 	f.uptime += min(end, f.until) - now
 	return true
 }

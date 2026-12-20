@@ -22,6 +22,7 @@ type followup struct {
 }
 
 type scheduledAttack struct {
+	event           func(*fight)
 	returning       bool
 	lastSpirit      float64
 	spear           *fieldSpear
@@ -208,6 +209,10 @@ func (f *fight) releaseAttacks(detonate bool) {
 	}
 }
 func (f *fight) resolveAttack(e scheduledAttack) {
+	if e.event != nil {
+		e.event(f)
+		return
+	}
 	if e.returning {
 		f.returnHit(e)
 		return

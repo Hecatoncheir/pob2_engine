@@ -22,6 +22,9 @@ var grantedActions = map[string]string{
 }
 
 func (q sequence) granted() string {
+	if len(q.Linked) == 0 {
+		return ""
+	}
 	if q.Root.Kind == "summon" && strings.HasPrefix(q.Linked[0].ID, "Command") {
 		return "command"
 	}

@@ -33,7 +33,10 @@ var eventQuality = map[string]string{
 // Для простых прибавок берём масштаб качества непосредственно из действия
 // GGG. Радиус выводится в единицах клиента без подмены его площади.
 func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
-	if conductiveSkill(g.ID) {
+	if g.ID == frostflameID || g.ID == chargedflameID {
+		return true
+	}
+	if g.ID == corpseCloudID || g.ID == plungeGem || g.ID == pounceGem || conductiveSkill(g.ID) {
 		return true
 	}
 	if specialQuality(r, g, source) {

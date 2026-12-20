@@ -92,8 +92,18 @@ func (f *fight) explodeCloud(cloud gasCloud) {
 		return
 	}
 	explosion := g.gas.explosion
-	explosion.casts += cloud.weight
-	f.extraStrike(explosion.hit, cloud.weight)
+	contact := f.now+timeEpsilon >= cloud.contact
+	blast := func(f *fight) {
+		explosion.casts += cloud.weight
+		if contact {
+			f.extraStrike(explosion.hit, cloud.weight)
+		}
+	}
+	if g.gas.delay > 0 {
+		f.queueAttack(scheduledAttack{at: f.now + g.gas.delay, event: blast})
+		return
+	}
+	blast(f)
 }
 
 func (f *fight) igniteExposure(d native.SkillDamage, prior float64) {

@@ -12,6 +12,7 @@ import (
 )
 
 type packFight struct {
+	predator                *predatorState
 	kind                    string
 	profile                 clientmeta.Companion
 	moon                    *lunarBlessing
@@ -43,6 +44,7 @@ func deathCold(g *damageGroup, skill clientmeta.CreatureSkill) float64 {
 }
 
 type packEvents struct {
+	marked                         float64
 	strikes, leaps, deaths, spawns int
 	impacts                        []float64
 	cold, blessing, last           float64
@@ -69,7 +71,7 @@ func (b *packFight) run(p *fightingPet, g *damageGroup, s map[string]float64, ke
 		}
 	}
 	p.ordinary, p.special = v.strikes-v.leaps, v.leaps
-	out := p.base.contribution(float64(v.strikes), end)
+	out := p.base.contribution(float64(v.strikes)+v.marked, end)
 	res := max(0, 1-g.damage.Target.Resist["Cold"]/100)
 	out.Parts.Add("Cold", (v.cold+v.blessing)*res/end)
 	out.Hits = out.Parts.Total()
@@ -84,14 +86,22 @@ func (b *packFight) gain(at float64) float64 {
 	return b.moon.at(at)
 }
 
+func (b *packFight) leapReady(at, next, ready float64, cursor *int) bool {
+	if b.kind == wolfPack && b.predator.commanded(at, next, cursor) {
+		return true
+	}
+	return b.jump > 0 && at+timeEpsilon >= ready
+}
+
 func (b *packFight) attacks(v *packEvents, p *fightingPet, at, end float64) {
 	if p.rate <= 0 {
 		return
 	}
+	cmd := 0
 	ready := at
 	for v.strikes < eventLimit {
 		next := at + 1/p.rate
-		leap := b.jump > 0 && at+timeEpsilon >= ready
+		leap := b.leapReady(at, next, ready, &cmd)
 		if leap {
 			next += b.jump
 		}
@@ -112,7 +122,9 @@ func (b *packFight) strike(v *packEvents, p *fightingPet, at float64) {
 	if b.kind == hyenaPack {
 		v.impacts = append(v.impacts, at)
 	}
-	v.blessing += p.base.average * b.gain(at) / 100
+	factor := b.predator.factor(at)
+	v.marked += factor - 1
+	v.blessing += p.base.average * b.gain(at) / 100 * factor
 }
 
 func (b *packFight) report(v packEvents, s map[string]float64, k string, end, res float64) {

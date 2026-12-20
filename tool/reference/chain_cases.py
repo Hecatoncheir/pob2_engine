@@ -48,7 +48,7 @@ for skill in ("WarBanner", "DefianceBanner", "DreadBanner"):
 
 
 WEAPONS.update({
-    "WolfPounce": "talisman", "AscendancyBloodstalker": "dagger", "IceTippedArrows": "bow",
+    "BladePlunge": "two_hand_sword", "WolfPounce": "talisman", "AscendancyBloodstalker": "dagger", "IceTippedArrows": "bow",
     "AncestralCry": "mace", "Nightmare": "dagger", "Duplicity": "dagger", "WeaverTrap": "trap",
 })
 ATTACKS.update({

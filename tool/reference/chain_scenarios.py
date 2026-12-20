@@ -15,6 +15,10 @@ from zero_scenarios import CONTROL
 
 # Для каждой исполняемой цепочки меняем условие, оставляя тот же камень.
 CASES = {
+    "BladePlunge": ("Group1BladePlungeFinalExplosionPlayerStrikes", {"bladeOverlaps": 0}),
+    "WolfPounce": ("PredatorMarks", {"chainImpactOffset": 3}),
+    "BlueflameBracersFrostflame": ("Group1Strikes", {"igniteChance": 0}),
+    "BlueflameBracersChargedflame": ("Group1Strikes", {"igniteChance": 0}),
     "AscendancyRedbladeForge": ("Group1RedbladeForgeFlarePlayerTriggers", {"objectStrikeRate": 0}),
     "TempestOfTheMutewind": ("Group1MutewindProjectileCopyStrikes", {"objectProjectileRate": 0}),
     "BrinerotConduit": ("Group1BrinerotLivingLightningZapPlayerTriggers", {"objectStrikeRate": 0}),

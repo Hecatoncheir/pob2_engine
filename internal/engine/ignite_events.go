@@ -21,6 +21,8 @@ type activeBurn struct {
 }
 
 type burnHistory struct {
+	exclusive        bool
+	serial           int
 	enabled, changed bool
 	last             float64
 	active           []activeBurn
@@ -75,9 +77,20 @@ func (f *fight) beforeIgnition(g *damageGroup) {
 	t.add("IgniteRefreshes", 1)
 }
 
+func (t *gemTimeline) blocksIgnition(g *damageGroup, now float64) bool {
+	if !t.burns.exclusive {
+		return false
+	}
+	g.burnHistory = &t.burns
+	return t.igniteUntil > now+timeEpsilon
+}
+
 func (f *fight) igniteEvent(g *damageGroup, prior float64) {
 	t := &f.gems
 	f.beforeIgnition(g)
+	if t.blocksIgnition(g, f.now) {
+		return
+	}
 	chance, duration := g.damage.IgniteWindow(prior)
 	if duration <= 0 || t.ignites.take(chance) < 1 {
 		return
@@ -92,9 +105,18 @@ func (f *fight) igniteEvent(g *damageGroup, prior float64) {
 	if t.igniteUntil <= f.now || t.igniteDPS <= dps {
 		t.igniteDPS, t.igniteUntil, t.igniteDuration = dps, f.now+duration, duration
 	}
-	if t.burns.enabled && dps > 0 {
-		t.burns.record(activeBurn{owner: g, raw: dps, applied: g.damage.IgniteAfterDefence(dps), duration: duration, expires: f.now + duration, original: g.damage.IgniteAfterDefence(base), originalUntil: f.now + duration})
+	if !t.burns.enabled || dps <= 0 {
+		return
 	}
+	f.recordIgnition(g, base, dps, duration)
+}
+
+func (f *fight) recordIgnition(g *damageGroup, base, dps, duration float64) {
+	t := &f.gems
+	if t.burns.exclusive {
+		f.triggerBlueFlames(dps)
+	}
+	t.burns.record(activeBurn{owner: g, raw: dps, applied: g.damage.IgniteAfterDefence(dps), duration: duration, expires: f.now + duration, original: g.damage.IgniteAfterDefence(base), originalUntil: f.now + duration})
 }
 
 func (f *fight) frostfire(g *damageGroup) float64 {
@@ -148,6 +170,9 @@ func (b *burnHistory) advance(to float64) {
 		i := b.strongest()
 		v := b.active[i]
 		base, end := b.reference(min(to, v.expires))
+		if b.exclusive {
+			base = 0
+		}
 		v.owner.burnDamage += max(0, v.applied-base) * (end - b.last)
 		b.last = end
 		b.expire()

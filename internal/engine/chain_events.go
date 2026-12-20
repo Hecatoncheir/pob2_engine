@@ -8,6 +8,10 @@ import (
 // снарядов, усиления или удара после конца расчётного окна.
 func (f *fight) completeSequence(g *damageGroup, cast float64) {
 	a := g.sequence
+	if a.plunge != nil {
+		a.channelBlades(f, cast)
+		return
+	}
 	if a.kind == "staff" || a.kind == "winds" {
 		a.committed = f.charges.consume(g, a.charge, f.charges.pools[a.charge].current)
 	}
@@ -36,6 +40,8 @@ func (f *fight) runSequence(g *damageGroup) {
 		return
 	}
 	switch a.kind {
+	case "corpseCloud":
+		f.createCorpseCloud(g)
 	case "moon":
 		a.bless(f)
 	case "mortar":

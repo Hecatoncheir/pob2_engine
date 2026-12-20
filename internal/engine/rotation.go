@@ -956,6 +956,11 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 }
 
 func (g *damageGroup) applyBurnBonus(p *native.Contribution, s map[string]float64) {
+	if g.burnHistory != nil && g.burnHistory.exclusive && s["RotationSeconds"] > 0 {
+		p.Ignite = g.burnDamage / s["RotationSeconds"]
+		s[fmt.Sprintf("Group%dAppliedIgniteDPS", g.index)] = p.Ignite
+		return
+	}
 	if g.burnHistory != nil && g.burnHistory.changed && s["RotationSeconds"] > 0 {
 		bonus := g.burnDamage / s["RotationSeconds"]
 		p.Ignite += bonus

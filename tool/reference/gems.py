@@ -192,6 +192,9 @@ PATCH_INPUTS = {
 }
 
 
+BLUE_FLAMES = {"BlueflameBracersFrostflame", "BlueflameBracersChargedflame"}
+
+
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
     if key == "AscendancyHollowResonance":
@@ -544,6 +547,11 @@ def build(main, profile, support=None, level=10):
     if key == "StaffConsecrate":
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="onConsecratedGround", boolean="true")
     params = conditions(key, tags)
+    if key == "CorpseCloud":
+        params.update(corpseLife=1000, nearbyCorpses=1)
+    if key in BLUE_FLAMES:
+        extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
+        params.update(igniteChance=100, enemyAilmentThreshold=100, freezeThreshold=20, electrocutionThreshold=40)
     params.update(PATCH_INPUTS.get(key, {}))
     if key == "GlacialBolt" and support and support["id"].endswith(
             ("GemHoarfrost", "GemCreepingChill", "GemCrystallineShards", "GemSplinteringIce")):
@@ -565,7 +573,7 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {*COMPANION_SKILLS, "CastCurseOnBlock", "VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "PainOffering",
+    paired = {*BLUE_FLAMES, *COMPANION_SKILLS, "CastCurseOnBlock", "VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "PainOffering",
               *granted_cases.SPELL_PAIRS, *granted_cases.GIFT_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith("/SkillGemSeismicCry") and doc.find(".//Input[@name='wallSegments']") is not None:

@@ -21,6 +21,8 @@ type sequenceState struct {
 }
 
 type actionSeries struct {
+	plunge       *bladeChannel
+	predator     *wolfHunt
 	reaction     *reactionState
 	mortar       *mortarState
 	creature     *creature
@@ -59,19 +61,14 @@ func sequenceKind(q sequence, rule sequenceRule) string {
 
 func (p *rotationPlan) addSequence(m build.Model, r *calculation.Result, g *damageGroup) {
 	gem := m.Groups[g.index-1].Gems[0]
-	q, _ := sequenceOf(gem)
-	if quality := int(g.damage.Stats["EffectiveGemQuality"]); quality > 0 {
-		q.quality = quality
-	}
+	q := g.socketSequence(gem)
 	rule := attackSequences[q.Root.ID]
 	if q.Root.Has("HasReservation") && !spiritAvailable(r, g.index) {
 		return
 	}
-	q.level = int(g.damage.Stats["ChainLevel"])
-	a := &actionSeries{sequence: q, kind: rule.kind, owner: g}
-	a.kind = sequenceKind(q, rule)
+	a := &actionSeries{sequence: q, kind: sequenceKind(q, rule), owner: g}
 	a.configure(m)
-	if a.prepareReaction(m, r) {
+	if a.specialAttack(m, r) {
 		p.registerSequence(g, a, r)
 		return
 	}
@@ -90,6 +87,20 @@ func (p *rotationPlan) addSequence(m build.Model, r *calculation.Result, g *dama
 	}
 	a.prepareSpecial(m)
 	p.registerSequence(g, a, r)
+}
+
+func (a *actionSeries) specialAttack(m build.Model, r *calculation.Result) bool {
+	if a.kind == "plunge" {
+		a.preparePlunge(m, r)
+		return true
+	}
+	if !a.prepareReaction(m, r) {
+		return false
+	}
+	if a.kind == "pounce" {
+		a.prepareHunt(m, r)
+	}
+	return true
 }
 
 func (a *actionSeries) configure(m build.Model) {
@@ -246,6 +257,12 @@ func (f *fight) reportSequences(s map[string]float64) {
 
 func (p *rotationPlan) planSequence(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, g *damageGroup) error {
 	switch g.id {
+	case frostflameID, chargedflameID:
+		p.planBlueFlame(m, r, g)
+		return nil
+	case corpseCloudID:
+		p.planCorpseCloud(m, r, g)
+		return nil
 	case mortarID:
 		return p.planMortar(ctx, c, m, r, g)
 	case weaverID:

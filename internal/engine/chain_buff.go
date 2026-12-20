@@ -63,6 +63,12 @@ func (a *actionSeries) prepareBuff(m build.Model) {
 }
 
 func (a *actionSeries) earliest(f *fight) float64 {
+	if a.kind == "corpseCloud" {
+		if f.gems.availableCorpses() == 0 {
+			return f.corpseReady()
+		}
+		return f.now
+	}
 	if a.reaction != nil {
 		return a.reactionReady(f)
 	}

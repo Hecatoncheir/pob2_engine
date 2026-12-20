@@ -25,6 +25,9 @@ func isSupportSlot(base string, g build.Gem) bool {
 		return !ok
 	case weaverID:
 		return !socketedTrap(g.ID)
+	case pounceGem:
+		a, ok := handSocket(g.ID)
+		return !ok || !a.Has("Mark")
 	case handGem:
 		_, ok := handSocket(g.ID)
 		return !ok

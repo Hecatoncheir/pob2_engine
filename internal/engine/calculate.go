@@ -699,36 +699,29 @@ func (c *Calculator) NormalizeProgression(ctx context.Context, d *build.Document
 }
 
 func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill build.Gem, source string, i int) string {
-	if skill.ID == detonateID {
+	switch skill.ID {
+	case detonateID:
 		detonateStats(r, skill, source)
 		return ""
-	}
-	if skill.ID == valakosChargeGem {
+	case valakosChargeGem:
 		return c.addValakosCharge(m, r, skill, source)
-	}
-	if skill.ID == galvanicFieldGem {
+	case galvanicFieldGem:
 		return c.addGalvanicField(m, r, skill, source)
-	}
-	if skill.ID == fungalTerrainGem {
+	case fungalTerrainGem:
 		return addFungalTerrain(m, r, skill, source)
-	}
-	if skill.ID == surgeGem {
+	case surgeGem:
 		describeSurge(r, skill, source)
 		return ""
-	}
-	if skill.ID == chaosSurgeGem {
+	case chaosSurgeGem:
 		describeChaosSurge(r, skill, source)
 		return ""
-	}
-	if skill.ID == geminiSurgeGem {
+	case geminiSurgeGem:
 		describeGeminiSurge(r, skill, source)
 		return ""
-	}
-	if skill.ID == expressionGem {
+	case expressionGem:
 		describeExpression(r, skill, source)
 		return ""
-	}
-	if skill.ID == detonateMinionID {
+	case detonateMinionID:
 		describeDetonateMinion(r, skill, source)
 		return ""
 	}
@@ -744,12 +737,28 @@ func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill buil
 	if element := addVolatileCore(m, r, skill, source); element != "" {
 		return element
 	}
+	return c.actionDamage(m, r, skill, source, i)
+}
+
+func (c *Calculator) actionDamage(m build.Model, r *calculation.Result, skill build.Gem, source string, i int) string {
+	switch skill.ID {
+	case frostflameID, chargedflameID:
+		describeBlueFlame(r, skill, source)
+		return ""
+	case corpseCloudID:
+		describeCorpseCloud(m, r, skill, source)
+		return ""
+	}
 	if c.prepareActor(m, r, skill, source) || prepareRiteBase(r, skill, source) || fieldSkill(r, skill, source) {
 		return ""
 	}
 	if c.prepareSequence(m, r, skill, source) {
 		return ""
 	}
+	return c.baseDamage(m, r, skill, source, i)
+}
+
+func (c *Calculator) baseDamage(m build.Model, r *calculation.Result, skill build.Gem, source string, i int) string {
 	if v := clientmeta.ChargeAction(skill.ID); v.Kind == "warcry" {
 		return addWarcry(r, skill, v, source)
 	}

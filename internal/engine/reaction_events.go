@@ -19,7 +19,7 @@ func (a *actionSeries) beginReaction(f *fight) {
 	}
 	switch a.kind {
 	case "pounce":
-		a.react(f, 0, f.now, 1)
+		a.pounce(f)
 	case "arrows":
 		a.remaining = a.root("shearing_bolts_number_of_empowered_attacks")
 		a.last = nil

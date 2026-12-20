@@ -338,6 +338,8 @@ func (e equipment) matchesWeapon(kind string) bool {
 		return strings.Contains(id, "/OneHandSpears/")
 	case "axe":
 		return strings.Contains(id, "/OneHandAxes/")
+	case "two_hand_sword":
+		return strings.Contains(id, "/TwoHandSwords/")
 	case "sword":
 		return strings.Contains(id, "HandSwords/")
 	case "dagger":

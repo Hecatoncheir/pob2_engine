@@ -442,7 +442,7 @@ def wolf_attacks(cases):
         groups = doc.find(".//SkillSet")
         groups.remove(groups.findall("Skill")[1])
         groups.append(cases.build("SkillGem" + gem).find(".//Skill"))
-        stats = audit(cases, doc, {}, ["unsupported"] if gem == "WolfPounce" else [])
+        stats = cases.evaluate(doc)
         if (stats.get(metric, 0) > 0) != (gem != "Fireball"):
             raise ValueError(f"{gem} — неверное условие появления лунного луча")
 
@@ -461,7 +461,42 @@ def pack_blessing(cases):
             increases(gem, "Group3DPS", without, stats)
 
 
+def no_event(stats, *keys):
+    for key in keys:
+        if stats.get(key, 0) != 0:
+            raise ValueError((key, stats[key]))
+
+
+def conditional_attacks(cases):
+    doc = cases.build("SkillGemWolfPounce")
+    doc.find(".//Skill").append(cases.build("SkillGemSnipersMark").find(".//Gem"))
+    mark = cases.evaluate(doc, markDeathSeconds=1)
+    expect("Вложенная метка", mark, HandMarkTriggers=1, HandMarkManaSpent=42)
+    no_event(mark, "PredatorMarks", "PredatorWolvesSummoned")
+    doc = cases.build("SkillGemBladePlunge")
+    short = cases.evaluate(doc, supportChannelSeconds=4, rotationSeconds=2)
+    no_event(short, "PlungeBladesExploded", "Group1BladePlungeFinalExplosionPlayerStrikes")
+    doc = cases.build("SkillGemCorpseCloud")
+    no_event(cases.evaluate(doc, nearbyCorpses=0), "Group1GasClouds", "FullDPS")
+    doc = cases.build("SkillGemCorpseCloud")
+    early = cases.evaluate(doc, rotationSeconds=1, ignitedGround=True)
+    no_event(early, "Group1GasExplosions", "FullDPS")
+
+
+def flame_triggers(cases):
+    for gem, effect in (("Frostflame", "Freeze"), ("Chargedflame", "Electrocute")):
+        doc = cases.build("SkillGemBlueflameBracers" + gem)
+        normal = cases.evaluate(doc)
+        weaker = cases.evaluate(doc, enemyAilmentThreshold=200)
+        increases(gem, "BlueFlame" + effect + "Multiplier", weaker, normal)
+        no_event(cases.evaluate(doc, igniteChance=0), "Group1Strikes", "BlueFlameIgnites")
+        doc.find(".//SkillSet").remove(doc.findall(".//Skill")[1])
+        no_event(cases.evaluate(doc), "Group1Strikes", "FullDPS")
+
+
 def event_quality(cases):
+    conditional_attacks(cases)
+    flame_triggers(cases)
     wolf_attacks(cases)
     azmeri_wolf(cases)
     pack_blessing(cases)

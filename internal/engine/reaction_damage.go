@@ -56,6 +56,8 @@ func (a *actionSeries) flatPart(d *native.SkillDamage, effect clientmeta.Action,
 			chances["Ignite"] = 100
 			d.Target.Chance = chances
 		}
+	case "chargedflame":
+		origin, kind = "main_hand_weapon", "attack"
 	case "mark", "rune":
 		if p.Has("cannot_cause_bleeding") {
 			d.Mods.Add("CannotBleed", modifier.Base, 1, p.ID)

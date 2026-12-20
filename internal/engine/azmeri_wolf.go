@@ -83,7 +83,7 @@ func (a *actionSeries) wolfAction(f *fight) {
 
 func (f *fight) wolfStrike(g *damageGroup, n float64) {
 	h := g.actor
-	cold := h.average * n * f.gems.moon.at(f.now) / 100 * max(0, 1-g.damage.Target.Resist["Cold"]/100)
+	cold := h.average * n * f.gems.predator.factor(f.now) * f.gems.moon.at(f.now) / 100 * max(0, 1-g.damage.Target.Resist["Cold"]/100)
 	h.coldTotal += cold
 	f.gems.add("AzmeriLunarCold", cold)
 	if h.skill.Stats["maim_on_hit_%"] >= 100 {
