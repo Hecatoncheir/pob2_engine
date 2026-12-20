@@ -48,9 +48,12 @@ func reserveResources(m build.Model, r *calculation.Result, effective func([]bui
 		if i == free || !included(g, true) {
 			continue
 		}
-		if resource.Skill(g.Gems[0].ID).Has("CreatesSkeletonMinion") {
+		switch {
+		case resource.Skill(g.Gems[0].ID).Has("CreatesSkeletonMinion"):
 			reserveSummons(m, r, i+1, g.Gems)
-		} else {
+		case g.Gems[0].ID == beastGem:
+			reserveBeast(m, r, i+1, effective(g.Gems))
+		default:
 			reserveGroup(r, i+1, effective(g.Gems))
 		}
 	}
@@ -119,12 +122,19 @@ func reserveGroup(r *calculation.Result, index int, gems []build.Gem) {
 	reserveCount(r, index, gems, 1)
 }
 func reserveCount(r *calculation.Result, index int, gems []build.Gem, count int) {
+	reserveWithBase(r, index, gems, count, 0)
+}
+
+func reserveWithBase(r *calculation.Result, index int, gems []build.Gem, count int, base float64) {
 	if count == 0 {
 		return
 	}
 	rule := resource.Skill(gems[0].ID)
 	source := gemSource(index, 1, gems[0])
 	var costs modifier.List
+	if base > 0 {
+		costs.Add("SpiritCost", modifier.Base, base, source)
+	}
 	for i, g := range gems {
 		if !g.Enabled {
 			continue

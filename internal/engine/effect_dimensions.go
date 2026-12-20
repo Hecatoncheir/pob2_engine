@@ -88,8 +88,17 @@ func hasPartValue(a clientmeta.Action, level int, key string) bool {
 func rootEffect(r *calculation.Result, g build.Gem, a clientmeta.Action, source, key string) bool {
 	amount := a.QualityBonus(g.Quality, key)
 	switch key {
+	case "skill_wolf_pack_size", "skill_werewolf_pack_size", "active_skill_minion_life_+%_final":
+		profile, ok := packProfiles[a.ID]
+		return ok && (profile.size == key || key == packLife)
+	case "companion_all_attributes_+%":
+		return a.ID == mercenaryAction
+	case "additional_all_attributes":
+		return a.ID == squireAction
+	case mortarArea:
+		return g.ID == mortarID
 	case efficiencyQuality:
-		return a.Has("HasReservation") && (len(resource.Reservations(g.ID)) > 0 || resource.Skill(g.ID).PerBanner > 0)
+		return a.Has("HasReservation") && (g.ID == beastGem || len(resource.Reservations(g.ID)) > 0 || resource.Skill(g.ID).PerBanner > 0)
 	case effectTime, secondTime, totemTime, boneAfterTime:
 		if !hasPartValue(a, g.Level, key) {
 			return false
@@ -152,6 +161,8 @@ func partRadiusQuality(r *calculation.Result, g build.Gem, a clientmeta.Action, 
 
 func linkedEffect(a clientmeta.Action, key string, level int) bool {
 	switch key {
+	case handCurseTime, handMarkEffect:
+		return a.ID == "SupportHandOfChayulaPlayer"
 	case effectTime, secondTime, areaRadius:
 		return hasPartValue(a, level, key)
 	case areaMore, areaIncrease:

@@ -37,22 +37,19 @@ func (c *Calculator) prepareCompanion(m build.Model, r *calculation.Result, g bu
 		prepareManifest(r, g, c.held(m, "Weapon 1"), a, source)
 	case tameAction:
 		prepareTame(m, r, g, a, source)
+	case mercenaryAction, squireAction:
+		prepareHireling(m, r, g, a, source)
+	case "SummonBeastPlayer":
+		prepareBeast(m, r, g, a, source)
 	default:
-		return false
+		return preparePack(m, r, g, a, source)
 	}
 	return true
 }
 func prepareTame(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, source string) {
 	s := r.Stats
 	if m.Config["tamedBeast"].Value == "true" {
-		s["CompanionGroup"] = 1
-		s["PetPhysical"] = configured(m, "minionBaseHit", 0)
-		s["PetAttackSeconds"] = configured(m, "beastAttackSeconds", 0)
-		s["PetCrit"] = configured(m, "minionCritChance", 5)
-		if s["PetPhysical"] <= 0 || s["PetAttackSeconds"] <= 0 {
-			missing(r, source, "Для приручённого зверя укажите базовый физический урон и время его обычной атаки.")
-		}
-		assumption(r, source, "Профиль приручённого зверя задают условия боя. Учитывается обычная атака, особые действия конкретного монстра не заданы.")
+		beastAttack(m, r, source)
 		return
 	}
 	s["RiteLevel"] = float64(g.Level)
@@ -126,6 +123,9 @@ func prepareManifest(r *calculation.Result, g build.Gem, w equipment, a clientme
 }
 
 type fightingPet struct {
+	hireling                                 *hireling
+	count                                    int
+	spawnGap                                 float64
 	echo                                     clientmeta.WeaponEcho
 	base                                     actorHit
 	rate, extra, uptime, life, blind, ignite float64
@@ -135,8 +135,8 @@ type fightingPet struct {
 func newFightingPet(m build.Model, r *calculation.Result, g *damageGroup) *fightingPet {
 	d := g.damage
 	s := d.Stats
-	p := &fightingPet{}
-	s["MinionCount"] = 1
+	p := &fightingPet{count: max(1, int(s["PackSize"])), spawnGap: s["PackDelay"]}
+	s["MinionCount"] = float64(p.count)
 	if s["ManifestWeapon"] > 0 && s["PetAttackSeconds"] == 0 {
 		return p
 	}
@@ -155,6 +155,9 @@ func newFightingPet(m build.Model, r *calculation.Result, g *damageGroup) *fight
 	p.base.bonus = mods.Resolve("MinionCritBonus", nil).Apply(clientmeta.Combat().MonsterCritBonus+clientmeta.Summons().CritBonus, modifier.Exact)
 	v := mods.Resolve("MinionDamage", nil)
 	v.Increased += mods.Resolve("MinionPhysicalDamage", nil).Increased
+	if clientmeta.HasTag(g.id, "Companion") {
+		v.Increased += mods.Resolve("CompanionDamage", nil).Increased
+	}
 	physical := v.Apply(s["PetPhysical"], modifier.Exact)
 	p.base.add(d.Target, "Physical", physical)
 	p.base.add(d.Target, "Chaos", physical*(g.bonus("MinionPhysicalAsChaos")+g.bonus("CompanionGainChaos"))/100)
@@ -162,6 +165,9 @@ func newFightingPet(m build.Model, r *calculation.Result, g *damageGroup) *fight
 	p.rate = min(100, max(0, p.rate))
 	s["MinionAttackRate"], s["MinionAverageDamage"] = p.rate, p.base.average
 	s["MinionCritChance"], s["MinionCritBonus"] = p.base.chance, p.base.bonus
+	if s["HirelingLevel"] > 0 {
+		p.hireling = newHireling(m, s, p.rate)
+	}
 	p.prepareEcho(m, r, g)
 	return p
 }
@@ -186,6 +192,16 @@ func (p *fightingPet) attacks(seconds float64) float64 {
 	p.ordinary, p.special = 0, 0
 	if p.rate <= 0 {
 		return 0
+	}
+	if p.hireling != nil {
+		return p.hireling.attack(p, seconds)
+	}
+	if p.count > 1 {
+		for i := range p.count {
+			span := max(0, seconds-float64(i)*p.spawnGap)
+			p.ordinary = min(eventLimit, p.ordinary+int(math.Floor(span*p.rate+timeEpsilon)))
+		}
+		return float64(p.ordinary)
 	}
 	ready := 0.
 	count := min(eventLimit, int(math.Floor(seconds*p.rate+timeEpsilon)))
@@ -214,7 +230,11 @@ func (p *fightingPet) contribute(g *damageGroup, s map[string]float64) native.Co
 		out.Shock = clientmeta.Ailments().ShockPct
 	}
 	k := fmt.Sprintf("Group%d", g.index)
+	if p.hireling != nil {
+		p.hireling.report(s, k, g.damage.Stats, p.ordinary)
+	}
 	s[k+"CompanionSeconds"] = stop
+	s[k+"CompanionCount"] = float64(p.count)
 	s[k+"CompanionStrikes"] = float64(p.ordinary)
 	s[k+"CompanionSpecials"] = float64(p.special)
 	s[k+"CompanionHit"] = p.base.average

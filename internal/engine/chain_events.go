@@ -36,6 +36,8 @@ func (f *fight) runSequence(g *damageGroup) {
 		return
 	}
 	switch a.kind {
+	case "mortar":
+		a.deployMortar(f)
 	case "totem", "volcano", "wall":
 		if a.kind == "totem" {
 			a.expires = f.now + f.totemDuration(g, a.duration)
@@ -184,6 +186,8 @@ func (a *actionSeries) tick(f *fight) {
 		return
 	}
 	switch a.kind {
+	case "mortar":
+		a.mortarTick(f)
 	case "shade":
 		a.shade(f)
 	case "copy":

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"math"
@@ -21,6 +22,7 @@ type sequenceState struct {
 
 type actionSeries struct {
 	reaction     *reactionState
+	mortar       *mortarState
 	creature     *creature
 	impactOffset float64
 	passiveOnly  bool
@@ -226,6 +228,7 @@ func (f *fight) reportSequences(s map[string]float64) {
 		if a.cooldown != nil {
 			s[key+"ChainCooldown"] = a.cooldown["Cooldown"]
 		}
+		a.reportMortar(s, key)
 		a.reportReaction(s, key)
 		a.reportBuff(s, key)
 		a.reportGrant(s, key)
@@ -237,6 +240,17 @@ func (f *fight) reportSequences(s map[string]float64) {
 			s[key+"TimeFreezeSeconds"] = a.freeze
 		}
 	}
+}
+
+func (p *rotationPlan) planSequence(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, g *damageGroup) error {
+	switch g.id {
+	case mortarID:
+		return p.planMortar(ctx, c, m, r, g)
+	case weaverID:
+		return p.planWeaver(ctx, c, m, r, g)
+	}
+	p.addSequence(m, r, g)
+	return nil
 }
 
 func (p *rotationPlan) registerSequence(g *damageGroup, a *actionSeries, r *calculation.Result) {

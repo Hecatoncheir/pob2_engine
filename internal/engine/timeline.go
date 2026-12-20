@@ -110,6 +110,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		g.applyExposure(d)
 	}
 	f.applyBlockHexes(g)
+	f.applyHandHexes(g)
 	f.applyStance(g)
 	f.weakness.hit(g, f.now)
 	f.applyRiven(g)
@@ -143,6 +144,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	f.drainBoosted(g, g.damage, boost)
 	f.afterStrike(g, prior, factor, bleedChance, ignited)
 	g.damage = original
+	g.applyHand(f)
 }
 
 func (f *fight) direct(g *damageGroup, prior float64) {
@@ -702,6 +704,11 @@ func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
 	g.reportTheft(s, seconds)
+	if g.damage.Stats["MortarInterval"] > 0 {
+		g.rate = g.strikes / seconds
+		g.reportHits(s, fmt.Sprintf("Group%d", g.index))
+		return
+	}
 	if g.actor != nil {
 		g.rate = g.weight / seconds
 		return

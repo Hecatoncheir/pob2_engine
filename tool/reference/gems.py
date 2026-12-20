@@ -173,6 +173,11 @@ FORM_CASES = {
 
 
 PATCH_INPUTS = {
+    "SummonMercenaryCompanion": {"baseCompanionDamage": 100, "companionAttackSeconds": 1},
+    "AscendancySquireCompanion": {"baseCompanionDamage": 100, "companionAttackSeconds": 1},
+    "HandOfChayula": {"enemyLevel": 30, "critChance": 100},
+    "SummonBeast": {"beastSpiritCost": 60, "minionBaseHit": 100, "beastAttackSeconds": 1},
+    "HyenaCackle": {"baseCompanionLife": 1000},
     "ValakosCharge": {"valakoLightningHitDamage": 166},
     "KineticOverload": {"supportChannelSeconds": 1.1, "incomingInterval": 1, "physicalHit": 20},
     "Eviscerate": {"frenzyCharges": 1},
@@ -477,6 +482,13 @@ def build(main, profile, support=None, level=10):
     if key == "Blasphemy":
         add(skill, {"id": "Metadata/Items/Gems/SkillGemFlammability", "levels": [10]})
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyDistance", number="0.5")
+    if key in {"SummonMercenaryCompanion", "AscendancySquireCompanion"}:
+        add(skill, {"id": "Metadata/Items/Gem/SkillGemPlayerDefault1HMace", "levels": [10]})
+    if key == "HandOfChayula":
+        for item in ("SnipersMark", "Despair"):
+            add(skill, {"id": "Metadata/Items/Gems/SkillGem" + item, "levels": [10]})
+    if key == "MortarCannon":
+        add(skill, {"id": "Metadata/Items/Gem/SkillGemExplosiveGrenade", "levels": [10]})
     if key == "EnduringLegacyReservation":
         add(skill, {"id": "Metadata/Items/Gem/SkillGemWarBanner", "levels": [10]})
     if key == "WeaverTrap":

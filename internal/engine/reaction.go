@@ -16,6 +16,7 @@ var reactionRules = map[string]sequenceRule{
 	"CulturalBannerKalguurPlayer":       {"CulturalBannerKalguurRunePlayer", "", "rune"},
 	"SummonSpiritOfNgamahuPlayer":       {"SpiritOfNgamahuSpell", "", "ngamahu"},
 	"SpiritsOfSoleraiPlayer":            {"SpiritsOfSoleraiSpell", "", "solerai"},
+	"MetaMortarCannonPlayer":            {"SupportMortarCannonPlayer", "", "mortar"},
 	"WeaverTrapThrowPlayer":             {"SupportWeaverTrapPlayer", "", "weaver"},
 }
 

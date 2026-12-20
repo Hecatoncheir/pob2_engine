@@ -80,6 +80,8 @@ func primaryAttack(c Chain) []Attack {
 		return nil
 	}
 	switch c.Root.ID {
+	case "HandOfChayulaPlayer":
+		return partAttack(c.Root, c.Root.Parts[0], "staff")
 	case "ElementalSunderingPlayer":
 		return labelledPartAttacks(c.Root, "spear", sunderingLabels)
 	case "OilBarragePlayer":

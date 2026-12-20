@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	hand                            *handEffects
 	grounding                       *childAttack
 	resolve                         *deadlyResolve
 	dash                            dashState
@@ -342,12 +343,8 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 		return nil
 	}
 	part.triggerAttempt()
-	if part.id == weaverID && part.damage.Stats["SequenceReady"] > 0 {
-		return p.planWeaver(ctx, c, m, r, &part)
-	}
 	if part.damage.Stats["SequenceReady"] > 0 {
-		p.addSequence(m, r, &part)
-		return nil
+		return p.planSequence(ctx, c, m, r, &part)
 	}
 	if _, ok := part.damage.Stats["HeraldHits"]; ok {
 		p.groups = append(p.groups, &part)
@@ -882,6 +879,7 @@ func (p *rotationPlan) scheduleDamage(ctx context.Context, c *Calculator, m buil
 	if err := c.prepareCluster(ctx, m, &part); err != nil {
 		return err
 	}
+	part.hand = p.prepareHand(m, r, &part)
 	part.support.dazzle = part.bonus("ConsumeDaze") > 0
 	part.prepareUses()
 	part.prepareSeals()

@@ -63,6 +63,10 @@ for key, field in {
     "SpiritsOfSolerai": "Group1RelatedEvents",
 }.items():
     CASES[key] = (field, CONTROL[key])
+CASES["HandOfChayula"] = ("DespairPlayerTriggered", {"enemyLevel": 70})
+CASES["MortarCannon"] = ("Group1Mortar1Explosions", {"totemTargetDistance": 13})
+for companion in ("SummonMercenaryCompanion", "AscendancySquireCompanion"):
+    CASES[companion] = ("Group1CompanionStrikes", {"minionLifetime": 0.1})
 CASES["EnduringLegacyReservation"] = ("WarBannerPlayerDamage.attack", {})
 for name in ("WarBanner", "DefianceBanner", "DreadBanner"):
     CASES[name] = ("Group1BannerSeconds", {"initialGlory": 0, "enemyPower": 0})

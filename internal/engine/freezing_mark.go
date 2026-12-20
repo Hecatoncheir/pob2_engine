@@ -12,6 +12,7 @@ import (
 
 // На общей цели учитываем не более двух срабатываний одной метки.
 type freezingMark struct {
+	appliedAt                                      int
 	expires, duration, buildup, extra, armourBreak float64
 	life, mana, groundMS                           float64
 	eternal                                        bool
@@ -90,7 +91,8 @@ func (m freezingMark) active(now float64) bool {
 	return now < m.expires && (!m.consumed() || now < m.starts[len(m.starts)-1])
 }
 func (m freezingMark) consumed() bool {
-	return len(m.starts) > 1 || !m.eternal && len(m.starts) > 0
+	count := len(m.starts) - m.appliedAt
+	return count > 1 || !m.eternal && count > 0
 }
 
 func (f *fight) chargedGround(now float64) {

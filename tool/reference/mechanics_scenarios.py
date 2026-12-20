@@ -347,7 +347,46 @@ def hollow(cases):
         expect(row["name"], stats, **row["expected"])
 
 
+def hand_contacts(cases):
+    doc = cases.build("SkillGemHandOfChayula")
+    mark, curse = doc.findall(".//Gem")[1:]
+    both = cases.evaluate(doc)
+    for nested in (mark, curse):
+        nested.set("enabled", "false")
+        increases("Длань", "FullDPS", cases.evaluate(doc), both)
+        first = cases.evaluate(doc, rotationSeconds=2)
+        expect("Первый удар", first, FullDPS=9.75)
+        nested.set("enabled", "true")
+    mark.set("enabled", "false")
+    curse.set("enabled", "false")
+    solo = audit(cases, doc, {"rotationSeconds": 10}, ["missing"])
+    expect("Без вложений", solo, FullDPS=15.6)
+
+
+def socketed_attacks(cases):
+    doc = cases.build("SkillGemMortarCannon")
+    flash = cases.build("SkillGemFlashGrenade").find(".//Gem")
+    doc.find(".//Skill").append(flash)
+    expect("Две гранаты", cases.evaluate(doc), Group1Mortar1Shots=3,
+           Group1Mortar2Shots=2, Group1Mortar2Explosions=2, RotationManaSpent=50)
+    for gem in doc.findall(".//Gem")[1:]:
+        gem.set("enabled", "false")
+    empty = audit(cases, doc, {}, ["missing"])
+    if empty.get("FullDPS"):
+        raise ValueError("Урон мортиры без гранат")
+    doc = cases.build("SkillGemSummonMercenaryCompanion")
+    doc.findall(".//Gem")[1].set("enabled", "false")
+    expect("Без атаки", audit(cases, doc, {}, ["missing"]), FullDPS=0)
+    attack = cases.build("SkillGemArmourBreaker").find(".//Gem")
+    doc.find(".//Skill").append(attack)
+    partial = audit(cases, doc, {"companionMana": 10}, ["unsupported"])
+    expect("Мана спутника", partial, Group1CompanionStrikes=2,
+           Group1CompanionManaSpent=8, RotationManaSpent=0)
+
+
 def event_quality(cases):
+    hand_contacts(cases)
+    socketed_attacks(cases)
     suite = json.loads((ROOT / "testdata/native/event-quality.json").read_bytes())
     for row in suite["cases"]:
         doc = cases.build(row["gem"])

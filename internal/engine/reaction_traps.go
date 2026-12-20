@@ -14,7 +14,33 @@ import (
 const weaverID = "Metadata/Items/Gems/SkillGemWeaverTrap"
 
 func isSupportSlot(base string, g build.Gem) bool {
-	return g.Enabled && !(base == weaverID && socketedTrap(g.ID))
+	if !g.Enabled {
+		return false
+	}
+	switch base {
+	case mercenaryGem, squireGem:
+		return !clientmeta.HasTag(g.ID, "Attack") || clientmeta.HasTag(g.ID, "Support")
+	case mortarID:
+		_, ok := clientmeta.Grenade(g.ID)
+		return !ok
+	case weaverID:
+		return !socketedTrap(g.ID)
+	case handGem:
+		_, ok := handSocket(g.ID)
+		return !ok
+	}
+	return true
+}
+
+func (g *damageGroup) socketSequence(gem build.Gem) sequence {
+	q, _ := sequenceOf(gem)
+	if n := int(g.damage.Stats["EffectiveGemQuality"]); n > 0 {
+		q.quality = n
+	}
+	if n := int(g.damage.Stats["ChainLevel"]); n > 0 {
+		q.level = n
+	}
+	return q
 }
 
 func socketedTrap(id string) bool {
@@ -27,10 +53,7 @@ func socketedTrap(id string) bool {
 func (p *rotationPlan) planWeaver(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, g *damageGroup) error {
 	group := m.Groups[g.index-1]
 	m.Groups = slices.Clone(m.Groups)
-	q, _ := sequenceOf(group.Gems[0])
-	if quality := int(g.damage.Stats["EffectiveGemQuality"]); quality > 0 {
-		q.quality = quality
-	}
+	q := g.socketSequence(group.Gems[0])
 	a := &actionSeries{kind: "weaver", sequence: q, owner: g, reaction: &reactionState{}}
 	cost := 0.
 	for _, gem := range group.Gems[1:] {

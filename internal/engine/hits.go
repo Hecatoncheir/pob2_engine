@@ -143,6 +143,17 @@ func (c *Calculator) addAttack(m build.Model, r *calculation.Result, source stri
 		return ""
 	}
 	action := attacks[index]
+	if action.Effect == chayulaAction {
+		q, ok := sequenceOf(g)
+		if !ok || len(q.Linked) != 1 || q.Linked[0].ID != "SupportHandOfChayulaPlayer" {
+			warn(r, source, "Не найдено связанное действие Длани Чаюлы.")
+			return ""
+		}
+		q.describe(r)
+		if q.Root.Parts[0].Has("global_always_hit") {
+			r.Modifiers.Add("AlwaysHit", modifier.Base, 1, source)
+		}
+	}
 	if action.Effect == drawDash || action.Effect == drawSlash {
 		if !perfectDraw(m, r, g, source, action.Effect) {
 			return ""
@@ -429,7 +440,7 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 		return
 	}
 	switch a.Effect {
-	case hollowFocusWave, flameBreathAction, oilBarrageAction, oilBarrageEmpowered, bearFuryAction, wyvernDevourAction,
+	case chayulaAction, hollowFocusWave, flameBreathAction, oilBarrageAction, oilBarrageEmpowered, bearFuryAction, wyvernDevourAction,
 		cracklingPalmBolt, gelidPalmBolt, agnarImpact, tasalioChargeAction, tasalioExplosion,
 		perfectSquallAction, perfectSquallLarge, perfectSquallSmall, infernalStepAction, tearRealityDash, bladeVortexAction,
 		maligaroExtraction, maligaroShard, toxicPustuleAction:

@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	handHexes                              []*blockHex
 	weakness                               swordWeakness
 	tempest                                *tempestPlacement
 	winds                                  *windSeries
