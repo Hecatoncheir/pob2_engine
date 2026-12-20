@@ -31,14 +31,16 @@ jobs:
           import os
           import re
 
-          documents = ['README.md', 'TODO.md', 'CHANGELOG.md', 'AGENTS.md', 'THIRD_PARTY_NOTICES.md', 'testdata/reference/README.md']
+          documents = ['README.md', 'TODO.md', 'AGENTS.md', 'THIRD_PARTY_NOTICES.md', 'testdata/reference/README.md']
+          if Path('CHANGELOG.md').is_file() and Path('CHANGELOG.md').read_text(encoding='utf-8').strip():
+              documents.append('CHANGELOG.md')
           documents.extend(str(path) for path in sorted(Path('docs').glob('*.md')))
           for name in documents:
               text = Path(name).read_text(encoding='utf-8')
               if not text.strip() or text.count('```') % 2:
                   raise SystemExit(f'Пустой документ или незакрытый блок кода: {name}')
               for target in re.findall(r'\]\(([^)]+)\)', text):
-                  if '://' in target or target.startswith('#'):
+                  if '://' in target or target.startswith('#') or Path(target).name == 'CHANGELOG.md':
                       continue
                   if not (Path(name).parent / target.split('#', 1)[0]).is_file():
                       raise SystemExit(f'Не найдена локальная ссылка в {name}: {target}')

@@ -3,7 +3,7 @@ name: Проверить автономные комплекты движка
 on:
   push:
     branches: [main]
-    tags: ['v2.*', 'v3.*', 'v4.*', 'v5.*', 'v6.*', 'v7.*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
     inputs:
       tag:
@@ -15,6 +15,9 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    uses: ./.github/workflows/ci.yml
   compare:
     if: github.ref_type == 'tag'
     uses: ./.github/workflows/compare.yml
@@ -78,3 +81,37 @@ jobs:
             engine-*.sha256
           if-no-files-found: error
           compression-level: 0
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [checks, compare, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: release-${{ github.ref }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: Hecatoncheir/pob2_data
+          ref: 8c79452513a8674e52d0e7ac9547f21d04be0dd9
+          path: catalog
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /data/ui/client-data.json
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: engine-*
+          merge-multiple: true
+          path: release-files
+      - name: Проверить архивы, экспортировать правила и сверить каталог
+        run: |
+          python3 -B -m unittest discover -s tool -p test_tag_release.py
+          python3 -B tool/prepare_tag.py
+      - name: Опубликовать движок, MCP и данные
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tool/tag_release.py
