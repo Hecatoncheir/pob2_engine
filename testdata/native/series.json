@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "92",
+  "formula": "93",
   "weapon": "Wooden Club",
   "level": 10,
   "conditions": {"useEnemyArmour": "false", "rotationSeconds": "10", "critChance": "0", "hitChance": "100"},

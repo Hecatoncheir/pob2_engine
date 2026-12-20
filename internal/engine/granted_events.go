@@ -32,7 +32,7 @@ var grantedRules = map[string]grantedRule{
 	"AnchorDropPlayer":                                 {"heavyStunEventRate", ""},
 	"SmashToSmithereensPlayer":                         {"heavyStunEventRate", ""},
 	"TriggeredImpalingBladeOnStunPlayer":               {"heavyStunEventRate", ""},
-	"SandDiskPlayer":                                   {"heavyStunEventRate", ""},
+	sandDiskAction:                                     {"heavyStunEventRate", ""},
 	"TriggeredFleshChunksOnKillPlayer":                 {"fragmentKillRate", ""},
 	"TriggeredIceFragmentsOnHitPlayer":                 {"hitFrozenRate", ""},
 	"TriggeredMoonbeamFromPowerChargePlayer":           {"powerHitRate", ""},
@@ -256,6 +256,10 @@ func (v *grantedClock) setup(m build.Model, c clientmeta.Chain, rule grantedRule
 	v.delay = (val("base_skill_detonation_time") + val("support_explosive_growth_explosion_delay_X_ms") + val("skill_unscalable_fall_time_ms")) / 1000
 	v.projectileCount = int(min(max(1, val("base_number_of_projectiles")), configured(m, "grantedProjectilesOnTarget", 1)))
 	switch c.Root.ID {
+	case sandDiskAction:
+		quality := m.Groups[v.hit.index-1].Gems[0].Quality
+		ms := val(sandDiskDuration) + c.Root.QualityBonus(quality, sandDiskDuration)
+		v.contact = max(0, v.hit.damage.Mods.Resolve("SkillDuration", nil).Apply(ms/1000, modifier.Exact))
 	case "EternalScreamsPlayer":
 		v.contact = configured(m, "pinEventDuration", 0)
 	case "TriggeredMoonbeamFromPowerChargePlayer":
@@ -353,8 +357,8 @@ func (v *grantedClock) fire(f *fight) {
 		}
 		v.end = f.now + v.contact
 		return
-	case "SandDiskPlayer":
-		v.end = f.now + val("base_skill_effect_duration")/1000
+	case sandDiskAction:
+		v.end = f.now + v.contact
 		v.tick = f.now
 		return
 	case "TriggeredThunderousImpactPlayer":

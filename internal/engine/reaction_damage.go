@@ -38,6 +38,7 @@ func (a *actionSeries) reactionPart(effect clientmeta.Action, part clientmeta.Pa
 		dot := scale.Apply(part.Value(a.level, "base_physical_damage_to_deal_per_minute")/60, modifier.Exact)
 		h.actor = &actorHit{dot: dot * max(0, 1-base.Target.Resist["Physical"]/100)}
 	} else {
+		applySpiritQuality(&h.damage, effect, a.quality)
 		a.flatPart(&h.damage, effect, part)
 	}
 	a.hits = append(a.hits, h)

@@ -347,6 +347,15 @@ def hollow(cases):
         expect(row["name"], stats, **row["expected"])
 
 
+def event_quality(cases):
+    suite = json.loads((ROOT / "testdata/native/event-quality.json").read_bytes())
+    for row in suite["cases"]:
+        doc = cases.build(row["gem"])
+        doc.find(".//Gem").set("quality", str(row["quality"]))
+        stats = cases.evaluate(doc, rotationSeconds=10)
+        expect(row["gem"] + " " + str(row["quality"]), stats, **row["expected"])
+
+
 def main(engine, folder):
     client = Client(str(engine.resolve()))
     try:
@@ -357,6 +366,7 @@ def main(engine, folder):
         grounding_rod(cases)
         deadly_resolve(cases)
         stolen_modifiers(cases)
+        event_quality(cases)
         persistent_buffs(cases)
         siphon(cases)
         bastion(cases)

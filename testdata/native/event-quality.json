@@ -1,0 +1,16 @@
+{
+  "client": "27491293",
+  "tree": "1.0.0",
+  "formula": "93",
+  "cases": [
+    {"gem":"SkillGemAscendancySandOfTheSlums","quality":0,"expected":{"Group1Uses":5,"Group1Strikes":41}},
+    {"gem":"SkillGemAscendancySandOfTheSlums","quality":10,"expected":{"Group1Uses":5,"Group1Strikes":45}},
+    {"gem":"SkillGemAscendancySandOfTheSlums","quality":20,"expected":{"Group1Uses":5,"Group1Strikes":49}},
+    {"gem":"SkillGemSummonSpiritOfNgamahu","quality":0,"expected":{"Group1ImpactDPS":255.9975,"Group1DPS":263.21350404,"Group2ImpactDPS":70.62}},
+    {"gem":"SkillGemSummonSpiritOfNgamahu","quality":10,"expected":{"Group1ImpactDPS":255.9975,"Group1DPS":263.93510444,"Group2ImpactDPS":70.62}},
+    {"gem":"SkillGemSummonSpiritOfNgamahu","quality":20,"expected":{"Group1ImpactDPS":255.9975,"Group1DPS":264.65670485,"Group2ImpactDPS":70.62}},
+    {"gem":"SkillGemSpiritsOfSolerai","quality":0,"expected":{"Group1ImpactDPS":49.434,"Group2ImpactDPS":70.62}},
+    {"gem":"SkillGemSpiritsOfSolerai","quality":10,"expected":{"Group1ImpactDPS":54.3774,"Group2ImpactDPS":70.62}},
+    {"gem":"SkillGemSpiritsOfSolerai","quality":20,"expected":{"Group1ImpactDPS":59.3208,"Group2ImpactDPS":70.62}}
+  ]
+}

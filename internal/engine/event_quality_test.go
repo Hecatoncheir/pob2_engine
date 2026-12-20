@@ -116,3 +116,21 @@ func TestAdditionalLifeCostAndParry(t *testing.T) {
 		t.Fatal(r.Stats)
 	}
 }
+
+func TestSpiritQualityRequiresKnownSpell(t *testing.T) {
+	chain := clientmeta.Actions("Metadata/Items/Gems/SkillGemSpiritsOfSolerai")[0]
+	if !spiritQualityKnown(chain) {
+		t.Fatal("Пропущено качество заклинания духа при пустом свойстве основного действия")
+	}
+	spell := chain.Linked[0]
+	chain.Root.Quality = map[string]float64{"new": 1}
+	if spiritQualityKnown(chain) {
+		t.Fatal("Неизвестный бонус основного действия требует предупреждения")
+	}
+	chain.Root.Quality = nil
+	spell.Quality = map[string]float64{"active_skill_fire_damage_+%_final": 1000, "new": 1}
+	chain.Linked = []clientmeta.Action{spell}
+	if spiritQualityKnown(chain) {
+		t.Fatal("Неизвестный бонус заклинания духа требует предупреждения")
+	}
+}

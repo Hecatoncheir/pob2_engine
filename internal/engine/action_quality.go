@@ -43,25 +43,31 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 		return true
 	}
 	chains := clientmeta.Actions(g.ID)
-	if len(chains) != 1 || len(chains[0].Root.Quality) != 1 {
+	if len(chains) != 1 {
 		return false
 	}
-	a := chains[0].Root
-	// Прибавки читаются при подготовке брошенного оружия, клича и вихрей.
-	if a.ID == verisiumAction {
-		return a.Quality[verisiumDuration] != 0
+	if spiritQualityKnown(chains[0]) {
+		return true
 	}
-	if a.ID == snowAction {
-		return a.Quality["tempest_of_the_mutewind_projectile_added_cold_damage_%_of_weapon_damage"] != 0
+	if len(chains[0].Root.Quality) != 1 {
+		return false
 	}
-	if a.ID == forgeAction {
-		return a.Quality["redblade_forge_maximum_durability"] != 0
-	}
-	if a.ID == seaAction {
-		return a.Quality["brinerot_conduit_maximum_durability"] != 0
-	}
-	if a.ID == whispersAction {
-		return a.Quality["dark_whispers_cry_gain_all_damage_%_as_chaos"] != 0
+	return rootQuality(r, g, source, chains[0].Root)
+}
+
+// Эти прибавки читаются при подготовке действия или события ротации.
+var rotationQuality = map[string]string{
+	sandDiskAction: sandDiskDuration,
+	verisiumAction: verisiumDuration,
+	snowAction:     "tempest_of_the_mutewind_projectile_added_cold_damage_%_of_weapon_damage",
+	forgeAction:    "redblade_forge_maximum_durability",
+	seaAction:      "brinerot_conduit_maximum_durability",
+	whispersAction: "dark_whispers_cry_gain_all_damage_%_as_chaos",
+}
+
+func rootQuality(r *calculation.Result, g build.Gem, source string, a clientmeta.Action) bool {
+	if key, ok := rotationQuality[a.ID]; ok {
+		return a.Quality[key] != 0
 	}
 	if g.ID == blazingVortexID {
 		return a.Quality["base_number_of_tornado_shots_allowed"] != 0
@@ -69,10 +75,10 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 	if g.ID == tornadoShotID {
 		return a.Quality["tornado_shot_projectile_damage_+%_final"] != 0
 	}
-	if a.ID == arenaBlood || a.ID == valakosChargeAction || a.ID == galvanicFieldAction {
+	switch a.ID {
+	case arenaBlood, valakosChargeAction, galvanicFieldAction:
 		return true
-	}
-	if a.ID == arsonistSummon {
+	case arsonistSummon:
 		if g.Quality > 0 {
 			warn(r, source, "Качество добавлено к урону взрыва. Дополнительные снаряды обычной атаки ещё не рассчитаны.")
 		}
