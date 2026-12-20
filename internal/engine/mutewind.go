@@ -28,6 +28,7 @@ func describeMutewind(r *calculation.Result, g build.Gem) {
 	if cost > 0 {
 		r.Stats["MutewindMaxSlamsNoOtherHits"] = math.Floor(durability / cost)
 	}
+	r.Stats["MutewindCopyRange"] = p.Value(g.Level, "tornado_shot_projectile_range") / 10
 	r.Stats["MutewindSlamDelaySeconds"] = p.Value(g.Level, "mutewind_slam_trigger_delay_ms") / 1000
 	r.Stats["MutewindQualityColdPct"] = a.QualityBonus(g.Quality, "tempest_of_the_mutewind_projectile_added_cold_damage_%_of_weapon_damage")
 }
@@ -45,21 +46,29 @@ func (p *rotationPlan) prepareTempestCopies(m build.Model, r *calculation.Result
 		}
 		source := p.externalShot(index)
 		if source == nil {
-			missing(r, "objectProjectileGroup", "Для копирования внешнего снаряда выберите группу с выстрелом из лука, самострела или броском копья. Взрыв льда учитывается отдельно.")
+			missing(r, "objectProjectileGroup", "Для копирования внешнего снаряда выберите группу с выстрелом из лука, самострела, броском копья или чарами со снарядами. Взрыв льда учитывается отдельно.")
 			continue
 		}
 		g.prepareTempestCopy(source)
-		assumption(r, "rotation.tempest", "Внешний снаряд берёт характеристики выбранной атаки. Считается одно попадание копии в конце полёта без повторного расхода ресурсов. Бонус качества берётся от среднего физического урона брошенного оружия.")
+		assumption(r, "rotation.tempest", "Внешний снаряд берёт характеристики выбранного умения. В частоту входят только прямые пролёты. Копия летит по прямой до цели или до предела дальности без повторного расхода ресурсов. В конце полёта происходит взрыв. Бонус качества берётся от среднего физического урона брошенного оружия.")
 	}
 }
 
 func (p *rotationPlan) externalShot(index int) *damageGroup {
 	for _, g := range p.manual {
-		if g.index == index && vortexAmmo(g) {
+		if g.index == index && (vortexAmmo(g) || tempestSpell(g)) {
 			return g
 		}
 	}
 	return nil
+}
+
+// В отличие от вихря буря копирует и прямые снаряды чар.
+// Из вторичного взрыва и области вокруг героя снаряд не создаётся.
+func tempestSpell(g *damageGroup) bool {
+	return !g.automatic && !g.minion && clientmeta.HasTag(g.id, "Spell") &&
+		clientmeta.HasTag(g.id, "Projectile") && clientmeta.HasTag(g.id, "ProjectilesFromUser") &&
+		clientmeta.HasTag(g.id, "Hit") && g.damage.Stats["AverageDamage"] > 0
 }
 
 func (g *damageGroup) prepareTempestCopy(source *damageGroup) {
@@ -67,18 +76,32 @@ func (g *damageGroup) prepareTempestCopy(source *damageGroup) {
 	d.Target = singleTarget(d.Target)
 	d.Stats = maps.Clone(d.Stats)
 	s := g.damage.Stats
+	kind := "projectileAttack"
+	if tempestSpell(source) {
+		kind = "projectileSpell"
+	}
 	weapon := (s["WeaponPhysicalMin"] + s["WeaponPhysicalMax"]) / 2
 	raw := weapon * s["MutewindQualityColdPct"] / 100
 	if raw > 0 {
-		amount := d.Mods.Resolve("Damage", native.HitScope("projectileAttack", "cold"))
+		amount := d.Mods.Resolve("Damage", native.HitScope(kind, "cold"))
 		amount.Base = 0
 		added := amount.Apply(raw, modifier.Exact) * (1 + d.Stats["CritChance"]*d.Stats["CritBonus"]/10000)
 		d.Stats["ColdAverage"] += added
 		d.Stats["AverageDamage"] += added
-		d.Stats["HitDPS"] += added * d.Stats["HitChance"] / 100
+		d.Stats["HitDPS"] += added * d.ExpectedHits()
 	}
-	hit := &damageGroup{id: tempestCopy, index: g.index, automatic: true, grantedAttack: true, damage: d}
+	hit := &damageGroup{id: tempestCopy, index: g.index, automatic: true, grantedAttack: kind == "projectileAttack", damage: d}
 	child := &childAttack{hit: hit}
 	g.payload.attacks[tempestCopy] = child
 	g.children = append(g.children, child)
+}
+
+// Если снаряд не долетел, ледяной взрыв на пределе дальности
+// ещё может задеть цель краем области. Сотрясения от этого не зависят.
+func (g *damageGroup) tempestMissile(f *fight, at float64) {
+	s := g.damage.Stats
+	distance := s["MutewindCopyDistance"]
+	g.launchPayloadAt(f, tempestCopy, at, distance)
+	offset := max(s["ObjectTargetDistance"], distance-s["MutewindCopyRange"])
+	g.launchPayloadAt(f, "MutewindTempestSnowballPlayer", at, offset)
 }

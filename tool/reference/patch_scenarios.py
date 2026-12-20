@@ -117,6 +117,7 @@ def verify_weapons(client, doc, key):
         raise ValueError((key, "Новый контакт после отзыва"))
     with_conditions(doc, {"objectRecallSeconds": 0})
     if key == "TempestOfTheMutewind":
+        verify_tempest_spell(client, ET.fromstring(ET.tostring(doc)))
         verify_tempest(client, doc)
         return
     if key == "BrinerotConduit":
@@ -134,6 +135,22 @@ def verify_weapons(client, doc, key):
     dual = elapsed(client, doc, 4)
     if not math.isclose(dual["FullHitDPS"], 1.4 * single["FullHitDPS"]):
         raise ValueError("Каждая из двух одинаковых булав должна давать 70% урона")
+
+
+def verify_tempest_spell(client, doc):
+    extra_skill(doc, "Metadata/Items/Gem/SkillGemFireball")
+    with_conditions(doc, {"objectProjectileRate": 1, "slamEventRate": 0, "objectProjectileGroup": 2})
+    costs = set()
+    for distance, direct, blast in ((6, 3, 3), (6.01, 0, 3), (7, 0, 3), (7.01, 0, 0)):
+        with_conditions(doc, {"mutewindCopyDistance": distance})
+        stats = elapsed(client, doc, 4)
+        costs.add((stats["Group2Uses"], stats["RotationManaSpent"]))
+        if stats.get("Group1MutewindProjectileCopyStrikes", 0) != direct:
+            raise ValueError(f"Неверная дальность копии огненного шара на {distance} м")
+        if stats.get("Group1MutewindTempestSnowballPlayerStrikes", 0) != blast:
+            raise ValueError(f"Неверная дальность взрыва льда на {distance} м")
+    if len(costs) != 1:
+        raise ValueError("Дальность копии меняет число применений чар или расход маны")
 
 
 def verify_tempest(client, doc):

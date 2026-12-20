@@ -90,14 +90,17 @@ func thrownDamage(base native.SkillDamage, a clientmeta.Action, level int) nativ
 	return d
 }
 
-func (g *damageGroup) objectInRange(id string) bool {
+func (g *damageGroup) objectInRange(id string, distance float64) bool {
+	if id == tempestCopy {
+		return distance <= g.damage.Stats["MutewindCopyRange"]+timeEpsilon
+	}
 	a := g.payload.actions[id]
 	if len(a.Parts) == 0 {
 		return true
 	}
 	radius := a.Parts[0].Value(g.rite.level, "active_skill_base_area_of_effect_radius") / 10
 	scale := math.Sqrt(max(0, g.damage.Mods.Resolve("SkillArea", nil).Apply(1, modifier.Exact)))
-	return radius <= 0 || g.damage.Stats["ObjectTargetDistance"] <= radius*scale+timeEpsilon
+	return radius <= 0 || distance <= radius*scale+timeEpsilon
 }
 
 func (g *damageGroup) reportConduit(s map[string]float64, hits float64) {

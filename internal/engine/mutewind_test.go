@@ -25,3 +25,26 @@ func TestMutewindDurabilityAndQuality(t *testing.T) {
 		t.Fatal("Параметры бури не должны создавать попадания без модели событий")
 	}
 }
+
+func TestMutewindCopyReach(t *testing.T) {
+	w, m := arrowModel(t, "PoisonBurstArrow")
+	const id = "Metadata/Items/Gems/SkillGemTempestOfTheMutewind"
+	w.Gems = append(w.Gems, gem{ID: id})
+	m.Groups = append([]build.Group{{Enabled: true, Gems: []build.Gem{{ID: id, Level: 10, Enabled: true}}}}, m.Groups...)
+	m.Config = map[string]build.ConfigValue{
+		"rotationSeconds": {Value: "4"}, "objectProjectileRate": {Value: "1"},
+		"objectProjectileGroup": {Value: "2"},
+	}
+	for _, tc := range []struct {
+		distance      string
+		direct, blast float64
+	}{{"6", 3, 3}, {"6.01", 0, 3}, {"7", 0, 3}, {"7.01", 0, 0}} {
+		t.Run(tc.distance, func(t *testing.T) {
+			m.Config["mutewindCopyDistance"] = build.ConfigValue{Value: tc.distance}
+			s := modelResult(t, w, m).Stats
+			if s["MutewindCopyRange"] != 6 || s["Group1MutewindProjectileCopyStrikes"] != tc.direct || s["Group1MutewindTempestSnowballPlayerStrikes"] != tc.blast {
+				t.Fatal("Проверьте дальность копии и область взрыва", s["MutewindCopyRange"], s["Group1MutewindProjectileCopyStrikes"], s["Group1MutewindTempestSnowballPlayerStrikes"])
+			}
+		})
+	}
+}
