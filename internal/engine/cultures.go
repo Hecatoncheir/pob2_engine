@@ -56,6 +56,11 @@ func (p *rotationPlan) windBlades(m build.Model, r *calculation.Result, target n
 		missing(r, "sandDiskInterval", "Укажите интервал между попаданиями дисков. Для одновременных попаданий задайте ноль.")
 		return
 	}
+	if hasDash(m) {
+		p.fight.winds = &windSeries{damage: damage, count: count, interval: interval}
+		assumption(r, "tree.37", "Рывок активирует накопленные клинки до их обычного срабатывания. Урон песчаных дисков задан в условиях.")
+		return
+	}
 	total, hits := windBladeDamage(target, damage, count, interval, p.fight.seconds)
 	r.Stats["WindBladesActivated"] = float64(hits)
 	r.Stats["WindBladeDPS"] = total / p.fight.seconds

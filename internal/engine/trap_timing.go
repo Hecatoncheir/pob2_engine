@@ -13,7 +13,7 @@ type placedTrap struct {
 func (f *fight) place(g *damageGroup) {
 	h := &f.hazards
 	delay := max(h.delay, g.bonus("HazardArmSeconds"))
-	manual := h.waitForFire || g.bonus("DetonatorOnly") > 0 && !h.detonated
+	manual := h.manualDetonate || h.waitForFire || g.bonus("DetonatorOnly") > 0 && !h.detonated
 	lifetime := h.lifetime
 	if g.bonus("ExpiryTrap") > 0 {
 		delay = max(g.bonus("HazardArmSeconds"), g.bonus("DelayTrapMS")/1000)
@@ -52,7 +52,7 @@ func (f *fight) checkTraps(fire bool) {
 			continue
 		default:
 			f.activate(trap.group)
-			if fire {
+			if fire && !h.manualDetonate {
 				h.fireDetonations++
 			}
 		}

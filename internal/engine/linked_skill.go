@@ -114,10 +114,10 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 	if s["ChillDurationPct"] > 0 || s["ChillMagnitudePct"] > 0 {
 		assumption(r, source, "Показаны прибавки к охлаждению. Фактическое замедление и его длительность зависят от цели.")
 	}
-	if s["TrapThrow"] > 0 && m.Config["trapStealth"].Value == "true" {
+	if s["TrapThrow"] > 0 && !usesDetonate(m) && m.Config["trapStealth"].Value == "true" {
 		assumption(r, source, "Первые три ловушки срабатывают при выходе из скрытности. Порядок определяется ротацией. Затраты на вход в скрытность и урон тьмы не рассчитаны.")
 	}
-	if s["TrapThrow"] > 0 && m.Config["trapDetonate"].Value == "true" {
+	if s["TrapThrow"] > 0 && !usesDetonate(m) && m.Config["trapDetonate"].Value == "true" {
 		assumption(r, source, "Ловушки активирует детонатор извне. Учитывается усиление от пассивных умений, без отдельной оплаты и времени применения детонатора.")
 	}
 	addLinkedProperties(r, hit, gem, source)

@@ -46,3 +46,55 @@ func TestUniqueRendingDashSingleSwordHit(t *testing.T) {
 		t.Fatal("Рассчитана отсутствующая часть рывка")
 	}
 }
+
+func TestRendingDashBloodInWindow(t *testing.T) {
+	w, m := worldcutterBuild(t)
+	g := rotationGem("SkillGemRendingDash", 10)
+	w.Gems = []gem{{ID: g.ID}}
+	m.Groups[0].Gems = []build.Gem{g}
+	m.Config["initialBloodLoss"] = build.ConfigValue{Value: "400"}
+	m.Config["enemyMaxLife"] = build.ConfigValue{Value: "1000"}
+	m.Config["rotationSeconds"] = build.ConfigValue{Value: "2"}
+	r := modelResult(t, w, m)
+	checkValues(t, r, map[string]float64{"Group1Uses": 1, "BloodLossConsumed": 400, "RendingDashLifeLoss": 100 * (2 - .8/.9), "RendingDashLifeLossPending": 100*.8/.9 - 40})
+	if r.Stats["FullDPS"] <= 0 {
+		t.Fatal("Нет удара в ротации")
+	}
+	m.Config["hitChance"] = build.ConfigValue{Value: "0"}
+	if modelResult(t, w, m).Stats["BloodLossConsumed"] != 0 {
+		t.Fatal("Промах потратил кровь")
+	}
+}
+
+func TestRendingWindSeries(t *testing.T) {
+	f := &fight{seconds: 4, winds: &windSeries{damage: 100, count: 15, interval: .1}}
+	w := &f.rewards.wind
+	hit := &damageGroup{id: "WindBlades", automatic: true}
+	hit.damage.Stats = map[string]float64{"HitChance": 100, "AverageDamage": 1, "PhysicalAverage": 1}
+	w.owner = &childAttack{hit: hit}
+	f.now = .41
+	f.addDiskWinds()
+	if w.activate(f, 400) != 5 || hit.weight != 500 {
+		t.Fatalf("Первая серия %v", hit.weight)
+	}
+	f.now = 1.4
+	f.addDiskWinds()
+	f.now = 3.41
+	w.release(f)
+	if w.activated != 15 || hit.weight != 700 {
+		t.Fatalf("Активированные рывком клинки посчитаны дважды %v", hit.weight)
+	}
+}
+
+func TestRendingDashCull(t *testing.T) {
+	w, m := worldcutterBuild(t)
+	g := rotationGem("SkillGemRendingDash", 10)
+	w.Gems = []gem{{ID: g.ID}}
+	m.Groups[0].Gems = []build.Gem{g}
+	m.Config["enemyRare"] = build.ConfigValue{Value: "true"}
+	m.Config["enemyLifePct"] = build.ConfigValue{Value: "10"}
+	m.Config["enemyMaxLife"] = build.ConfigValue{Value: "10000"}
+	m.Config["rotationSeconds"] = build.ConfigValue{Value: "2"}
+	r := modelResult(t, w, m)
+	checkValues(t, r, map[string]float64{"CullThresholdPct": 10, "FrenzyChargesGained": 2})
+}

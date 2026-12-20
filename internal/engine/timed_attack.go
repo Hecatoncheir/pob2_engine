@@ -85,6 +85,9 @@ func pairedStrike(main, off weaponStats, r *calculation.Result, source string, g
 // атак модификаторы скорости меняют также расход за единицу времени.
 func finishChannelCost(r *calculation.Result, rate float64) float64 {
 	s := r.Stats
+	if s["WorldcutterStages"] > 0 && rate > 0 {
+		return worldcutterRate(s, rate)
+	}
 	if s["PerfectDrawSeconds"] > 0 {
 		return 1 / s["PerfectDrawSeconds"]
 	}

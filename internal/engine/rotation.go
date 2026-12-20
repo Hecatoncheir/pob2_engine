@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	dash                            dashState
+	world                           *worldcutter
 	mountedStun                     float64
 	blockHex                        *blockHex
 	payload                         *objectPayload
@@ -358,7 +360,7 @@ func (p *rotationPlan) collectDamage(ctx context.Context, c *Calculator, m build
 }
 
 func (p *rotationPlan) setIndependent(part *damageGroup) {
-	if part.id == eviscerateID || part.series != nil && part.series.id == elementalSiphonAction {
+	if part.damage.Stats["RendingDashHits"] > 0 || part.id == eviscerateID || part.series != nil && part.series.id == elementalSiphonAction {
 		p.fight.independent = true
 	}
 	if part.series != nil && clientmeta.SunderingExplosion(part.series.id) {
@@ -493,6 +495,9 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		appendSkillIssues(r, skill, index)
 	}
 	g := damageGroup{index: index, id: m.Groups[index-1].Gems[0].ID, damage: native.SkillDamage{Target: target, Stats: skill.Stats, Mods: skill.Modifiers}}
+	if g.id == detonateID {
+		return g, skill.Stats["DetonateSeconds"] > 0, nil
+	}
 	if isPalmSkill(g.id) {
 		return g, skill.Stats["AverageDamage"] > 0 && spiritAvailable(r, index), nil
 	}
@@ -933,6 +938,7 @@ func (c *Calculator) prepareDamageGroup(m build.Model, r *calculation.Result, ta
 	if !g.prepare() {
 		return g, false, nil
 	}
+	g.prepareWorldcutter(m, r)
 	g.prepareGrenade()
 	g.prepareSeries(m, r)
 	g.prepareTiming(m, r)

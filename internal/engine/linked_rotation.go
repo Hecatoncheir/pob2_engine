@@ -68,6 +68,8 @@ func (f *fight) externalFreeze() {
 }
 
 type hazardState struct {
+	manualDetonate, batchAmbush bool
+	batchMore                   float64
 	trackIgnition               bool
 	exposures                   []burnWindow
 	kills                       killEvents
@@ -189,8 +191,11 @@ func (f *fight) hitState(g *damageGroup) linkedHit {
 	hit.opening = h.triggered == 0
 	hit.maimed = f.now < h.darts.maimedUntil
 	hit.frozen = hit.frozen || f.now+1e-9 < f.frost.until
-	hit.ambush = h.stealth && !g.automatic && h.triggered < 3
+	hit.ambush = !g.automatic && (h.batchAmbush || h.stealth && !h.manualDetonate && h.triggered < 3)
 	hit.detonated = hit.detonated && !g.automatic
+	if hit.detonated {
+		hit.detonateMore = h.batchMore
+	}
 	if hit.ambush {
 		hit.sequence = float64(h.triggered+1) * g.bonus("AmbushStep")
 		pct := g.damage.Mods.Resolve("CarefulPlanning", nil).Increased
@@ -206,7 +211,7 @@ func (f *fight) hitState(g *damageGroup) linkedHit {
 	if hit.ambush {
 		hit.buildup += g.damage.Mods.Resolve("AmbushImmobilisation", nil).Increased
 	}
-	if hit.ambush && g.damage.Mods.Resolve("StealthLuck", nil).Known {
+	if hit.ambush && h.triggered < 3 && g.damage.Mods.Resolve("StealthLuck", nil).Known {
 		hit.lucky = []float64{.11, .33, .66}[h.triggered]
 	}
 	if h.expires > f.now {
@@ -227,7 +232,7 @@ func (f *fight) activate(g *damageGroup) {
 	n := 1 + int(g.damage.Mods.Resolve("ExtraTraps", nil).Base)
 	for range n {
 		chance := g.damage.Stats["RearmChance"]
-		if hit.ambush && g.damage.Mods.Resolve("StealthRearm", nil).Known {
+		if hit.ambush && h.triggered < 3 && g.damage.Mods.Resolve("StealthRearm", nil).Known {
 			chance += []float64{10, 20, 40}[h.triggered]
 		}
 		f.triggerTrap(g, hit, 1+chance*h.extraAttempts/100)
@@ -336,7 +341,8 @@ func (f *fight) processDelayed() {
 		f.hazards.delayed = f.hazards.delayed[1:]
 		state := f.hitState(e.group)
 		state.lucky, state.ambush = e.hit.lucky, e.hit.ambush
-		state.detonated = e.hit.detonated
+		state.detonated, state.detonateMore = e.hit.detonated, e.hit.detonateMore
+		state.sequence = e.hit.sequence
 		if e.fragment != nil {
 			f.strikePart(e.group, state, *e.fragment, 0, e.weight)
 			f.hazards.impales.fragments += e.weight
@@ -440,6 +446,7 @@ func (a *linkedAction) report(s map[string]float64, index int, seconds float64) 
 
 func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, target native.Target) {
 	hasFreeze := p.setupHazards()
+	p.prepareDetonate(r)
 	p.prepareElectric(m, r)
 	if !p.fight.hazards.active {
 		p.prepareWithoutTraps(m, r)
@@ -533,6 +540,9 @@ func (f *fight) nextUse(groups []*damageGroup) float64 {
 }
 
 func (f *fight) groupReadyAt(g *damageGroup) float64 {
+	if g.id == detonateID {
+		return f.detonateReady()
+	}
 	if f.needsThrownWeapon(g) {
 		return max(g.ready, f.thrownUntil)
 	}

@@ -295,7 +295,7 @@ def weapon_for(key, profile):
 
 
 def prepare_equipment(doc, key, tags, weapon):
-    if "ThrowsTrap" in tags or key == "AscendancyDartTraps":
+    if "ThrowsTrap" in tags or key in {"AscendancyDartTraps", "Detonate"}:
         weapon = "trap"
     if key in {"HeraldOfIce", "UniqueHeraldOfIce", "HeraldOfThunder", "UniqueHeraldOfThunder"}:
         weapon = "bow"
@@ -307,6 +307,8 @@ def prepare_equipment(doc, key, tags, weapon):
         ET.SubElement(doc.find(".//ConfigSet"),"Input",name="enemyIgnited",boolean="true")
     if key == "AscendancyDartTraps":
         dart_trigger(doc)
+    if key == "Detonate":
+        extra_skill(doc, "Metadata/Items/Gems/SkillGemConcussiveTrap")
     if key == "ScrapCollector":
         weapon = "crossbow"
         extra_skill(doc, "Metadata/Items/Gem/SkillGemGasGrenade")
@@ -541,7 +543,7 @@ def check(client, xml):
     doc = ET.fromstring(xml)
     groups = doc.findall(".//Skill")
     active = groups[0].find("Gem").get("gemId")
-    paired = {"CastCurseOnBlock", "VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "AscendancyHollowResonance", "TempestBell", "ScrapCollector", "PainOffering",
+    paired = {"Detonate", "CastCurseOnBlock", "VolcanicFissure", "MoltenForge", "EternalMarch", "VoltaicMark", "AscendancyTimeSnap", "AscendancyDartTraps", "AscendancyHollowResonance", "TempestBell", "ScrapCollector", "PainOffering",
               *granted_cases.SPELL_PAIRS, *granted_cases.GIFT_PAIRS, *GRANTED_CASES, *chain_cases.ATTACKS}
     expected = 2 if active.split("/SkillGem")[-1] in paired else 1
     if active.endswith("/SkillGemSeismicCry") and doc.find(".//Input[@name='wallSegments']") is not None:

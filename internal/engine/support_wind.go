@@ -22,7 +22,8 @@ func (p *rotationPlan) prepareWinds(r *calculation.Result, g *damageGroup) {
 			w.observers = append(w.observers, v)
 		}
 	}
-	if g.bonus("WindOnHit") <= 0 || w.owner != nil {
+	disk := p.fight.winds != nil && g.damage.Stats["RendingDashHits"] > 0
+	if !disk && g.bonus("WindOnHit") <= 0 || w.owner != nil {
 		return
 	}
 	d := native.SkillDamage{Target: singleTarget(g.damage.Target), Stats: map[string]float64{"HitChance": 100, "AverageDamage": 1, "PhysicalAverage": 1}}
@@ -32,7 +33,7 @@ func (p *rotationPlan) prepareWinds(r *calculation.Result, g *damageGroup) {
 }
 
 func (w *windStacks) add(f *fight, g *damageGroup, hits float64) {
-	if w.owner == nil || len(w.damage) >= 10 {
+	if w.owner == nil || len(w.damage) >= 10 || g.damage.Stats["RendingDashHits"] > 0 {
 		return
 	}
 	n := int(w.landed.take(g.bonus("WindOnHit") * hits))
@@ -49,8 +50,16 @@ func (w *windStacks) release(f *fight) {
 	if len(w.damage) == 0 || w.expires > f.now+timeEpsilon {
 		return
 	}
+	w.activate(f, 0)
+}
+
+func (w *windStacks) activate(f *fight, more float64) int {
+	if len(w.damage) == 0 {
+		return 0
+	}
 	g := w.owner.hit
 	for _, value := range w.damage {
+		value *= 1 + more/100
 		if g.strikes == 0 {
 			g.firstHit = f.now
 		}
@@ -68,4 +77,5 @@ func (w *windStacks) release(f *fight) {
 	for _, v := range w.observers {
 		v.tryLaunch(f, n*v.windChance)
 	}
+	return int(n)
 }

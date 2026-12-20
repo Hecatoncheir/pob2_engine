@@ -699,6 +699,10 @@ func (c *Calculator) NormalizeProgression(ctx context.Context, d *build.Document
 }
 
 func (c *Calculator) mainDamage(m build.Model, r *calculation.Result, skill build.Gem, source string, i int) string {
+	if skill.ID == detonateID {
+		detonateStats(r, skill, source)
+		return ""
+	}
 	if skill.ID == valakosChargeGem {
 		return c.addValakosCharge(m, r, skill, source)
 	}

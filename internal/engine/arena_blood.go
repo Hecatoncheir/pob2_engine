@@ -34,6 +34,7 @@ type arenaBloodLoss struct {
 	hitPct, consumePct, killPct          float64
 	hits, dots, spent, consumeHP, killHP float64
 	last, bleedDone                      float64
+	dashPending, dashRate, dashLost      float64
 	external, shock                      float64
 	bleed                                native.BleedSeries
 	fields                               []bloodGroundWindow
@@ -42,7 +43,7 @@ type arenaBloodLoss struct {
 
 func (b *arenaBloodLoss) prepare(m build.Model, r *calculation.Result, target native.Target) {
 	s := r.Stats
-	hunt := grantedGroup(m, bloodHuntGem) > 0
+	hunt := grantedGroup(m, bloodHuntGem) > 0 || hasDash(m)
 	if !hunt && s["ArenaBloodHitPct"] <= 0 {
 		return
 	}
@@ -51,6 +52,9 @@ func (b *arenaBloodLoss) prepare(m build.Model, r *calculation.Result, target na
 	b.killPct = r.Modifiers.Resolve("BloodLossLeechPct", nil).Base
 	b.leech = native.SkillDamage{Mods: r.Modifiers}.LeechSource("Life", 0, false, false)
 	b.cap, b.es = s["EnemyLife"], s["EnemyEnergyShield"]
+	if b.cap <= 0 {
+		b.cap = configured(m, "enemyMaxLife", 0)
+	}
 	if b.cap <= 0 {
 		b.cap = math.Inf(1)
 	}
@@ -97,6 +101,7 @@ func (b *arenaBloodLoss) advance(now float64) {
 	if !b.active || now <= b.last {
 		return
 	}
+	b.advanceDashLoss(now)
 	bleed := b.bleed.Damage(now)
 	damage := b.shock * (bleed - b.bleedDone)
 	for _, field := range b.fields {
@@ -192,6 +197,10 @@ func (b *arenaBloodLoss) report(s map[string]float64, seconds float64) {
 	s["BloodLossInitial"], s["BloodLossRemaining"] = b.initial, b.stock
 	s["BloodLossFromHits"], s["BloodLossFromPhysicalDot"] = b.hits, b.dots
 	s["BloodLossConsumed"] = b.spent
+	if b.dashLost+b.dashPending > 0 {
+		s["RendingDashLifeLoss"] = b.dashLost
+		s["RendingDashLifeLossPending"] = b.dashPending
+	}
 	s["ArenaBloodConsumeLeech"], s["ArenaBloodKillLeech"] = b.consumeHP, b.killHP
 	if b.spent <= 0 {
 		return

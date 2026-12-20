@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	winds                                  *windSeries
 	thrownUntil                            float64
 	thrownHand                             int
 	mounted                                mountedAura
@@ -363,6 +364,9 @@ func (f *fight) nextStep(next float64) float64 {
 	if len(f.attacks) > 0 {
 		limit = min(limit, f.attacks[0].at)
 	}
+	if v := f.winds; v != nil && v.next < v.count {
+		limit = min(limit, v.at())
+	}
 	if w := &f.rewards.wind; len(w.damage) > 0 {
 		limit = min(limit, w.expires)
 	}
@@ -408,6 +412,7 @@ func (f *fight) until(next float64) {
 		f.rechargeTriggers(dt)
 		f.explodeTotems()
 		f.rewards.wind.release(f)
+		f.addDiskWinds()
 		f.healAllies()
 		f.hazards.kills.process(f)
 		f.consumeElectric()

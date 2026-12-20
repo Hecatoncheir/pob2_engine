@@ -149,6 +149,61 @@ def level_checks(client, files):
     expect(measure(client, doc), VerisiumDuration=30, VerisiumGenerated=3, VerisiumOverflow=1)
 
 
+def detonate(client, doc):
+    direct = measure(client, doc, trapDetonate=False)
+    expect(direct, DetonateUses=4, DetonatedTraps=4, Group1DPS=0, Group2DPS=direct["FullDPS"])
+    external = measure(client, doc, trapDetonate=True)
+    expect(external, DetonateUses=4, DetonatedTraps=4, FullDPS=direct["FullDPS"])
+    doc.findall(".//Skill")[1].set("includeInFullDPS", "false")
+    empty, codes = report(client, doc)
+    if codes != ["missing"]:
+        raise ValueError(("Детонация без ловушек", codes))
+    expect(empty, DetonateUses=0, FullDPS=0)
+
+
+def dash(client, doc, ratio):
+    before = measure(client, doc, hitChance=100, enemyMaxLife=1000, rotationSeconds=2)
+    after = measure(client, doc, initialBloodLoss=400)
+    # Потеря здоровья ограничена десятью процентами в секунду после попадания.
+    lost = 100 * (2 - 0.8 / 0.9)
+    expect(after, BloodLossConsumed=400, RendingDashLifeLoss=lost,
+           RendingDashLifeLossPending=400 * ratio - lost, FullDPS=before["FullDPS"])
+
+
+def worldcutter(client, doc):
+    blood = measure(client, doc, onBloodStance=True, worldcutterStages=3)
+    expect(blood, Group1Uses=3, WorldcutterBloodSeconds=10 - 2.666)
+    sand = measure(client, doc, onBloodStance=False, onSandStance=True)
+    expect(sand, WorldcutterBloodSeconds=0, Group1WorldcutterSandPlayerStrikes=24,
+           Group1WorldcutterSandPlayerFirstHitSeconds=2.666 + 0.15)
+
+
+def spell_levels(client, doc):
+    item = doc.find("Items/Item")
+    initial = item.text
+    item.text += "\n+4 to Level of all Cold Spell Skills\n+3 к уровню всех чар"
+    equipped = measure(client, doc)
+    expect(equipped, SpellLevelBonus=7, EffectiveGemLevel=17)
+    item.text = initial
+    doc.find(".//Gem").set("level", "17")
+    manual = measure(client, doc)
+    expect(equipped, ManaCost=manual["ManaCost"], FullDPS=manual["FullDPS"])
+
+
+def weapon_spell_levels(client, doc):
+    items = doc.find("Items")
+    active = items.find("ItemSet")
+    for item_id, slot, bonus in (("2", "Weapon 1", 4), ("3", "Weapon 1 Swap", 1)):
+        wand = ET.SubElement(items, "Item", id=item_id)
+        wand.text = f"Rarity: RARE\nTest\nFrigid Wand\n--------\n+{bonus} to Level of all Cold Spell Skills"
+        ET.SubElement(active, "Slot", name=slot, itemId=item_id)
+
+    active.set("weaponSet", "1")
+    expect(measure(client, doc), EffectiveGemLevel=14)
+    active.set("useSecondWeaponSet", "true")
+    expect(measure(client, doc), EffectiveGemLevel=11)
+
+
 def verify_conditional(client, files):
     def example(name):
         return ET.parse(files[name]).getroot()
@@ -166,3 +221,10 @@ def verify_conditional(client, files):
     slam(client, files["SupportGemFistOfKalguur"])
     spears(client, example("SkillGemSpearfield"), 36)
     spears(client, example("SkillGemBonespearField"), 31)
+
+    detonate(client, example("SkillGemDetonate"))
+    dash(client, example("SkillGemRendingDash"), 0.4)
+    dash(client, example("UniqueSkillGemRendingDash"), 0.5)
+    worldcutter(client, example("SkillGemWorldcutter"))
+    spell_levels(client, example("SkillGemComet"))
+    weapon_spell_levels(client, example("SkillGemComet"))

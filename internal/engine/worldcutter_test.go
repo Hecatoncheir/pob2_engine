@@ -39,8 +39,8 @@ func TestWorldcutterAdditionalStages(t *testing.T) {
 		"ActionStunThresholdPct": 100, "BaseManaCost": 140,
 		"WorldcutterBloodBaseDamagePerSecond": 7580.0 / 60, "WorldcutterSandAttackPct": 37,
 	})
-	if _, ok := r.Stats["FullDPS"]; ok {
-		t.Fatal("Период полного цикла пока не подтверждён")
+	if r.Stats["FullDPS"] <= 0 || r.Stats["Group1Uses"] == 0 {
+		t.Fatal("Пропущен выпуск удара")
 	}
 }
 
@@ -52,5 +52,24 @@ func TestWorldcutterNeedsTwoHandedSword(t *testing.T) {
 	m.Items[0].Raw = "Test Sword"
 	if _, ok := modelResult(t, w, m).Stats["AttackDamagePct"]; ok {
 		t.Fatal("Одноручный меч не подходит")
+	}
+}
+
+func TestWorldcutterStances(t *testing.T) {
+	w, m := worldcutterBuild(t)
+	m.Config["rotationSeconds"] = build.ConfigValue{Value: "4"}
+	m.Config["supportChannelSeconds"] = build.ConfigValue{Value: "1"}
+	base := modelResult(t, w, m).Stats
+	checkValues(t, modelResult(t, w, m), map[string]float64{"Group1Uses": 2, "ChannelHeldSeconds": 1, "ChannelEndSeconds": 2.666 * .37, "BaseManaCost": 59})
+	m.Config["onBloodStance"] = build.ConfigValue{Value: "true"}
+	s := modelResult(t, w, m).Stats
+	if s["FullDotDPS"] <= 0 || s["WorldcutterBloodSeconds"] > 4 || s["FullDPS"] <= base["FullDPS"] {
+		t.Fatalf("Кровавая земля %v, %v", s["WorldcutterBloodSeconds"], s["FullDotDPS"])
+	}
+	delete(m.Config, "onBloodStance")
+	m.Config["onSandStance"] = build.ConfigValue{Value: "true"}
+	r := modelResult(t, w, m)
+	if r.Stats["FullDotDPS"] > 0 || r.Stats["FullHitDPS"] <= base["FullHitDPS"] {
+		t.Fatalf("Стена ветра %v, %v", r.Stats["FullHitDPS"], base["FullHitDPS"])
 	}
 }

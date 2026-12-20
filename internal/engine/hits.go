@@ -244,6 +244,9 @@ func armedHit(m build.Model, r *calculation.Result, source string, g build.Gem, 
 	if action.Weapon == "dagger" {
 		setupBlades(m, r, main, off, g, source)
 	}
+	if action.Effect == rendingDash || action.Effect == uniqueRendingDash {
+		rendingDashStats(m, r, g, source)
+	}
 	attackHit(r, *w, source, item, g, action)
 	return "physical"
 }
@@ -431,13 +434,13 @@ func attackHit(r *calculation.Result, w weaponStats, source, item string, g buil
 	if a.Effect == shatteringSpite {
 		shatteringStats(g, r, source)
 	}
-	if a.Effect == uniqueRendingDash {
-		uniqueRendingDashStats(r, g, source)
+	if a.Effect == uniqueRendingDash || a.Effect == rendingDash {
+		return
 	}
 	switch a.Effect {
 	case hollowFocusWave, flameBreathAction, oilBarrageAction, oilBarrageEmpowered, bearFuryAction, wyvernDevourAction,
 		cracklingPalmBolt, gelidPalmBolt, agnarImpact, tasalioChargeAction, tasalioExplosion,
-		perfectSquallAction, perfectSquallLarge, perfectSquallSmall, infernalStepAction, tearRealityDash, bladeVortexAction, uniqueRendingDash,
+		perfectSquallAction, perfectSquallLarge, perfectSquallSmall, infernalStepAction, tearRealityDash, bladeVortexAction,
 		maligaroExtraction, maligaroShard, toxicPustuleAction:
 		delete(r.Stats, "AttackSeconds")
 		return

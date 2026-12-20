@@ -134,7 +134,11 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 		v.hit(g.damage.DamageOnHit()*g.damage.ExpectedHits(), f.gems.stats)
 	}
 	f.shareWhispers(g)
+	contact := f.dashContact(g)
 	f.arenaHit(g, g.damage, bleedChance, bleedMore, 1)
+	if contact {
+		f.finishDash(g)
+	}
 	f.drainBoosted(g, g.damage, boost)
 	if g.automatic {
 		f.runeContact(g)
@@ -286,6 +290,10 @@ func (f *fight) castTime(g *damageGroup) float64 {
 }
 
 func (f *fight) act(g *damageGroup) {
+	if g.id == detonateID {
+		f.castDetonate(g)
+		return
+	}
 	if g.cyclone != nil {
 		f.cycloneStep(g)
 		return
@@ -424,6 +432,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surges surgeCast, 
 	f.strike(g, plan.factor)
 	f.finishGift(g, plan.factor)
 	f.placeChargedGround(g)
+	f.worldcutterImpact(g)
 	f.aftershocks(g, plan.factor)
 	f.cascadeSupport(g, plan.factor)
 	f.seismicWaves(g, plan.factor)
@@ -597,6 +606,9 @@ func (f *fight) cycle(manual []*damageGroup) float64 {
 }
 
 func (f *fight) readyFor(g *damageGroup) bool {
+	if g.id == detonateID {
+		return f.detonateReady() <= f.now+timeEpsilon
+	}
 	if g.rite != nil && g.rite.id == verisiumAction && !f.readyForVerisium(g) {
 		return false
 	}
@@ -651,6 +663,12 @@ func (f *fight) finish(groups []*damageGroup, r *calculation.Result) {
 		s["ConduitPresenceSeconds"] = p.duration(0, f.seconds)
 	}
 	f.cascade.report(r)
+	if f.winds != nil {
+		s["WindBladesActivated"] = f.rewards.wind.activated
+	}
+	if s["DashMissingLife"] > 0 {
+		missing(r, "enemyFinalLife", "Для скорости потери здоровья от рывка укажите максимум здоровья противника.")
+	}
 	f.perfection.report(s)
 	f.report(s)
 	f.gems.night.report(s)

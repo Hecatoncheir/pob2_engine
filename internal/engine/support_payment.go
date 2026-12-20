@@ -104,7 +104,9 @@ func (f *fight) consumeFreezeForDamage(g *damageGroup) float64 {
 }
 
 func (f *fight) directControl(g *damageGroup) {
-	f.cullingHit(g)
+	if g.damage.Stats["RendingDashHits"] == 0 {
+		f.cullingHit(g)
+	}
 	f.tryDaze(g)
 	if v := g.damage.Stats["ElectrocuteMultiplier"]; g.link == nil && (v > 0 || f.conductiveTarget() || g.bonus("CanOverload") > 0) {
 		f.electricHit(g, g.damage, v, 1+f.hazards.rareUses+int(g.bonus("ExtraElectrocuteUses")))

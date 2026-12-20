@@ -13,6 +13,7 @@ import (
 )
 
 type linkedHit struct {
+	detonateMore                             float64
 	extraPhysical, extraLightning, extraFire float64
 	sequence                                 float64
 	buildup, magnitude                       float64
@@ -119,7 +120,7 @@ func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.P
 		scope["recentChill"] = h.chilled && scope["elemental"]
 		bonus := d.Mods.Resolve("Damage", scope)
 		bonus.Increased += h.recent
-		bonus.MoreFactor *= 1 + h.sequence/100
+		bonus.MoreFactor *= (1 + h.sequence/100) * (1 + h.detonateMore/100)
 		damage := mult * math.Max(0, bonus.Apply(values[element], modifier.Exact))
 		d.Stats[element+"Average"] = damage
 		d.Stats["AverageDamage"] += damage

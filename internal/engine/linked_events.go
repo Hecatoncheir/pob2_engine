@@ -108,7 +108,7 @@ func isFireDetonator(id string) bool {
 
 func (p *rotationPlan) prepareDetonators(r *calculation.Result) {
 	h := &p.fight.hazards
-	if !r.Modifiers.Resolve("FireDetonator", nil).Known || h.detonated {
+	if h.manualDetonate || !r.Modifiers.Resolve("FireDetonator", nil).Known || h.detonated {
 		return
 	}
 	for _, g := range p.manual {
@@ -208,7 +208,7 @@ func (h *hazardState) report(s map[string]float64) {
 	if !h.active {
 		return
 	}
-	if h.delay > 0 || h.lifetime > 0 || h.waitForFire || len(h.pending) > 0 || h.expired > 0 {
+	if h.manualDetonate || h.delay > 0 || h.lifetime > 0 || h.waitForFire || len(h.pending) > 0 || h.expired > 0 {
 		s["TrapsExpired"] = float64(h.expired)
 		s["TrapsWaiting"] = float64(len(h.pending))
 		s["TrapsTriggered"] = float64(h.triggered)
