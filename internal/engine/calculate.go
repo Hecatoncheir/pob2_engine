@@ -110,6 +110,7 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, native.Conditions, error) {
 	c.addGear(m, &r)
 	kind := hitConditions(m, &r)
+	m = withSpellLevels(m, &r)
 	encounter, valid := c.encounter(m, &r)
 	element := c.addMainSkill(m, &r)
 	tree, err := treeAtStart(m, &r, encounter)

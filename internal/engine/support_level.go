@@ -62,11 +62,7 @@ func (c *Calculator) supportedLevel(group build.Group, r *calculation.Result) bu
 	if clientmeta.HasTag(g.ID, "Melee") {
 		bonus += int(r.Modifiers.Resolve("MeleeSkillLevel", nil).Base)
 	}
-	lightning := clientmeta.HasTag(g.ID, "Lightning")
-	if lightning && clientmeta.HasTag(g.ID, "Spell") {
-		bonus += int(r.Modifiers.Resolve("LightningSpellLevel", nil).Base)
-	}
-	if bonus == 0 && !lightning {
+	if bonus == 0 && !clientmeta.HasTag(g.ID, "Lightning") {
 		return g
 	}
 	return effectiveGem(g, r, bonus)

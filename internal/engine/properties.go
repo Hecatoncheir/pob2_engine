@@ -10,6 +10,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/resistance"
 )
 
+var flaskRegen = regexp.MustCompile(`^(?:flasks gain ([0-9]+(?:[.,][0-9]+)?) charges? per second|флаконы получают зарядов в секунду: ([0-9]+(?:[.,][0-9]+)?))$`)
 var flatRegen = regexp.MustCompile("^([0-9]+(?:[.,][0-9]+)?) life regeneration per second$")
 var lifeRegen = regexp.MustCompile("^(?:regenerate ([0-9]+(?:[.,][0-9]+)?)% of maximum life per second|регенерация ([0-9]+(?:[.,][0-9]+)?)% здоровья в секунду)$")
 
@@ -62,6 +63,12 @@ var fixedEquipment = map[string]string{
 
 func parseProperty(line, source string, custom bool) modifier.List {
 	line = trimImplicit(line)
+	if line == "you cannot be chilled or frozen" || line == "не может быть охлажден или заморожен" || line == "не может быть охлаждён или заморожен" {
+		return flatProperty("FreezeImmune ChillImmune", "1", source)
+	}
+	if p := flaskRegen.FindStringSubmatch(line); p != nil {
+		return flatProperty("LifeFlaskRegen ManaFlaskRegen", p[1]+p[2], source)
+	}
 	if stat := fixedEquipment[line]; stat != "" {
 		return modifier.List{{Stat: stat, Kind: modifier.Base, Value: 1, Source: source}}
 	}
@@ -94,7 +101,11 @@ func parseProperty(line, source string, custom bool) modifier.List {
 			}
 			return resistance.Property(p[2], value, source)
 		}
-		return flatProperty(effects[strings.TrimSpace(p[2])], p[1], source)
+		key := strings.TrimSpace(p[2])
+		if stat := spellLevelProperty(key); stat != "" {
+			return flatProperty(stat, p[1], source)
+		}
+		return flatProperty(effects[key], p[1], source)
 	}
 	return parsePercentage(line, source, custom)
 }

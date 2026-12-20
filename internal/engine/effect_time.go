@@ -31,7 +31,10 @@ func (g *damageGroup) prepareDot(m build.Model, r *calculation.Result) {
 		return
 	}
 	a := chains[0].Root
-	level := m.Groups[g.index-1].Gems[0].Level
+	level := int(g.damage.Stats["EffectiveGemLevel"])
+	if level == 0 {
+		level = m.Groups[g.index-1].Gems[0].Level
+	}
 	v := &dotWindow{}
 	for _, p := range a.Parts {
 		vals := p.Values[level]

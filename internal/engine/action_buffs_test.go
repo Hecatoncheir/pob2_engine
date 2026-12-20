@@ -192,3 +192,13 @@ func TestRecoveryBeforeDamage(t *testing.T) {
 		t.Fatalf("Восстановление перед ударом должно спасти от гибели, осталось %g", p.life)
 	}
 }
+
+func TestCurseAreaSupport(t *testing.T) {
+	w, m := supportModel(t)
+	m.Config = map[string]build.ConfigValue{"enemyCursedByYou": {Value: "true"}, "enemyLevel": {Value: "50"}}
+	m.Groups = append(m.Groups, build.Group{Enabled: true, Gems: []build.Gem{rotationGem("SkillGemEnfeeble", 20)}})
+	base := modelResult(t, w, m).Stats
+	m.Groups[1].Gems = append(m.Groups[1].Gems, rotationGem("SupportGemMagnifiedEffectTwo", 1))
+	r := modelResult(t, w, m)
+	checkValues(t, r, map[string]float64{"EnfeeblePlayerRadius": 3.1 * math.Sqrt(1.45), "EnfeeblePlayerMagnitude": base["EnfeeblePlayerMagnitude"]})
+}

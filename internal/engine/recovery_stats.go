@@ -25,7 +25,7 @@ func passiveStats(r *calculation.Result) {
 		"DeferredLifeSeconds", "TotemIntercept", "AdaptationLimit", "AdaptationReduction",
 		"SpellSacrificePct", "ExtraInfusion", "UniqueBeastLimit", "StrikeSplash", "ShockGroundChance",
 		"ChillGroundChance", "AttackRepeatChance", "SpellRepeatChance", "CascadeChance",
-		"TotemNeedsProjectile", "CullingStrike", "CrushingBlows", "CorruptedBloodImmune",
+		"TotemNeedsProjectile", "CullingStrike", "CrushingBlows", "CorruptedBloodImmune", "ChillImmune", "FreezeImmune",
 		"LifeFlaskPersists", "LifeFlaskNoQueue", "ExtraCombo", "TotemDeathDelay", "ExtraRing",
 		"ShapeshiftIntimidate", "HigherManaFirst", "ReaperPerPower", "CurseExplosionChance",
 		"SharedFlaskRecovery", "ExtraFissureBranches", "CurseHinder", "UnaffectedBySlows",

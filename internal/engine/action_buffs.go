@@ -141,12 +141,13 @@ func globalUtility(key string) bool {
 }
 
 var curseSupportStats = map[string][2]string{
+	"base_skill_area_of_effect_+%":                         {"CurseArea", modifier.Increase},
 	"support_inspiration_cost_+%_final":                    {"SkillCost", modifier.More},
 	"support_more_duration_skill_effect_duration_+%_final": {"SkillDuration", modifier.More},
-	"curse_effect_+%":                           {"CurseEffect", modifier.Increase},
-	"support_focus_curse_curse_delay_+%_final":  {"CurseDelay", modifier.More},
-	"support_ritual_curse_curse_delay_+%_final": {"CurseDelay", modifier.More},
-	"curse_area_of_effect_+%":                   {"CurseArea", modifier.Increase},
+	"curse_effect_+%":                                      {"CurseEffect", modifier.Increase},
+	"support_focus_curse_curse_delay_+%_final":             {"CurseDelay", modifier.More},
+	"support_ritual_curse_curse_delay_+%_final":            {"CurseDelay", modifier.More},
+	"curse_area_of_effect_+%":                              {"CurseArea", modifier.Increase},
 }
 
 func curseSupport(mods *modifier.List, p clientmeta.Part, source string) bool {
