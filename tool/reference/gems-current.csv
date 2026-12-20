@@ -1102,7 +1102,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 1101.xml,Metadata/Items/Gem/SupportGemMorganasTempest,Буря Морганы,поддержка,Metadata/Items/Gem/SkillGemIcestorm,13,изменились другие показатели,25.752000000000006,25.752000000000006,AreaIncreasePct ChainRootPart1Radius ChainRootPart1SecondaryRadius ChainRootPart2Radius SecondaryRadius SkillRadius StormAreaGainPct StormArrivalSeconds StormLimitBonus StormRadiusMultiplier StormSpeedMetres StormTravelMetres,,
 1102.xml,Metadata/Items/Gem/SkillGemForgeHammer,Молот кузни,умение,Metadata/Items/Gem/SkillGemForgeHammer,,есть ограничения,,2.835181890323993,,unsupported,Основное попадание — учтено одно попадание выбранной части умения за применение.
 1103.xml,Metadata/Items/Gem/SkillGemFulmination,Громы и молнии,умение,Metadata/Items/Gem/SkillGemFulmination,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
-1104.xml,Metadata/Items/Gem/SkillGemMortarCannon,Мортира,умение,Metadata/Items/Gem/SkillGemMortarCannon,,есть урон,,5.022302295088617,,,
+1104.xml,Metadata/Items/Gem/SkillGemMortarCannon,Мортира,умение,Metadata/Items/Gem/SkillGemMortarCannon,,есть урон,,5.041989795088617,,,
 1105.xml,Metadata/Items/Gem/SkillGemAncestralCry,Клич предков,умение,Metadata/Items/Gem/SkillGemAncestralCry,,есть урон,,24.228693623056696,,,
 1106.xml,Metadata/Items/Gem/SkillGemSoulLink,[DNT] Soul Link,умение,Metadata/Items/Gem/SkillGemSoulLink,,служебная запись,,0,,unavailable,Служебная запись клиента не участвует в расчёте. Metadata/Items/Gem/SkillGemSoulLink
 1107.xml,Metadata/Items/Gem/SkillGemHolyflameLink,Священно-пламенная связь,умение,Metadata/Items/Gem/SkillGemHolyflameLink,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.

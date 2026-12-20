@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "97",
+  "formula": "98",
   "cases": [
     {"gem":"SkillGemHandOfChayula","quality":0,"expected":{"HandMarkMagnitude":58,"HandMarkTriggers":2,"HandMarkManaSpent":84,"SniperMarkActivations":2,"DespairPlayerDuration":16.8,"DespairPlayerTriggered":8,"DespairPlayerFirstActive":1.214},"inputs":{"critChance":100}},
     {"gem":"SkillGemHandOfChayula","quality":20,"expected":{"HandMarkMagnitude":62,"HandMarkTriggers":2,"HandMarkManaSpent":84,"SniperMarkActivations":2,"DespairPlayerDuration":18.48,"DespairPlayerTriggered":8,"DespairPlayerFirstActive":1.214},"inputs":{"critChance":100}},

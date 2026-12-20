@@ -62,7 +62,12 @@ func mortarGems(gem build.Gem, others []build.Gem) []build.Gem {
 
 func (a *actionSeries) addGrenade(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result) error {
 	index := a.owner.index
-	skill, err := c.secondary(ctx, m, index)
+	// Множители баллисты применяются к границам урона каждого типа до округления.
+	m.MainGroup = index
+	initial := calculation.Result{Stats: map[string]float64{}}
+	initial.Modifiers.Add("Damage.attack", modifier.More, a.child("support_grenade_ballista_damage_+%_final"), "mortar.damage")
+	initial.Modifiers.Add("Damage.attack", modifier.More, a.owner.damage.Stats["TotemDamageMorePct"], "mortar.totem")
+	skill, err := c.evaluateSkill(ctx, m, initial)
 	if err != nil {
 		return err
 	}
@@ -100,7 +105,6 @@ func (a *actionSeries) mortarShot(g *damageGroup) bool {
 	s["MortarInterval"] = max(.01, 1/speed)
 	s["Cooldown"] = s["BaseCooldown"] / max(.01, rate.Apply(1, modifier.Exact))
 	s["MortarRadius"] = (s["BaseSkillRadius"] + s["QualityRadius"]) * areaScale(mods, a.root(mortarArea)+a.owner.damage.Stats["TotemAreaIncreasePct"], 0)
-	s["MortarFactor"] = (1 + a.child("support_grenade_ballista_damage_+%_final")/100) * (1 + a.owner.damage.Stats["TotemDamageMorePct"]/100)
 	return true
 }
 
@@ -185,7 +189,7 @@ func (a *actionSeries) fireMortar(f *fight, h *damageGroup) {
 	b.volleys++
 	s := h.damage.Stats
 	radius := s["MortarRadius"] * math.Pow(1+b.plan.area/100, float64(stage)/2)
-	factor := s["MortarFactor"] * math.Pow(1+b.plan.damage/100, float64(stage))
+	factor := math.Pow(1+b.plan.damage/100, float64(stage))
 	for range 1 << stage {
 		if f.steps >= eventLimit {
 			return
@@ -208,7 +212,7 @@ func (a *actionSeries) reportMortar(s map[string]float64, key string) {
 		prefix := fmt.Sprintf("%sMortar%d", key, i+1)
 		s[prefix+"Shots"] = h.uses
 		s[prefix+"ShotCost"] = h.damage.Stats["MortarShotCost"]
-		s[prefix+"SteadyHitDPS"] = h.damage.Scaled(h.damage.Stats["MortarFactor"]).DirectHits() / max(h.damage.Stats["MortarInterval"], h.damage.Stats["Cooldown"])
+		s[prefix+"SteadyHitDPS"] = h.damage.DirectHits() / max(h.damage.Stats["MortarInterval"], h.damage.Stats["Cooldown"])
 		s[prefix+"Explosions"] = h.strikes
 		s[prefix+"Cooldown"] = h.damage.Stats["Cooldown"]
 		s[prefix+"Radius"] = h.damage.Stats["MortarRadius"]

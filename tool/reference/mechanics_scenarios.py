@@ -364,7 +364,19 @@ def hand_contacts(cases):
     expect("Без вложений", solo, FullDPS=15.6)
 
 
+def mortar_damage(cases):
+    # Арбалет 6–11, 80% урона обращено в огонь. На 10-м уровне
+    # с баллистой остаётся 3–5 физического урона и 11–19 огнём.
+    for level, damage in ((1, 4.64625), (5, 7.00875), (9, 9.37125), (10, 10.08),
+                          (11, 10.71), (15, 14.09625), (20, 20.08125)):
+        doc = cases.build("SkillGemMortarCannon")
+        doc.find(".//Skill").findall("Gem")[1].set("level", str(level))
+        expect(f"Граната {level}", cases.evaluate(doc), Group1Mortar1SteadyHitDPS=damage,
+               Group1Mortar1Explosions=3, FullHitDPS=damage / 2)
+
+
 def socketed_attacks(cases):
+    mortar_damage(cases)
     doc = cases.build("SkillGemMortarCannon")
     flash = cases.build("SkillGemFlashGrenade").find(".//Gem")
     doc.find(".//Skill").append(flash)
