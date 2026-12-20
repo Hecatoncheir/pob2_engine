@@ -157,7 +157,7 @@ func (g *damageGroup) burningField(m build.Model, r *calculation.Result, a gemRi
 	base = g.damage.Mods.Resolve("Damage", scope).Apply(base, modifier.Exact)
 	contact := min(seconds, configured(m, "burningFieldSeconds", seconds))
 	if a.id == "FlamewalkerPlayer" {
-		r.Stats["FlamewalkerSpreadRadius"] = a.value("flamewalker_ignite_proliferation_radius")
+		r.Stats["FlamewalkerSpreadRadius"] = a.value("flamewalker_ignite_proliferation_radius") * areaScale(g.damage.Mods, 0, 0)
 		r.Stats["FlamewalkerSpreadDelay"] = a.value("active_skill_ignite_proliferation_delay_ms") / 1000
 	} else {
 		area := g.damage.Mods.Resolve("Area", nil).Increased + g.damage.Mods.Resolve("LightRadius", nil).Increased

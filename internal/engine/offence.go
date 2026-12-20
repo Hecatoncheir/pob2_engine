@@ -354,6 +354,7 @@ var offenceFields = []offenceField{
 	{"dodgeRollsPerSecond", "Кувырки в секунду", "float", 0, 10},
 	{"dodgeRollSeconds", "Длительность кувырка, с", "float", 0.01, 5},
 	{"caltropContactSeconds", "До контакта с шипами, с", "float", 0, 120},
+	{"chainImpactOffset", "Смещение цели от центра связанного удара, м", "float", 0, 120},
 	{"ballistaExplosionSeconds", "От падения болта баллисты до взрыва, с", "float", 0, 120},
 	{"dodgeMetresPerSecond", "Путь кувырков за секунду, м", "float", 0, 1000},
 	{"playerStunsPerSecond", "Оглушений героя в секунду", "float", 0, 1000},

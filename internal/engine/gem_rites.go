@@ -13,9 +13,10 @@ import (
 
 // Действие занимает время героя, но само по себе не наносит удара.
 type gemRite struct {
-	id    string
-	part  clientmeta.Part
-	level int
+	afterShieldMS float64
+	id            string
+	part          clientmeta.Part
+	level         int
 }
 
 func (a gemRite) value(key string) float64 { return a.part.Value(a.level, key) }
@@ -79,7 +80,7 @@ func (g *damageGroup) prepareRite() bool {
 		return false
 	}
 	a := clientmeta.Actions(g.id)[0].Root
-	g.rite = &gemRite{id: a.ID, part: a.Parts[0], level: int(s["RiteLevel"])}
+	g.rite = &gemRite{id: a.ID, part: a.Parts[0], level: int(s["RiteLevel"]), afterShieldMS: s["QualityAfterShieldMs"]}
 	element := projectileVortexElement(g.id)
 	scope := modifier.Scope{"spell": clientmeta.IsSpell(g.id), "attack": element != "" || s["WeaponObject"] > 0}
 	speed := g.damage.Mods.Resolve("Speed", scope).Apply(1, modifier.Exact)

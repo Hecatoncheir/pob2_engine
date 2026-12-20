@@ -11,14 +11,14 @@ WEAPONS = {
     "AscendancyVoidIllusion": "dagger", "TrailOfCaltrops": "dagger",
     "ChargedStaff": "staff", "SlicingWinds": "sword", "ShockAndAwe": "mace",
     "InfernalCry": "mace", "Intimidate": "mace", "FortifyingCry": "shield",
-    "WarBanner": "mace", "DefianceBanner": "mace", "DreadBanner": "mace",
+    "EnduringLegacyReservation": "mace", "WarBanner": "mace", "DefianceBanner": "mace", "DreadBanner": "mace",
 }
 ATTACKS = {
     "ChargedStaff": "Gems/SkillGemIceStrike", "SlicingWinds": "Gem/SkillGemPlayerDefault2HSword",
     "FortifyingCry": "Gem/SkillGemShieldWall", "RainOfBlades": "Gems/SkillGemLightningArrow",
     "VoltaicBarrier": "Gems/SkillGemLightningArrow",
 }
-for skill in ("ShockAndAwe", "Intimidate", "InfernalCry", "WarBanner", "DefianceBanner", "DreadBanner"):
+for skill in ("ShockAndAwe", "Intimidate", "InfernalCry", "EnduringLegacyReservation", "WarBanner", "DefianceBanner", "DreadBanner"):
     ATTACKS[skill] = "Gems/SkillGemArmourBreaker"
 
 INPUTS = {

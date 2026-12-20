@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
@@ -38,6 +39,10 @@ func resourceCondition(r *calculation.Result, key, text string) bool {
 }
 
 func addResources(m build.Model, r *calculation.Result) {
+	reserveResources(m, r, func(gems []build.Gem) []build.Gem { return gems })
+}
+
+func reserveResources(m build.Model, r *calculation.Result, effective func([]build.Gem) []build.Gem) {
 	free := chosenKalguur(m, r)
 	for i, g := range m.Groups {
 		if i == free || !included(g, true) {
@@ -46,7 +51,7 @@ func addResources(m build.Model, r *calculation.Result) {
 		if resource.Skill(g.Gems[0].ID).Has("CreatesSkeletonMinion") {
 			reserveSummons(m, r, i+1, g.Gems)
 		} else {
-			reserveGroup(r, i+1, g.Gems)
+			reserveGroup(r, i+1, effective(g.Gems))
 		}
 	}
 	if r.Modifiers.Resolve("EldritchBattery", nil).Known {
@@ -74,6 +79,37 @@ func putPool(r *calculation.Result, name string, pool resource.Pool) {
 	r.Stats[name+"ReservationDeficit"] = pool.Deficit
 }
 
+// Качество от совместимых поддержек действует только в своей группе.
+// Не меняем документ и не прибавляем бонус второй раз при расчёте урона.
+func (c *Calculator) reservationGems(gems []build.Gem) []build.Gem {
+	if len(gems) < 2 || reservationFactor(gems[0].ID) == 0 {
+		return gems
+	}
+	_, bonus := c.supportLevels(gems)
+	if bonus <= 0 {
+		return gems
+	}
+	local := slices.Clone(gems)
+	local[0].Quality += bonus
+	return local
+}
+
+const efficiencyQuality = "base_reservation_efficiency_+%"
+
+func reservationFactor(id string) float64 {
+	chains := clientmeta.Actions(id)
+	if len(chains) == 1 && chains[0].Root.Has("HasReservation") {
+		if factor := chains[0].Root.Quality[efficiencyQuality]; factor != 0 {
+			return factor
+		}
+	}
+	// Для автоматических умений без основной шкалы остаётся профиль клиента.
+	if t, ok := clientmeta.Automatic(id); ok {
+		return t.Quality["reservation"]
+	}
+	return 0
+}
+
 func reserveGroup(r *calculation.Result, index int, gems []build.Gem) {
 	rule := resource.Skill(gems[0].ID)
 	source := gemSource(index, 1, gems[0])
@@ -95,23 +131,7 @@ func reserveCount(r *calculation.Result, index int, gems []build.Gem, count int)
 		}
 		addGemCost(r, rule, &costs, g, gemSource(index, i+1, g))
 	}
-	local := append(modifier.List(nil), r.Modifiers...)
-	if local.Resolve("TwinCompanions", nil).Known {
-		bonus := -20.
-		if clientmeta.HasTag(gems[0].ID, "CreatesCompanion") || clientmeta.HasTag(gems[0].ID, "Companion") {
-			bonus = 30
-		}
-		local.Add("SpiritEfficiency", modifier.More, bonus, "tree.companions")
-	}
-	if local.Resolve("SceptreTalisman", nil).Known && !clientmeta.HasTag(gems[0].ID, "Minion") {
-		local.Add("SpiritEfficiency", modifier.More, -50, "tree.talisman")
-	}
-	if a, ok := utilityAction(gems[0].ID); ok && a.Root.Has("HasReservation") {
-		local.Add("SpiritEfficiency", modifier.Increase, a.Root.Quality["base_reservation_efficiency_+%"]*float64(gems[0].Quality)/1000, source+".quality")
-	}
-	if t, ok := clientmeta.Automatic(gems[0].ID); ok {
-		local.Add("SpiritEfficiency", modifier.Increase, t.Quality["reservation"]*float64(gems[0].Quality)/1000, source+".quality")
-	}
+	local := reservationModifiers(r, index, gems[0], costs, source)
 	for range count {
 		start := len(local)
 		if err := rule.Reserve(&local, costs, source); err != nil {
@@ -120,6 +140,27 @@ func reserveCount(r *calculation.Result, index int, gems []build.Gem, count int)
 		}
 		r.Modifiers = append(r.Modifiers, local[start:]...)
 	}
+}
+
+func reservationModifiers(r *calculation.Result, index int, gem build.Gem, costs modifier.List, source string) modifier.List {
+	local := slices.Clone(r.Modifiers)
+	if local.Resolve("TwinCompanions", nil).Known {
+		bonus := -20.
+		if clientmeta.HasTag(gem.ID, "CreatesCompanion") || clientmeta.HasTag(gem.ID, "Companion") {
+			bonus = 30
+		}
+		local.Add("SpiritEfficiency", modifier.More, bonus, "tree.companions")
+	}
+	if local.Resolve("SceptreTalisman", nil).Known && !clientmeta.HasTag(gem.ID, "Minion") {
+		local.Add("SpiritEfficiency", modifier.More, -50, "tree.talisman")
+	}
+	if gem.Quality > 0 && costs.Resolve("SpiritCost", nil).Base > 0 && !costs.Resolve("LifePerSpirit", nil).Known {
+		if bonus := reservationFactor(gem.ID) * float64(gem.Quality) / 1000; bonus != 0 {
+			local.Add("SpiritEfficiency", modifier.Increase, bonus, source+".quality")
+			r.Stats[fmt.Sprintf("Group%dReservationQualityPct", index)] = bonus
+		}
+	}
+	return local
 }
 
 func addGemCost(r *calculation.Result, rule resource.Rule, costs *modifier.List, g build.Gem, source string) {

@@ -92,7 +92,7 @@ func (a *actionSeries) activateBuff(f *fight) {
 		count := a.committed
 		a.stacks += count
 		a.used += count
-		duration := a.interval * count * (1 + a.root("skill_effect_duration_+%")/100)
+		duration := a.interval * count * (1 + a.Root.Parts[0].Value(a.level, "skill_effect_duration_+%")/100)
 		a.expires += a.owner.damage.Mods.Resolve("SkillDuration", nil).Apply(duration, modifier.Exact)
 	case "shock":
 		a.glory -= a.required

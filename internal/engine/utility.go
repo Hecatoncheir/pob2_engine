@@ -24,6 +24,8 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return a, true
 	}
 	switch a.Root.ID {
+	case legacyAction:
+		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) == 1 && a.Linked[0].ID == "SupportEnduringLegacyReservationPlayer"
 	case blasphemyAction:
 		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) == 1 && a.Linked[0].ID == "SupportBlasphemyPlayer"
 	case "ArchmagePlayer", "BlinkReservationPlayer", "HeartOfIcePlayer", "FreezingMarkPlayer":
@@ -59,16 +61,26 @@ func (c *Calculator) utilitySkills(m build.Model, r *calculation.Result) {
 			continue
 		}
 		seen[key] = true
-		if chain.Root.ID == blasphemyAction {
-			if i == 0 {
-				sequence{chain, g.Level, g.Quality}.describe(r)
-			}
-			applyBlasphemy(m, r, group.Gems, i+1, chain.Linked[0].Parts[0])
-			continue
-		}
-		mods := c.utilitySupports(m, r, group.Gems, i+1, chain.Root.ID)
-		c.applyUtility(m, r, g, chain, mods, source)
+		c.utilityGroup(m, r, group.Gems, i+1, chain, source)
 	}
+}
+
+func (c *Calculator) utilityGroup(m build.Model, r *calculation.Result, gems []build.Gem, index int, chain clientmeta.Chain, source string) {
+	g := gems[0]
+	if chain.Root.ID != legacyAction && chain.Root.ID != blasphemyAction {
+		mods := c.utilitySupports(m, r, gems, index, chain.Root.ID)
+		c.applyUtility(m, r, g, chain, mods, source)
+		return
+	}
+	if index == m.MainGroup {
+		sequence{chain, g.Level, g.Quality}.describe(r)
+	}
+	support := chain.Linked[0].Parts[0]
+	if chain.Root.ID == legacyAction {
+		applyLegacy(r, gems, index, support)
+		return
+	}
+	applyBlasphemy(m, r, gems, index, support)
 }
 
 func utilityKey(chain clientmeta.Chain, id string) string {

@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "93",
+  "formula": "94",
   "cases": [
     {"gem":"SkillGemAscendancySandOfTheSlums","quality":0,"expected":{"Group1Uses":5,"Group1Strikes":41}},
     {"gem":"SkillGemAscendancySandOfTheSlums","quality":10,"expected":{"Group1Uses":5,"Group1Strikes":45}},
@@ -11,6 +11,32 @@
     {"gem":"SkillGemSummonSpiritOfNgamahu","quality":20,"expected":{"Group1ImpactDPS":255.9975,"Group1DPS":264.65670485,"Group2ImpactDPS":70.62}},
     {"gem":"SkillGemSpiritsOfSolerai","quality":0,"expected":{"Group1ImpactDPS":49.434,"Group2ImpactDPS":70.62}},
     {"gem":"SkillGemSpiritsOfSolerai","quality":10,"expected":{"Group1ImpactDPS":54.3774,"Group2ImpactDPS":70.62}},
-    {"gem":"SkillGemSpiritsOfSolerai","quality":20,"expected":{"Group1ImpactDPS":59.3208,"Group2ImpactDPS":70.62}}
+    {"gem":"SkillGemSpiritsOfSolerai","quality":20,"expected":{"Group1ImpactDPS":59.3208,"Group2ImpactDPS":70.62}},
+    {"gem":"SkillGemShadowIllusion","quality":0,"inputs":{"chainImpactOffset":3.2},"expected":{"ChainHitsOutsideArea":5,"FullDPS":0}},
+    {"gem":"SkillGemShadowIllusion","quality":10,"inputs":{"chainImpactOffset":3.2},"expected":{"Group1Strikes":5}},
+    {"gem":"SkillGemShadowIllusion","quality":20,"inputs":{"chainImpactOffset":3.2},"expected":{"Group1Strikes":5}},
+    {"gem":"SkillGemShadowIllusion","quality":20,"inputs":{"chainImpactOffset":3.41},"expected":{"ChainHitsOutsideArea":5,"FullDPS":0}},
+    {"gem":"SkillGemWeaverTrap","quality":0,"inputs":{"rotationSeconds":20},"expected":{"Group1Trap1Cooldown":6.0}},
+    {"gem":"SkillGemWeaverTrap","quality":10,"inputs":{"rotationSeconds":20},"expected":{"Group1Trap1Cooldown":5.714285714285714}},
+    {"gem":"SkillGemWeaverTrap","quality":20,"inputs":{"rotationSeconds":20},"expected":{"Group1Trap1Cooldown":5.454545454545454}},
+    {"gem":"SkillGemAncestralCry","quality":0,"inputs":{"enduranceCharges":2,"rotationSeconds":20},"expected":{"AncestralCrySeconds":16}},
+    {"gem":"SkillGemAncestralCry","quality":20,"inputs":{"enduranceCharges":2,"rotationSeconds":20},"expected":{"AncestralCrySeconds":19.2}},
+    {"gem":"SkillGemBoneOffering","quality":0,"inputs":{"offeringMinionLife":100,"offeringHitDamage":1000,"offeringHitInterval":1},"issues":["unsupported"],"expected":{"OfferingMinionDamageTaken":6600}},
+    {"gem":"SkillGemBoneOffering","quality":20,"inputs":{"offeringMinionLife":100,"offeringHitDamage":1000,"offeringHitInterval":1},"issues":["unsupported"],"expected":{"OfferingMinionDamageTaken":6200}},
+    {"gem":"SkillGemWarBanner","quality":20,"inputs":{"campaignSpirit":28},"expected":{"SpiritReserved":28,"Group1BannerSpeedPct":25}},
+    {"gem":"SkillGemEnduringLegacyReservation","quality":0,"inputs":{"campaignSpirit":60},"expected":{"SpiritReserved":60,"WarBannerPlayerAccuracy":20,"WarBannerPlayerAuraRadiusMetres":3.57}},
+    {"gem":"SkillGemEnduringLegacyReservation","quality":10,"inputs":{"campaignSpirit":60},"expected":{"SpiritReserved":58,"WarBannerPlayerAccuracy":20,"WarBannerPlayerAuraRadiusMetres":3.57}},
+    {"gem":"SkillGemEnduringLegacyReservation","quality":20,"inputs":{"campaignSpirit":60},"expected":{"SpiritReserved":55,"WarBannerPlayerAccuracy":20,"WarBannerPlayerAuraRadiusMetres":3.57}},
+    {"gem":"SkillGemShockwaveTotem","quality":0,"inputs":{"rotationSeconds":15},"expected":{"Group1ChainDuration":12}},
+    {"gem":"SkillGemShockwaveTotem","quality":20,"inputs":{"rotationSeconds":15},"expected":{"Group1ChainDuration":16}},
+    {"gem":"SkillGemSandblast","quality":0,"inputs":{"rotationSeconds":18},"expected":{"Group1Strikes":66}},
+    {"gem":"SkillGemSandblast","quality":10,"inputs":{"rotationSeconds":18},"expected":{"Group1Strikes":76}},
+    {"gem":"SkillGemSandblast","quality":20,"inputs":{"rotationSeconds":18},"expected":{"Group1Strikes":86}},
+    {"gem":"SkillGemTriggeredSandDiskBloodGround","quality":0,"inputs":{"rotationSeconds":13},"expected":{"DiskBloodGroundSeconds":7,"SkillEffectSeconds":4}},
+    {"gem":"SkillGemTriggeredSandDiskBloodGround","quality":20,"inputs":{"rotationSeconds":13},"expected":{"DiskBloodGroundSeconds":8,"SkillEffectSeconds":6}},
+    {"gem":"SkillGemUnearth","quality":20,"expected":{"SkillEffectSeconds":20,"MinionMovementSpeedPct":50}},
+    {"gem":"SkillGemCobraLash","quality":20,"issues":["unsupported"],"expected":{"PoisonDuration":4.8}},
+    {"gem":"SkillGemBlackPowderBlitz","quality":0,"inputs":{"dodgeRollsPerSecond":4,"rotationSeconds":13},"expected":{"Group1ChainCooldown":4}},
+    {"gem":"SkillGemBlackPowderBlitz","quality":20,"inputs":{"dodgeRollsPerSecond":4,"rotationSeconds":13},"expected":{"Group1ChainCooldown":3.6363636363636362}}
   ]
 }

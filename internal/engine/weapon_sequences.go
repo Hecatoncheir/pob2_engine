@@ -172,7 +172,11 @@ func (f *fight) weaponSequence(g *damageGroup, a *attackSeries, factor float64) 
 }
 
 func sequenceDuration(g *damageGroup, p clientmeta.Part, level int) float64 {
-	return max(0, g.damage.Mods.Resolve("SkillDuration", nil).Apply(p.Value(level, "base_skill_effect_duration")/1000, modifier.Exact))
+	ms := p.Value(level, effectTime)
+	if ms > 0 {
+		ms += g.damage.Stats["QualityEffectDurationMs"]
+	}
+	return effectSeconds(g.damage.Mods, ms)
 }
 
 func (f *fight) siphonStrike(g *damageGroup, a *attackSeries, factor float64) {

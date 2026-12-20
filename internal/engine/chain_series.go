@@ -20,10 +20,11 @@ type sequenceState struct {
 }
 
 type actionSeries struct {
-	reaction    *reactionState
-	creature    *creature
-	passiveOnly bool
-	frozen      bool
+	reaction     *reactionState
+	creature     *creature
+	impactOffset float64
+	passiveOnly  bool
+	frozen       bool
 	grantState
 	chainBuff
 	stormEnds                         []float64
@@ -57,6 +58,9 @@ func sequenceKind(q sequence, rule sequenceRule) string {
 func (p *rotationPlan) addSequence(m build.Model, r *calculation.Result, g *damageGroup) {
 	gem := m.Groups[g.index-1].Gems[0]
 	q, _ := sequenceOf(gem)
+	if quality := int(g.damage.Stats["EffectiveGemQuality"]); quality > 0 {
+		q.quality = quality
+	}
 	rule := attackSequences[q.Root.ID]
 	if q.Root.Has("HasReservation") && !spiritAvailable(r, g.index) {
 		return
@@ -91,6 +95,7 @@ func (a *actionSeries) configure(m build.Model) {
 	a.sand = d.Stats["TimeInfusedSand"]
 	a.rollTime = max(0, configured(m, "dodgeRollSeconds", .5))
 	a.contact = max(0, configured(m, "caltropContactSeconds", 0))
+	a.impactOffset = max(0, configured(m, "chainImpactOffset", 0)) * 10
 	a.explosionDelay = max(0, configured(m, "ballistaExplosionSeconds", 0))
 	a.cross = m.Config["throughVoltaicBarrier"].Value == "true"
 	a.ground = m.Config["onJaggedGround"].Value == "true"
@@ -102,7 +107,7 @@ func (a *actionSeries) configure(m build.Model) {
 	}
 	if cd := a.Linked[0].Cooldown[a.level]; cd[0] > 0 && cd[1] > 0 {
 		a.stock.stock = cd[0]
-		rate := d.Mods.Resolve("CooldownRecovery", nil).Apply(1, modifier.Exact)
+		rate := effectRecovery(d.Mods, a.Linked[0], a.quality, nil)
 		a.cooldown = map[string]float64{"StoredUses": float64(cd[0]), "Cooldown": float64(cd[1]) / 1000 / max(.01, rate)}
 	}
 	a.timing()
@@ -171,6 +176,7 @@ func (a *actionSeries) addHits(effect clientmeta.Action) {
 		d := partDamage(base, effect, a.level)
 		d.Stats["AttackDamagePct"] = part.Damage[a.level] / 100
 		d.Stats["SequencePart"] = 1
+		a.impactRadius(d.Stats, effect, part)
 		if a.kind == "prey" && effect.ID != a.Root.ID {
 			d.Stats["HitChance"] = 100
 			d.Target.Armour = 0
@@ -217,6 +223,9 @@ func (f *fight) reportSequences(s map[string]float64) {
 		s[key+"ChainDuration"] = a.duration
 		s[key+"ChainInterval"] = a.interval
 		s[key+"ChainDelay"] = a.delay
+		if a.cooldown != nil {
+			s[key+"ChainCooldown"] = a.cooldown["Cooldown"]
+		}
 		a.reportReaction(s, key)
 		a.reportBuff(s, key)
 		a.reportGrant(s, key)

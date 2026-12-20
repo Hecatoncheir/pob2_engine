@@ -84,7 +84,8 @@ func (f *fight) useRiteResource(g *damageGroup) {
 		gained := g.proc.take(rage * a.value("blood_rage_surpassing_chance_%_to_gain_frenzy_charge_per_rage_consumed") / 100)
 		f.charges.grant(f.now, g, frenzy, gained)
 	case bloodSacrifice:
-		duration := sequenceDuration(g, a.part, a.level) + math.Floor(g.damage.Stats["LifeSacrifice"]/100)*a.value("blood_sacrament_duration_ms_+_per_100_life_sacrificed")/1000
+		extra := math.Floor(g.damage.Stats["LifeSacrifice"]/100) * a.value("blood_sacrament_duration_ms_+_per_100_life_sacrificed")
+		duration := effectSeconds(g.damage.Mods, a.value(effectTime)+extra)
 		f.gems.sacramentEnd = f.now + duration
 		f.gems.sacramentRate = g.damage.Stats["Life"] * a.value("blood_sacrament_enemies_in_presence_gain_%_of_your_maximum_life_as_corrupted_blood_per_second") / 100
 		f.gems.add("SacramentSeconds", min(duration, f.seconds-f.now))

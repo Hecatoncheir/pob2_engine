@@ -118,7 +118,7 @@ func (b *boneShield) receive(now, hit float64) (float64, bool) {
 	}
 	if 100*hit > b.life*v("bone_offering_hit_threshold_%_of_maximum_life") {
 		b.broken = true
-		b.after = now + v("bone_offering_after_shield_loss_buff_duration_ms")/1000
+		b.after = now + (v(boneAfterTime)+b.rite.afterShieldMS)/1000
 		return 0, true
 	}
 	return hit * (1 + v("bone_offering_damage_taken_+%_final")/100), false

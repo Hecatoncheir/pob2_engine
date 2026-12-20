@@ -85,7 +85,7 @@ func resolveDimensions(r *calculation.Result) {
 		s[name] = math.Max(0, base) * scale
 	}
 	if base := s["GemEffectSeconds"]; base > 0 {
-		base += r.Modifiers.Resolve("DurationMs", nil).Base / 1000
+		base += (r.Modifiers.Resolve("DurationMs", nil).Base + s["QualityEffectDurationMs"]) / 1000
 		s["SkillEffectSeconds"] = max(0, r.Modifiers.Resolve("SkillDuration", nil).Apply(base, modifier.Exact))
 	}
 }

@@ -352,7 +352,8 @@ def event_quality(cases):
     for row in suite["cases"]:
         doc = cases.build(row["gem"])
         doc.find(".//Gem").set("quality", str(row["quality"]))
-        stats = cases.evaluate(doc, rotationSeconds=10)
+        inputs = {"rotationSeconds": 10, **row.get("inputs", {})}
+        stats = audit(cases, doc, inputs, row.get("issues", []))
         expect(row["gem"] + " " + str(row["quality"]), stats, **row["expected"])
 
 

@@ -46,7 +46,7 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 	if len(chains) != 1 {
 		return false
 	}
-	if spiritQualityKnown(chains[0]) {
+	if spiritQualityKnown(chains[0]) || effectQuality(r, g, chains[0], source) {
 		return true
 	}
 	if len(chains[0].Root.Quality) != 1 {
@@ -122,16 +122,9 @@ func otherQuality(r *calculation.Result, g build.Gem, source string, a clientmet
 	if a.ID == superchargedSlamAction && key == superchargedSlamStageQuality {
 		return true
 	}
-	if a.ID == earthrendAction && key == "base_skill_area_of_effect_+%" {
-		r.Modifiers.Add("SkillArea", modifier.Increase, value, source+".quality")
-		return true
-	}
 	if a.ID == rainSteelAction && key == "base_number_of_projectiles" {
 		r.Modifiers.Add("AdditionalProjectiles", modifier.Base, value, source+".quality")
 		return true
-	}
-	if key == "active_skill_base_area_of_effect_radius" && len(a.Parts) > 0 {
-		return radiusQuality(r, source, a, key, value)
 	}
 	if metric := eventQuality[key]; metric != "" {
 		r.Stats[metric] = value
@@ -146,20 +139,6 @@ func otherQuality(r *calculation.Result, g build.Gem, source string, a clientmet
 	}
 	r.Stats[effect.metric] = value
 	r.Modifiers.Add(effect.stat, effect.kind, value, source+".quality")
-	return true
-}
-
-func radiusQuality(r *calculation.Result, source string, a clientmeta.Action, key string, value float64) bool {
-	base := a.Parts[0].Stats[key]
-	if (a.ID == "ExplosiveSpearPlayer" || a.ID == "EngagePlayer") && len(a.Parts) > 1 {
-		base = a.Parts[1].Stats[key]
-	}
-	if base <= 0 {
-		return false
-	}
-	r.Stats["BaseRadiusWithQuality"] = base + value
-	r.Stats["QualityRadius"] = value
-	assumption(r, source+".quality", "Радиус рассчитан в единицах клиента. Число целей и повторов от площади не выводится.")
 	return true
 }
 

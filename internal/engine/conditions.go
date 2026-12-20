@@ -189,6 +189,10 @@ func gemSource(group, position int, g build.Gem) string {
 
 func warnQuality(r *calculation.Result, g build.Gem, source string) {
 	if g.Quality != 0 {
+		if _, ok := r.Stats["QualityEffectDurationMs"]; ok {
+			warn(r, source+".quality", fmt.Sprintf("Качество камня %s учтено частично. Прибавка к длительности рассчитана, для остальных свойств нужна проверка.", g.ID))
+			return
+		}
 		warn(r, source+".quality", fmt.Sprintf("Качество камня %s не учтено.", g.ID))
 	}
 }

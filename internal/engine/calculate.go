@@ -202,7 +202,7 @@ func (c *Calculator) applySkillPassives(m build.Model, r *calculation.Result, tr
 	}
 	c.linkedSkill(m, r)
 	equipmentPassives(m, r)
-	addResources(m, r)
+	reserveResources(m, r, c.reservationGems)
 	if step := r.Stats["SurgePerMissing"]; step > 0 && r.Stats["Mana"] > 0 {
 		missingMana := max(0, r.Stats["Mana"]-configured(m, "initialMana", r.Stats["ManaUnreserved"]))
 		r.Modifiers.Add("ArcaneSurgeEffect", modifier.Increase, step*math.Floor(10*missingMana/r.Stats["Mana"]), "tree.missingMana")
@@ -814,6 +814,7 @@ func (c *Calculator) supportedMain(m build.Model, r *calculation.Result, group b
 	addSkillCosts(r, skill, source)
 	c.addSupports(m, r, m.MainGroup, group.Gems)
 	applyProximity(m, r)
+	partDimensions(r, skill)
 	return c.mainDamage(m, r, skill, source, i)
 }
 

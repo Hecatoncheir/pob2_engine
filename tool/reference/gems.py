@@ -477,6 +477,8 @@ def build(main, profile, support=None, level=10):
     if key == "Blasphemy":
         add(skill, {"id": "Metadata/Items/Gems/SkillGemFlammability", "levels": [10]})
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyDistance", number="0.5")
+    if key == "EnduringLegacyReservation":
+        add(skill, {"id": "Metadata/Items/Gem/SkillGemWarBanner", "levels": [10]})
     if key == "WeaverTrap":
         for trap in ("FireTrap", "ConcussiveTrap"):
             add(skill, {"id": "Metadata/Items/Gems/SkillGem" + trap, "levels": [10]})

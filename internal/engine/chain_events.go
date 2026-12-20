@@ -63,6 +63,10 @@ func (a *actionSeries) attack(f *fight, part int, at, weight float64) {
 		return
 	}
 	hit := a.hits[part]
+	if radius, ok := hit.damage.Stats["ChainHitRadius"]; ok && a.impactOffset > radius+timeEpsilon {
+		f.gems.add("ChainHitsOutsideArea", weight)
+		return
+	}
 	if at <= f.now+timeEpsilon {
 		f.extraStrike(hit, weight)
 		return

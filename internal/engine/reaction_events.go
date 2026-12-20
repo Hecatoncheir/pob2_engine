@@ -10,6 +10,7 @@ func (a *actionSeries) beginReaction(f *fight) {
 	v := a.reaction
 	if a.kind == "ancestral" {
 		a.expires += a.duration * a.committed * a.root("ancestral_cry_duration_+%_final_per_removable_endurance_charge") / 100
+		f.gems.stats["AncestralCrySeconds"] = a.expires - f.now
 	}
 	if a.required > 0 {
 		a.used += a.required

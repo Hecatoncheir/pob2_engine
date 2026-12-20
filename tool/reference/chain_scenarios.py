@@ -63,6 +63,7 @@ for key, field in {
     "SpiritsOfSolerai": "Group1RelatedEvents",
 }.items():
     CASES[key] = (field, CONTROL[key])
+CASES["EnduringLegacyReservation"] = ("WarBannerPlayerDamage.attack", {})
 for name in ("WarBanner", "DefianceBanner", "DreadBanner"):
     CASES[name] = ("Group1BannerSeconds", {"initialGlory": 0, "enemyPower": 0})
 for name in ("ShadowIllusion", "AscendancyVoidIllusion"):
@@ -78,9 +79,23 @@ def records():
                 yield row
 
 
+def verify_legacy(client, doc, stats, metric):
+    # Меняем вложенное знамя, сохраняя тот же резерв и атаку.
+    for field in ("gemId", "skillId", "variantId"):
+        doc.find(".//Skill/Gem[2]").set(field, "Metadata/Items/Gem/SkillGemDefianceBanner")
+    control, issues = check(client, ET.tostring(doc, encoding="unicode"))
+    if issues or control["SpiritReserved"] != stats["SpiritReserved"] or control["FullDPS"] >= stats["FullDPS"]:
+        raise ValueError(f"Замена знамени должна менять урон при равном резерве — {issues}")
+    if control.get(metric, 0) or stats[metric] <= 0 or control["DefianceBannerPlayerEvasion"] <= 0:
+        raise ValueError("Активна неверная аура знамени")
+    return metric, 0, stats[metric]
+
+
 def verify_pair(client, xml, key, stats):
     metric, changes = CASES[key]
     doc = ET.fromstring(xml)
+    if key == "EnduringLegacyReservation":
+        return verify_legacy(client, doc, stats, metric)
     with_conditions(doc, changes)
     control, issues = check(client, ET.tostring(doc, encoding="unicode"))
     old, new = control.get(metric, 0), stats.get(metric, 0)

@@ -6,6 +6,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"math"
 	"slices"
 )
@@ -27,6 +28,9 @@ func (p *rotationPlan) planWeaver(ctx context.Context, c *Calculator, m build.Mo
 	group := m.Groups[g.index-1]
 	m.Groups = slices.Clone(m.Groups)
 	q, _ := sequenceOf(group.Gems[0])
+	if quality := int(g.damage.Stats["EffectiveGemQuality"]); quality > 0 {
+		q.quality = quality
+	}
 	a := &actionSeries{kind: "weaver", sequence: q, owner: g, reaction: &reactionState{}}
 	cost := 0.
 	for _, gem := range group.Gems[1:] {
@@ -41,6 +45,7 @@ func (p *rotationPlan) planWeaver(ctx context.Context, c *Calculator, m build.Mo
 		if h == nil {
 			continue
 		}
+		a.weaverCooldown(h, r)
 		a.hits = append(a.hits, h)
 		cost += h.damage.Stats["ManaCost"]
 	}
@@ -53,6 +58,21 @@ func (p *rotationPlan) planWeaver(ctx context.Context, c *Calculator, m build.Mo
 	g.damage.Stats["ManaCost"] = cost
 	p.registerSequence(g, a, r)
 	return nil
+}
+
+// Качество относится к перезарядке вложенных ловушек. Их запас
+// применений, скорость броска и собственные модификаторы не меняются.
+func (a *actionSeries) weaverCooldown(h *damageGroup, r *calculation.Result) {
+	s := h.damage.Stats
+	if s["BaseCooldown"] <= 0 || len(a.Linked) != 1 {
+		return
+	}
+	rate := effectRecovery(h.damage.Mods, a.Linked[0], a.quality, modifier.Scope{"trap": true})
+	if rate <= 0 {
+		return
+	}
+	s["Cooldown"] = s["BaseCooldown"] / rate
+	r.Stats[fmt.Sprintf("Group%dTrap%dCooldown", a.owner.index, len(a.hits)+1)] = s["Cooldown"]
 }
 
 func trapGems(gem build.Gem, others []build.Gem) []build.Gem {
