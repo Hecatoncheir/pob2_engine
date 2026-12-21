@@ -45,6 +45,9 @@ def route(nodes, start, count, rng, branch=None):
 
 
 def eligible(node, branch):
+    # Бесплатное объединение духов выдаёт движок после выбора предшественников.
+    if node.get('free') and node.get('requires'):
+        return False
     return (node.get('branch') == branch and not node.get('locked')
             and not node.get('parent')
             and node['kind'] in ('Normal', 'Notable', 'AscendNormal', 'AscendNotable'))
