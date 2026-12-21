@@ -70,6 +70,9 @@ for key, field in {
 CASES["WolfLunarBlessing"] = ("Group1WolfLunarBlessingBeamAttackPlayerStrikes", {"rotationSeconds": 1})
 CASES["HandOfChayula"] = ("DespairPlayerTriggered", {"enemyLevel": 70})
 CASES["MortarCannon"] = ("Group1Mortar1Explosions", {"totemTargetDistance": 13})
+# За одну секунду при пустом запасе маны чары начаты, но попадания ещё нет.
+for caster in ("DemonMagus", "DeadRinger"):
+    CASES[caster] = ("Group1CasterSlot2Hits", {"rotationSeconds": 1, "initialMana": 0})
 for companion in ("SummonMercenaryCompanion", "AscendancySquireCompanion"):
     CASES[companion] = ("Group1CompanionStrikes", {"minionLifetime": 0.1})
 CASES["EnduringLegacyReservation"] = ("WarBannerPlayerDamage.attack", {})
