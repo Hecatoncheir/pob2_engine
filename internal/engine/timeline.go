@@ -705,6 +705,10 @@ func (f *fight) resourceIssues(groups []*damageGroup, r *calculation.Result) {
 }
 
 func (g *damageGroup) reportTimeline(s map[string]float64, seconds float64) {
+	if g.casterSlot > 0 {
+		g.reportCaster(s, seconds)
+		return
+	}
 	g.reportTheft(s, seconds)
 	if g.damage.Stats["MortarInterval"] > 0 {
 		g.rate = g.strikes / seconds

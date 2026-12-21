@@ -140,7 +140,7 @@ func (c *Calculator) supportRule(gems []build.Gem, id string, used map[string]bo
 	}
 	_, nested := socketedAttack(gems)
 	switch {
-	case !nested && !rule.Matches(gems[0].ID):
+	case !nested && !rule.Matches(gems[0].ID) && !matchesCasterSpell(gems, rule):
 		return rule, "Тип умения не соответствует требованиям поддержки."
 	case used[c.family(id)]:
 		return rule, "Повторная поддержка этой группы не учтена."

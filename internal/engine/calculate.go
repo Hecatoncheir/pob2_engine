@@ -829,6 +829,9 @@ func (c *Calculator) supportedMain(m build.Model, r *calculation.Result, group b
 }
 
 func separateSkill(skill build.Gem) bool {
+	if castsSocketedSpells(skill.ID) {
+		return true
+	}
 	if _, ok := clientmeta.Automatic(skill.ID); ok || clientmeta.ChargeAction(skill.ID).Kind == "freeze" {
 		return true
 	}

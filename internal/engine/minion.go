@@ -24,7 +24,7 @@ func configured(m build.Model, name string, fallback float64) float64 {
 
 func leveledSummon(gems []build.Gem, mods modifier.List) build.Gem {
 	g := gems[0]
-	if hasSummon(g) {
+	if hasSummon(g) || castsSocketedSpells(g.ID) {
 		g.Level = min(40, g.Level+int(mods.Resolve("MinionGemLevel", nil).Base))
 	}
 	for _, support := range gems[1:] {

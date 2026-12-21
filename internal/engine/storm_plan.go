@@ -136,7 +136,7 @@ func (p *stormPlan) accept(g *damageGroup) bool {
 	if p.start.hollowBell.hit == g {
 		return true
 	}
-	if g.minion || g.damage.DotType != "" || !clientmeta.IsSpell(g.id) {
+	if g.minion || g.casterSlot > 0 || g.damage.DotType != "" || !clientmeta.IsSpell(g.id) {
 		return false
 	}
 	if g.automatic && g.id != stormID && g.id != boltID {

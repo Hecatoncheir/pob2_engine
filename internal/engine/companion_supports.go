@@ -12,7 +12,7 @@ const noMinionTypes = "Поддержка не может использоват
 // У наёмника проверяем выбранную атаку вместо служебной UnloadAmmo.
 func companionMismatch(gems []build.Gem, id string, rule clientmeta.Support) string {
 	base := gems[0].ID
-	if !clientmeta.HasTag(base, "CreatesCompanion") || rule.MatchesRoot(base) {
+	if !clientmeta.HasTag(base, "CreatesCompanion") || rule.MatchesRoot(base) || matchesCasterSpell(gems, rule) {
 		return ""
 	}
 	if clientmeta.IgnoresMinionTypes(id) {

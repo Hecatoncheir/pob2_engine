@@ -17,6 +17,7 @@ import (
 )
 
 type damageGroup struct {
+	casterSlot                      int
 	blast                           *actorHit
 	swarm                           *beetleSwarm
 	corpseCredit                    remainder
@@ -291,6 +292,10 @@ type rotationPlan struct {
 
 func (p *rotationPlan) collect(ctx context.Context, c *Calculator, m build.Model, r *calculation.Result, target native.Target, index int) error {
 	g := m.Groups[index-1]
+	if castsSocketedSpells(g.Gems[0].ID) {
+		p.collectCaster(c, m, r, target, index)
+		return nil
+	}
 	if g.Gems[0].ID == ragingSpiritsID {
 		return p.collectRagingSpirits(ctx, c, m, r, target, index)
 	}
@@ -460,7 +465,8 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 		return
 	}
 	seconds := cycle(p.manual)
-	p.fight.waitForMana = len(p.manual) == 1 && len(p.summons) == 0 && len(p.fight.banks) == 0 && !p.fight.hazards.active && p.manual[0].charge.Kind != "warcry"
+	p.fight.castMinions()
+	p.fight.waitForMana = len(p.fight.casters) == 0 && len(p.manual) == 1 && len(p.summons) == 0 && len(p.fight.banks) == 0 && !p.fight.hazards.active && p.manual[0].charge.Kind != "warcry"
 	if delay := r.Stats["RotationDisabledSeconds"]; delay > 0 {
 		p.fight.until(min(delay, p.fight.seconds))
 	}
@@ -665,6 +671,11 @@ func recordContribution(s map[string]float64, g *damageGroup, dps float64) {
 		s["DPSGroups"]++
 	}
 	s[key] += dps
+	if g.casterSlot > 0 {
+		s["FullMinionDPS"] += dps
+		s[g.casterKey()+"DPS"] = dps
+		return
+	}
 	if g.minion || g.companion != nil {
 		s["FullMinionDPS"] += dps
 	}

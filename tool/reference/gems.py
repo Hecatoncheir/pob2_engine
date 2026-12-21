@@ -483,6 +483,8 @@ def build(main, profile, support=None, level=10):
     key = main["id"].split("SkillGem")[-1]
     tags = profile.get("tags", [])
     add(skill, main, level)
+    if key in {"DemonMagus", "DeadRinger"}:
+        add(skill, {"id": "Metadata/Items/Gems/SkillGemIceNova", "levels": [10]})
     if key == "Blasphemy":
         add(skill, {"id": "Metadata/Items/Gems/SkillGemFlammability", "levels": [10]})
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyDistance", number="0.5")

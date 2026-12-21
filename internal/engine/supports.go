@@ -59,7 +59,7 @@ func (c *Calculator) compareDraft(ctx context.Context, d *build.Document, group,
 	}
 	m.MainGroup = group
 	result.EffectID = m.Groups[group-1].Gems[0].ID
-	rotation := compareArmourRotation(m) || usesEventSupport(m, ids)
+	rotation := castsSocketedSpells(result.EffectID) || compareArmourRotation(m) || usesEventSupport(m, ids)
 	result.Before, err = c.hitDPS(ctx, m, rotation)
 	if err != nil {
 		return result, err
@@ -122,14 +122,12 @@ func (c *Calculator) hitDPS(ctx context.Context, m build.Model, rotation bool) (
 	if err != nil {
 		return nil, err
 	}
-	v, ok := r.Stats["TotalDPS"]
-	if !ok {
-		return nil, nil
-	}
+	key := "TotalDPS"
 	if rotation {
-		if total, exists := r.Stats["FullDPS"]; exists {
-			return &total, nil
-		}
+		key = "FullDPS"
+	}
+	v, ok := r.Stats[key]
+	if !ok {
 		return nil, nil
 	}
 	return &v, nil

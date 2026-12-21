@@ -693,10 +693,69 @@ def event_quality(cases):
         expect(row["gem"] + " " + str(row["quality"]), stats, **row["expected"])
 
 
+def spell_casters(cases):
+    magus = "SkillGemDemonMagus"
+    copy = "SkillGemDeadRinger"
+    single = cases.evaluate(cases.build(magus))
+    expect("Демон с Кольцом льда", single, Group1MinionCount=1, Group1CasterSlot2Hits=10,
+           RotationManaSpent=120, FullMinionDPS=54.88, FullDPS=54.88)
+    slow = cases.evaluate(cases.build(copy))
+    expect("Копия с Кольцом льда", slow, SpiritReserved=100, Group1CasterSlot2Hits=7,
+           RotationManaSpent=84, FullDPS=33.712)
+    for name in (magus, copy):
+        doc = cases.build(name)
+        doc.find(".//Gem").set("quality", "20")
+        if name == magus:
+            expect("Качество демона", cases.evaluate(doc), Group1CasterLifeMorePct=20, FullDPS=54.88)
+        else:
+            expect("Качество копии", cases.evaluate(doc), FullDPS=40.376)
+
+    doc = cases.build(copy)
+    doc.find(".//Item").text += "\n+3 to Level of all Minion Skills"
+    expect("Уровень от предмета", cases.evaluate(doc, rotationSeconds=4), Group1MinionGemLevel=13, FullDPS=25.76)
+    doc = cases.build(magus)
+    doc.find(".//Item").text += "\n100% increased Spell Damage\nMinions deal 50% increased Damage"
+    expect("Отдельный урон героя", cases.evaluate(doc), FullDPS=82.32)
+
+    doc = cases.build(magus)
+    group = doc.find(".//Skill")
+    ball = cases.build("SkillGemFireball").find(".//Gem")
+    group.append(ball)
+    expect("Вторые чары начаты", cases.evaluate(doc, rotationSeconds=2),
+           Group1CasterSlot2Hits=1, Group1CasterSlot3Starts=1, Group1CasterSlot3Hits=0, RotationManaSpent=29)
+    group.remove(ball)
+    group.insert(1, ball)
+    expect("Обратный порядок", cases.evaluate(doc, rotationSeconds=2),
+           Group1CasterSlot2ManaCost=17, Group1CasterSlot3ManaCost=12, Group1CasterSlot3Hits=0)
+    ball.set("enabled", "false")
+    expect("Выключенные чары", cases.evaluate(doc, rotationSeconds=10), Group1CasterSpells=1, Group1CasterSlot3Hits=10, FullDPS=54.88)
+    group.findall("Gem")[-1].set("enabled", "false")
+    missing = audit(cases, doc, {}, ["missing"])
+    if missing.get("FullDPS", 0):
+        raise ValueError("Без вложенных чар появился урон")
+
+    for support, fields in [
+        ("SpellEcho", dict(Group1CasterSlot2Hits=2, Group1CasterSlot2Uses=1, RotationManaSpent=36)),
+        ("FeedingFrenzy", dict(FullDPS=71.12)),
+        ("ArcaneTempoTwo", dict(Group1CasterSlot2CastSeconds=1 / 1.2)),
+    ]:
+        doc = cases.build(magus)
+        doc.find(".//Skill").append(cases.build("SupportGem" + support).findall(".//Skill/Gem")[-1])
+        expect(support, cases.evaluate(doc, rotationSeconds=4), **fields)
+
+    wait = cases.evaluate(cases.build(magus), initialMana=0, rotationSeconds=2)
+    expect("Восстановление маны", wait, Group1CasterSlot2Hits=1, Group1CasterSlot2ManaWaits=1, RotationManaSpent=24)
+    together = cases.evaluate(cases.build(magus, "Fireball"), rotationSeconds=4)
+    expect("Одновременные чары героя и демона", together, FullMinionDPS=54.88, Group2Uses=3, RotationManaSpent=188)
+    duplicate = audit(cases, cases.build(copy, "DeadRinger"), {}, ["unsupported"])
+    expect("Повторный призыв копии", duplicate, SpiritReserved=100, FullDPS=33.712)
+
+
 def main(engine, folder):
     client = Client(str(engine.resolve()))
     try:
         cases = Checks(client, folder)
+        spell_casters(cases)
         runes(cases, "SkillGem", 38)
         runes(cases, "SkillGemAscendancy", 19)
         combat_supports(cases)

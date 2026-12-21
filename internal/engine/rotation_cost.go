@@ -29,6 +29,7 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	casters                                []*spellCaster
 	swarms                                 []*beetleSwarm
 	handHexes                              []*blockHex
 	weakness                               swordWeakness
@@ -377,6 +378,7 @@ func (f *fight) nextStep(next float64) float64 {
 	limit = f.tempest.boundary(limit)
 	limit = f.ice.boundary(limit)
 	limit = f.hazards.boundary(limit)
+	limit = f.casterBoundary(limit)
 	dt := limit - f.now
 	for _, b := range f.banks {
 		dt = b.boundary(f.now, dt)
@@ -445,6 +447,7 @@ func (f *fight) until(next float64) {
 		f.launchSpectral()
 		f.externalVortexShot()
 		f.metaSpirits()
+		f.castMinions()
 		f.checkTraps(false)
 		f.processDelayed()
 		f.processPulses()

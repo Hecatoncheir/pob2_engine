@@ -42,6 +42,7 @@ func (c *Calculator) availableSkills(m build.Model, r *calculation.Result) build
 		}
 		groups[i].Gems = c.availableGroup(group.Gems, i+1, r)
 	}
+	prepareCasters(groups, r)
 	m.Groups = groups
 	return m
 }

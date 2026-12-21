@@ -18,6 +18,9 @@ func isSupportSlot(base string, g build.Gem) bool {
 		return false
 	}
 	switch base {
+	case demonMagusGem, deadRingerGem:
+		_, ok := clientmeta.SupportFor(g.ID)
+		return ok
 	case mercenaryGem, squireGem:
 		return !clientmeta.HasTag(g.ID, "Attack") || clientmeta.HasTag(g.ID, "Support")
 	case mortarID:
