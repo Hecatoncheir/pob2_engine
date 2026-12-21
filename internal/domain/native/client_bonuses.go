@@ -13,6 +13,7 @@ func (r *Result) clientBonuses() {
 	base := func(k string) float64 { return r.Modifiers.Resolve(k, nil).Base }
 	attribute := func(k string) float64 { return r.Modifiers.Resolve(k, nil).Apply(0, modifier.Nearest) }
 	str, dex, intel := attribute("Str"), attribute("Dex"), attribute("Int")
+	r.derive("SpellPerTenStrength", "Damage.spell", modifier.Increase, math.Floor(str/10))
 	r.derive("LifePerFourDex", "LifeBonus", modifier.Base, math.Floor(dex/4))
 	r.derive("StunPerDex", "StunThreshold", modifier.Base, dex)
 	r.derive("AccuracyPerStrength", "Accuracy", modifier.Base, str)

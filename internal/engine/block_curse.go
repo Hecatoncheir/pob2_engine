@@ -43,7 +43,7 @@ func prepareBlockCurse(m build.Model, r *calculation.Result, index int, spell bu
 	p := a.Parts[0]
 	duration := mods.Resolve("CurseDuration", nil).Apply(p.Value(spell.Level, "base_skill_effect_duration")/1000, modifier.Exact)
 	h := &blockHex{id: a.ID, amount: amount,
-		delay:    mods.Resolve("CurseDelay", nil).Apply(p.Value(spell.Level, "curse_delay_duration_ms")/1000, modifier.Exact),
+		delay:    curseDelay(mods, p.Value(spell.Level, "curse_delay_duration_ms")/1000),
 		duration: mods.Resolve("SkillDuration", nil).Apply(duration, modifier.Exact)}
 	if !activeCurse(m, r, p, spell.Level, source) {
 		h.duration = 0

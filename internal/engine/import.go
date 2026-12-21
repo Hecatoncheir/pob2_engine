@@ -221,12 +221,35 @@ func (c *Calculator) importPassives(d *build.Document, tree characterTreeData, p
 	if err != nil {
 		return nil, err
 	}
+	d, err = c.importQuestFlags(d, m, change.Added)
+	if err != nil {
+		return nil, err
+	}
 	m, err = d.Model()
 	if err != nil {
 		return nil, err
 	}
 	if _, invalid := c.connected(m); len(invalid) > 0 {
 		return nil, fmt.Errorf("проверьте недоступные или отсоединённые пассивы %v", invalid)
+	}
+	return d, nil
+}
+
+// В ответе GGG уже выделенная позиция подтверждает открытие ветви.
+// Локальный XML сам по себе такого подтверждения не даёт.
+func (c *Calculator) importQuestFlags(d *build.Document, m build.Model, ids []int) (*build.Document, error) {
+	seen := map[string]bool{}
+	for _, id := range ids {
+		p, err := native.Lookup(m.Class, m.AscendancyID, id)
+		if err != nil || p.QuestFlag == "" || seen[p.QuestFlag] {
+			continue
+		}
+		seen[p.QuestFlag] = true
+		edit := build.ConfigEdit{Name: p.QuestFlag, Value: &build.ConfigValue{Type: "boolean", Value: "true"}}
+		d, err = d.Edited(build.Edit{Config: &edit}, c.data)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return d, nil
 }

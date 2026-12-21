@@ -100,7 +100,7 @@ func (t *tree) visitPassives(visit coverageVisit) {
 
 func ScanTree(flags Conditions) (TreeCoverage, error) {
 	var report TreeCoverage
-	t, err := official()
+	t, err := oracleTree()
 	if err != nil {
 		return report, err
 	}

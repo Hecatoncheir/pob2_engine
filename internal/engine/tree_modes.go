@@ -3,11 +3,30 @@ package engine
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
+
+const (
+	chayulaQuest   = "ChayulaAlternateSkin"
+	ritualistQuest = "AscendancyHuntress3HiddenNotableUnlocked"
+)
+
+func treeFlags(m build.Model) native.Conditions {
+	flags := native.Conditions{
+		chayulaQuest:   m.Config[chayulaQuest].Value == "true",
+		ritualistQuest: m.Config[ritualistQuest].Value == "true",
+	}
+	flags.SelectWarband(chosenWarband(m))
+	return flags
+}
+
+func questLocked(m build.Model, p native.Position) bool {
+	return p.QuestFlag != "" && m.Config[p.QuestFlag].Value != "true"
+}
 
 // Общий путь должен сохраняться при смене набора. Связь между двумя
 // разными наборами не может служить продолжением ни одного из них.
@@ -62,27 +81,63 @@ func allocationRoute(m build.Model, p native.Position, mode build.TreeAllocation
 			blocked[id] = true
 		}
 	}
-	return native.HoverRouteFrom(m.Class, m.AscendancyID, m.Nodes, p, blocked, pathSeekerStart(m))
+	return treeFlags(m).HoverRouteFrom(m.Class, m.AscendancyID, m.Nodes, p, blocked, pathSeekerStart(m))
+}
+
+func lockedDependencies(allowed map[int]bool) map[int][]int {
+	var pending map[int][]int
+	for id := range allowed {
+		requires := native.Requirements(id)
+		if len(requires) == 0 {
+			continue
+		}
+		if pending == nil {
+			pending = map[int][]int{}
+		}
+		pending[id] = requires
+		delete(allowed, id)
+	}
+	return pending
+}
+
+func unlockNext(allowed map[int]bool, pending map[int][]int, seen map[int]bool) bool {
+	changed := false
+	for id, deps := range pending {
+		if slices.ContainsFunc(deps, func(d int) bool { return !seen[d] }) {
+			continue
+		}
+		delete(pending, id)
+		allowed[id] = true
+		changed = true
+	}
+	return changed
 }
 
 func eligibleNodes(m build.Model) map[int]bool {
 	out := make(map[int]bool, len(m.Nodes))
+	warband := chosenWarband(m)
 	for _, id := range m.Nodes {
-		p, err := native.Lookup(m.Class, m.AscendancyID, id)
-		if err != nil || p.Locked || p.Kind == "ClassStart" || p.Kind == "AscendClassStart" {
-			continue
+		if eligibleNode(m, id, warband) {
+			out[id] = true
 		}
-		if m.PassiveAllocations[strconv.Itoa(id)] != "" && ((p.Branch != "" && !weaponMastery(id)) || p.Kind == "Socket") {
-			continue
-		}
-		if p.Branch == "Duelist1" {
-			if gem := native.WarbandGem(id); gem != "" && grantedGroup(m, gem) == 0 {
-				continue
-			}
-		}
-		out[id] = true
 	}
 	return out
+}
+
+func eligibleNode(m build.Model, id int, warband string) bool {
+	p, err := native.Lookup(m.Class, m.AscendancyID, id)
+	if err != nil || questLocked(m, p) || p.Locked || p.Kind == "ClassStart" || p.Kind == "AscendClassStart" {
+		return false
+	}
+	common := (p.Branch != "" && !weaponMastery(id)) || p.Kind == "Socket"
+	if common && m.PassiveAllocations[strconv.Itoa(id)] != "" {
+		return false
+	}
+	if p.Branch != "Duelist1" {
+		return true
+	}
+	gem := native.WarbandGem(id)
+	return gem == "" || gem == warband
 }
 
 // Для расчёта и подсказок используем связанную часть. Сам документ сохраняем целиком.
@@ -135,4 +190,17 @@ func weaponCounter(set int) int {
 		return 4
 	}
 	return set
+}
+
+// Четыре заглушки и три набора умений отрядов занимают одни и те же места.
+func chosenWarband(m build.Model) string {
+	if m.Class != "Duelist" || m.AscendancyID != 1 || !slices.Contains(m.Nodes, 635) {
+		return ""
+	}
+	for _, gem := range native.WarbandSkills() {
+		if grantedGroup(m, gem) > 0 {
+			return gem
+		}
+	}
+	return ""
 }

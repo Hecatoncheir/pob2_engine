@@ -70,8 +70,8 @@ func (c clientScenario) incomingDamage() {
 	}
 	duration := c.seconds
 	for _, pair := range [][2]string{{"incomingIgnite", "Ignite"}, {"incomingBleeding", "Bleed"}, {"incomingPoison", "Poison"}} {
-		if c.flags[pair[0]] {
-			duration = min(duration, s["Incoming"+pair[1]+"Duration"])
+		if active, known := s["Incoming"+pair[1]+"Duration"]; c.flags[pair[0]] && known {
+			duration = min(duration, active)
 		}
 	}
 	start, rest := c.input("incomingDot"), c.input("incomingDot")
@@ -148,15 +148,15 @@ func (c clientScenario) buffSeries() {
 		s["MeanBannerBonus"] = value * duration / c.seconds
 		s["MeanAllyBannerBonus"] = 0
 		if !c.has("SelfAura") {
-			s["MeanAllyBannerBonus"] = s["MeanBannerBonus"]
+			s["MeanAllyBannerBonus"] = value * min(c.seconds, c.input("baseBannerDuration")) / c.seconds
 		}
 	}
-	if c.input("baseGlory") > 0 {
+	if c.m.Config["initialGlory"].Value != "" || c.input("spentGlory") > 0 || s["GloryGenerated"]+s["BannerGloryReturned"] > 0 {
 		spent := c.input("spentGlory") * (1 - c.chance("RetainGloryChance"))
-		s["GloryBalance"] = c.input("baseGlory") + s["GloryGenerated"] + s["BannerGloryReturned"] - spent
+		s["GloryBalance"] = max(0, c.input("initialGlory")+s["GloryGenerated"]+s["BannerGloryReturned"]-spent)
 	}
 	if c.input("baseCurseDuration") > 0 {
-		delay := c.input("baseCurseDelay") * (1 + c.base("ExtraCurse")) / max(.01, c.apply("CurseDelay", 1))
+		delay := curseDelay(c.mods, c.input("baseCurseDelay"))
 		duration := min(max(0, c.seconds-delay), max(c.input("baseCurseDuration"), s["CurseActiveSeconds"]))
 		s["MeanCurseMagnitude"] = duration * c.apply("CurseEffect", c.input("baseCurseMagnitude")) / c.seconds
 	}
@@ -205,7 +205,7 @@ func (c clientScenario) minionHit(kind string) float64 {
 		hit *= 1 - min(.9, c.chance("MinionPhysicalReduction"))
 	} else {
 		key := "Minion" + kind + "Resist"
-		resist := min(90, 75+c.base(key+"Max"), c.input("minionBaseResist")+c.base(key))
+		resist := min(90, 75+c.base(key+"Max"), configured(c.m, "minionBaseResist", 0)+c.base(key))
 		hit *= 1 - resist/100
 	}
 	return hit

@@ -57,7 +57,7 @@ func passiveStats(r *calculation.Result) {
 		"CharmChargesUsed", "SandDiskArea", "SandDiskTravel", "MinionStunBuildup",
 		"MinionDuration", "IncomingShockDuration", "IncomingIgniteDuration", "OfferingBuffEffect",
 		"MinionArea", "WarcryPower", "ParryStunBuildup", "JaggedGroundMagnitude",
-		"AllyDamage", "ArchonRecoverySpeed", "ArchonEffect", "IncomingChillEffect",
+		"AllyDamage", "ArchonRecoveryRate", "ArchonEffect", "IncomingChillEffect",
 		"FocusBonuses", "SmallPassiveEffect", "GloryCapacity", "ElementalApplication", "MovementSpeed",
 		"AftershockArea", "UniqueBeastMovement", "TimeLostRadius", "CriticalNonDamaging", "MinionMovementSpeed",
 		"MartialRequirements", "RageLoss", "ReadiedMovePenalty", "ComboChance", "StealthDetection",

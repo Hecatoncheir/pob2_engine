@@ -17,6 +17,7 @@ func clientConditions(m build.Model, r *calculation.Result, e native.Encounter) 
 	for _, tag := range []string{"Cold", "Fire", "Attack", "Spell", "Plant", "Mark", "Offering", "Channel", "Grenade", "Detonator", "Herald", "Slam", "Chaos", "Melee", "Projectile", "Lightning", "Hazard", "Fragment", "Storm", "Bone", "Warcry", "Strike", "Area", "Companion", "SummonsTotem", "TotemsAreBallistae", "Orb", "CreatesSandDisk", "IceCrystal", "Invocation", "CreatesMinion", "Bow"} {
 		flags[strings.ToLower(tag)+"Skill"] = clientmeta.HasTag(skill.ID, tag)
 	}
+	flags["shapeshiftSkill"] = clientmeta.HasTag(skill.ID, "Shapeshift")
 	flags["crossbowSkill"] = clientmeta.HasTag(skill.ID, "CrossbowSkill")
 	flags["totemSkill"] = flags["summonstotemSkill"]
 	flags["ballistaSkill"] = flags["totemsareballistaeSkill"]

@@ -18,7 +18,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
-// Данные получены только из публичного дерева GGG. См. tool/native_tree.py.
+// Дерево GGG и условия открытия из таблиц клиента. См. tool/native_tree.py.
 //
 //go:embed tree.json.gz
 var packed []byte
@@ -34,13 +34,13 @@ type passive struct {
 
 type vertex struct {
 	passive
-	X, Y         float64
-	Kind         string
-	Edges        []int
-	Background   string
-	Branch       string
-	Free, Locked bool
-	Parent       int
+	X, Y              float64
+	Kind              string
+	Edges, Requires   []int
+	Background        string
+	Branch, QuestFlag string
+	Free, Locked      bool
+	Parent            int
 }
 
 type character struct {
@@ -48,6 +48,8 @@ type character struct {
 	Branches   []branch
 	extraStart int
 	blocked    map[int]bool
+	flags      Conditions
+	allocated  []int
 	selected   branch
 	Start      int
 	Attributes
@@ -85,29 +87,7 @@ func unpackTree(packed []byte) (*tree, error) {
 	if err = json.Unmarshal(data, &t); err != nil {
 		return nil, err
 	}
-	// В PassiveSkills это dummy_master_at_arms_warband_required. Точки
-	// лишь показывают, где откроются умения выбранного отряда.
-	for id, v := range t.Nodes {
-		// Вариант multipleChoiceParent уточняет уже оплаченный узел восхождения.
-		if v.Parent != 0 {
-			v.Free = true
-			t.Nodes[id] = v
-		}
-		if warbandGem(v) != "" {
-			v.Locked = false
-			t.Nodes[id] = v
-		}
-		// Пустое гнездо не содержит строки модификатора. Вставленный самоцвет
-		// обрабатывается отдельно как предмет соответствующего слота.
-		if v.Kind == "Socket" && len(v.Lines) == 0 && len(v.Stats) == 0 && strings.HasPrefix(v.ID, "jewel_slot") {
-			v.Unknown = 0
-			t.Nodes[id] = v
-		}
-		if strings.HasPrefix(v.ID, "AscendancyDuelist1BlankNotable") && len(v.Stats) == 0 {
-			v.Locked = true
-			t.Nodes[id] = v
-		}
-	}
+	normalizeVertices(t.Nodes)
 	t.starts = map[int]bool{}
 	t.variants = map[string][]branch{}
 	for _, c := range t.Classes {
@@ -141,6 +121,7 @@ type trail struct {
 // Все вершины одного слоя обрабатываются до следующего слоя.
 // Среди равных по длине путей предпочтителен путь с меньшим числом выборов.
 func (t *tree) paths(c character, allocated []int) map[int]trail {
+	c.allocated = allocated
 	seen := make(map[int]trail, len(t.Nodes))
 	for _, pos := range allocated {
 		seen[pos] = trail{}
@@ -240,7 +221,7 @@ func (t *tree) apply(c character, allocated []int, choices map[int]string, r *Re
 	r.Modifiers = c.Attributes.modifiers("class." + r.Class)
 	// GGG 1.0.0, unlockConstraint узла Sacred Unity. Сам узел
 	// бесплатный и не требует отдельного очка в сохранённой сборке.
-	if c.selected.ID == "Huntress2" && slices.Contains(allocated, 41401) && slices.Contains(allocated, 62743) && slices.Contains(allocated, 46070) && !slices.Contains(allocated, 28254) {
+	if c.selected.ID == "Huntress2" && meetsRequirements(t.Nodes[28254], allocated) && !slices.Contains(allocated, 28254) {
 		allocated = append(slices.Clone(allocated), 28254)
 	}
 	left := maps.Clone(choices)
@@ -326,4 +307,30 @@ func (r *Result) addScaledNode(n Node, effect float64, small bool) {
 	}
 	r.Nodes = append(r.Nodes, n)
 	r.Modifiers = append(r.Modifiers, extra...)
+}
+
+func normalizeVertices(nodes map[int]vertex) {
+	// В PassiveSkills это dummy_master_at_arms_warband_required. Точки
+	// лишь показывают, где откроются умения выбранного отряда.
+	for id, v := range nodes {
+		// Вариант multipleChoiceParent уточняет уже оплаченный узел восхождения.
+		if v.Parent != 0 {
+			v.Free = true
+			nodes[id] = v
+		}
+		if warbandGem(v) != "" {
+			v.Locked = false
+			nodes[id] = v
+		}
+		// Пустое гнездо не содержит строки модификатора. Вставленный самоцвет
+		// обрабатывается отдельно как предмет соответствующего слота.
+		if v.Kind == "Socket" && len(v.Lines) == 0 && len(v.Stats) == 0 && strings.HasPrefix(v.ID, "jewel_slot") {
+			v.Unknown = 0
+			nodes[id] = v
+		}
+		if strings.HasPrefix(v.ID, "AscendancyDuelist1BlankNotable") && len(v.Stats) == 0 {
+			v.Locked = true
+			nodes[id] = v
+		}
+	}
 }

@@ -140,6 +140,9 @@ func Calculate(p Plan, query string) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if p.Encounter != nil {
+		c.flags = p.Encounter.Conditions
+	}
 	allocated, err := t.allocate(c, p.Targets)
 	if err != nil {
 		return nil, err
@@ -160,18 +163,8 @@ func Calculate(p Plan, query string) (*Result, error) {
 	if err := r.calculateCharacter(p); err != nil {
 		return nil, err
 	}
-	if p.Hit != nil {
-		p.Hit.appendTo(&r.Modifiers)
-		r.Hit, err = Estimate(p.Hit.Kind, p.Hit.Element, r.Modifiers)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if p.Encounter != nil {
-		r.evaluateEncounter(p)
-	}
-	if p.Target != nil {
-		r.evaluateDamage(p)
+	if err := r.calculateDamage(p); err != nil {
+		return nil, err
 	}
 	r.Matches = t.search(c, allocated, query)
 	r.reportClientIssues()
@@ -226,5 +219,23 @@ func (r *Result) calculateResources(p Plan) error {
 	r.Available = resource.Values{Life: pools.Life.Available, Mana: pools.Mana.Available, Spirit: pools.Spirit.Available}
 	r.Deficit = resource.Values{Life: pools.Life.Deficit, Mana: pools.Mana.Deficit, Spirit: pools.Spirit.Deficit}
 	r.Issues = append(r.Issues, pools.Warnings()...)
+	return nil
+}
+
+func (r *Result) calculateDamage(p Plan) error {
+	if p.Hit != nil {
+		p.Hit.appendTo(&r.Modifiers)
+		hit, err := Estimate(p.Hit.Kind, p.Hit.Element, r.Modifiers)
+		if err != nil {
+			return err
+		}
+		r.Hit = hit
+	}
+	if p.Encounter != nil {
+		r.evaluateEncounter(p)
+	}
+	if p.Target != nil {
+		r.evaluateDamage(p)
+	}
 	return nil
 }

@@ -25,7 +25,8 @@ const source = "ggg-native"
 
 var dataID = "ggg-" + native.CurrentVersion()
 
-const clientHash = "1be08b9d766b89b5a65bc0fa9c3c6ee7dc9b5a535347264d621562d20e4ab0cf"
+const catalogThrough107 = "1be08b9d766b89b5a65bc0fa9c3c6ee7dc9b5a535347264d621562d20e4ab0cf"
+const clientHash = "e9e67d58104c08530f6c5e7fb737e8a1ebbe40d6f17bff48d1ff5d451ebde1a2"
 
 type row = map[string]any
 type gem struct {
@@ -75,7 +76,8 @@ func readClient() (clientData, error) {
 	if err != nil {
 		return data, fmt.Errorf("не удалось открыть справочник клиента %s, проверьте client-data.json: %w", clientmeta.ClientBuild(), err)
 	}
-	if fmt.Sprintf("%x", sha256.Sum256(b)) != clientHash {
+	// Каталоги отличаются только переводами условных пассивных умений.
+	if hash := fmt.Sprintf("%x", sha256.Sum256(b)); hash != clientHash && hash != catalogThrough107 {
 		return data, fmt.Errorf("неизвестная версия client-data.json, ожидается снимок %s", clientmeta.ClientBuild())
 	}
 	if err = json.Unmarshal(b, &data); err != nil {

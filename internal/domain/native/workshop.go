@@ -19,17 +19,17 @@ type Class struct {
 	AscendStarts []int
 }
 type Position struct {
-	BranchName, ParentName       string
-	ID                           int
-	X, Y                         float64
-	Name, Kind, Icon             string
-	Choice                       bool
-	Lines                        []string
-	Edges                        []int
-	Branch, Portrait, Background string
-	Preview                      bool
-	SourceID                     int
-	Locked, Free                 bool
+	BranchName, ParentName, QuestFlag string
+	ID                                int
+	X, Y                              float64
+	Name, Kind, Icon                  string
+	Choice                            bool
+	Lines                             []string
+	Edges, Requires                   []int
+	Branch, Portrait, Background      string
+	Preview                           bool
+	SourceID                          int
+	Locked, Free                      bool
 }
 
 func Classes() ([]Class, error) {
@@ -57,7 +57,7 @@ func CatalogPositions() ([]Position, error) {
 	return positions("", 0, true)
 }
 func positions(name string, asc int, all bool) ([]Position, error) {
-	t, err := characterTree(name, asc)
+	t, err := official()
 	if err != nil {
 		return nil, err
 	}
@@ -73,6 +73,9 @@ func positions(name string, asc int, all bool) ([]Position, error) {
 		if all || c.available(t.Nodes[id]) {
 			out = append(out, t.position(c, id))
 		}
+	}
+	if !all {
+		t.trimEdges(out, c, nil)
 	}
 	return out, nil
 }
@@ -127,6 +130,7 @@ func AllocatedWithConditions(name string, asc int, nodes []int, choices map[int]
 		return nil, err
 	}
 	r := &Result{conditions: conditions, Tree: t.Version, Stats: map[string]float64{}, Class: name, Start: c.Start}
+	c.flags = conditions
 	ids := t.validNodes(c, nodes, r)
 	if err := t.checkChoices(ids); err != nil {
 		return nil, err
@@ -142,6 +146,7 @@ func AllocatedWithConditions(name string, asc int, nodes []int, choices map[int]
 }
 
 func (t *tree) validNodes(c character, nodes []int, r *Result) []int {
+	c.allocated = nodes
 	ids := []int{c.Start}
 	for _, n := range nodes {
 		if n == c.Start || n == c.selected.Start {
@@ -170,21 +175,14 @@ func (flags Conditions) Impacts(name string, asc int, nodes []int, choices map[i
 }
 
 func (flags Conditions) RouteImpacts(name string, asc int, nodes []int, choices map[int]string, stat string, limit int, blocked map[int]bool) ([]Impact, error) {
-	routes, err := PowerRoutes(name, asc, nodes, blocked, limit)
+	routes, err := flags.PowerRoutes(name, asc, nodes, blocked, limit)
 	if err != nil {
 		return nil, err
 	}
 	t, _ := allocatedTree(name, asc, nodes)
 	c, _ := t.character(name, asc)
 	raw := t.impactValue(c, choices, stat, flags)
-	cache := map[int]float64{}
-	value := func(id int) float64 {
-		if v, ok := cache[id]; ok {
-			return v
-		}
-		cache[id] = raw(id)
-		return cache[id]
-	}
+	value := cachedImpact(raw)
 	result := []Impact{}
 	for _, r := range routes {
 		own := value(r.ID)
@@ -233,7 +231,7 @@ type PowerRoute struct {
 	Nodes      []int
 }
 
-func PowerRoutes(name string, asc int, nodes []int, blocked map[int]bool, limit int) ([]PowerRoute, error) {
+func (flags Conditions) PowerRoutes(name string, asc int, nodes []int, blocked map[int]bool, limit int) ([]PowerRoute, error) {
 	t, err := allocatedTree(name, asc, nodes)
 	if err != nil {
 		return nil, err
@@ -242,6 +240,7 @@ func PowerRoutes(name string, asc int, nodes []int, blocked map[int]bool, limit 
 	if err != nil {
 		return nil, err
 	}
+	c.flags = flags
 	c.blocked = blocked
 	paths := t.paths(c, t.origins(c, nodes))
 	out := make([]PowerRoute, 0, len(paths))
@@ -269,4 +268,15 @@ func (t *tree) powerRoute(c character, id int, paths map[int]trail) PowerRoute {
 		}
 	}
 	return r
+}
+
+func cachedImpact(raw func(int) float64) func(int) float64 {
+	cache := map[int]float64{}
+	return func(id int) float64 {
+		if v, ok := cache[id]; ok {
+			return v
+		}
+		cache[id] = raw(id)
+		return cache[id]
+	}
 }

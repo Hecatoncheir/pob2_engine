@@ -38,6 +38,8 @@ type passiveFight struct {
 	effects                                                           combatWindows
 	stats                                                             map[string]float64
 	surge, intimidate                                                 procWindow
+	surgeLife                                                         bool
+	surgeEffect                                                       float64
 	surgeOnCrit, intimidateChance, intimidatePct                      float64
 	window, killRate, perKill, killRage, axeChance, killBuff, totemAt float64
 	kills, slams                                                      int
@@ -71,6 +73,8 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 		p.intimidatePct = r.Modifiers.Resolve("IntimidateEffect", nil).Apply(10, modifier.Exact)
 	}
 	if p.stats["ArcaneSurge"] == 0 {
+		p.surgeLife = base("SurgeLifeInstead") > 0
+		p.surgeEffect = r.Modifiers.Resolve("ArcaneSurgeEffect", nil).Increased / 100
 		p.surgeOnCrit = base("SurgeOnCrit") / 100
 	}
 	if active("rareStun") {
@@ -156,7 +160,11 @@ func (f *fight) passiveAdvance(to float64) {
 	if len(p.surge) > 0 || p.surgeOnCrit > 0 {
 		uptime := p.surge.expectedSeconds(f.now, to)
 		p.stats["ArcaneSurgeExpectedSeconds"] += uptime
-		f.mana.restore(uptime * f.mana.regen * .2)
+		pool := &f.mana
+		if p.surgeLife {
+			pool = &f.life
+		}
+		pool.restore(uptime * pool.regen * .2 * (1 + p.surgeEffect))
 	}
 	for p.kills < int(math.Floor(to*p.killRate+timeEpsilon)) {
 		p.kills++
@@ -182,7 +190,7 @@ func (f *fight) passivePeriod(g *damageGroup, cast float64) float64 {
 		bonus += g.damage.Mods.Resolve("SpeedBelowMaxRage", nil).Increased
 	}
 	if spell {
-		bonus += 15 * p.surge.probability(f.now)
+		bonus += 15 * (1 + p.surgeEffect) * p.surge.probability(f.now)
 	}
 	if !g.minion {
 		bonus += 20 * p.onslaughtAt(f.now)

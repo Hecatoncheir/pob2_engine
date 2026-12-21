@@ -56,7 +56,7 @@ func (f *fight) advanceDarkness(now float64) {
 		loss := min(v.pool.current, max(0, now-max(f.now, v.decayFrom))*v.decayRate)
 		v.pool.current -= loss
 		v.pool.lost += loss
-		f.darkGain(now, v.regen*max(0, min(now, v.critUntil)-f.now))
+		f.darkGain(now, v.regenerated(f.now, now))
 	}
 	f.collectDarkness(now)
 }
@@ -64,7 +64,7 @@ func (f *fight) advanceDarkness(now float64) {
 func (f *fight) drainEclipse(now float64) {
 	v := &f.gems.night
 	dt := now - f.now
-	regen := v.regen * max(0, min(now, v.critUntil)-f.now)
+	regen := v.regenerated(f.now, now)
 	f.darkGain(now, regen)
 	active := dt
 	if v.rate > 0 {

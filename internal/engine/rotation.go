@@ -788,6 +788,7 @@ func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contri
 	parts := make([]native.Contribution, len(groups))
 	best := map[string]strongest{}
 	var common native.Contribution
+	var entrySeconds float64
 	for i, g := range groups {
 		p := g.contribution(s)
 		g.addFateDamage(s, &p)
@@ -799,13 +800,22 @@ func contributions(groups []*damageGroup, s map[string]float64) ([]native.Contri
 		common.Shock = max(common.Shock, p.Shock)
 		common.Taken = max(common.Taken, p.Taken)
 		common.AddedWither += p.AddedWither
-		common.EntryWither = max(common.EntryWither, p.EntryWither)
+		if p.EntryWither > 0 {
+			common.EntryWither = max(common.EntryWither, p.EntryWither)
+			entrySeconds = max(entrySeconds, g.damage.Mods.Resolve("EntryWither", nil).Base)
+		}
 		common.WitherEffect = max(common.WitherEffect, p.WitherEffect)
 		for key, value := range map[string]float64{"Bleed": p.Bleed, "Ignite": p.Ignite, "Poison": p.Poison, "dot." + g.id: p.Dot} {
 			if value > best[key].value {
 				best[key] = strongest{i, value}
 			}
 		}
+	}
+	// Истощение при первом входе действует один раз на цель. Ограничиваем
+	// число зарядов до усреднения по времени, включая неполный свободный заряд.
+	if seconds := s["RotationSeconds"]; entrySeconds > 0 && seconds > entrySeconds {
+		free := max(0, clientmeta.Ailments().WitherLimit-common.AddedWither)
+		common.EntryWither = min(free, common.EntryWither) * entrySeconds / seconds
 	}
 	return parts, best, common
 }

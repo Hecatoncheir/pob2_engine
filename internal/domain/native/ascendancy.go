@@ -29,7 +29,7 @@ func (t *tree) character(name string, asc int) (character, error) {
 }
 
 func (c character) available(v vertex) bool {
-	return v.Branch == "" || v.Branch == c.selected.ID
+	return (v.Branch == "" || v.Branch == c.selected.ID) && c.unlocked(v)
 }
 
 func (c character) roots() []int {
@@ -43,6 +43,7 @@ func (c character) roots() []int {
 }
 
 func (t *tree) origins(c character, nodes []int) []int {
+	c.allocated = nodes
 	origins := c.roots()
 	for _, id := range nodes {
 		v, ok := t.Nodes[id]
@@ -87,7 +88,7 @@ func (t *tree) position(c character, id int) Position {
 		parentName = t.skill(c, v.Parent).Name
 	}
 	return Position{ID: id, ParentName: parentName, X: v.X, Y: v.Y, Name: p.Name, Kind: v.Kind, Icon: p.Icon, Background: v.Background, Choice: p.Stats["choice"] > 0,
-		Lines: slices.Clone(p.Lines), Edges: slices.Clone(v.Edges), Branch: v.Branch, Locked: v.Locked, Free: v.Free}
+		Lines: slices.Clone(p.Lines), Edges: slices.Clone(v.Edges), Requires: slices.Clone(v.Requires), Branch: v.Branch, QuestFlag: v.QuestFlag, Locked: v.Locked, Free: v.Free}
 }
 
 func Lookup(name string, asc, id int) (Position, error) {
@@ -100,8 +101,17 @@ func Lookup(name string, asc, id int) (Position, error) {
 		return Position{}, err
 	}
 	v, ok := t.Nodes[id]
-	if !ok || !c.available(v) {
+	// Поиск по ID нужен и для возврата очков ранее сохранённой ветви.
+	if !ok || (v.Branch != "" && v.Branch != c.selected.ID) {
 		return Position{}, fmt.Errorf("узел %d недоступен этому персонажу", id)
 	}
 	return t.position(c, id), nil
+}
+
+func Requirements(id int) []int {
+	tree, err := official()
+	if err != nil {
+		return nil
+	}
+	return slices.Clone(tree.Nodes[id].Requires)
 }

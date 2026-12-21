@@ -8,6 +8,8 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from client_catalog import Table, checked
+
 SHA256 = "765bcfa6f95d7361d8f0dbd820a38b32fe0a02ecf616bfbac75eba4b8e0f5966"
 OUTPUT = Path(__file__).resolve().parents[1] / "internal/domain/native/tree.json.gz"
 
@@ -168,17 +170,47 @@ Mercenary2 Mercenary3 Warrior1 Warrior2 Warrior3 Druid1 Druid2 Witch1 Witch2
 Witch3 Witch3b""".split()
 
 
-def placement(nodes, key, variant):
+def check_position(skills, row, key):
+    if row is None or skills.get(row, 48, "H") != int(key):
+        raise ValueError(f"Дерево и PassiveSkills расходятся в позиции {key}")
+
+
+def quest_flags(nodes, skills, quests):
+    # В экспорте GGG нет ссылок PassiveSkills → QuestFlags. Проверяем
+    # и строковый ID, и номер позиции до чтения полей клиента 1.0.0c.
+    rows = skills.index()
+    result = {}
+    positions = ((key, node["id"]) for key, node in nodes.items() if node.get("id"))
+    for key, skill_id in positions:
+        row = rows.get(skill_id)
+        check_position(skills, row, key)
+        ref = skills.get(row, 439, "Q")
+        if ref == 0xfefefefefefefefe:
+            continue
+        if not skills.get(row, 359, "B") or ref >= quests.count:
+            raise ValueError(f"Некорректное условие открытия позиции {key}")
+        result[key] = quests.text(ref)
+    return result
+
+
+def placement(nodes, key, asc, current):
+    variant = asc["id"]
+    angle = math.tau * RING.index(variant) / len(RING)
+    if current:
+        # Портрет привязан к старту. Открытие ветви не сдвигает остальные узлы.
+        start = next(n for n in nodes.values() if n.get("ascendancyId") == key and n.get("isAscendancyStart"))
+        return dict(cx=start["x"] + asc["offsetX"], cy=start["y"] + asc["offsetY"],
+                    scale=1, x=17100*math.sin(angle), y=-17100*math.cos(angle))
+
     points = [(n["x"], n["y"]) for n in nodes.values() if n.get("ascendancyId") == key and n.get("id")]
     x, y = zip(*points)
     cx, cy = (max(x) + min(x)) / 2, (max(y) + min(y)) / 2
     radius = max(math.hypot(u-cx, v-cy) for u, v in points)
-    angle = math.tau * RING.index(variant) / len(RING)
     return dict(cx=cx, cy=cy, scale=min(1.25, 1370/radius),
                 x=17100*math.sin(angle), y=-17100*math.cos(angle))
 
 
-def branch(tree, asc, starts, portrait):
+def branch(tree, asc, starts, portrait, current):
     if not asc.get("name"):
         return {}
     # Отдельный вариант Лича заменяет эффекты на тех же позициях.
@@ -187,7 +219,7 @@ def branch(tree, asc, starts, portrait):
                  for k, v in (asc.get("overridePairs") or {}).items()}
     return dict(id=key, start=starts[key], name=asc["name"], overrides=overrides,
                 intro=asc.get("flavourText", ""), portrait=portrait,
-                **placement(tree["nodes"], key, asc["id"]))
+                **placement(tree["nodes"], key, asc, current))
 
 
 def ascendant(n):
@@ -198,13 +230,35 @@ def ascendant(n):
     return "AscendNotable" if n.get("isNotable") else "AscendNormal"
 
 
-def build(tree, version="1.0.0", *, oracle=False):
+def hidden_positions(nodes):
+    # Требования отрядов ссылаются на умения, а Оракул имеет отдельный граф.
+    for key, node in nodes.items():
+        constraint = node.get("unlockConstraint", {})
+        if not node.get("id") or node.get("ascendancyId") or node.get("isMastery"):
+            continue
+        if constraint.get("nodes") and not constraint.get("ascendancy"):
+            yield key
+
+
+def position_links(nodes, allowed, key, current):
+    node = nodes[key]
+    adjacent = set(node["in"] + node["out"]) & allowed
+    # В графе клиента 1.0.0c нет этой перемычки из экспорта 1.0.0.
+    if current and key in ("37084", "58815"):
+        adjacent.difference_update(("37084", "58815"))
+    return sorted(int(p) for p in adjacent if nodes[p].get("ascendancyId") == node.get("ascendancyId"))
+
+
+def build(tree, version="1.0.0", *, oracle=False, flags=None):
     nodes = tree["nodes"]
     allowed = {k for k, v in nodes.items() if v.get("id") and not EXCLUDE.intersection(v)}
     allowed.update(k for k, v in nodes.items() if v.get("ascendancyId") and v["id"])
     if oracle:
         allowed.update(k for k, v in nodes.items() if v.get("id") and not v.get("isMastery")
                        and v.get("unlockConstraint") == {"nodes": [5571], "ascendancy": "Druid1"})
+    current = version == "1.0.0"
+    if current:
+        allowed.update(hidden_positions(nodes))
     asc_starts = {v["ascendancyId"]: int(k) for k, v in nodes.items() if v.get("isAscendancyStart")}
     starts = {i: int(k) for k, v in nodes.items() for i in v.get("classStartIndex", [])}
     classes = {}
@@ -215,36 +269,48 @@ def build(tree, version="1.0.0", *, oracle=False):
         overrides = {k: passive(tree["skillOverrides"][str(v)])
                      for k, v in pairs.items() if k in allowed}
         classes[item["name"]] = dict(start=starts[i], overrides=overrides, id=i,
-                                     branches=[branch(tree, a, asc_starts, f"class{item['name']}:Class{j}")
+                                     branches=[branch(tree, a, asc_starts, f"class{item['name']}:Class{j}", version == "1.0.0")
                                                for j, a in enumerate(item["ascendancies"], 1)],
                                      strength=item["base_str"], dexterity=item["base_dex"],
                                      intelligence=item["base_int"])
     backgrounds = {key: n["activeEffectImage"] for n in nodes.values()
-                   if n.get("isMastery") and not n.get("unlockConstraint")
+                   if n.get("isMastery") and (not n.get("unlockConstraint") or oracle)
                    for key in n["in"] + n["out"]}
     graph = {}
     for k in allowed:
         n = nodes[k]
-        edges = sorted(int(p) for p in set(n["in"] + n["out"]) & allowed)
+        edges = position_links(nodes, allowed, k, current)
         kind = next((name for key, name in (('isKeystone', 'Keystone'), ('isNotable', 'Notable'),
                                              ('isJewelSocket', 'Socket'), ('classStartIndex', 'ClassStart'))
                      if n.get(key)), 'Normal')
         group = n.get("ascendancyId")
-        edges = [i for i in edges if nodes[str(i)].get("ascendancyId") == group]
         vertex = dict(edges=edges, x=n['x'], y=n['y'], kind=kind, **passive(n))
+        if flags and k in flags:
+            vertex["questFlag"] = flags[k]
         if k in backgrounds:
             vertex["background"] = backgrounds[k]
         if group:
             vertex.update(branch=group, kind=ascendant(n), free=bool(n.get("isFree")),
                           parent=n.get("multipleChoiceParent", 0), locked=bool(n.get("unlockConstraint")))
+        if current and n.get("unlockConstraint") and group != "Duelist1" and not n["unlockConstraint"].get("ascendancy"):
+            vertex["requires"] = n["unlockConstraint"]["nodes"]
+            vertex.pop("locked", None)
         graph[k] = vertex
     return dict(version=version, classes=classes, nodes=graph)
+
+
+def client_flags(nodes, folder):
+    def table(name, width):
+        return Table(checked(name, (folder / name).read_bytes()), width)
+
+    return quest_flags(nodes, table("passiveskills.datc64", 500), table("questflags.datc64", 12))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
     parser.add_argument("--previous", action="store_true", help="Собрать архив дерева GGG 0.5.5")
+    parser.add_argument("--tables", type=Path, help="Папка с PassiveSkills и QuestFlags клиента")
     args = parser.parse_args()
     version = "0.5.5" if args.previous else "1.0.0"
     digest = "b52be9c4f17e4114064255ef1b8c58292e9db0e395d95af235a8d3fef0d44642" if args.previous else SHA256
@@ -253,10 +319,13 @@ def main():
     if hashlib.sha256(source).hexdigest() != digest:
         raise SystemExit(f"Требуется исходный data.json GGG {version} с известной контрольной суммой")
     tree = json.loads(source)
-    data = build(tree, version)
+    if not args.previous and not args.tables:
+        parser.error("Для текущего дерева нужны таблицы клиента --tables")
+    flags = {} if args.previous else client_flags(tree["nodes"], args.tables)
+    data = build(tree, version, flags=flags)
     if not args.previous:
         # Добавляем только новые узлы и соседей, у которых появились новые связи.
-        extended = build(tree, version, oracle=True)["nodes"]
+        extended = build(tree, version, oracle=True, flags=flags)["nodes"]
         changes = {k: v for k, v in extended.items() if data["nodes"].get(k) != v}
         extra = json.dumps(changes, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
         output.with_name("oracle.json.gz").write_bytes(gzip.compress(extra, compresslevel=9, mtime=0))

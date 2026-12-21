@@ -37,12 +37,8 @@ func passiveInventory(m build.Model, r *calculation.Result) {
 	if s["TattooRuneSockets"] > 0 {
 		diagnostic(r, "info", "tree.tattoos", "Показаны дополнительные гнёзда по частям тела. Эффекты рун в этих гнёздах требуют данных о вставках.")
 	}
-	if s["GloryPerKill"] > 0 || s["GloryPerSecond"] > 0 {
-		seconds := configured(m, "rotationSeconds", 10)
-		kills := math.Floor(seconds*configured(m, "trapKillsPerSecond", 0) + 1e-9)
-		raw := kills*s["GloryPerKill"] + math.Floor(seconds*s["GloryPerSecond"])
-		s["GloryGenerated"] = math.Floor(raw * (1 + s["GloryGenerationPct"]/100))
-	}
+	c := clientScenario{m: m, s: s, mods: r.Modifiers, seconds: configured(m, "rotationSeconds", 10)}
+	c.glory()
 }
 
 func prosperoCoins(m build.Model, r *calculation.Result) {

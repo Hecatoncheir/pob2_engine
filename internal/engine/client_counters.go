@@ -18,6 +18,9 @@ type combatCounter struct {
 }
 
 var combatCounters = []combatCounter{
+	{"BlindPerDarkness", "darknessSpentEight", "BlindEffect", modifier.Increase, 30},
+	{"ChaosPerDarkness", "darknessSpentEight", "Damage.chaos", modifier.Increase, 30},
+	{"PenetrationPerGloryUse", "glorySkillsSix", "Penetration.elemental", modifier.Base, 0},
 	{"PerPierce", "pierceCount", "Damage", modifier.Increase, 0},
 	{"CastPerSpell", "spellsEight", "Speed.spell", modifier.Increase, 0},
 	{"StunPerHit", "receivedHits", "StunThreshold", modifier.Increase, 100},
@@ -52,6 +55,7 @@ var combatCounters = []combatCounter{
 	{"SpellPerAttack", "attackTypes", "Damage.spell", modifier.Increase, 0},
 	{"CursePerImpale", "enemyImpales", "CurseEffect", modifier.Increase, 20},
 	{"BleedPerHit", "recentHits", "BleedMagnitude", modifier.Increase, 50},
+	{"HazardDamagePerSecond", "armedSeconds", "Damage", modifier.Increase, 100},
 	{"HazardCritPerSecond", "armedSeconds", "CritBonus", modifier.Base, 100},
 	{"OfferingPerPower", "culledPower", "OfferingEffect", modifier.Increase, 0},
 }
@@ -68,6 +72,9 @@ func applyCounters(m build.Model, r *calculation.Result, e native.Encounter) {
 			continue
 		}
 		n := max(0, configured(m, rule.input, 0))
+		if rule.input == "armedSeconds" {
+			n = math.Floor(n)
+		}
 		if rule.input == "fuseSeconds" {
 			n = math.Floor(mods.Resolve("FragmentDetonationTime", nil).Apply(n, modifier.Exact))
 		}

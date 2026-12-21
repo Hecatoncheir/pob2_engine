@@ -11,7 +11,7 @@ import (
 // Покрытие фиксируем для всего снимка, включая классовые замены.
 // Для новой лиги тест должен показать конкретную строку, требующую разбора.
 func TestClientScan(t *testing.T) {
-	tree, err := official()
+	tree, err := oracleTree()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestClientScan(t *testing.T) {
 			}
 		}
 	})
-	if nodes != 678 || lines != 777 {
+	if nodes != 758 || lines != 872 {
 		t.Fatal(nodes, lines)
 	}
 	for id := range clientRules {

@@ -31,3 +31,32 @@ func TestWarbandRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestWarbandOverview(t *testing.T) {
+	flags := Conditions{}
+	for _, selected := range []int{0, 2349, 40578, 52449} {
+		flags.SelectWarband(WarbandGem(selected))
+		positions, err := flags.Overview("Duelist", 1, []int{635}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		nodes := warbandPositions(positions)
+		checkEdges(t, "Duelist", nodes)
+		if len(nodes) != 25 || len(nodes[635].Edges) != 5 {
+			t.Fatal(selected, len(nodes), nodes[635].Edges)
+		}
+		if selected != 0 && nodes[selected].ID != selected {
+			t.Fatal(selected)
+		}
+	}
+}
+
+func warbandPositions(positions []Position) map[int]Position {
+	nodes := map[int]Position{}
+	for _, p := range positions {
+		if p.Branch == "Duelist1" {
+			nodes[p.ID] = p
+		}
+	}
+	return nodes
+}

@@ -101,7 +101,7 @@ func ListCoverage(q CoverageQuery) (CoveragePage, error) {
 	if err := q.prepare(); err != nil {
 		return page, err
 	}
-	t, err := official()
+	t, err := oracleTree()
 	if err != nil {
 		return page, err
 	}

@@ -145,8 +145,8 @@ func totemConditions(a supportAction, b func(string) float64) {
 	if has("Greatwood") {
 		greatwood(a, b)
 	}
-	if has("SupportedTotemResist") {
-		cap := min(90, 75+b("SupportedTotemCap"))
+	if has("SupportedTotemResist") || has("TotemResistMax") {
+		cap := min(90, 75+b("SupportedTotemCap")+b("TotemResistMax"))
 		raw := a.input("baseTotemResist") + b("SupportedTotemResist")
 		s["TotemMaxElementalResist"] = cap
 		s["TotemEffectiveElementalResist"] = min(raw, cap)

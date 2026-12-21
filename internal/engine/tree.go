@@ -17,13 +17,16 @@ func (c *Calculator) ReadTreeGeometry(ctx context.Context, d *build.Document, _ 
 	if err != nil {
 		return t, err
 	}
-	positions, err := native.Overview(m.Class, m.AscendancyID)
+	connected, detached := c.connected(m)
+	positions, err := treeFlags(m).Overview(m.Class, m.AscendancyID, connected.Nodes, detached)
 	if err != nil {
 		return t, err
 	}
-	_, detached := c.connected(m)
 	for _, p := range positions {
 		node := geometryNode(m, p)
+		if p.ID == 28254 && !p.Preview && !slices.Contains(detached, p.ID) {
+			node.Allocated = true
+		}
 		node.Disconnected = slices.Contains(detached, p.ID)
 		t.Nodes = append(t.Nodes, node)
 		for _, next := range p.Edges {
@@ -77,7 +80,7 @@ func (c *Calculator) ReadTreeNodeTooltip(ctx context.Context, d *build.Document,
 	if err != nil {
 		return nil, err
 	}
-	p, err := native.Inspect(m.Class, m.AscendancyID, int(id))
+	p, err := inspectPosition(m, int(id))
 	if err != nil {
 		return nil, err
 	}
@@ -185,6 +188,12 @@ func (c *Calculator) ResolveTreeEdit(ctx context.Context, d *build.Document, e b
 	n, err := native.Lookup(m.Class, m.AscendancyID, e.NodeID)
 	if err != nil {
 		return change, err
+	}
+	if n.ID == 28254 && e.Action != "refund" {
+		return change, fmt.Errorf("узел открывается автоматически после выбора всех трёх духов")
+	}
+	if questLocked(m, n) && e.Action != "refund" {
+		return change, fmt.Errorf("ветвь узла %d не открыта в условиях персонажа", n.ID)
 	}
 	return c.editPosition(ctx, m, e, class.Start, n)
 }
@@ -294,8 +303,18 @@ func (c *Calculator) changePath(m build.Model, e build.TreeNodeEdit, start int, 
 // Снимаем и ту часть ветви, которая теряет связь с началом дерева.
 func (c *Calculator) reachable(m build.Model, start, remove int) map[int]bool {
 	allowed := eligibleNodes(m)
-	seen := map[int]bool{}
 	delete(allowed, remove)
+	// Условная позиция не может сама открывать путь к своим требованиям.
+	pending := lockedDependencies(allowed)
+	seen := c.reachableSet(m, start, allowed)
+	for unlockNext(allowed, pending, seen) {
+		seen = c.reachableSet(m, start, allowed)
+	}
+	return seen
+}
+
+func (c *Calculator) reachableSet(m build.Model, start int, allowed map[int]bool) map[int]bool {
+	seen := map[int]bool{}
 	// Сначала обходим восхождение. От него зависят третья ветка оружия,
 	// дополнительные пути Оракула и вторая стартовая точка.
 	if asc := c.ascendStart(m); asc != 0 {
@@ -459,4 +478,15 @@ func keepAllocation(result *build.TreeClassChange, m build.Model, key string) {
 	case build.AllocationWeaponSet3:
 		result.WeaponThree = appendID(result.WeaponThree)
 	}
+}
+
+func inspectPosition(m build.Model, id int) (native.Position, error) {
+	p, err := native.Inspect(m.Class, m.AscendancyID, id)
+	if err != nil {
+		return p, err
+	}
+	if (questLocked(m, p) || slices.ContainsFunc(p.Requires, func(id int) bool { return !slices.Contains(m.Nodes, id) })) && !slices.Contains(m.Nodes, p.ID) {
+		return p, fmt.Errorf("ветвь узла %d не открыта в условиях персонажа", id)
+	}
+	return p, nil
 }

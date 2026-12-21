@@ -82,6 +82,17 @@ func (n *Node) clientLine(entry *ClientEffect, source string, flags Conditions, 
 			return n.clientStat(id, amount, line, source, flags, mods)
 		}
 	}
+	// В экспорте Delayed Danger одна строка. В PassiveSkills ей
+	// соответствуют два независимых параметра с разными условиями.
+	if n.ID == "hazards16" && len(stats) == 2 {
+		for _, id := range []string{"hazard_duration_+%", "hazard_damage_+%_per_second_while_armed_up_to_100%"} {
+			amount, ok := stats[id]
+			if !ok || !n.clientStat(id, amount, line, source, flags, mods) {
+				return false
+			}
+		}
+		return true
+	}
 	if n.compoundEffect(stats, source, flags, mods) {
 		for _, key := range []string{"immune_to_chill_if_majority_blue_supports_socketed", "offering_skill_target_cullable_enemies_instead", "ascendancy_bear_companion_life_regeneration_rate_per_minute_%", "maximum_chayulas_teachings"} {
 			if _, ok := stats[key]; ok {

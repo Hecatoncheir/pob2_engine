@@ -55,6 +55,7 @@ func (a *actionSeries) prepareBuff(m build.Model) {
 		a.gated, a.element = true, 3
 		a.required = a.root("active_skill_requires_X_glory")
 		a.glory = min(a.required, max(0, configured(m, "initialGlory", 0)))
+		a.prepareGlory(m)
 		a.perShock = a.root("active_skill_hundred_times_generates_glory_per_shock") / 100
 		a.flat = (a.root("skill_buff_minimum_added_attack_lightning_damage_to_grant") + a.root("skill_buff_maximum_added_attack_lightning_damage_to_grant")) / 2
 	case "intimidate":
@@ -207,15 +208,17 @@ func (a *actionSeries) reportBuff(s map[string]float64, key string) {
 }
 
 func (a *actionSeries) gloryReady(f *fight) float64 {
-	a.gainGlory(a.rate * (f.now - a.lastGain))
-	a.lastGain = f.now
-	if a.glory+timeEpsilon < a.required {
-		if a.rate > 0 {
-			return f.now + (a.required-a.glory)/a.rate
-		}
+	period := math.Floor((f.now + timeEpsilon) / 2)
+	a.gainGlory(a.gloryTick * (period - a.lastGain))
+	a.lastGain = period
+	missing := a.required - a.glory
+	if missing <= timeEpsilon {
+		return f.now
+	}
+	if a.gloryTick <= 0 {
 		return f.seconds
 	}
-	return f.now
+	return min(f.seconds, 2*(period+math.Ceil((missing-timeEpsilon)/a.gloryTick)))
 }
 
 func (a *actionSeries) applyAttack(g *damageGroup, factor float64) {

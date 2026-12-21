@@ -20,6 +20,10 @@ func (t *tree) visibleBranches(c character, key string) []branch {
 
 func (t *tree) inBranch(c character, b branch, id int, alternate bool) Position {
 	selected := c.selected.Portrait == b.Portrait
+	// Выбранное восхождение занимает круг в центре основного дерева.
+	if selected {
+		b.X, b.Y = 0, 0
+	}
 	c.selected = b
 	p := t.position(c, id)
 	p.X = b.X + (p.X-b.CX)*b.Scale
@@ -39,7 +43,11 @@ func (t *tree) inBranch(c character, b branch, id int, alternate bool) Position 
 
 // Overview включает все восхождения независимо от текущего выбора.
 func Overview(name string, asc int) ([]Position, error) {
-	t, err := characterTree(name, asc)
+	return Conditions(nil).Overview(name, asc, nil, nil)
+}
+
+func (flags Conditions) Overview(name string, asc int, connected, detached []int) ([]Position, error) {
+	t, err := allocatedTree(name, asc, connected)
 	if err != nil {
 		return nil, err
 	}
@@ -47,8 +55,12 @@ func Overview(name string, asc int) ([]Position, error) {
 	if err != nil {
 		return nil, err
 	}
+	c.flags, c.allocated = flags, connected
 	out := make([]Position, 0, len(t.Nodes))
 	for _, id := range slices.Sorted(maps.Keys(t.Nodes)) {
+		if !c.unlocked(t.Nodes[id]) && !slices.Contains(detached, id) {
+			continue
+		}
 		key := t.Nodes[id].Branch
 		if key == "" {
 			out = append(out, t.position(c, id))
@@ -58,7 +70,54 @@ func Overview(name string, asc int) ([]Position, error) {
 			out = append(out, t.inBranch(c, b, id, i > 0))
 		}
 	}
-	return out, nil
+	t.trimEdges(out, c, detached)
+	return t.withDetached(out, name, asc, detached), nil
+}
+
+func (t *tree) withDetached(out []Position, name string, asc int, detached []int) []Position {
+	// Без связного пути к 5571 сохранённые позиции Оракула доступны
+	// только для возврата. Связи закрытого дерева не добавляем.
+	for _, id := range detached {
+		if _, ok := t.Nodes[id]; ok {
+			continue
+		}
+		if p, err := Lookup(name, asc, id); err == nil {
+			p.Edges = nil
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func meetsRequirements(v vertex, nodes []int) bool {
+	for _, id := range v.Requires {
+		if !slices.Contains(nodes, id) {
+			return false
+		}
+	}
+	return true
+}
+
+func (c character) unlocked(v vertex) bool {
+	flags := c.flags
+	if !meetsRequirements(v, c.allocated) {
+		return false
+	}
+	if v.Branch == "Duelist1" {
+		return flags.warbandVisible(v)
+	}
+	return v.QuestFlag == "" || flags[v.QuestFlag]
+}
+
+// Для возврата очков оставляем ранее выбранные закрытые узлы. Рёбра
+// фильтруем только в копиях позиций, общий граф всегда неизменяем.
+func (t *tree) trimEdges(positions []Position, c character, saved []int) {
+	for i := range positions {
+		p := &positions[i]
+		p.Edges = slices.DeleteFunc(p.Edges, func(id int) bool {
+			return !c.unlocked(t.Nodes[id%alternateView]) && !slices.Contains(saved, id)
+		})
+	}
 }
 
 // Inspect разрешает просмотр. Изменения по-прежнему проходят через Lookup.
@@ -91,6 +150,10 @@ func HoverRoute(name string, asc int, nodes []int, p Position, blocked map[int]b
 
 // Дополнительная точка отсчёта разрешена только доступным узлом Следопыта.
 func HoverRouteFrom(name string, asc int, nodes []int, p Position, blocked map[int]bool, extra int) (Route, error) {
+	return Conditions(nil).HoverRouteFrom(name, asc, nodes, p, blocked, extra)
+}
+
+func (flags Conditions) HoverRouteFrom(name string, asc int, nodes []int, p Position, blocked map[int]bool, extra int) (Route, error) {
 	t, err := allocatedTree(name, asc, nodes)
 	if err != nil {
 		return Route{}, err
@@ -99,6 +162,7 @@ func HoverRouteFrom(name string, asc int, nodes []int, p Position, blocked map[i
 	if err != nil {
 		return Route{}, err
 	}
+	c.flags = flags
 	if !p.Preview {
 		c.blocked = blocked
 		if extra != 0 && c.selected.ID == "Ranger3" && slices.Contains(nodes, 16433) && (extra == t.Classes["Warrior"].Start || extra == t.Classes["Sorceress"].Start) {

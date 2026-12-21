@@ -143,9 +143,10 @@ func TestClientEventIsolation(t *testing.T) {
 	for key, v := range map[string]float64{"BurningExplosion": 5, "MinionColdResistMax": 5, "MinionColdResist": 85, "MinionLifeAsShield": 15, "ExtraCurse": 1, "Cull": 1, "ManaCleanseIgnite": 1, "BowExtraProjectileChance": 215} {
 		r.Modifiers.Add(key, modifier.Base, v, "test")
 	}
-	r.Modifiers.Add("CurseDelay", modifier.Increase, 20, "test")
-	clientScenarios(m, &r, native.Conditions{"manaFlaskUsed": true, "enemyBurning": true, "bow": true, "projectileSkill": true}, nil)
-	for k, want := range map[string]float64{"ExpectedProjectiles": 3.15, "IncomingIgniteDuration": 0, "FullDPS": 100, "MinionShield": 75, "MinionColdHitTaken": 50, "NearbyFireExplosionDamage": 20, "CurseActivationSeconds": 5, "CullLifeThreshold": 3500} {
+	r.Modifiers.Add("CurseDelay", modifier.Increase, -20, "test")
+	r.Modifiers.Add("HexMaster", modifier.Base, 1, "test")
+	clientScenarios(m, &r, native.Conditions{"manaFlaskUsed": true, "enemyBurning": true, "bow": true, "projectileSkill": true, "attackSkill": true}, nil)
+	for k, want := range map[string]float64{"ExpectedProjectiles": 3.15, "IncomingIgniteDuration": 0, "FullDPS": 100, "MinionShield": 75, "MinionColdHitTaken": 50, "NearbyFireExplosionDamage": 20, "CurseActivationSeconds": 4.8, "CullLifeThreshold": 3500} {
 		if v, ok := r.Stats[k]; !ok || math.Abs(v-want) > 1e-8 {
 			t.Errorf("%s — %g, ожидалось %g", k, v, want)
 		}
@@ -215,7 +216,7 @@ func TestClientObservedSeries(t *testing.T) {
 	summon := &damageGroup{index: 3, minion: true, rate: 1, damage: native.SkillDamage{Stats: map[string]float64{"MinionCount": 2, "MinionAttackRate": 2}}}
 	groups := []*damageGroup{attack, spell, summon}
 	clientScenarios(m, &r, native.Conditions{}, groups)
-	for k, want := range map[string]float64{"ManaArchonTriggers": 2, "ComboAfterSeries": 2, "ArcaneSurgeProbability": 1 - .5*math.Pow(.875, 4), "MinionWitheredStacks": 1.6} {
+	for k, want := range map[string]float64{"ManaArchonTriggers": 1, "ManaArchonThresholds": 2, "ComboAfterSeries": 2, "ArcaneSurgeProbability": 1 - .5*math.Pow(.875, 4), "MinionWitheredStacks": 1.6} {
 		if v, ok := r.Stats[k]; !ok || math.Abs(v-want) > 1e-8 {
 			t.Errorf("%s — %g, ожидалось %g", k, v, want)
 		}
@@ -256,5 +257,16 @@ func TestClientGrenadeWeaponAndCharges(t *testing.T) {
 	m.Groups[0] = boltGroup(explosiveID)
 	if modelResult(t, w, m).Stats["WeaponPhysicalMax"] != 0 {
 		t.Fatal("Исключение перенесено на другое умение")
+	}
+}
+
+func TestDelayedDangerDamage(t *testing.T) {
+	for seconds, want := range map[float64]float64{0: 0, .9: 0, 1: 25, 2.9: 50, 4: 100, 7: 100} {
+		r := calculation.Result{}
+		r.Modifiers.Add("HazardDamagePerSecond", modifier.Base, 25, "tree.45329")
+		applyCounters(combatTestModel(map[string]float64{"armedSeconds": seconds}), &r, native.Encounter{})
+		if got := r.Modifiers.Resolve("Damage", nil).Increased; got != want {
+			t.Fatal(seconds, got, want)
+		}
 	}
 }

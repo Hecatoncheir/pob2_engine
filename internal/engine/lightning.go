@@ -115,7 +115,8 @@ func finalSkillCosts(r *calculation.Result) {
 
 func applyArcaneEffect(mods modifier.List) {
 	pct := mods.Resolve("ArcaneSurgeEffect", nil).Increased
-	if pct == 0 {
+	life := mods.Resolve("SurgeLifeInstead", nil).Known
+	if pct == 0 && !life {
 		return
 	}
 	sources := map[string]bool{}
@@ -127,6 +128,9 @@ func applyArcaneEffect(mods modifier.List) {
 	for i, mod := range mods {
 		if sources[mod.Source] && (mod.Stat == "Speed.spell" || mod.Stat == "ManaRegenRate") {
 			mods[i].Value *= 1 + pct/100
+			if life && mod.Stat == "ManaRegenRate" {
+				mods[i].Stat = "LifeRegenRate"
+			}
 		}
 	}
 }

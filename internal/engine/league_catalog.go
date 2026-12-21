@@ -20,7 +20,10 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "106"
+const formulaVersion = "109"
+
+// До редакции 107 в дерево не входили условия открытия из QuestFlags.
+const treeBeforeQuests = "60008adfb24da1fbf931c0a4867f7e6aa1055ddafa6dbbdab0f31ddb7a82d365"
 
 const gemFormat = 2
 
@@ -65,7 +68,11 @@ func actionRevision(number, attributes string) string {
 		data = "5f69588e56bb6644b29b20605174c92f1f84539c92d18e16f5c0c91f7396bde4"
 	}
 	edition, _ := strconv.Atoi(number)
-	hashes := []string{attributes, clientmeta.UtilitySHA256(), native.OracleDigest(), data}
+	oracle := native.OracleDigest()
+	if edition <= 107 {
+		oracle = "2d4b91fd8dfc0ffc27d3e2366144a23937be4e2b6ac969fd6d974aabbe5c3f62"
+	}
+	hashes := []string{attributes, clientmeta.UtilitySHA256(), oracle, data}
 	hashes = append(hashes, gemDigests(edition)...)
 	if edition >= 82 {
 		hashes = append(hashes, ragingDigest(edition))
@@ -132,46 +139,59 @@ func companionDigest(edition int) string {
 }
 
 func revisionForMeta(number, meta string) string {
-	return league.Hash([]string{number, native.TreeDigest(), clientHash, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
+	tree := treeBeforeQuests
+	catalog := catalogThrough107
+	if n, _ := strconv.Atoi(number); n >= 108 {
+		catalog = clientHash
+	} else if meta == clientmeta.SHA256() {
+		meta = "3116d5ebcb6fa8ae86a66fdac55af4ad6e249cf09502d9769d1006b480493fc3"
+	}
+	if number == "107" {
+		tree = "bb269e937767f9a3fcf8cd99d3405bafe6cf6f7cab78bb3e057ab7a66c185e14"
+	}
+	if n, _ := strconv.Atoi(number); n >= 108 {
+		tree = native.TreeDigest()
+	}
+	return league.Hash([]string{number, tree, catalog, meta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), clientmeta.ActionSHA256()})
 }
 
 // Пересчёт предыдущих формул этого же снимка разрешён только при полном
 // совпадении дерева, каталога и исходных таблиц. XML при чтении не меняется.
 var sameInputsV8 = sync.OnceValue(func() string {
-	return league.Hash([]string{"8", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256()})
+	return league.Hash([]string{"8", treeBeforeQuests, catalogThrough107, previousMeta, resource.SHA256(), resistance.SHA256()})
 })
 
 var sameInputsV9 = sync.OnceValue(func() string {
-	return league.Hash([]string{"9", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256()})
+	return league.Hash([]string{"9", treeBeforeQuests, catalogThrough107, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256()})
 })
 
 // В предварительной редакции 10 ещё не было числовых рядов для оценки порогов.
 var sameInputsV10 = sync.OnceValue(func() string {
-	return league.Hash([]string{"10", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), "ce63530ffdebf81394682ef92a597df88a5a327bd6e8dc42015add699b195ee0"})
+	return league.Hash([]string{"10", treeBeforeQuests, catalogThrough107, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), "ce63530ffdebf81394682ef92a597df88a5a327bd6e8dc42015add699b195ee0"})
 })
 
 var sameInputsV11 = sync.OnceValue(func() string {
-	return league.Hash([]string{"11", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256()})
+	return league.Hash([]string{"11", treeBeforeQuests, catalogThrough107, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256()})
 })
 
 var sameInputsV12 = sync.OnceValue(func() string {
-	return league.Hash([]string{"12", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "06813f2ec76475627664dc099449e004c0e5823391da9a615bac1ee5f5ab0a5c"})
+	return league.Hash([]string{"12", treeBeforeQuests, catalogThrough107, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "06813f2ec76475627664dc099449e004c0e5823391da9a615bac1ee5f5ab0a5c"})
 })
 
 var sameInputsV13 = sync.OnceValue(func() string {
-	return league.Hash([]string{"13", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "25b5f7eb382fe727154bdc932c76b471838c403b8e0d65299ab017c7dd9e35d9"})
+	return league.Hash([]string{"13", treeBeforeQuests, catalogThrough107, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "25b5f7eb382fe727154bdc932c76b471838c403b8e0d65299ab017c7dd9e35d9"})
 })
 
 var sameInputsV14 = sync.OnceValue(func() string {
-	return league.Hash([]string{"14", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "822aa515cba458eb3e6e9f74054e1362f0620e3b3fdd28b1d7db3e022519e546"})
+	return league.Hash([]string{"14", treeBeforeQuests, catalogThrough107, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "822aa515cba458eb3e6e9f74054e1362f0620e3b3fdd28b1d7db3e022519e546"})
 })
 
 var sameInputsV15 = sync.OnceValue(func() string {
-	return league.Hash([]string{"15", native.TreeDigest(), clientHash, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "337d465df59da0f142391636e267646bbe9427c26ad2e09f11cbed57da082ae2"})
+	return league.Hash([]string{"15", treeBeforeQuests, catalogThrough107, previousMeta, resource.SHA256(), resistance.SHA256(), clientmeta.LightningSHA256(), clientmeta.EncounterSHA256(), "337d465df59da0f142391636e267646bbe9427c26ad2e09f11cbed57da082ae2"})
 })
 
 func sameSource(rev string) bool {
-	if clientmeta.SHA256() != "3116d5ebcb6fa8ae86a66fdac55af4ad6e249cf09502d9769d1006b480493fc3" {
+	if clientmeta.SHA256() != "ad1ef8d129f8276b1929fae84231451446f7549097583109e648c002c5134017" {
 		return false
 	}
 	for _, number := range []string{"30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44"} {

@@ -56,7 +56,10 @@ func (p *passiveFight) windows(m build.Model, mods modifier.List) {
 		w.spent = min(w.manaThreshold, configured(m, "manaSpentTowardArchon", 0))
 	}
 	if has("shieldRechargeStarted") && base("RechargeArchon") > 0 {
-		p.gainArchon(0)
+		p.stats["ArchonFromRecharge"] = 0
+		if p.gainArchon(0) {
+			p.stats["ArchonFromRecharge"] = 1
+		}
 	}
 }
 
@@ -65,21 +68,22 @@ func (w *combatWindows) enableArchon(mods modifier.List, active bool) {
 		return
 	}
 	w.archonDuration = 10
-	w.recovery = 20 / max(.01, mods.Resolve("ArchonRecoverySpeed", nil).Apply(1, modifier.Exact))
+	w.recovery = 20 / max(.01, mods.Resolve("ArchonRecoveryRate", nil).Apply(1, modifier.Exact))
 	w.archonDamage = mods.Resolve("ArchonEffect", nil).Apply(.25, modifier.Exact)
 	if active {
 		w.ready = w.archonDuration + w.recovery
 	}
 }
 
-func (p *passiveFight) gainArchon(at float64) {
+func (p *passiveFight) gainArchon(at float64) bool {
 	w := &p.effects
 	if at < w.ready || w.archonDuration == 0 {
-		return
+		return false
 	}
 	w.elementUntil = at + w.archonDuration
 	w.ready = w.elementUntil + w.recovery
 	p.stats["ElementalArchonActivations"]++
+	return true
 }
 
 func (p *passiveFight) action(g *damageGroup, at, mana float64) {
@@ -88,7 +92,9 @@ func (p *passiveFight) action(g *damageGroup, at, mana float64) {
 		w.spent += mana
 		if w.spent >= w.manaThreshold {
 			w.spent = math.Mod(w.spent, w.manaThreshold)
-			p.gainArchon(at)
+			if p.gainArchon(at) {
+				p.stats["ArchonFromMana"]++
+			}
 		}
 	}
 	if w.elementUntil > at && !g.automatic && clientmeta.HasTag(g.id, "Attack") {

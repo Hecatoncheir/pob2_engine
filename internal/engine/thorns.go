@@ -20,6 +20,7 @@ type thornHit struct {
 
 func (c clientScenario) thornDamage() *thornHit {
 	base := c.input("baseThorns") + c.base("BodyBaseArmour")*c.chance("BodyArmourThorns")
+	base += c.s["Life"] * c.chance("ThornsPerLife")
 	if base <= 0 && !hasThornRange(c.mods) {
 		return nil
 	}

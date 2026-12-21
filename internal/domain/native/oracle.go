@@ -32,6 +32,7 @@ var oracleTree = sync.OnceValues(func() (*tree, error) {
 	}
 	t := *base
 	t.Nodes = maps.Clone(base.Nodes)
+	normalizeVertices(delta)
 	maps.Copy(t.Nodes, delta)
 	return &t, nil
 })

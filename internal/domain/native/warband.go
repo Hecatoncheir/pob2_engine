@@ -1,6 +1,9 @@
 package native
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // У ветвей отрядов по четыре настоящих узла на месте общих заглушек.
 // Все выделенные варианты должны принадлежать одному умению из узла 635.
@@ -28,4 +31,24 @@ func WarbandGem(id int) string {
 		return ""
 	}
 	return warbandGem(t.Nodes[id])
+}
+
+// WarbandSkills перечисляет умения в порядке вариантов GGG.
+func WarbandSkills() []string { return slices.Clone(warbandGems) }
+
+// В мастерской доступны только узлы выбранного умения. В автономном
+// поиске без групп умений сохраняется возможность сравнить отряды.
+func (flags Conditions) SelectWarband(selected string) {
+	for _, gem := range warbandGems {
+		flags[gem] = gem == selected
+	}
+	flags["warbandSelected"] = selected != ""
+}
+
+func (flags Conditions) warbandVisible(v vertex) bool {
+	if v.Locked {
+		return !flags["warbandSelected"]
+	}
+	enabled, known := flags[warbandGem(v)]
+	return !known || enabled
 }

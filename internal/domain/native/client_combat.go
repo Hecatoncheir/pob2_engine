@@ -43,6 +43,10 @@ func (rule compoundRule) matches(stats map[string]int) bool {
 
 var compoundRules = []compoundRule{
 	{
+		{"attack_minimum_added_lightning_damage", "AddedMin.lightning", "", 1},
+		{"attack_maximum_added_lightning_damage", "AddedMax.lightning", "", 1},
+	},
+	{
 		{"immune_to_chill_if_majority_blue_supports_socketed", "ChillImmune", "majorityBlue", 1},
 		{"immune_to_ignite_if_majority_red_supports_socketed", "IgniteImmune", "majorityRed", 1},
 		{"immune_to_shock_if_majority_green_supports_socketed", "ShockImmune", "majorityGreen", 1},

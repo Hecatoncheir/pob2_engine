@@ -328,6 +328,19 @@ var encounterFields = []encounterField{
 	{"lightningHit", "Урон удара молнией до защиты", "float"},
 	{"chaosHit", "Урон удара хаосом до защиты", "float"},
 	{"unblockable", "Удар нельзя заблокировать", "check"},
+	{"allyBaseCasts", "Сотворений в секунду у союзника до усиления", "float"},
+	{"baseArchonRecovery", "Исходное время восстановления архонта, с", "float"},
+	{"rageLossDelay", "Исходная задержка потери ярости, с", "float"},
+	{"bleedOnSelfDps", "Входящий урон кровотечения в секунду", "float"},
+	{"nonDamagingOnSelf", "Исходная величина входящего неповреждающего состояния, %", "float"},
+	{"stealthShieldDelay", "Оставшаяся задержка перезарядки щита при входе в скрытность, с", "float"},
+	{"minionElementalHit", "Стихийный урон удара приспешника до усилений", "float"},
+	{"manaFlaskCharges", "Зарядов флакона маны перед восстановлением", "float"},
+	{"lowManaAtFlask", "Мало маны при использовании флакона маны", "check"},
+	{"bothChampions", "Одновременно получены оба усиления чемпионов", "check"},
+	{"shocked", "Персонаж под действием шока", "check"},
+	{"darknessSpentEight", "Потрачено мрака за последние 8 секунд", "integer"},
+	{"glorySkillsSix", "Применений умений со славой за последние 6 секунд", "integer"},
 	{"frozen", "Персонаж заморожен", "check"},
 	{"stunned", "Персонаж оглушён", "check"},
 	{"ignited", "Персонаж подожжён", "check"},
@@ -442,6 +455,8 @@ var encounterFields = []encounterField{
 	{"heavyStunned", "Персонаж тяжело оглушён", "check"},
 	{"farProjectiles", "Специализация снарядов — усиление вдали (выкл. — вблизи)", "check"},
 	{"deflectInStealth", "В тени — отклонять все удары (выкл. — сохранять скрытность при отклонении)", "check"},
+	{chayulaQuest, "Служитель Чаюлы — открыта ветвь «Архонт Чаюлы»", "check"},
+	{ritualistQuest, "Ритуалист — открыта ветвь «Служение Хозяину»", "check"},
 	{"warriorStart", "Следопыт — старт воина (выкл. — чародейки)", "check"},
 	{"prosperoCoins", "Экипировано монет Просперо", "integer"},
 	{"uniqueBossKills", "Убито уникальных боссов", "integer"},
@@ -542,7 +557,7 @@ func setEncounterNumber(e *native.Encounter, field encounterField, n float64) bo
 }
 
 func (c *Calculator) encounter(m build.Model, r *calculation.Result) (native.Encounter, bool) {
-	e := native.Encounter{Conditions: native.Conditions{}}
+	e := native.Encounter{Conditions: treeFlags(m)}
 	valid := readEncounterFields(m, r, &e)
 	if manual := r.Modifiers.Resolve("HitChance", nil); manual.Known {
 		e.HitChance = &manual.Base

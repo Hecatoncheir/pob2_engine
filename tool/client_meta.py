@@ -10,7 +10,7 @@ from client_resources import gem_links, read
 from client_combat import rotation_data, ailment_rules, offence_data, attack_levels, support_rules, ongoing_effects
 
 OUTPUT = ROOT.parent / "internal/domain/clientmeta/client.json"
-CATALOG = "1be08b9d766b89b5a65bc0fa9c3c6ee7dc9b5a535347264d621562d20e4ab0cf"
+CATALOG = "e9e67d58104c08530f6c5e7fb737e8a1ebbe40d6f17bff48d1ff5d451ebde1a2"
 
 
 def shield_chances(table, base):

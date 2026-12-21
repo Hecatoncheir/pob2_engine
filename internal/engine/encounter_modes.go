@@ -85,6 +85,10 @@ func targetConditions(m build.Model, flags native.Conditions) {
 func initialConditions(m build.Model, flags native.Conditions) {
 	targetConditions(m, flags)
 	recentConditions(m, flags)
+	// В старых сборках это событие записано двумя разными ключами.
+	if flags["lifeFlaskUsed"] || flags["usedLifeLastEight"] {
+		flags["lifeFlaskUsed"], flags["usedLifeLastEight"] = true, true
+	}
 	if flags["lifeFlaskUsed"] || flags["manaFlaskUsed"] {
 		flags["flaskUsed"] = true
 	}
@@ -129,7 +133,7 @@ func openingConditions(m build.Model, flags native.Conditions) {
 		return
 	}
 	for _, key := range []string{"stunnedEnemyRecently", "twoHandStunRecently", "triggeredRecently", "animalRecently", "bleedConsumedRecently", "powerSpentLastEight",
-		"humanRecently", "enemyStunned", "enemyMaimed", "leftPresence", "powerGainedRecently", "lifeFlaskUsed", "flaskUsed", "corpseConsumedRecently", "chilledRecently", "ignitedRecently", "enemyUndead", "enemyHindered", "parrying", "inStealth", "stealthBrokenRecently", "enemyHighAlert", "enemyLowLife", "shapeshifted", "impaleLastEight", "damagingAilmentLastEight", "powerSpentRecently", "frenzySpent", "minionDiedRecently", "manaFlaskUsed", "allyNearby",
+		"humanRecently", "enemyStunned", "enemyMaimed", "leftPresence", "powerGainedRecently", "lifeFlaskUsed", "usedLifeLastEight", "flaskUsed", "corpseConsumedRecently", "chilledRecently", "ignitedRecently", "enemyUndead", "enemyHindered", "parrying", "inStealth", "stealthBrokenRecently", "enemyHighAlert", "enemyLowLife", "shapeshifted", "impaleLastEight", "damagingAilmentLastEight", "powerSpentRecently", "frenzySpent", "minionDiedRecently", "manaFlaskUsed", "allyNearby",
 		"shieldRechargeStarted", "lowLife", "notFullLife", "stunnedRecently", "killedRecently", "pinnedRecently", "meleeHitLastEight", "projectileHitLastEight", "enemyHeavyStunned"} {
 		if _, ok := flags[key]; !ok {
 			flags[key] = false

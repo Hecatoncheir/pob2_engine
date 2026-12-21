@@ -141,3 +141,14 @@ func TestChoosingProximity(t *testing.T) {
 		}
 	}
 }
+
+func TestOracleOverview(t *testing.T) {
+	before, err := Overview("Druid", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, err := Conditions{}.Overview("Druid", 1, []int{UnseenPath}, nil)
+	if err != nil || len(after)-len(before) != 176 {
+		t.Fatal(len(before), len(after), err)
+	}
+}

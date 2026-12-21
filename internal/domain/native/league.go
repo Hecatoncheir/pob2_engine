@@ -67,6 +67,12 @@ func (t *tree) entry(k int, n vertex) league.Entry {
 	}
 	slices.Sort(links)
 	effects := league.Hash([]any{n.Stats, n.Lines, n.Unknown, n.Free, n.Locked, t.Nodes[n.Parent].ID})
+	if n.QuestFlag != "" {
+		effects = league.Hash([]string{effects, n.QuestFlag})
+	}
+	if len(n.Requires) > 0 {
+		effects = league.Hash([]any{effects, n.Requires})
+	}
 	return league.Entry{Index: k, Name: n.Name, Description: n.Lines, Kind: n.Kind + "/" + n.Branch, Effects: effects, Links: league.Hash(links), Details: []string{"Связи — " + strings.Join(links, ", ")}}
 }
 

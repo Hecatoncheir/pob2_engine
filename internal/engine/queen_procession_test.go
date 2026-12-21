@@ -11,6 +11,8 @@ func TestQueenProcessionPulseCapacityDependsOnSprintAndReach(t *testing.T) {
 	const id = "Metadata/Items/Gem/SkillGemAscendancyQueensProcession"
 	w.Gems = append(w.Gems, gem{ID: id, Name: "Queen's Procession"})
 	m.Class, m.Ascendancy = "Huntress", "Ritualist"
+	m.ClassID, m.AscendancyID = 8, 3
+	m.Config[ritualistQuest] = build.ConfigValue{Value: "true"}
 	m.Nodes = []int{50459, 22661, 30233, 30100, 38813}
 	m.Groups[0].Gems = []build.Gem{{ID: id, Level: 10, Enabled: true}}
 	m.Config["campaignSpirit"] = build.ConfigValue{Value: "100"}

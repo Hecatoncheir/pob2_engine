@@ -4,7 +4,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
-
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"math"
 )
 
@@ -21,17 +21,27 @@ type darknessState struct {
 	nightmare                                                      *actionSeries
 	pool                                                           poolBudget
 	stealth, enabled                                               bool
+	passiveRegen                                                   float64
 	critUntil, regen, bonus, guard, duration, decayFrom, decayRate float64
 	crit                                                           remainder
 	eclipseWindow
 	engulf engulfState
 }
 
+func darknessLimit(mods modifier.List) float64 {
+	return max(0, 30+mods.Resolve("MaxDarkness", nil).Base)
+}
+
+func (v *darknessState) regenerated(from, to float64) float64 {
+	return v.passiveRegen*max(0, to-from) + v.regen*max(0, min(to, v.critUntil)-from)
+}
+
 func (p *rotationPlan) prepareNight(m build.Model, r *calculation.Result) {
 	f, s := p.fight, r.Stats
 	v := &f.gems.night
 	v.stealth = m.Config["inStealth"].Value == "true"
-	v.pool.cap = 30 + r.Modifiers.Resolve("MaxDarkness", nil).Base
+	v.pool.cap = darknessLimit(r.Modifiers)
+	v.passiveRegen = r.Modifiers.Resolve("DarknessRegen", nil).Base
 	v.pool.current = min(v.pool.cap, configured(m, "initialDarkness", configured(m, "baseDarkness", 0)))
 	v.regen = s["DarknessCritRegen"]
 	v.guard, v.duration = s["GuardPerDarkness"], s["DarknessGuardSeconds"]
@@ -42,7 +52,7 @@ func (p *rotationPlan) prepareNight(m build.Model, r *calculation.Result) {
 	if m.Config["critRecently"].Value == "true" {
 		v.critUntil = 4
 	}
-	v.enabled = v.stealth || v.pool.current > 0 || v.regen > 0 || v.guard > 0 || v.engulf.trigger != nil
+	v.enabled = v.stealth || v.pool.current > 0 || v.regen+v.passiveRegen > 0 || v.guard > 0 || v.engulf.trigger != nil
 	for _, g := range p.groups {
 		v.register(m, r, g)
 	}
@@ -51,7 +61,7 @@ func (p *rotationPlan) prepareNight(m build.Model, r *calculation.Result) {
 	}
 	s["MaxDarkness"] = v.pool.cap
 	s["InitialDarkness"] = v.pool.current
-	if f.seconds > 30 && v.decayRate == 0 {
+	if f.seconds > 30 && v.decayRate == 0 && v.passiveRegen == 0 {
 		missing(r, "darknessDecayPerSecond", "После 30 секунд без получения мрака требуется его скорость потери. Укажите её для долгого боя.")
 	}
 	if v.pool.current > 0 && f.rage.current > 0 {

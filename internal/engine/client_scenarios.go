@@ -33,6 +33,7 @@ func clientScenarios(m build.Model, r *calculation.Result, flags native.Conditio
 		return
 	}
 	c.observe(groups)
+	c.hiddenPassives()
 	c.defence()
 	c.ailments()
 	c.timeOfNeed()
@@ -134,6 +135,9 @@ func (c clientScenario) ailments() {
 		cleansed := c.flags["manaFlaskUsed"] && c.has("ManaCleanse"+name) || c.flags["lifeFlaskUsed"] && c.has("LifeCleanse"+name)
 		cleansed = cleansed || name == "Ignite" && (c.flags["warcrySkill"] || c.flags["hasWarcrySource"]) && c.has("WarcryCleanseIgnite") || damaging && c.flags["usingBanner"] && c.has("BannerCleanse")
 		key := "Incoming" + name + "Duration"
+		if name == "Poison" && c.flags["lifeFlaskUsed"] && c.has("FlaskRemovePoison") {
+			cleansed = true
+		}
 		if immune || cleansed {
 			c.s[key] = 0
 			if name == "Exposure" {
@@ -151,9 +155,13 @@ func (c clientScenario) ailments() {
 		c.s["ExpectedLightStuns"] = c.input("incomingHits") * (1 - c.chance("StunAvoidance"))
 	}
 	if c.input("selfCurses") > 0 {
-		c.s["RemainingCurses"] = max(0, c.input("selfCurses")-math.Floor(c.input("baseChannelSeconds")/2)*c.base("ChannelCleanse"))
+		removed := math.Floor(c.input("baseChannelSeconds")/2) * c.base("ChannelCleanse")
+		if c.flags["manaFlaskUsed"] && c.has("ManaCleanseCurse") {
+			removed++
+		}
+		c.s["RemainingCurses"] = max(0, c.input("selfCurses")-removed)
 	}
-	if c.has("ReflectIgnite") && !c.has("IgniteImmune") {
+	if c.has("ReflectIgnite") && !c.has("IgniteImmune") && !(c.has("SingleDamagingAilment") && c.flags["hasDamagingAilment"]) {
 		c.s["SelfIgniteSeconds"] = c.apply("IncomingIgniteDuration", c.s["IgniteDuration"])
 	}
 	if c.has("ReflectBlind") && c.flags["enemyBlinded"] && !c.has("BlindImmune") {
@@ -164,11 +172,13 @@ func (c clientScenario) ailments() {
 func (c clientScenario) attack() {
 	s := c.s
 	if c.input("baseCurseDelay") > 0 || c.has("ExtraCurse") || c.has("CurseDelay") {
-		s["CurseActivationSeconds"] = c.input("baseCurseDelay") * (1 + c.base("ExtraCurse")) / max(.01, c.apply("CurseDelay", 1))
+		s["CurseActivationSeconds"] = curseDelay(c.mods, c.input("baseCurseDelay"))
 		s["CurseLimit"] = configured(c.m, "baseLimit", 1) + c.base("ExtraCurse")
 	}
 	if c.has("PermanentPinnedCurse") {
-		s["CurseActiveSeconds"] = max(c.seconds, c.input("baseCurseDuration"))
+		pin := max(0, configured(c.m, "pinSeconds", c.seconds))
+		delay := s["CurseActivationSeconds"]
+		s["CurseActiveSeconds"] = max(max(0, pin-delay), c.input("baseCurseDuration"))
 	}
 	c.scale("CurseEffect", "baseCurseMagnitude", "CurseMagnitude")
 	c.scale("DazeDuration", "baseDazeSeconds", "DazeSeconds")
@@ -215,14 +225,7 @@ func (c clientScenario) attack() {
 	if c.flags["sword"] {
 		c.scale("SwordStrikeRange", "baseMeleeRange", "StrikeRangeMetres")
 	}
-	if c.has("StunCull") && c.flags["triggeredStun"] || c.has("Cull") || c.has("CullThreshold") || c.has("OfferingCull") {
-		// Величина для выбранной редкости задаётся в параметрах цели.
-		pct := c.apply("CullThreshold", c.rarityThreshold())
-		s["CullLifeThreshold"] = c.input("enemyMaxLife") * min(100, pct) / 100
-		if c.has("OfferingCull") && c.m.Config["enemyCurrentLife"].Value != "" && c.input("enemyCurrentLife") <= s["CullLifeThreshold"] {
-			s["OfferingConsumedLife"] = c.input("enemyCurrentLife")
-		}
-	}
+	c.culling()
 	if c.has("Decimating") && c.flags["openingBlow"] {
 		life := configured(c.m, "enemyCurrentLife", c.input("enemyMaxLife"))
 		s["OpeningLifeRemovedMin"] = life * .05
@@ -244,7 +247,7 @@ func (c clientScenario) projectiles() {
 	if c.flags["projectileSkill"] {
 		count := configured(c.m, "baseProjectileCount", 1) + c.base("AdditionalProjectiles")
 		chance := c.base("ExtraProjectileChance")
-		if c.flags["bow"] {
+		if (c.flags["bow"] || c.flags["bowSkill"]) && c.flags["attackSkill"] {
 			chance += c.base("BowExtraProjectileChance")
 			s["ArrowPierces"] = c.input("pierceCount") + c.base("ArrowPierce")
 		}
@@ -252,13 +255,13 @@ func (c clientScenario) projectiles() {
 			count += c.base("FragmentProjectiles")
 		}
 		count += chance/100 + 2*c.chance("MovingPair")
-		if c.flags["dagger"] {
+		if c.flags["dagger"] && c.flags["attackSkill"] {
 			count *= 1 + c.chance("DoubleDaggerProjectileChance")
 		}
 		if c.m.Config["baseProjectileCount"].Value != "" || chance > 0 || c.has("MovingPair") || c.has("FragmentProjectiles") || c.has("DoubleDaggerProjectileChance") {
 			s["ExpectedProjectiles"] = count
 		}
-		if c.has("ForkAdditionalChance") || c.flags["forkingProjectile"] {
+		if c.flags["forkingProjectile"] {
 			s["ExpectedForkProjectiles"] = 2 + c.chance("ForkAdditionalChance")
 		}
 		if c.has("PierceBroken") {
@@ -289,7 +292,7 @@ func (c clientScenario) projectiles() {
 		s["ExpectedBranches"] = branches * count
 	}
 	if c.has("JaggedRadius") {
-		s["JaggedGroundArea"] = math.Pi * math.Pow(c.base("JaggedRadius"), 2)
+		s["JaggedGroundArea"] = math.Pi * math.Pow(c.base("JaggedRadius"), 2) * c.apply("GroundArea", 1)
 	}
 	if c.input("groundRadius") > 0 || c.has("GroundArea") {
 		s["GroundRadius"] = c.input("groundRadius") * math.Sqrt(c.apply("GroundArea", 1))
@@ -355,7 +358,7 @@ func (c clientScenario) objects() {
 	if c.has("TotemInvulnerable") && c.input("totemAge") < 4 && c.input("initialTotemLife") > 0 {
 		s["TotemLifeAfterHit"] = max(1, c.input("initialTotemLife")-c.input("minionHitSize"))
 	}
-	if c.has("TotemOnslaughtDelay") {
+	if c.has("TotemOnslaughtDelay") && (c.flags["hasTotem"] || c.input("summonedTotems") > 0) {
 		s["TotemOnslaughtSeconds"] = max(0, c.seconds-max(0, c.base("TotemOnslaughtDelay")-c.input("totemAge")))
 	}
 	c.scale("TotemStunBuildup", "stunGain", "TotemStunPerHit")
@@ -398,7 +401,7 @@ func (c clientScenario) summons() {
 	for _, element := range []string{"Fire", "Lightning", "Cold"} {
 		key := "Minion" + element + "Resist"
 		if hit > 0 || c.has(key) || c.has(key+"Max") {
-			raw := c.input("minionBaseResist") + c.base(key)
+			raw := configured(c.m, "minionBaseResist", 0) + c.base(key)
 			resist := min(90, 75+c.base(key+"Max"), raw)
 			s["Minion"+element+"HitTaken"] = hit * (1 - resist/100)
 			s[key+"Effective"] = resist
@@ -468,14 +471,14 @@ func (c clientScenario) summons() {
 
 func (c clientScenario) buffs() {
 	s := c.s
-	if c.flags["usingBanner"] || c.has("BannerAuraMagnitude") || c.has("SelfAura") {
+	if c.flags["usingBanner"] {
 		s["PlayerBannerBonus"] = c.apply("BannerAuraMagnitude", c.input("baseBannerMagnitude"))
 		s["AllyBannerBonus"] = s["PlayerBannerBonus"]
 		if c.has("SelfAura") {
 			s["AllyBannerBonus"] = 0
 		}
 	}
-	if c.flags["usingBanner"] || c.has("BannerLingerSeconds") {
+	if c.flags["usingBanner"] {
 		s["BannerBuffSeconds"] = min(c.seconds, c.input("baseBannerDuration")+c.base("BannerLingerSeconds"))
 	}
 	if c.has("AlternateSlam") {
@@ -498,15 +501,7 @@ func (c clientScenario) buffs() {
 	if c.has("CommandArchonChance") {
 		s["ArchonProbability"] = 1 - math.Pow(1-c.chance("CommandArchonChance"), c.input("baseCommands"))
 	}
-	if c.has("ManaArchon") && s["Mana"] > 0 {
-		s["ManaArchonTriggers"] = s["ElementalArchonActivations"]
-		if c.m.Config["baseSpentMana"].Value != "" || len(c.observed) > 0 && c.s["RotationSeconds"] == 0 {
-			s["ManaArchonTriggers"] = math.Floor(c.input("baseSpentMana") / s["Mana"])
-		}
-	}
-	if c.has("RechargeArchon") && c.flags["shieldRechargeStarted"] {
-		s["RechargeArchonTriggers"] = s["ElementalArchonActivations"]
-	}
+	c.archonTriggers()
 	if c.has("ShrineSeconds") && c.flags["honourbound"] {
 		s["ShrineActiveSeconds"] = min(c.seconds, c.base("ShrineSeconds"))
 	}
@@ -581,8 +576,9 @@ func (c clientScenario) sustain() {
 	if c.has("CollectOnBreak") && c.flags["stealthBrokenRecently"] {
 		s["RemnantsCollected"] = c.input("remnantsNearby")
 	}
-	if c.input("baseDarkness") > 0 || c.has("DarknessRegen") {
-		s["DarknessAfterRegen"] = c.input("baseDarkness") + c.seconds*c.base("DarknessRegen")
+	if c.input("baseDarkness") > 0 || c.input("initialDarkness") > 0 || c.has("DarknessRegen") {
+		start := configured(c.m, "initialDarkness", c.input("baseDarkness"))
+		s["DarknessAfterRegen"] = min(darknessLimit(c.mods), start+c.seconds*c.base("DarknessRegen"))
 	}
 	if c.has("DarkguardPerRemnant") {
 		s["ShadowcloakGain"] = c.base("DarkguardPerRemnant") * c.input("remnantsNearby")
@@ -599,7 +595,7 @@ func (c clientScenario) sustain() {
 
 func (c clientScenario) kills() {
 	s := c.s
-	count := configured(c.m, "baseKills", c.input("trapKillsPerSecond")*c.seconds)
+	count := max(0, configured(c.m, "baseKills", c.input("trapKillsPerSecond")*c.seconds))
 	life := c.input("killLife")
 	for _, v := range []struct {
 		name, condition, element string
@@ -664,12 +660,10 @@ func (c clientScenario) charges() {
 	if c.input("spentGlory") > 0 || c.has("RetainGloryChance") {
 		s["ExpectedGloryCost"] = c.input("spentGlory") * (1 - c.chance("RetainGloryChance"))
 	}
-	if c.has("BannerRefund") && c.flags["usingBanner"] && c.input("baseBannerDuration") <= c.seconds {
+	if c.has("BannerRefund") && c.flags["usingBanner"] && c.input("baseBannerDuration") > 0 && c.input("baseBannerDuration") <= c.seconds {
 		s["BannerGloryReturned"] = c.chance("BannerRefund") * c.input("baseBannerCost")
 	}
-	if c.has("GloryPerTick") || c.has("GloryPerRare") || c.has("GloryOnBoost") {
-		s["GloryGenerated"] = c.apply("GloryGeneration", math.Floor(c.seconds/2)*(c.base("GloryPerTick")+c.base("GloryPerRare")*c.input("nearRareCount"))+c.input("boostedUses")*c.base("GloryOnBoost"))
-	}
+	c.glory()
 	c.scale("AllyGloryGeneration", "baseGlory", "AllyGloryGenerated")
 	if c.input("baseCombo") > 0 || c.has("ComboOnAttack") || c.has("CrossSetCombo") {
 		s["ComboAfterSeries"] = c.input("baseCombo") + c.strikes("attackHits")*c.base("ComboOnAttack") + c.input("comboOther")*c.base("CrossSetCombo")
@@ -680,16 +674,26 @@ func (c clientScenario) charges() {
 	}
 }
 
-func (c clientScenario) rarityThreshold() float64 {
-	switch {
-	case c.m.Config["enemyUnique"].Value == "true":
-		return 5
-	case c.m.Config["enemyRare"].Value == "true":
-		return 10
-	case c.flags["enemyMagic"]:
-		return 20
-	default:
-		return 35
+func (c clientScenario) culling() {
+	hit := c.has("Cull") || c.has("CullingStrike") || c.has("StunCull") && c.flags["triggeredStun"]
+	pct := c.s["CullThresholdPct"]
+	if !hit && pct <= 0 && !c.has("CullThreshold") && !c.has("OfferingCull") {
+		return
+	}
+	base := cullThreshold(c.m)
+	if base == 35 && c.flags["enemyMagic"] {
+		base = 20
+	}
+	life := c.input("enemyMaxLife") / 100
+	threshold := life * min(100, c.apply("CullThreshold", base))
+	c.s["PotentialCullLifeThreshold"] = threshold
+	if pct > 0 {
+		c.s["CullLifeThreshold"] = life * min(100, pct)
+	} else if hit {
+		c.s["CullLifeThreshold"] = threshold
+	}
+	if c.has("OfferingCull") && c.m.Config["enemyCurrentLife"].Value != "" && c.input("enemyCurrentLife") <= threshold {
+		c.s["OfferingConsumedLife"] = c.input("enemyCurrentLife")
 	}
 }
 
@@ -744,4 +748,48 @@ func (c *clientScenario) observe(groups []*damageGroup) {
 
 func (c clientScenario) strikes(key string) float64 {
 	return max(0, configured(c.m, "baseHits", c.observed[key]))
+}
+
+// Все источники славы объединяются до округления. За неполные две
+// секунды периодические источники ничего не дают.
+func (c clientScenario) glory() {
+	tick := c.gloryTick()
+	kill, boost := c.base("GloryPerKill"), c.base("GloryOnBoost")
+	if tick == 0 && kill == 0 && boost == 0 {
+		return
+	}
+	kills := math.Floor(max(0, configured(c.m, "baseKills", c.seconds*c.input("trapKillsPerSecond"))) + 1e-9)
+	raw := math.Floor(c.seconds/2)*tick + kills*kill + c.input("boostedUses")*boost
+	c.s["GloryGenerated"] = math.Floor(c.apply("GloryGeneration", raw))
+}
+
+func (c clientScenario) gloryTick() float64 {
+	return 2*c.base("GloryPerSecond") + c.base("GloryPerTick") + c.base("GloryPerRare")*c.input("nearRareCount")
+}
+
+// Без времени отдельных трат можно оценить только верхнюю границу
+// срабатываний при полной длительности эффекта. В ротации считаем события.
+func (c clientScenario) archonTriggers() {
+	s := c.s
+	recharge := c.has("RechargeArchon") && c.flags["shieldRechargeStarted"]
+	if recharge {
+		count, known := s["ArchonFromRecharge"]
+		if !known && !c.flags["archon"] {
+			count = 1
+		}
+		s["RechargeArchonTriggers"] = count
+	}
+	if !c.has("ManaArchon") || s["Mana"] <= 0 {
+		return
+	}
+	if c.m.Config["baseSpentMana"].Value == "" && (len(c.observed) == 0 || s["RotationSeconds"] > 0) {
+		s["ManaArchonTriggers"] = s["ArchonFromMana"]
+		return
+	}
+	var w combatWindows
+	w.enableArchon(c.mods, c.flags["archon"] || recharge)
+	progress := min(s["Mana"], c.input("manaSpentTowardArchon"))
+	s["ManaArchonThresholds"] = math.Floor((progress + c.input("baseSpentMana")) / s["Mana"])
+	cycles := math.Ceil(max(0, c.seconds-w.ready) / (w.archonDuration + w.recovery))
+	s["ManaArchonTriggers"] = min(cycles, s["ManaArchonThresholds"])
 }

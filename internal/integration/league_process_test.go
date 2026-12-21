@@ -67,7 +67,7 @@ func TestLeagueTreeSummary(t *testing.T) {
 		t.Fatal(err)
 	}
 	nodes := report.Changes["nodes"]
-	if len(nodes.Entries) != 0 || nodes.Added != 540 || nodes.Removed != 111 || nodes.Changed != 1248 {
+	if len(nodes.Entries) != 0 || nodes.Added != 555 || nodes.Removed != 111 || nodes.Changed != 1252 {
 		t.Fatal(string(raw))
 	}
 }

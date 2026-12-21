@@ -60,12 +60,12 @@ func (q sequence) prepareGranted(r *calculation.Result, source string) {
 }
 
 type grantState struct {
-	banner                                               bool
-	stored, limit, prevented, perHit, rate, lastGain     float64
-	remnant, revived, health, delayPickup, remainingTime float64
-	pickups                                              []float64
-	addCharge                                            remainder
-	activeTime, starts                                   float64
+	banner                                                bool
+	stored, limit, prevented, perHit, gloryTick, lastGain float64
+	remnant, revived, health, delayPickup, remainingTime  float64
+	pickups                                               []float64
+	addCharge                                             remainder
+	activeTime, starts                                    float64
 }
 
 func (a *actionSeries) prepareGrant(m build.Model, r *calculation.Result) {
@@ -100,7 +100,16 @@ func (a *actionSeries) prepareBanner(m build.Model) {
 		a.perHit *= 1 + a.child("glory_generated_from_unique_monsters_+%_final")/100
 	}
 	a.perHit = a.owner.damage.Mods.Resolve("GloryGeneration", nil).Apply(a.perHit, modifier.Exact)
-	a.rate = max(0, a.owner.bonus("BannerGloryPerSecond")+a.owner.bonus("GloryPerSecond"))
+	a.prepareGlory(m)
+}
+
+func (a *actionSeries) prepareGlory(m build.Model) {
+	c := clientScenario{mods: a.owner.damage.Mods, m: m}
+	tick := c.gloryTick()
+	if a.banner {
+		tick += 2 * c.base("BannerGloryPerSecond")
+	}
+	a.gloryTick = c.apply("GloryGeneration", tick)
 }
 
 func (a *actionSeries) addStone(damage float64) {

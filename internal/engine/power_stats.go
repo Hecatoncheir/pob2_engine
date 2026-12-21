@@ -49,38 +49,44 @@ func inactiveNodes(m build.Model) map[int]bool {
 }
 
 func (c *Calculator) statPower(ctx context.Context, m build.Model, q build.TreePowerQuery, progress func(uint32)) ([]build.TreePowerEntry, error) {
-	before, err := c.evaluate(ctx, m, calculation.Result{Stats: map[string]float64{}})
+	base, err := c.powerBaseline(ctx, m, q.Metric)
 	if err != nil {
 		return nil, err
 	}
-	base, ok := before.Stats[q.Metric]
-	if !ok {
-		return nil, fmt.Errorf("показатель %s не рассчитан для текущей сборки", q.Metric)
-	}
 	nodes, _ := activeNodes(m)
-	routes, err := native.PowerRoutes(m.Class, m.AscendancyID, nodes, inactiveNodes(m), int(q.MaxDistance))
+	routes, err := treeFlags(m).PowerRoutes(m.Class, m.AscendancyID, nodes, inactiveNodes(m), int(q.MaxDistance))
 	if err != nil {
 		return nil, err
 	}
 	var out []build.TreePowerEntry
-	last := 0
+	report := powerProgress(len(routes), progress)
 	for i, r := range routes {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		if matchesAllocation(len(r.Nodes) == 0, q.Allocation) {
-			entry, ok := c.powerEntry(ctx, m, q.Metric, base, r)
-			if ok {
+			if entry, ok := c.powerEntry(ctx, m, q.Metric, base, r); ok {
 				out = append(out, entry)
 			}
 		}
-		if percent := (i + 1) * 100 / len(routes); progress != nil && percent != last {
+		report(i + 1)
+	}
+	slices.SortFunc(out, comparePower)
+	return out, ctx.Err()
+}
+
+func powerProgress(total int, progress func(uint32)) func(int) {
+	last := 0
+	return func(done int) {
+		if progress == nil || total == 0 {
+			return
+		}
+		percent := done * 100 / total
+		if percent != last {
 			last = percent
 			progress(uint32(percent))
 		}
 	}
-	slices.SortFunc(out, comparePower)
-	return out, ctx.Err()
 }
 
 func comparePower(a, b build.TreePowerEntry) int {
@@ -125,4 +131,16 @@ func (c *Calculator) statDelta(ctx context.Context, m build.Model, key string, b
 func powerEntry(id int, name, kind string, taken bool, points int, own, total float64) build.TreePowerEntry {
 	perPoint := total / float64(max(1, points))
 	return build.TreePowerEntry{ID: uint32(id), Name: name, Kind: kind, Allocated: taken, Distance: uint32(points), Power: own, PathPower: perPoint, PowerText: fmt.Sprintf("%+.6g", own), PathPowerText: fmt.Sprintf("%+.6g", perPoint)}
+}
+
+func (c *Calculator) powerBaseline(ctx context.Context, m build.Model, metric string) (float64, error) {
+	before, err := c.evaluate(ctx, m, calculation.Result{Stats: map[string]float64{}})
+	if err != nil {
+		return 0, err
+	}
+	base, ok := before.Stats[metric]
+	if !ok {
+		return 0, fmt.Errorf("показатель %s не рассчитан для текущей сборки", metric)
+	}
+	return base, nil
 }

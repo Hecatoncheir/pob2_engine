@@ -78,7 +78,7 @@ func TestClientSacredUnity(t *testing.T) {
 }
 
 func TestClientActivationCoverage(t *testing.T) {
-	tree, _ := official()
+	tree, _ := oracleTree()
 	var count int
 	tree.visitPassives(func(group string, pos int, variant string, p passive) {
 		n := coverageNode(pos, p, nil)

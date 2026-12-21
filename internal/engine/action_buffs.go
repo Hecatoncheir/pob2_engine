@@ -51,6 +51,15 @@ func knownCurse(a clientmeta.Action) bool {
 
 // Условие «Цель проклята персонажем» соответствует уже наложенному
 // проклятию. Сотворения вне окна измерения не расходуют ману в ротации.
+// В Stats значение curse_delay_+% уже имеет знак. Отрицательное
+// значение сокращает задержку, отдельные множители применяются после.
+func curseDelay(mods modifier.List, seconds float64) float64 {
+	if mods.Resolve("HexMaster", nil).Known {
+		seconds *= 2
+	}
+	return max(0, mods.Resolve("CurseDelay", nil).Apply(seconds, modifier.Exact))
+}
+
 func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.Action, local modifier.List, source string) {
 	amount, effect, mods := curseEffect(r, g, a, local, source)
 	if mods == nil {
@@ -64,7 +73,7 @@ func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.
 		r.Stats[a.ID+"ManaCost"] = mods.Resolve("SkillCost", nil).Apply(amount, modifier.Floor)
 	}
 	r.Stats[a.ID+"Duration"] = mods.Resolve("SkillDuration", nil).Apply(base, modifier.Exact)
-	r.Stats[a.ID+"Delay"] = mods.Resolve("CurseDelay", nil).Apply(p.Value(g.Level, "curse_delay_duration_ms")/1000, modifier.Exact)
+	r.Stats[a.ID+"Delay"] = curseDelay(mods, p.Value(g.Level, "curse_delay_duration_ms")/1000)
 	radius := p.Value(g.Level, "active_skill_base_area_of_effect_radius") / 10
 	r.Stats[a.ID+"Radius"] = radius * math.Sqrt(max(0, mods.Resolve("CurseArea", nil).Apply(1, modifier.Exact)))
 	r.Stats[a.ID+"Magnitude"] = amount

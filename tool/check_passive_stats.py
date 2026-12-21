@@ -25,20 +25,22 @@ def passives(tree):
 
 def parameters(skills, stats, index):
     values = {}
-    for i, key in enumerate(skills.array(index, 16)):
-        name = stats.text(key)
-        if i < 4:
-            values[name] = skills.get(index, 32 + 4*i, "i")
-        elif name == "double_adaptation_effect":
-            # Переключатель без числового значения. За четырьмя числами
-            # начинаются другие поля строки, читать оттуда величину нельзя.
-            values[name] = 1
+    # После четырёх основных параметров остальные значения разбросаны
+    # по записи. Шестое и седьмое используются в Way of the Mountain.
+    offsets = (32, 36, 40, 44, 125, 403, 407)
+    keys = skills.array(index, 16)
+    if len(keys) > len(offsets):
+        raise ValueError(f"Изменилась структура PassiveSkills в строке {index}")
+    for key, offset in zip(keys, offsets):
+        values[stats.text(key)] = skills.get(index, offset, "i")
     return values
 
 
 def verify(skills, stats):
     with gzip.open(NATIVE / "tree.json.gz") as source:
         nodes = {p["id"]: p for p in passives(json.load(source))}
+    with gzip.open(NATIVE / "oracle.json.gz") as source:
+        nodes.update((p["id"], p) for p in json.load(source).values())
     rows = json.loads((NATIVE / "passive_stats.json").read_text())
     indexes = skills.index()
     seen = set()
