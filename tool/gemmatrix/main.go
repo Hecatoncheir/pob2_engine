@@ -73,7 +73,9 @@ func matrix(gems []gem) (map[string]profile, error) {
 			continue
 		}
 		rows[g.ID] = active(g)
-		skills = append(skills, g.ID)
+		if gamedata.UnobtainableReason(g.ID) == "" {
+			skills = append(skills, g.ID)
+		}
 	}
 	slices.Sort(skills)
 	for _, id := range supports {

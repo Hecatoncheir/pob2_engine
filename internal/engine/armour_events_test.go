@@ -59,7 +59,7 @@ func TestBreakProfileAndSupports(t *testing.T) {
 }
 
 func TestSunderAndChargeOnBreak(t *testing.T) {
-	w, m := breakerBuild(t, "Splinter")
+	w, m := breakerBuild(t, "BreakEndurance")
 	m.Config["enemyPower"] = build.ConfigValue{Value: "10"}
 	g := rotationGem("SkillGemSunder", 10)
 	w.Gems = append(w.Gems, gem{ID: g.ID})

@@ -250,6 +250,9 @@ def compare(gem, on, off):
 
 
 def verify(rows, results, controls, out):
+    missing = UNOBTAINABLE.keys() - rows.keys()
+    if missing:
+        raise ValueError(f"В снимке нет исключённых камней. Проверьте перечень GGG: {sorted(missing)}")
     failures = []
     with (out / "effects.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream)

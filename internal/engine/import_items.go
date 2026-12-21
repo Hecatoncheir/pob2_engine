@@ -181,12 +181,14 @@ func (c *Calculator) characterGem(item characterItem) (gem, error) {
 
 func (c *Calculator) lookupCharacterGem(name string) (gem, error) {
 	var found gem
+	var unavailable string
 	for _, g := range c.Gems {
 		if !strings.EqualFold(name, g.Name) && !strings.EqualFold(name, g.RU) && name != g.ID {
 			continue
 		}
 		if reason := gamedata.UnobtainableReason(g.ID); reason != "" {
-			return gem{}, fmt.Errorf("%s", reason)
+			unavailable = reason
+			continue
 		}
 		if g.unavailable() {
 			continue
@@ -195,6 +197,9 @@ func (c *Calculator) lookupCharacterGem(name string) (gem, error) {
 			return gem{}, fmt.Errorf("неоднозначное имя камня %q", name)
 		}
 		found = g
+	}
+	if found.ID == "" && unavailable != "" {
+		return gem{}, fmt.Errorf("%s", unavailable)
 	}
 	return found, nil
 }

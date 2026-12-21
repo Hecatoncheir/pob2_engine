@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "105",
+  "formula": "106",
   "cases": [
     {"gem":"RaiseHusk","quality":20,"expected":{"Group1HuskLimit":12,"Group1HuskDeaths":2,"Group1MinionMaximumLife":620,"Group1SummonedAttacks":12}},
     {"gem":"RaiseHusk","inputs":{"rotationSeconds":4},"expected":{"Group1HuskDeaths":0,"Group1HuskPoisonDPS":0}},

@@ -798,6 +798,8 @@ def report(out, rows, profiles, targets, results, controls):
                 stats, old, issues, g["support"], not g["support"] or bool(eligible), changed
             )
             if key in effect_cases.UNOBTAINABLE:
+                if eligible or {issue["code"] for issue in issues} != {"unavailable"}:
+                    raise ValueError(f"Проверьте доступность {key}: {issues}")
                 state = "нельзя получить"
             elif effect_cases.unavailable(g):
                 state = "служебная запись"

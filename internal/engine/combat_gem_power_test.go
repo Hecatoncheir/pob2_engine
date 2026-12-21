@@ -105,8 +105,10 @@ func TestPowerIgniteAndCritical(t *testing.T) {
 		t.Fatal("Нестабильность без критических ударов")
 	}
 	r = run("Volatility", "100", "0")
-	checkValues(t, r, map[string]float64{"VolatilityGained": r.Stats["Group1Strikes"]})
+	if r.Stats["VolatilityGained"] != 0 || !hasUnavailableIssue(r, "SupportGemVolatility") {
+		t.Fatal("Недоступная поддержка добавила нестабильность или пропущена без сообщения")
+	}
 	if r.Stats["VolatilityExplosions"] != 0 {
-		t.Fatal("Взрыв раньше срока")
+		t.Fatal("Сработал взрыв от недоступной поддержки")
 	}
 }

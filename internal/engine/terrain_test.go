@@ -12,6 +12,7 @@ import (
 
 type terrainExample struct {
 	Name, Weapon, Support string
+	Unavailable           bool
 	Skills                []string
 	Config                map[string]string
 	Stats                 map[string]float64
@@ -67,6 +68,22 @@ func (item terrainExample) run(t *testing.T, level int) calculation.Result {
 	return modelResult(t, w, m)
 }
 
+func (item terrainExample) check(t *testing.T, r calculation.Result) {
+	t.Helper()
+	if !item.Unavailable {
+		checkValues(t, r, item.Stats)
+		return
+	}
+	if !hasUnavailableIssue(r, item.Support) {
+		t.Fatal("Не указана недоступная поддержка")
+	}
+	for key, expected := range item.Stats {
+		if r.Stats[key] != expected {
+			t.Errorf("%s = %v, ожидалось %v", key, r.Stats[key], expected)
+		}
+	}
+}
+
 func TestTerrainActions(t *testing.T) {
 	var ref struct {
 		Client, Tree, Formula string
@@ -88,7 +105,7 @@ func TestTerrainActions(t *testing.T) {
 		t.Run(item.Name, func(t *testing.T) {
 			r := item.run(t, ref.Level)
 			requireNoGemLimit(t, r)
-			checkValues(t, r, item.Stats)
+			item.check(t, r)
 			if r.Stats["FullDPS"] > 0 {
 				assertDamageBins(t, r.CombatLog)
 			}

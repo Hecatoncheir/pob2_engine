@@ -116,13 +116,13 @@ def combat_supports(cases):
             doc = cases.build("SupportGem" + name)
             stats = audit(cases, doc, dict(rotationSeconds=seconds, hitChance=chance, rareKillsPerSecond=1), ["unsupported"])
             expect(f"{name} {seconds} с, {chance}%", stats, BeheadActiveModifiers=expected)
-    for suffix in ("", "Two", "Three"):
+    for suffix in ("BreakEndurance", "Splinter", "SplinterTwo", "SplinterThree"):
         doc = cases.build("SkillGemArmourBreaker")
-        support = cases.build("SupportGemSplinter" + suffix).find(".//Skill")[-1]
+        support = cases.build("SupportGem" + suffix).find(".//Skill")[-1]
         doc.find(".//Skill").append(support)
-        issues = ["unsupported"] if suffix else []
+        issues = [] if suffix == "BreakEndurance" else ["unavailable"]
         inputs = dict(enemyPower=10, enemyArmour=1, hitChance=100)
-        expect("Заряд " + suffix, audit(cases, doc, inputs, issues), EnduranceChargesGained=1)
+        expect("Заряд " + suffix, audit(cases, doc, inputs, issues), EnduranceChargesGained=int(not issues))
         inputs["enemyArmour"] = 100000
         expect("Броня цела " + suffix, audit(cases, doc, inputs, issues), EnduranceChargesGained=0)
 
@@ -430,9 +430,9 @@ def mortar_supports(cases):
         doc.find(".//Skill").append(support)
         return cases.evaluate(doc, **inputs)
 
-    expect("Спешные тотемы", run("AncestralUrgencyThree"),
-           TotemPlacementSeconds=0.5, Group1Mortar1Interval=25/18,
-           Group1Mortar1Shots=6, Group1Mortar1Explosions=4)
+    expect("Спешные тотемы II", run("AncestralUrgencyTwo"),
+           TotemPlacementSeconds=0.5, Group1Mortar1Interval=5/3,
+           Group1Mortar1Shots=5, Group1Mortar1Explosions=3)
     expect("Рост скорости", run("EscalatingTotems"),
            Group1ChainDuration=15.6, Group1Mortar1Shots=6)
     expect("Разделение", run("SplinteringTotemTwo"),

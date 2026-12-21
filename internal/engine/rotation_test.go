@@ -22,7 +22,7 @@ func rotationModel(t *testing.T) (*Workbench, build.Model) {
 }
 
 func rotationGem(id string, level int) build.Gem {
-	if id == "SkillGemBonestorm" || id == "SkillGemFireball" || id == "SupportGemEnergyRetention" {
+	if id == "SkillGemBonestorm" || id == "SkillGemFireball" || id == "SupportGemEnergyRetention" || id == "SupportGemBreakEndurance" {
 		return build.Gem{ID: "Metadata/Items/Gem/" + id, Level: level, Enabled: true}
 	}
 	return build.Gem{ID: "Metadata/Items/Gems/" + id, Level: level, Enabled: true}

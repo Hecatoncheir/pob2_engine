@@ -215,6 +215,10 @@ func (d *Dataset) gemAlias(id string) (Gem, bool) {
 		if !slices.Contains([]string{gem.SkillID, gem.Name, gem.GameID, gem.VariantID}, id) {
 			continue
 		}
+		// В таблице GGG старые варианты пробивания стихий носят имя нового камня.
+		if d.runtime && UnobtainableReason(gem.ID) != "" {
+			continue
+		}
 		if found && d.runtime {
 			return Gem{}, false
 		}

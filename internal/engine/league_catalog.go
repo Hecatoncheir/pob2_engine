@@ -20,7 +20,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "105"
+const formulaVersion = "106"
 
 const gemFormat = 2
 
@@ -95,7 +95,10 @@ func actionRevision(number, attributes string) string {
 
 func gemDigests(edition int) []string {
 	var hashes []string
-	if edition >= 105 {
+	if edition == 105 {
+		// В первой редакции списка исключены только кровотечение и отравление.
+		hashes = append(hashes, "53d8cbb2895dc7b675e2ad340656ac76f6c7136dafae80e47669146158bb9be5")
+	} else if edition > 105 {
 		hashes = append(hashes, gamedata.AvailabilityDigest())
 	}
 	if edition >= 104 {

@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "105",
+  "formula": "106",
   "level": 10,
   "cases": [
     {"name":"Два повтора за одну оплату","weapon":"mace","skills":["Gems/SkillGemSeismicCry"],"config":{"warcryPower":"40","enemyPrimedForStun":"true"},"stats":{"RequiredTravelMetres":10,"CryEchoDelay":1.3,"Group1Uses":1,"RotationManaSpent":69,"CryEchoes":2,"CryEffectivePower":20,"CryPeakAreaPct":150,"SeismicExertionsRemaining":2},"support":"Gems/SupportGemEchoingCry"},
@@ -41,7 +41,7 @@
     {"name":"Багровые_остатки","weapon":"mace","skills":["Gem/SkillGemSanguineRevelry","Gems/SkillGemArmourBreaker"],"config":{"enemyBleeding":"true","physicalHit":"100","incomingInterval":"1","campaignSpirit":"100"},"stats":{"FuriousRemnants":4,"FuriousRageGained":28}},
     {"name":"Исчезнувшие_остатки","weapon":"mace","skills":["Gem/SkillGemSanguineRevelry","Gems/SkillGemArmourBreaker"],"config":{"enemyBleeding":"true","furiousRemnantDelay":"8","campaignSpirit":"100"},"stats":{"FuriousRemnantsCollected":0,"FuriousRageGained":0}},
     {"name":"Удвоение_эффектов","weapon":"mace","skills":["Gems/SkillGemArmourBreaker"],"config":{"enemyBleeding":"true","baseKills":"6"},"stats":{"RepeatedKillEffects":3},"support":"Gem/SupportGemTear"},
-    {"name":"Удар_с_оглушением","weapon":"mace","skills":["Gems/SkillGemEarthquake"],"config":{"enemyPrimedForStun":"true","enemyIgnited":"true","enemyBrokenArmour":"true"},"stats":{"AlignedCrushingBlows":1,"AlignedIntimidatePct":10},"support":"Gem/SupportGemSyzygy"},
+    {"name":"Сизигия_недоступна","weapon":"mace","skills":["Gems/SkillGemEarthquake"],"config":{"enemyPrimedForStun":"true","enemyIgnited":"true","enemyBrokenArmour":"true"},"stats":{"AlignedCrushingBlows":0,"AlignedIntimidatePct":0},"unavailable":true,"support":"Gem/SupportGemSyzygy"},
     {"name":"Каскад_жертвы","weapon":"mace","skills":["Gem/SkillGemSoulOffering","Gems/SkillGemIceNova"],"config":{"offeringSkeletons":"1","offeringOverlaps":"1"},"stats":{"OfferingCascadeHits":7},"support":"Gem/SupportGemKulemaksDominion"},
     {"name":"Тень_вместо_удара","weapon":"dagger","skills":["Gems/SkillGemDuplicity"],"config":{"physicalHit":"35","incomingInterval":"2","enemyDistance":"2"},"stats":{"DuplicityDodges":5,"EngulfedApplied":5,"Group1RelatedEvents":5}},
     {"name":"Тень_далеко","weapon":"dagger","skills":["Gems/SkillGemDuplicity"],"config":{"physicalHit":"35","incomingInterval":"2","enemyDistance":"2.1"},"stats":{"FullDPS":0,"Group1RelatedEvents":0}},

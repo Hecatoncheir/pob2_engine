@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
+	"github.com/Hecatoncheir/pob2_engine/internal/gamedata"
 )
 
 const supportScope = "Проверены типы основного умения и ограничения поддержек по таблицам клиента. Условия боя и взаимодействия между поддержками проверены частично."
@@ -12,7 +13,9 @@ const supportScope = "Проверены типы основного умени�
 func (c *Calculator) usedFamilies(gems []build.Gem) map[string]bool {
 	ids := map[string]bool{}
 	for _, g := range gems {
-		ids[c.family(g.ID)] = true
+		if gamedata.UnobtainableReason(g.ID) == "" {
+			ids[c.family(g.ID)] = true
+		}
 	}
 	return ids
 }

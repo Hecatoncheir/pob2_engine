@@ -164,7 +164,7 @@ def ground_cases(client, files):
 
 
 def thorn_cases(client, files):
-    for name in ("Barbs", "BarbsTwo", "BarbsThree", "QuillBurst"):
+    for name in ("Barbs", "BarbsTwo", "QuillBurst"):
         stat = "Group1QuillBurstDamage" if name == "QuillBurst" else "Group1BarbsDamage"
         compare(client, files, "SupportGem" + name, stat,
                 {"incomingMelee": False}, {"incomingMelee": True})

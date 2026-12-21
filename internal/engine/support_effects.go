@@ -123,6 +123,12 @@ func (c *Calculator) supportRule(gems []build.Gem, id string, used map[string]bo
 	if reason := gamedata.UnobtainableReason(id); reason != "" {
 		return rule, reason
 	}
+	if len(gems) == 0 {
+		return rule, "Выберите основное умение."
+	}
+	if reason := gamedata.UnobtainableReason(gems[0].ID); reason != "" {
+		return rule, reason
+	}
 	switch {
 	case c.unavailable[id]:
 		return rule, "Служебная запись клиента недоступна для выбора."
@@ -157,10 +163,6 @@ func applySupport(r *calculation.Result, source string, g build.Gem, rule client
 	if len(rule.Effects) == 0 {
 		warn(r, source, supportLimitation(g.ID))
 		return
-	}
-	switch g.ID {
-	case "Metadata/Items/Gems/SupportGemSplinterTwo", "Metadata/Items/Gems/SupportGemSplinterThree":
-		warn(r, source, "Учтён заряд выносливости при полном разрушении брони. Доля физического урона для разрушения отсутствует в таблице этого снимка.")
 	}
 	if rule.Effects["openWound"] > 0 {
 		assumption(r, source, "Влияние открытой раны оценено по средней длительности кровотечения на цели. Бонус относится к физическому урону.")

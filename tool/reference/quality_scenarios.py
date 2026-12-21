@@ -112,7 +112,7 @@ def select_catalog(folder):
     if {r["ID"] for r in catalog} != graph.keys() or len(catalog) != len(graph):
         raise ValueError("Для сверки нужен полный каталог текущего снимка")
     limited = {r["ID"] for r in catalog if r["Результат"] == "есть ограничения"}
-    tests = [r for r in catalog if r["Результат"] != "служебная запись" and has_quality(graph[r["ID"]])]
+    tests = [r for r in catalog if r["Результат"] not in {"служебная запись", "нельзя получить"} and has_quality(graph[r["ID"]])]
     return tests, limited
 
 

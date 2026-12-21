@@ -14,8 +14,9 @@ import (
 var availabilityData []byte
 
 var unobtainable struct {
-	Version string
-	Gems    map[string]string
+	Version      string
+	Gems         map[string]string
+	Replacements map[string]string
 }
 
 func init() {
@@ -30,7 +31,15 @@ func UnobtainableReason(id string) string {
 	if !ok {
 		return ""
 	}
-	return fmt.Sprintf("Камень «%s» больше нельзя получить с версии %s.", name, unobtainable.Version)
+	replacement := unobtainable.Replacements[id]
+	if replacement == name {
+		return fmt.Sprintf("Старый вариант «%s» больше нельзя получить с версии %s. Выберите «%s» заново в каталоге.", name, unobtainable.Version, replacement)
+	}
+	reason := fmt.Sprintf("Камень «%s» больше нельзя получить с версии %s.", name, unobtainable.Version)
+	if replacement != "" {
+		reason += fmt.Sprintf(" Доступная замена — «%s».", replacement)
+	}
+	return reason
 }
 
 // AvailabilityDigest учитывает список исключений при сверке редакций.

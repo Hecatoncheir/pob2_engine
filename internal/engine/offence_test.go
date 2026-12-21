@@ -12,7 +12,7 @@ func TestCriticalSupportsAndQuality(t *testing.T) {
 		crit, bonus, dps float64
 	}{
 		{"Supercritical", 9.6, 175, 68.62},
-		{"PinpointCritical", 19.2, 70, 66.646},
+		{"PinpointCritical", 12, 100, 65.8},
 		{"ControlledDestruction", 0, 100, 76.25},
 	} {
 		w, m := supportModel(t)
