@@ -9,39 +9,42 @@ import (
 
 	_ "embed"
 	"github.com/Hecatoncheir/pob2_engine/internal/engine"
+	"github.com/Hecatoncheir/pob2_engine/internal/marketprices"
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
 const LostCode = "WORKBENCH_LOST"
 
 var workbenchMethods = map[string]string{
-	"pob_catalog":            "getCatalog",
-	"pob_create_build":       "createBuild",
-	"pob_import_xml":         "loadBuild",
-	"pob_import_character":   "importCharacter",
-	"pob_add_skill_group":    "addSkillGroup",
-	"pob_update_skill_group": "updateSkillGroup",
-	"pob_delete_skill_group": "deleteSkillGroup",
-	"pob_add_item":           "addItem",
-	"pob_set_config":         "setConfig",
-	"pob_set_custom_mods":    "setCustomMods",
-	"pob_tree_action":        "treeAction",
-	"pob_tree_options":       "treeOptions",
-	"pob_select_main_skill":  "selectMainSkill",
-	"pob_node_tooltip":       "getNodeTooltip",
-	"pob_export_xml":         "exportBuild",
-	"pob_get_tree":           "getTreeGeometry",
-	"pob_tree_icons":         "getTreeIconAssets",
-	"pob_tree_hover":         "getTreeHover",
-	"pob_node_power":         "getNodePower",
-	"pob_gem_icons":          "getGemIconAssets",
-	"pob_gem_tooltip":        "getGemTooltip",
-	"pob_inspect_item":       "inspectItem",
-	"pob_compare_item":       "compareItem",
-	"pob_trade_catalog":      "getTradeCatalog",
-	"pob_trade_search":       "buildTradeSearch",
-	"pob_equip_item":         "equipItem",
-	"pob_select_weapon_set":  "selectWeaponSet",
+	"pob_catalog":             "getCatalog",
+	"pob_create_build":        "createBuild",
+	"pob_import_xml":          "loadBuild",
+	"pob_import_character":    "importCharacter",
+	"pob_add_skill_group":     "addSkillGroup",
+	"pob_update_skill_group":  "updateSkillGroup",
+	"pob_delete_skill_group":  "deleteSkillGroup",
+	"pob_add_item":            "addItem",
+	"pob_set_config":          "setConfig",
+	"pob_set_custom_mods":     "setCustomMods",
+	"pob_tree_action":         "treeAction",
+	"pob_tree_options":        "treeOptions",
+	"pob_select_main_skill":   "selectMainSkill",
+	"pob_node_tooltip":        "getNodeTooltip",
+	"pob_export_xml":          "exportBuild",
+	"pob_get_tree":            "getTreeGeometry",
+	"pob_tree_icons":          "getTreeIconAssets",
+	"pob_tree_hover":          "getTreeHover",
+	"pob_node_power":          "getNodePower",
+	"pob_gem_icons":           "getGemIconAssets",
+	"pob_gem_tooltip":         "getGemTooltip",
+	"pob_inspect_item":        "inspectItem",
+	"pob_compare_item":        "compareItem",
+	"pob_trade_catalog":       "getTradeCatalog",
+	"pob_trade_search":        "buildTradeSearch",
+	"pob_trade_analyze_build": "analyzeMarket",
+	"pob_trade_compare_items": "compareMarket",
+	"pob_equip_item":          "equipItem",
+	"pob_select_weapon_set":   "selectWeaponSet",
 }
 
 type Tool struct {
@@ -138,7 +141,7 @@ func (s *Service) finishPreview(err *error) {
 
 func Supports(name string) bool {
 	switch name {
-	case "pob_check_build", "pob_gem_supports", "pob_preview_support", "pob_compare_supports", "pob_render_image":
+	case "pob_trade_prices", "pob_check_build", "pob_gem_supports", "pob_preview_support", "pob_compare_supports", "pob_render_image":
 		return true
 	default:
 		return workbenchMethods[name] != ""
@@ -210,6 +213,12 @@ func failure(code string, err error) *engine.WorkbenchError {
 
 func (s *Service) call(ctx context.Context, name string, arguments map[string]any) (engine.WorkbenchResult, error) {
 	switch name {
+	case "pob_trade_prices":
+		report, err := marketprices.Lookup(ctx, arguments)
+		if err != nil {
+			return engine.WorkbenchResult{}, err
+		}
+		return workbenchResult(s.revision, report)
 	case "pob_check_build":
 		return s.checkBuild(ctx, arguments)
 	case "pob_gem_supports":

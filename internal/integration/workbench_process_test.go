@@ -34,6 +34,11 @@ func TestNativeWorkbenchAcrossGRPCAndMCP(t *testing.T) {
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_create_build", map[string]any{"classId": 6, "level": 22})
 	item := map[string]any{"raw": "Rarity: Normal\nIron Ring\n--------\n+21 to Strength", "slot": "Ring 1"}
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_compare_item", item)
+	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_trade_analyze_build", map[string]any{"slots": []string{"Ring 1"}})
+	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_trade_compare_items", map[string]any{
+		"items": []any{map[string]any{"id": "1", "slot": "Ring 1", "raw": item["raw"], "price": 1}},
+		"goal":  "cost", "budget": 2, "targets": map[string]any{"Str": 30}, "optimize": true,
+	})
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_equip_item", item)
 	compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_tree_action", map[string]any{"action": "allocate", "id": 3936})
 	reply := compareWorkbenchCall(t, ctx, workbench, mcpClient, "pob_check_build", nil)

@@ -20,6 +20,7 @@ var editorDescriptions = []struct{ name, description string }{
 	{"pob_editor_components", "Просматривать и обновлять компоненты PoB II"},
 	{"pob_editor_library", "Работать с библиотекой сборок PoB II"},
 	{"pob_editor_history", "Отменить или повторить правку в PoB II"},
+	{"pob_editor_market", "Рынок сборки. Чтение read, rates, analyze, compare, optimize. prices — оценки уникальных предметов POE2 Scout и poe.ninja, укажите category и refresh=true для обновления. Запись configure, add, plan, unplan, purchase, reopen, remove с bookVersion и expectedRevision."},
 	{"pob_editor_notes", "Читать и изменять заметки к сборке в PoB II"},
 	{"pob_editor_files", "Импортировать или экспортировать файлы и коды PoB II"},
 	{"pob_editor_progression", "Работать с этапами прокачки PoB II"},

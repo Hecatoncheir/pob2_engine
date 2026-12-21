@@ -106,6 +106,8 @@ func (w *Workbench) execute(ctx context.Context, method string, a row) (any, err
 		return w.details(ctx, a, method == "compareItem")
 	case "getCompatibleSupports", "previewSupport", "compareSupports":
 		return w.supports(ctx, method, a)
+	case "analyzeMarket", "compareMarket":
+		return w.market(ctx, method, a)
 	case "getTradeCatalog", "buildTradeSearch":
 		return w.trade(method, a)
 	}

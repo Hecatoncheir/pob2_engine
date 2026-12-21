@@ -1282,6 +1282,435 @@
     }
   },
   {
+    "name": "pob_trade_analyze_build",
+    "description": "Снять по очереди предметы в копии сборки. Вернуть характеристики без них, предупреждения и минимумы фильтров для pob_trade_search.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slots": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_trade_compare_items",
+    "description": "Сравнить до 50 предложений на одной сборке. Все цены и бюджет в одной валюте. optimize=true подбирает комплект. Для cost задайте минимумы targets. Результат truncated означает ограниченный перебор.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "budget": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000.0
+        },
+        "goal": {
+          "type": "string",
+          "enum": [
+            "balanced",
+            "damage",
+            "defense",
+            "cost",
+            "issues"
+          ]
+        },
+        "targets": {
+          "type": "object",
+          "properties": {
+            "Life": {
+              "type": "number"
+            },
+            "Mana": {
+              "type": "number"
+            },
+            "Spirit": {
+              "type": "number"
+            },
+            "Str": {
+              "type": "number"
+            },
+            "Dex": {
+              "type": "number"
+            },
+            "Int": {
+              "type": "number"
+            },
+            "Armour": {
+              "type": "number"
+            },
+            "Evasion": {
+              "type": "number"
+            },
+            "EnergyShield": {
+              "type": "number"
+            },
+            "FireResist": {
+              "type": "number"
+            },
+            "ColdResist": {
+              "type": "number"
+            },
+            "LightningResist": {
+              "type": "number"
+            },
+            "ChaosResist": {
+              "type": "number"
+            },
+            "FullDPS": {
+              "type": "number"
+            },
+            "EffectiveHitPool": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "raw": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536
+              },
+              "slot": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "price": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "id",
+              "slot",
+              "raw",
+              "price"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "optimize": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pob_trade_prices",
+    "description": "Оценки уникальных предметов POE2 Scout и poe.ninja по лиге и категории. refresh=true разрешает обновление по сети с учётом кэша, по умолчанию только локальные данные. query — часть английского названия, базы или варианта, base — точная база. Проверяйте feeds, время проверки и варианты. Не возвращает продавцов.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "league": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "armour",
+            "accessory",
+            "weapon",
+            "jewel",
+            "flask",
+            "charm",
+            "map",
+            "tablet",
+            "sanctum"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "both",
+            "scout",
+            "ninja"
+          ]
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "base": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "refresh": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "required": [
+        "league",
+        "category"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "pob_editor_market",
+    "description": "Рынок активной сборки и лиги. read — предложения, бюджет и история. rates — сохранённые курсы без сети. analyze, compare, optimize — расчёты. configure — бюджет, валюта, цель, минимумы и курс в сферах возвышения за одну божественную. add — импорт items. plan, unplan, purchase, reopen, remove — смена статуса по ids, без сделок в игре. Для записи передайте bookVersion из read и ревизию редактора. prices — Оценки уникальных предметов POE2 Scout и poe.ninja по лиге и категории. refresh=true разрешает обновление по сети с учётом кэша, по умолчанию только локальные данные. query — часть английского названия, базы или варианта, base — точная база. Проверяйте feeds, время проверки и варианты. Не возвращает продавцов.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "read",
+            "rates",
+            "prices",
+            "analyze",
+            "compare",
+            "optimize",
+            "configure",
+            "add",
+            "plan",
+            "unplan",
+            "purchase",
+            "reopen",
+            "remove"
+          ]
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bookVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "budget": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000.0
+        },
+        "goal": {
+          "type": "string",
+          "enum": [
+            "balanced",
+            "damage",
+            "defense",
+            "cost",
+            "issues"
+          ]
+        },
+        "targets": {
+          "type": "object",
+          "properties": {
+            "Life": {
+              "type": "number"
+            },
+            "Mana": {
+              "type": "number"
+            },
+            "Spirit": {
+              "type": "number"
+            },
+            "Str": {
+              "type": "number"
+            },
+            "Dex": {
+              "type": "number"
+            },
+            "Int": {
+              "type": "number"
+            },
+            "Armour": {
+              "type": "number"
+            },
+            "Evasion": {
+              "type": "number"
+            },
+            "EnergyShield": {
+              "type": "number"
+            },
+            "FireResist": {
+              "type": "number"
+            },
+            "ColdResist": {
+              "type": "number"
+            },
+            "LightningResist": {
+              "type": "number"
+            },
+            "ChaosResist": {
+              "type": "number"
+            },
+            "FullDPS": {
+              "type": "number"
+            },
+            "EffectiveHitPool": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "divine",
+            "exalted"
+          ]
+        },
+        "rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000.0
+        },
+        "ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "raw": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536
+              },
+              "slot": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "price": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "divine",
+                  "exalted"
+                ]
+              }
+            },
+            "required": [
+              "slot",
+              "raw",
+              "price",
+              "currency"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "armour",
+            "accessory",
+            "weapon",
+            "jewel",
+            "flask",
+            "charm",
+            "map",
+            "tablet",
+            "sanctum"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "both",
+            "scout",
+            "ninja"
+          ]
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "base": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "refresh": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
     "name": "pob_editor_status",
     "description": "Состояние PoB II: подключение, диалоги, сборка, ревизия, история, возможности. Доступно при открытом диалоге и занятом приложении.",
     "inputSchema": {
@@ -1585,6 +2014,7 @@
           "enum": [
             "library",
             "workspace",
+            "market",
             "components"
           ]
         },

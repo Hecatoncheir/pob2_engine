@@ -18,7 +18,7 @@ import (
 const editorArgumentsLimit = 1 << 20
 
 var editorTools = []string{
-	"pob_editor_status", "pob_editor_app", "pob_editor_components",
+	"pob_editor_market", "pob_editor_status", "pob_editor_app", "pob_editor_components",
 	"pob_editor_library", "pob_editor_history", "pob_editor_notes",
 	"pob_editor_files", "pob_editor_progression", "pob_editor_ui", "pob_editor_job",
 }
