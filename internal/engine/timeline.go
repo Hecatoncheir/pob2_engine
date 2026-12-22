@@ -124,6 +124,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	prior := f.stack(g)
 	f.recordBurn(g.damage, prior)
 	f.poisonHit(g)
+	f.decayAttack(g)
 	if g.pulses != nil && g.damage.IgniteBase() > 0 {
 		g.ignitions = append(g.ignitions, native.FireAttempt{At: f.now, Prior: prior})
 	}
@@ -592,6 +593,7 @@ func (f *fight) cycle(manual []*damageGroup) float64 {
 		}
 		f.act(g)
 		f.overchannel.finish(g, f.now)
+		f.dreamersWrath()
 	}
 	return skipped
 }

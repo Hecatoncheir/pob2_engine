@@ -758,9 +758,9 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 0757.xml,Metadata/Items/Gem/SkillGemTriggeredGasCloud,[DNT-UNUSED] Gas Cloud,умение,Metadata/Items/Gem/SkillGemTriggeredGasCloud,,служебная запись,,0,,unavailable,Служебная запись клиента не участвует в расчёте. Metadata/Items/Gem/SkillGemTriggeredGasCloud
 0758.xml,Metadata/Items/Gem/SkillGemTriggeredDetonation,[DNT-UNUSED] Detonation,умение,Metadata/Items/Gem/SkillGemTriggeredDetonation,,служебная запись,,0,,unavailable,Служебная запись клиента не участвует в расчёте. Metadata/Items/Gem/SkillGemTriggeredDetonation
 0759.xml,Metadata/Items/Gem/SkillGemBerserk,Берсерк,умение,Metadata/Items/Gem/SkillGemBerserk,,нет прямой проверки урона,,0,,,
-0760.xml,Metadata/Items/Gem/SkillGemHeraldOfPlague,Вестник чумы,умение,Metadata/Items/Gem/SkillGemHeraldOfPlague,,есть ограничения,,0,,unsupported,Не рассчитано усиление от этого умения.
+0760.xml,Metadata/Items/Gem/SkillGemHeraldOfPlague,Вестник чумы,умение,Metadata/Items/Gem/SkillGemHeraldOfPlague,,нет прямой проверки урона,,0,,,
 0761.xml,Metadata/Items/Gem/SkillGemHeraldOfBlood,Вестник крови,умение,Metadata/Items/Gem/SkillGemHeraldOfBlood,,нет прямой проверки урона,,0,,,
-0762.xml,Metadata/Items/Gem/SkillGemHeraldOfChayula,Вестник Чаюлы,умение,Metadata/Items/Gem/SkillGemHeraldOfChayula,,есть ограничения,,0,,unsupported,Не рассчитаны условия и порядок попаданий связанных действий.
+0762.xml,Metadata/Items/Gem/SkillGemHeraldOfChayula,Вестник Чаюлы,умение,Metadata/Items/Gem/SkillGemHeraldOfChayula,,нет прямой проверки урона,,0,,,
 0763.xml,Metadata/Items/Gem/SkillGemWitheringPresence,Истощающее присутствие,умение,Metadata/Items/Gem/SkillGemWitheringPresence,,нет прямой проверки урона,,0,,,
 0764.xml,Metadata/Items/Gem/SkillGemRavenousSwarm,Прожорливый рой,умение,Metadata/Items/Gem/SkillGemRavenousSwarm,,есть ограничения,,0,,unsupported,Не рассчитаны действия призванного существа.
 0765.xml,Metadata/Items/Gem/SkillGemMirageArcher,Призрачный лучник,умение,Metadata/Items/Gem/SkillGemMirageArcher,,есть ограничения,,0,,unsupported,Не рассчитан запуск вложенных умений. Необходимы совместимое умение и событие запуска.
@@ -1253,7 +1253,7 @@ XML,ID,Камень,Тип,Умение,Совместимых,Результа�
 1252.xml,Metadata/Items/Gems/SkillGemAscendancyFragmentsOfThePast,Фрагменты прошлого,умение,Metadata/Items/Gems/SkillGemAscendancyFragmentsOfThePast,,есть урон,,9.935100000000002,,,
 1253.xml,Metadata/Items/Gems/SkillGemConductiveRunes,Проводящие руны,умение,Metadata/Items/Gems/SkillGemConductiveRunes,,есть урон,,27.34841662893043,,,
 1254.xml,Metadata/Items/Gems/SkillGemAscendancyConductiveRunes,Проводящие руны,умение,Metadata/Items/Gems/SkillGemAscendancyConductiveRunes,,есть урон,,54.72940925031981,,,
-1255.xml,Metadata/Items/Gems/SkillGemUniqueAtziriHerald,Глашатай царицы,умение,Metadata/Items/Gems/SkillGemUniqueAtziriHerald,,есть ограничения,,0,,unsupported,Для «Глашатая царицы» нужны перчатки «Проницательность Атзири».
+1255.xml,Metadata/Items/Gems/SkillGemUniqueAtziriHerald,Глашатай царицы,умение,Metadata/Items/Gems/SkillGemUniqueAtziriHerald,,есть ограничения,,0,,unsupported,Сырой урон взрыва рассчитан для заданной кровопотери убитого врага и окружающих целей в радиусе. Для всех жертв приняты одна редкость и одинаковая кровопотеря. Момент появления трупов для других умений и порядок срабатывания вместе с Вестником крови не моделируются.
 1256.xml,Metadata/Items/Gems/SkillGemAnimusSplinters,Осколки анимы,умение,Metadata/Items/Gems/SkillGemAnimusSplinters,,есть ограничения,,0,,unsupported,Не рассчитан запуск вложенных умений. Необходимы совместимое умение и событие запуска.
 1257.xml,Metadata/Items/Gems/SupportGemScouringFlame,Очищающее пламя,поддержка,Metadata/Items/Gem/SkillGemFireball,447,изменился FullDPS,70.92063294413643,71.07094941620464,AilmentDPS FullAilmentDPS FullDPS Group1DPS IgniteDPS PartAilmentDPS RotationWardRemaining ScouringFlame SkillPartDPS SkillWardMisses SkillWardSpent TotalDPS WardCost,,
 1258.xml,Metadata/Items/Gems/SkillGemRunicReprieve,Рунное отведение,умение,Metadata/Items/Gems/SkillGemRunicReprieve,,есть ограничения,,0,,unsupported,Для основного камня нет поддерживаемого диапазона базового урона.

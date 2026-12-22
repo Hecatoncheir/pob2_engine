@@ -13,9 +13,10 @@ import (
 const extraction = "SoulExtractionPlayer"
 
 type decayPool struct {
-	amount  float64
-	windows []*dotWindow
-	channel *damageGroup
+	killingHit, threshold float64
+	amount                float64
+	windows               []*dotWindow
+	channel               *damageGroup
 }
 
 func (p *rotationPlan) trackDecay() {

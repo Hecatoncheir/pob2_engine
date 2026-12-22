@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "110",
+  "formula": "111",
   "cases": [
     {"gem":"SupportGemCloudOfVipers","quality":0,"expected":{"ViperPeak":2,"ViperMovementSpeedPct":-30,"Group1CloudOfVipersAttackPlayerTriggers":14}},
     {"gem":"SupportGemVolatileShades","quality":0,"expected":{"Group1TriggeredVolatileShadesExplosionPlayerTriggers":6},"inputs":{"shadeLifetime":0.3}},
@@ -94,6 +94,10 @@
     {"gem":"SkillGemWolfLunarBlessing","quality":0,"inputs":{},"expected":{"LunarBlessingColdPct":49,"LunarSeconds":5,"LunarBeams":15,"Group1WolfLunarBlessingBeamAttackPlayerStrikes":3}},
     {"gem":"SkillGemWolfLunarBlessing","quality":20,"inputs":{"currentRage":10},"expected":{"LunarBlessingColdPct":59,"LunarSeconds":7,"LunarRageSpent":10,"LunarBeams":25,"Group1WolfLunarBlessingBeamAttackPlayerStrikes":5}},
     {"gem":"SkillGemHandOfChayula","quality":0,"inputs":{},"expected":{"CritChance":10,"SniperMarkExpectedActivations":0.59951,"FullDPS":11.8886300352}},
-    {"gem":"SkillGemHandOfChayula","quality":0,"inputs":{"critChance":50,"rotationSeconds":3},"expected":{"SniperMarkExpectedActivations":0.5}}
+    {"gem":"SkillGemHandOfChayula","quality":0,"inputs":{"critChance":50,"rotationSeconds":3},"expected":{"SniperMarkExpectedActivations":0.5}},
+    {"gem":"SkillGemHeraldOfChayula","quality":10,"inputs":{"initialDecay":100,"dreamersWrathAtDecay":100,"nearbyEnemies":2},"expected":{"ChayulaExplosionRadius":22,"ChayulaDecayConsumed":100,"NearbyRawExplosionDPS":20}},
+    {"gem":"SkillGemHeraldOfPlague","quality":10,"inputs":{"baseKills":2,"plaguePoisonedKills":1,"nearbyEnemies":3,"plaguePoisonDPS":50,"plaguePoisonRemaining":1.5},"expected":{"PlagueSpreadRadius":16,"PlagueHinderChance":29,"PlagueExpectedHinders":0.87,"PlagueSpreadDamage":225}},
+    {"gem":"SkillGemHeraldOfBlood","quality":20,"inputs":{"baseKills":2,"bloodLossOnKill":200,"nearbyEnemies":2},"expected":{"HeraldBloodBaseAverage":51.5,"HeraldBloodLossDamage":38,"NearbyRawExplosionDPS":35.8}},
+    {"gem":"SkillGemUniqueAtziriHerald","quality":20,"issues":["unsupported"],"inputs":{"baseKills":2,"bloodLossOnKill":200,"nearbyEnemies":2},"expected":{"QueenHeraldExplosionAverage":33,"QueenHeraldDestroyedCorpses":2,"NearbyRawExplosionDPS":13.2}}
   ]
 }

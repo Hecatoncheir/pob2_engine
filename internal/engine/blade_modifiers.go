@@ -121,13 +121,17 @@ func meleeSupport(r *calculation.Result, p clientmeta.Part, source string) bool 
 }
 
 // Шкала Close Combat в PoB 0.26.0, Data/Skills/sup_dex.lua. Расстояние здесь в метрах.
+func proximityBonus(m build.Model, maximum float64) float64 {
+	distance := configured(m, "enemyDistance", 2)
+	return maximum * min(1, max(0, (3.5-distance)/2.5))
+}
+
 func applyProximity(m build.Model, r *calculation.Result) {
 	maxBonus := r.Modifiers.Resolve("CloseCombat", nil).Base
 	if maxBonus <= 0 {
 		return
 	}
-	distance := configured(m, "enemyDistance", 2)
-	bonus := maxBonus * min(1, max(0, (3.5-distance)/2.5))
+	bonus := proximityBonus(m, maxBonus)
 	r.Stats["CloseCombatPct"] = bonus
 	r.Modifiers.Add("Damage.attack", modifier.More, bonus, "condition.distance")
 	if m.Config["enemyDistance"].Value == "" {

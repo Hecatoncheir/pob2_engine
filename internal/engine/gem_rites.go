@@ -163,6 +163,10 @@ func (t *gemTimeline) setup(m build.Model, s map[string]float64) {
 	t.magic.overflow = configured(m, "wardOverflowPct", 50)
 	t.hasMight = m.Config["unholyMight"].Value == "true"
 	t.decay.amount = configured(m, "initialDecay", 0)
+	if s["ChayulaDecayPerHit"] > 0 {
+		t.decay.killingHit = configured(m, "chayulaKillingHit", 0)
+		t.decay.threshold = configured(m, "dreamersWrathAtDecay", 0)
+	}
 	t.targetStates.setup(m)
 	t.corpses = int(configured(m, "nearbyCorpses", 0))
 	t.mark.charges = configured(m, "sniperFrenzyCharges", 1)

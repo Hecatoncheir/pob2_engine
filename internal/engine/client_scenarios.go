@@ -26,7 +26,11 @@ func clientScenarios(m build.Model, r *calculation.Result, flags native.Conditio
 	if v := c.s["RotationSeconds"]; v > 0 {
 		c.seconds = v
 	}
+	plagueDamage(m, r, groups)
 	if flags == nil {
+		if c.s["ChayulaExplosions"] > 0 {
+			c.nearbyExplosions(c.input("nearbyEnemies"))
+		}
 		if c.s["MaliceApplications"] > 0 {
 			c.targetHealth()
 		}

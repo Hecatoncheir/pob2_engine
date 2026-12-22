@@ -41,14 +41,18 @@ func pureSkillAreaSupport(local *modifier.List, p clientmeta.Part, source string
 	return true
 }
 
-func applyBloodHerald(g build.Gem, r *calculation.Result, a clientmeta.Action, local modifier.List) {
+func applyBloodHerald(m build.Model, g build.Gem, r *calculation.Result, a clientmeta.Action, local modifier.List) {
 	parts := a.Parts
 	bloodExplosionArea(g, r, parts[1], local, "HeraldBlood")
 	pct := parts[0].Values[g.Level]["herald_of_blood_bleeding_effect_granted_+%"]
 	pct = local.Resolve("HeraldBuff", nil).Apply(pct, modifier.Floor)
 	r.Modifiers.Add("BleedMagnitude", modifier.Increase, pct, "herald.blood")
 	r.Stats["HeraldBloodMagnitude"] = pct
-	r.Stats["HeraldBloodExplosionPct"] = parts[1].Values[g.Level][bloodExplosionPct] + a.QualityBonus(g.Quality, bloodExplosionPct)
+	r.Stats["HeraldBloodExplosionPct"] = parts[1].Value(g.Level, bloodExplosionPct) + a.QualityBonus(g.Quality, bloodExplosionPct)
+	low := parts[1].Value(g.Level, "main_hand_weapon_minimum_physical_damage")
+	high := parts[1].Value(g.Level, "main_hand_weapon_maximum_physical_damage")
+	mods := append(utilityModifiers(r), local...)
+	r.Stats["HeraldBloodBaseAverage"] = heraldHitDamage(m, r, mods, "HeraldBlood", "physical", (low+high)/2)
 }
 
 func (g *damageGroup) preparePerforate(m build.Model, r *calculation.Result, parts []clientmeta.Part, gem build.Gem) {

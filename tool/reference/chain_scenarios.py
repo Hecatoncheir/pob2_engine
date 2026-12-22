@@ -68,6 +68,7 @@ for key, field in {
 }.items():
     CASES[key] = (field, CONTROL[key])
 CASES["WolfLunarBlessing"] = ("Group1WolfLunarBlessingBeamAttackPlayerStrikes", {"rotationSeconds": 1})
+CASES["HeraldOfChayula"] = ("DreamersWrathUses", {"initialDecay": 99})
 CASES["HandOfChayula"] = ("DespairPlayerTriggered", {"enemyLevel": 70})
 CASES["MortarCannon"] = ("Group1Mortar1Explosions", {"totemTargetDistance": 13})
 # За одну секунду при пустом запасе маны чары начаты, но попадания ещё нет.

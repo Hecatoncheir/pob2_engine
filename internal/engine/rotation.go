@@ -244,6 +244,7 @@ func (c *Calculator) evaluateRotation(ctx context.Context, m build.Model, r calc
 	plan.fight.checkIncomingEnergy(&r)
 	plan.checkStunEnergy(&r)
 	plan.calculate(&r)
+	plan.fight.reportHerald(r.Stats)
 	estimateHeavyStun(m, r.Stats)
 	clientScenarios(m, &r, events, plan.groups)
 	return r, nil
@@ -458,6 +459,7 @@ func (p *rotationPlan) orderManual(m build.Model, r *calculation.Result) {
 
 func (p *rotationPlan) calculate(r *calculation.Result) {
 	if len(p.groups) == 0 {
+		p.fight.dreamersWrath()
 		if p.fight.charges.upkeep.interval > 0 {
 			p.fight.charges.advance(p.fight.seconds)
 			p.fight.charges.report(r.Stats)
@@ -471,6 +473,7 @@ func (p *rotationPlan) calculate(r *calculation.Result) {
 		p.fight.until(min(delay, p.fight.seconds))
 	}
 	p.trackDecay()
+	p.fight.dreamersWrath()
 	p.fight.run(p.manual, p.summons, seconds)
 	if p.fight.steps >= eventLimit {
 		warn(r, "rotation", "Превышен предел числа событий. Сократите длительность боя.")

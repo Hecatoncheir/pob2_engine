@@ -1,7 +1,7 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "110",
+  "formula": "111",
   "support": "Metadata/Items/Gems/SupportGemArcaneTempo",
   "costs": [
     {"base": 49, "want": 34},

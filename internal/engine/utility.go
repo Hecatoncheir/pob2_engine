@@ -34,6 +34,10 @@ func utilityAction(id string) (clientmeta.Chain, bool) {
 		return a, true
 	case "ScapegoatPlayer", "WindDancerPlayer":
 		return a, len(a.Linked) == 1 && len(a.Linked[0].Parts) > 0
+	case plagueHerald:
+		return a, !a.Unused && len(a.Linked) == 0
+	case decayHerald:
+		return a, isDecayHerald(a)
 	case "HeraldOfAshPlayer", "HeraldOfBloodPlayer", queenHeraldAction:
 		return a, len(a.Root.Parts) > 1
 	case "UniqueHeraldOfAshPlayer":
@@ -68,6 +72,9 @@ func (c *Calculator) utilitySkills(m build.Model, r *calculation.Result) {
 func (c *Calculator) utilityGroup(m build.Model, r *calculation.Result, gems []build.Gem, index int, chain clientmeta.Chain, source string) {
 	g := gems[0]
 	if chain.Root.ID != legacyAction && chain.Root.ID != blasphemyAction {
+		if index == m.MainGroup && chain.Root.ID == decayHerald {
+			sequence{chain, g.Level, g.Quality}.describe(r)
+		}
 		mods := c.utilitySupports(m, r, gems, index, chain.Root.ID)
 		c.applyUtility(m, r, g, chain, mods, source)
 		return
@@ -150,9 +157,13 @@ func (c *Calculator) applyUtility(m build.Model, r *calculation.Result, g build.
 		assumption(r, source, "Восстановление щита после потери покрова показано отдельно. Расход и повторное получение покровов в серии ударов не моделируются.")
 	case "WindDancerPlayer":
 		windStages(m, r, g, chain, source)
+	case plagueHerald:
+		plagueEffect(m, r, g, a, mods, source)
+	case decayHerald:
+		decayEffect(m, r, g, chain, mods, source)
 	case "HeraldOfBloodPlayer":
 		if s["SpiritReservationDeficit"] == 0 {
-			applyBloodHerald(g, r, a, mods)
+			applyBloodHerald(m, g, r, a, mods)
 		}
 	case queenHeraldAction:
 		c.applyQueenHerald(m, r, g, a, mods, source)
@@ -301,21 +312,30 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 	if action == "FreezingMarkPlayer" && len(p.Flags) > 0 {
 		return markTrigger(local, chains[0], source)
 	}
-	if (action == "HeraldOfBloodPlayer" || action == queenHeraldAction) && len(chains[0].Linked) == 0 && !chains[0].Unused {
-		return bloodAreaSupport(local, p, source)
+	return applyUtilityPart(r, local, chains[0], action, source)
+}
+
+func applyUtilityPart(r *calculation.Result, local *modifier.List, chain clientmeta.Chain, action, source string) bool {
+	p := chain.Root.Parts[0]
+	simple := len(chain.Linked) == 0 && !chain.Unused
+	switch action {
+	case plagueHerald, decayHerald, "HeraldOfBloodPlayer", queenHeraldAction:
+		return simple && heraldUtilitySupport(r, local, p, action, source)
+	case queenProcessionAction:
+		return simple && pureSkillAreaSupport(local, p, source) || addUtilityStats(r, local, p, action, source)
+	case consecrateAction:
+		return simple && consecrateSupport(local, p, source) || addUtilityStats(r, local, p, action, source)
 	}
-	if action == queenProcessionAction && len(chains[0].Linked) == 0 && !chains[0].Unused && pureSkillAreaSupport(local, p, source) {
-		return true
-	}
-	if action == consecrateAction && len(chains[0].Linked) == 0 && !chains[0].Unused && consecrateSupport(local, p, source) {
-		return true
-	}
-	if action == "ShroudPlayer" && p.Has("support_double_number_of_cooldown_uses") && len(p.Flags) == 1 && len(p.Stats) == 1 && p.Stats["base_cooldown_speed_+%_final"] < 0 {
+	if action == "ShroudPlayer" && shroudCooldownSupport(p) {
 		local.Add("DoubleCooldownUses", modifier.Base, 1, source)
 		local.Add("CooldownRecovery", modifier.More, p.Stats["base_cooldown_speed_+%_final"], source)
 		return true
 	}
 	return addUtilityStats(r, local, p, action, source)
+}
+
+func shroudCooldownSupport(p clientmeta.Part) bool {
+	return p.Has("support_double_number_of_cooldown_uses") && len(p.Flags) == 1 && len(p.Stats) == 1 && p.Stats["base_cooldown_speed_+%_final"] < 0
 }
 
 func acceptsUtilityStat(action, key string) bool {

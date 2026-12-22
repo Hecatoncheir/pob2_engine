@@ -1,12 +1,13 @@
 package engine
 
 import (
+	"math"
+	"strings"
+
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
-	"math"
-	"strings"
 )
 
 // Действие резерва не наносит урон. У обычных и дарованных предметом
@@ -153,4 +154,24 @@ func heraldBuffOnly(r *calculation.Result, active, id, source string) bool {
 	}
 	diagnostic(r, "info", source, "Поддержка усиливает положительный эффект на персонаже. У этого вестника нет такого числового бонуса. Урон срабатывания не меняется.")
 	return true
+}
+
+// Входная величина относится только к изменяемой части удара.
+// Доля накопленной кровопотери складывается с ней уже после модификаторов.
+func heraldHitDamage(m build.Model, r *calculation.Result, mods modifier.List, prefix, element string, base float64) float64 {
+	scope := modifier.Scope{"attack": true, element: true, "area": true, "hit": true, "herald": true}
+	amount := mods.Resolve("Damage", scope)
+	herald := mods.Resolve("HeraldDamage", nil)
+	amount.Increased += herald.Increased
+	amount.MoreFactor *= herald.MoreFactor
+	if proximity := mods.Resolve("CloseCombat", nil).Base; proximity > 0 {
+		bonus := proximityBonus(m, proximity)
+		r.Stats[prefix+"CloseCombatPct"] = bonus
+		amount.MoreFactor *= 1 + bonus/100
+		if m.Config["enemyDistance"].Value == "" {
+			assumption(r, "config.enemyDistance", "Для «Боя вплотную» принято расстояние 2 м до цели взрыва.")
+		}
+	}
+	extra := mods.Resolve("HeraldExtraChaos", nil).Base
+	return amount.Apply(base*(1+extra/100), modifier.Exact)
 }

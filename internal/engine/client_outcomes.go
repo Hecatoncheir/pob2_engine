@@ -119,22 +119,24 @@ func (c clientScenario) targetHealth() {
 // и пронзания это верхняя оценка при наличии целей на траектории.
 func (c clientScenario) otherTargets() {
 	s := c.s
-	if c.flags["killBlood"] && s["HeraldBloodExplosionPct"] > 0 {
-		s["NearbyPhysicalExplosionDamage"] += c.input("baseKills") * c.input("bloodLossOnKill") * s["HeraldBloodExplosionPct"] / 100
+	// Убийство на кровавой земле относится к другому эффекту.
+	if s["HeraldBloodExplosionPct"] > 0 && c.input("bloodLossOnKill") > 0 && c.input("baseKills") >= 1 {
+		s["HeraldBloodLossDamage"] = c.input("bloodLossOnKill") * s["HeraldBloodExplosionPct"] / 100
+		s["HeraldBloodExplosionAverage"] = s["HeraldBloodBaseAverage"] + s["HeraldBloodLossDamage"]
+		if c.input("nearbyEnemies") > 0 {
+			s["NearbyPhysicalExplosionDamage"] += math.Floor(c.input("baseKills")) * s["HeraldBloodExplosionAverage"]
+		}
 	}
+	c.queenHeraldExplosion()
 	n := c.input("nearbyEnemies")
 	if n == 0 {
 		return
 	}
-	c.queenHeraldExplosion()
 	if c.flags["projectileSkill"] {
 		count := max(1, s["ExpectedProjectiles"]) - 1 + s["ArrowPierces"] + s["ExpectedChains"] + s["ExpectedForkProjectiles"]
 		s["SecondaryHitCapacity"] = min(n*c.input("baseHits"), count*c.input("baseHits")+s["PierceOnBrokenArmour"])
 	}
-	total := s["NearbyFireExplosionDamage"] + s["NearbyPhysicalExplosionDamage"]
-	if total > 0 {
-		s["NearbyRawExplosionDPS"] = total * n / c.seconds
-	}
+	c.nearbyExplosions(n)
 	if s["IgniteSpreadRemaining"] > 0 {
 		s["SpreadIgniteDamage"] = s["IgniteDPS"] * min(c.seconds, s["IgniteSpreadRemaining"]) * n
 	}
@@ -265,5 +267,19 @@ func (c clientScenario) bloodAndRetaliation() {
 		n := configured(c.m, "incomingHits", s["SharedDefence"]*s["DefenceHits"])
 		s["RetaliationDPS"] = s["ThornsHit"] * n / c.seconds
 		s["RetaliationLeechGenerated"] = s["ThornsLifeLeech"] * n
+	}
+}
+
+func (c clientScenario) nearbyExplosions(n float64) {
+	if n <= 0 {
+		return
+	}
+	s := c.s
+	if s["ChayulaExplosions"] > 0 {
+		s["NearbyChaosExplosionDamage"] = s["ChayulaExplosionDamage"]
+	}
+	total := s["NearbyFireExplosionDamage"] + s["NearbyPhysicalExplosionDamage"] + s["NearbyChaosExplosionDamage"]
+	if total > 0 {
+		s["NearbyRawExplosionDPS"] = total * n / c.seconds
 	}
 }

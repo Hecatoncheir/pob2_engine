@@ -693,6 +693,92 @@ def event_quality(cases):
         expect(row["gem"] + " " + str(row["quality"]), stats, **row["expected"])
 
 
+def decay_herald(cases):
+    name = "HeraldOfChayula"
+    gem = "SkillGem" + name
+    expect("Гнев Спящего", cases.evaluate(cases.build(gem)), LinkedActions=1,
+           ChayulaDecayPerHit=29, ChayulaExplosionRadius=20, ChayulaIndicator=291,
+           DreamersWrathSeconds=0.6, DreamersWrathUses=1, DecayConsumed=100,
+           ChayulaDecayRemaining=0, NearbyChaosExplosionDamage=100, NearbyRawExplosionDPS=20)
+    no_event(cases.evaluate(cases.build(gem), initialDecay=99), "ChayulaExplosions", "DecayConsumed")
+    mace = "SkillGemPlayerDefault2HMace"
+    base = cases.evaluate(cases.build(mace))
+    normal = cases.evaluate(cases.build(mace, name))
+    expect("Удары без поглощения", normal, ChayulaAttackHits=12, ChayulaDecayApplied=348,
+           ChayulaDecayRemaining=348, FullDPS=base["FullDPS"])
+    used = cases.evaluate(cases.build(mace, name), dreamersWrathAtDecay=50, nearbyEnemies=1)
+    expect("Время Гнева в ротации", used, DreamersWrathUses=4, ChayulaAttackHits=9,
+           ChayulaDecayConsumed=232, ChayulaDecayRemaining=29, FullDPS=5.90625)
+    doc = cases.build(mace, name)
+    group = doc.findall(".//Skill")[-1]
+    group.find("Gem").set("quality", "20")
+    for support in ("MagnifiedEffectTwo", "CloseCombatTwo", "ChaosInfusion"):
+        group.append(cases.build("SupportGem" + support).find(".//Skill")[-1])
+    killed = cases.evaluate(doc, chayulaKillingHit=2, nearbyEnemies=3, enemyDistance=2)
+    expect("Смертельная атака с поддержками", killed, ChayulaKillingBlows=1,
+           ChayulaExplosionRadius=24 * 1.45**0.5, ChayulaCloseCombatPct=18,
+           NearbyChaosExplosionDamage=58 * 1.18 * 1.2, FullDPS=base["FullDPS"])
+    group[-1].set("enabled", "false")
+    expect("Отключено насыщение хаосом", cases.evaluate(doc), NearbyChaosExplosionDamage=58 * 1.18)
+    no_event(cases.evaluate(cases.build("SkillGemIceNova", name)), "ChayulaAttackHits")
+    shared = cases.evaluate(cases.build("SkillGemSoulExtraction", name),
+                            initialDecay=500, dreamersWrathAtDecay=300)
+    expect("Общий запас Разложения", shared, ChayulaDecayConsumed=500, DecayConsumed=500,
+           ExtractionEmpoweredSeconds=0)
+
+
+def plague_herald(cases):
+    gem = "SkillGemHeraldOfPlague"
+    doc = cases.build(gem)
+    expect("Перенос яда", cases.evaluate(doc), SpiritReserved=30, PlagueSpreadRadius=16,
+           PlagueTransfers=6, PlagueSpreadDamage=450, PlagueHinderChance=19, PlagueExpectedHinders=1.14)
+    doc.find(".//Gem").set("quality", "20")
+    expect("Качество Вестника чумы", cases.evaluate(doc), PlagueHinderChance=39, PlagueExpectedHinders=2.34)
+    for condition in ({"plaguePoisonedKills": 0}, {"nearbyEnemies": 0}, {"baseKills": 0}):
+        no_event(cases.evaluate(cases.build(gem), **condition), "PlagueTransfers", "PlagueSpreadDamage")
+    doc = cases.build("SkillGemPlayerDefault2HMace", "HeraldOfPlague")
+    group = doc.findall(".//Skill")[-1]
+    group.append(cases.build("SupportGemClarity").find(".//Skill")[-1])
+    active = cases.evaluate(doc, nearbyEnemies=3, plaguePoisonedKills=1, poisonChance=100)
+    expect("Яд атаки и Ясность", active, SpiritReserved=40, PlagueSpreadPoisonDPS=5.25,
+           PlagueSpreadSeconds=4, PlagueSpreadDamage=63)
+    group[-1].set("enabled", "false")
+    idle = cases.evaluate(doc)
+    expect("Отключена Ясность", idle, SpiritReserved=30, FullDPS=active["FullDPS"])
+    if idle["ManaRegenPerSecond"] >= active["ManaRegenPerSecond"]:
+        raise ValueError("Ясность не увеличила восстановление маны")
+
+
+def blood_herald(cases):
+    doc = cases.build("SkillGemHeraldOfBlood")
+    inputs = dict(enemyDistance=2, baseKills=2, nearbyEnemies=2, bloodLossOnKill=200)
+    expect("Взрыв без кровавой земли", cases.evaluate(doc, **inputs), HeraldBloodBaseAverage=51.5,
+           HeraldBloodLossDamage=30, HeraldBloodExplosionAverage=81.5, NearbyRawExplosionDPS=32.6)
+    for name in ("CloseCombatTwo", "MagnifiedEffectTwo"):
+        doc.find(".//Skill").append(cases.build("SupportGem" + name).find(".//Skill")[-1])
+    expect("Бой вплотную и кровопотеря", cases.evaluate(doc), HeraldBloodBaseAverage=60.77,
+           HeraldBloodLossDamage=30, HeraldBloodExplosionAverage=90.77,
+           HeraldBloodExplosionRadius=15 * 1.45**0.5, NearbyRawExplosionDPS=36.308)
+    no_event(cases.evaluate(doc, bloodLossOnKill=0, killBlood=True), "HeraldBloodExplosionAverage")
+    no_event(cases.evaluate(doc, bloodLossOnKill=200, nearbyEnemies=0), "NearbyPhysicalExplosionDamage")
+
+
+def queen_herald(cases):
+    doc = cases.build("SkillGemUniqueAtziriHerald")
+    active = audit(cases, doc, {"enemyRare": False}, ["unsupported"])
+    expect("Глашатай царицы в перчатках", active, QueenHeraldExplosionPct=15,
+           QueenHeraldExplosionAverage=30, QueenHeraldDestroyedCorpses=2, NearbyRawExplosionDPS=12)
+    rare = audit(cases, doc, {"enemyRare": True}, ["unsupported"])
+    expect("Взрыв редкого врага", rare, QueenHeraldRemainingCorpses=2)
+    no_event(rare, "QueenHeraldDestroyedCorpses")
+    items = doc.find(".//ItemSet")
+    items.remove(items.find("Slot[@name='Gloves']"))
+    raw = cases.client.check(ET.tostring(doc, encoding="unicode"), {})
+    no_event(raw["stats"], "QueenHeraldExplosions", "NearbyPhysicalExplosionDamage")
+    if not any("Проницательность Атзири" in i["message"] for i in raw["issues"]):
+        raise ValueError("Пропущено требование уникальных перчаток")
+
+
 def spell_casters(cases):
     magus = "SkillGemDemonMagus"
     copy = "SkillGemDeadRinger"
@@ -755,6 +841,10 @@ def main(engine, folder):
     client = Client(str(engine.resolve()))
     try:
         cases = Checks(client, folder)
+        decay_herald(cases)
+        plague_herald(cases)
+        blood_herald(cases)
+        queen_herald(cases)
         spell_casters(cases)
         runes(cases, "SkillGem", 38)
         runes(cases, "SkillGemAscendancy", 19)

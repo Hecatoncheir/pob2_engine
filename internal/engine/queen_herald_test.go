@@ -28,11 +28,14 @@ func TestQueenHeraldOnlyExplodesOnKillsWithBloodLoss(t *testing.T) {
 	checkValues(t, low, map[string]float64{
 		"QueenHeraldExplosionPct": 15, "QueenHeraldExplosionRadius": 15,
 		"QueenHeraldExplosionAverage": 30, "NearbyPhysicalExplosionDamage": 60,
-		"NearbyRawExplosionDPS": 36, "FullDPS": baseline,
+		"NearbyRawExplosionDPS": 36, "FullDPS": baseline, "QueenHeraldDestroyedCorpses": 2,
 	})
 	if low.Stats["HeraldBloodMagnitude"] != 0 {
 		t.Fatal("Появилось усиление кровотечения обычного Вестника крови")
 	}
+	m.Config["enemyRare"] = build.ConfigValue{Value: "true"}
+	checkValues(t, modelResult(t, w, m), map[string]float64{"QueenHeraldRemainingCorpses": 2})
+	delete(m.Config, "enemyRare")
 	g := &m.Groups[1].Gems[0]
 	g.Level, g.Quality = 20, 20
 	checkValues(t, modelResult(t, w, m), map[string]float64{

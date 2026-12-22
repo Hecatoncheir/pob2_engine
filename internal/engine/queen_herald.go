@@ -35,7 +35,7 @@ func (c *Calculator) applyQueenHerald(m build.Model, r *calculation.Result, g bu
 	if configured(m, "baseKills", 0) > 0 && m.Config["bloodLossOnKill"].Value == "" {
 		missing(r, "bloodLossOnKill", "Укажите накопленную кровопотерю убитых врагов для взрыва «Глашатая царицы».")
 	}
-	warn(r, source, "Сырой урон взрыва рассчитан для заданной кровопотери убитого врага и окружающих целей в радиусе. Накопление кровопотери каждой цели, уничтожение трупов и порядок срабатывания вместе с Вестником крови не моделируются.")
+	warn(r, source, "Сырой урон взрыва рассчитан для заданной кровопотери убитого врага и окружающих целей в радиусе. Для всех жертв приняты одна редкость и одинаковая кровопотеря. Момент появления трупов для других умений и порядок срабатывания вместе с Вестником крови не моделируются.")
 }
 
 func (c *Calculator) hasQueenHeraldSource(m build.Model) bool {
@@ -52,14 +52,25 @@ func (c *Calculator) hasQueenHeraldSource(m build.Model) bool {
 
 func (c clientScenario) queenHeraldExplosion() {
 	s := c.s
-	if s["QueenHeraldExplosionPct"] <= 0 || c.input("baseKills") <= 0 || c.input("bloodLossOnKill") <= 0 {
+	if s["QueenHeraldExplosionPct"] <= 0 || c.input("baseKills") < 1 || c.input("bloodLossOnKill") <= 0 {
 		return
 	}
 	average := c.input("bloodLossOnKill") * s["QueenHeraldExplosionPct"] / 100
 	average *= 1 + s["QueenHeraldExplosionQualityMore"]/100
 	s["QueenHeraldExplosionAverage"] = average
+	// На трупы, уже лежавшие на земле до боя, взрыв не влияет.
+	kills := math.Floor(c.input("baseKills"))
+	s["QueenHeraldExplosions"] = kills
+	if c.m.Config["enemyRare"].Value == "true" || c.m.Config["enemyUnique"].Value == "true" {
+		s["QueenHeraldRemainingCorpses"] = kills
+	} else {
+		s["QueenHeraldDestroyedCorpses"] = kills
+	}
+	if c.input("nearbyEnemies") == 0 {
+		return
+	}
 	// Доля одного взрыва доступна, а суммирование двух эффектов на трупе не подтверждено.
-	if !c.flags["killBlood"] || s["HeraldBloodExplosionPct"] <= 0 {
-		s["NearbyPhysicalExplosionDamage"] += average * c.input("baseKills")
+	if s["HeraldBloodExplosionAverage"] <= 0 {
+		s["NearbyPhysicalExplosionDamage"] += average * kills
 	}
 }

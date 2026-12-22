@@ -76,6 +76,7 @@ def patch_equipment(gear, key):
     # Локальные условия получения умения проверяются по названию и базе.
     unique = {
         "MoltenCrash": ("Weapon 1", "Fury of the King", "Ashbark Talisman"),
+        "UniqueAtziriHerald": ("Gloves", "Atziri's Acuity", "Moulded Mitts"),
         "BonespearField": ("Boots", "The Infinite Pursuit", "Bronze Greaves"),
         "CrushingFear": ("Gloves", "Horror's Flight", "Engraved Bracers"),
         "ValakosCharge": ("Body Armour", "Lightning Coil", "Ancestral Mail"),
@@ -195,24 +196,28 @@ PATCH_INPUTS = {
 BLUE_FLAMES = {"BlueflameBracersFrostflame", "BlueflameBracersChargedflame"}
 
 
+SKILL_CONDITIONS = {
+    "HeraldOfChayula": dict(initialDecay=100, dreamersWrathAtDecay=100, nearbyEnemies=2),
+    "HeraldOfPlague": dict(baseKills=2, plaguePoisonedKills=2, nearbyEnemies=3,
+                           plaguePoisonDPS=50, plaguePoisonRemaining=1.5),
+    "UniqueAtziriHerald": dict(baseKills=2, bloodLossOnKill=200, nearbyEnemies=2),
+    "AscendancyHollowResonance": dict(critChance=100),
+    "ShatteringSpite": dict(initialBloodstoneLances=10),
+    "ScrapCollector": dict(rotationSeconds=20),
+    "AscendancyPoisonousConcoction": dict(targetPoisonStacks=2),
+    "DarkEffigy": dict(effigyChaosDebuffs=1),
+}
+
+
 def conditions(key, tags):
     c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
-    if key == "AscendancyHollowResonance":
-        c["critChance"] = 100
-    if key == "ShatteringSpite":
-        c["initialBloodstoneLances"] = 10
+    c.update(SKILL_CONDITIONS.get(key, {}))
     if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike",
                "GasArrow", "PoisonBurstArrow", "DetonatingArrow"}:
         c["hitChance"] = 100
     if key in FORM_CASES:
         c.update(hitChance=100, **FORM_CASES[key])
     c.update(SPECIAL_SHOTS.get(key, {}))
-    if key == "ScrapCollector":
-        c["rotationSeconds"] = 20
-    if key == "AscendancyPoisonousConcoction":
-        c["targetPoisonStacks"] = 2
-    if key=="DarkEffigy":
-        c["effigyChaosDebuffs"] = 1
     if "IceCrystal" in tags:
         c["iceCrystalDelay"] = 1
     if "ThrowsTrap" in tags:
