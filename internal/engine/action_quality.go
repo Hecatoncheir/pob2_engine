@@ -8,6 +8,13 @@ import (
 )
 
 var qualityByAction = map[string]struct{ stat, kind, metric string }{
+	"active_skill_base_physical_damage_%_to_gain_as_cold": {"PhysicalAsExtraCold", modifier.Base, "QualityPhysicalAsCold"},
+	"active_skill_hit_damage_freeze_multiplier_+%_final":  {"FreezeBuildup", modifier.More, "QualityFreezeMore"},
+
+	"armour_break_amount_+%":                       {"ArmourBreak", modifier.Increase, "QualityArmourBreak"},
+	"slam_aftershock_chance_%":                     {"AftershockChance", modifier.Base, "QualityAftershockChance"},
+	"active_skill_critical_strike_chance_+%_final": {"CritChance", modifier.More, "QualityCritMore"},
+
 	"shock_effect_+%":                                           {"ShockMagnitude", modifier.Increase, "QualityShockMagnitude"},
 	"impale_magnitude_+%":                                       {"ImpaleMagnitude", modifier.Increase, "QualityImpaleMagnitude"},
 	"base_chance_to_not_consume_corpse_%":                       {"PreserveCorpse", modifier.Base, "QualityCorpsePreserveChance"},
@@ -31,6 +38,15 @@ var qualityByAction = map[string]struct{ stat, kind, metric string }{
 
 // Эти эффекты относятся к отдельному событию, а не ко всем ударам группы.
 var eventQuality = map[string]string{
+	"rain_of_arrows_arrow_speed_+%":                                 "RainArrowSpeedPct",
+	"rapid_assault_%_chance_to_attach_additional_spear":             "ExtraSpearChance",
+	"twister_%_chance_for_additional_twister":                       "ExtraTwisterChance",
+	"sandstorm_swipe_storm_damage_+%_final_per_stage":               "WindMorePerStage",
+	"shield_wall_damage_+%_final_when_slammed":                      "WallSlamMore",
+	"feast_of_flesh_number_of_corpses":                              "FeastExtraCorpses",
+	"skill_hollow_shell_spent_ward_%_to_grant_as_guard":             "ShellGuardBonus",
+	"demon_form_grants_cast_speed_+%":                               "DemonCastSpeedBonus",
+	"chance_to_retain_40%_of_glory_on_use_%":                        "SolarisGloryKeepChance",
 	"active_skill_damage_+%_final_vs_fully_broken_armour":           "QualityAgainstBroken",
 	"enemy_additional_critical_strike_multiplier_against_self":      "QualityMarkBonus",
 	"broken_stance_hit_limit":                                       "QualityStanceHits",
@@ -74,15 +90,53 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 
 // Эти прибавки читаются при подготовке действия или события ротации.
 var rotationQuality = map[string]string{
-	"ArcticArmourPlayer":   "maximum_number_of_arctic_armour_stationary_stacks",
-	"ShieldChargePlayer":   "base_additional_damage_from_distance_+%_final",
-	"EnervatingNovaPlayer": "active_skill_electrocutes_as_though_dealt_damage_+%_final",
-	sandDiskAction:         sandDiskDuration,
-	verisiumAction:         verisiumDuration,
-	snowAction:             "tempest_of_the_mutewind_projectile_added_cold_damage_%_of_weapon_damage",
-	forgeAction:            "redblade_forge_maximum_durability",
-	seaAction:              "brinerot_conduit_maximum_durability",
-	whispersAction:         "dark_whispers_cry_gain_all_damage_%_as_chaos",
+	"BoneCagePlayer":               "active_skill_pins_as_though_dealt_damage_+%_final",
+	"ApocalypsePlayer":             "unleash_the_elements_trigger_frequency_+%",
+	"MoltenBlastPlayer":            "inflict_exposure_on_hit_%_chance",
+	"SnapPlayer":                   "chance_%_to_spawn_another_infusion_remnant",
+	"EntanglePlayer":               "skill_additional_fissure_chance_%",
+	"MomentOfVulnerabilityPlayer":  "time_rip_damage_share_%",
+	"BloodRagePlayer":              "damage_+%_if_consumed_frenzy_charge_recently",
+	"PowerSiphonPlayer":            "chance_to_gain_1_more_charge_%",
+	"SoulExtractionPlayer":         "blight_cone_angle_+%",
+	"HexblastPlayer":               "hexblast_damage_+%_final_while_curse_is_50%_expired",
+	"ShadowExtractionPlayer":       "melee_range_+",
+	"ExsanguinatePlayer":           "blood_tendrils_beam_count",
+	"CoilingBoltsPlayer":           "projectile_number_to_split",
+	"FreezingShardsPlayer":         "base_number_of_projectiles",
+	"GrimPillarsPlayer":            "grim_pillars_number_of_pillars_to_create",
+	"SolarOrbPlayer":               "active_skill_damage_+%_final_vs_burning_enemies",
+	"CrushingEarthPlayer":          "crushing_earth_max_stages",
+	"CandlemakersIncineratePlayer": "incinerate_maximum_stages",
+	"EmberFusilladePlayer":         "ember_fusillade_damage_+%_final_per_ember_fired",
+	"ScatteringCalamityPlayer":     "ember_fusillade_damage_+%_final_per_ember_fired",
+	"DetonateLivingPlayer":         "corpse_explosion_monster_life_permillage_physical",
+	"DuplicityPlayer":              "shade_maximum_life_+%",
+	"InfernalCryPlayer":            "infernal_cry_exerted_attack_all_damage_%_to_gain_as_fire_%",
+	"GrimFeastPlayer":              "grim_remnant_health_stored_in_globe_%",
+	"StoneWardPlayer":              "stone_ward_gains_%_of_mitigated_physical_damage_as_guard",
+	"SiegeOfSandsPlayer":           "sandstorm_waltz_max_stages",
+	"SiegeOfTimePlayer":            "sandstorm_waltz_max_stages",
+	"SpearfieldPlayer":             "hazard_rearm_surpassing_%_chance",
+	"BonespearFieldPlayer":         "hazard_rearm_surpassing_%_chance",
+
+	"BloodhoundsMarkPlayer":     "hunters_mark_%_of_phys_damage_over_time_as_build_up",
+	"ElectrocutingArrowPlayer":  "electrocuting_arrow_%_damage_gained_as_extra_lightning_on_debuffed_target",
+	"ExplodingPoisonToadPlayer": "trigger_toad_spawn_chance_%",
+	"InfernalStepPlayer":        "damage_+%_final_per_sacrificial_flame_stack",
+	"EtherealKnivesPlayer":      "base_number_of_projectiles",
+	"WhirlingBladesPlayer":      "base_number_of_projectiles",
+	meditateAction:              meditationSpeed,
+	manaDrainAction:             manaDrainBase,
+	"ArcticArmourPlayer":        "maximum_number_of_arctic_armour_stationary_stacks",
+	"ShieldChargePlayer":        "base_additional_damage_from_distance_+%_final",
+	"EnervatingNovaPlayer":      "active_skill_electrocutes_as_though_dealt_damage_+%_final",
+	sandDiskAction:              sandDiskDuration,
+	verisiumAction:              verisiumDuration,
+	snowAction:                  "tempest_of_the_mutewind_projectile_added_cold_damage_%_of_weapon_damage",
+	forgeAction:                 "redblade_forge_maximum_durability",
+	seaAction:                   "brinerot_conduit_maximum_durability",
+	whispersAction:              "dark_whispers_cry_gain_all_damage_%_as_chaos",
 }
 
 func rootQuality(r *calculation.Result, g build.Gem, source string, a clientmeta.Action) bool {

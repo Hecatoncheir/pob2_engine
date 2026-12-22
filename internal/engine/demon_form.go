@@ -19,7 +19,7 @@ func (f *fight) enterDemon(g *damageGroup) {
 	v := &f.gems.demon
 	v.owner = g
 	v.start = f.now
-	v.speed = a.value("demon_form_grants_cast_speed_+%")
+	v.speed = a.value("demon_form_grants_cast_speed_+%") + a.demonBonus
 	v.loss = a.value("demon_form_life_loss_per_minute_per_stack") / 60
 	v.damage = a.value("demon_form_spell_damage_+%_final_per_stack")
 	v.limit = 10

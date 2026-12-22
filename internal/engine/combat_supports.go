@@ -86,6 +86,9 @@ func (u *combatUse) report(s map[string]float64, prefix string) {
 		s[prefix+"GloryGenerated"] = u.earned
 		s[prefix+"GlorySpent"] = u.spent
 		s[prefix+"GloryLost"] = u.lost
+		if u.kept > 0 {
+			s[prefix+"GloryKept"] = u.kept
+		}
 	}
 	if u.boosts > 0 {
 		s[prefix+"AncestralCasts"] = u.boosts

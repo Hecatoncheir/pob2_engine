@@ -270,7 +270,8 @@ func (v *grantedClock) setup(m build.Model, c clientmeta.Chain, rule grantedRule
 		v.charge = endurance
 		v.projectileCount = int(min(val("support_fissure_on_landing_create_X_fissures_on_impact"), configured(m, "grantedProjectilesOnTarget", 1)))
 	case "ExplodingPoisonToadPlayer":
-		v.chance = val("trigger_toad_spawn_chance_%") / 100
+		quality := v.hit.gemQuality(m)
+		v.chance = (val("trigger_toad_spawn_chance_%") + c.Root.QualityBonus(quality, "trigger_toad_spawn_chance_%")) / 100
 	case "AnchorDropPlayer":
 		if m.Config["enemyRare"].Value != "true" && m.Config["enemyUnique"].Value != "true" {
 			v.period = 0

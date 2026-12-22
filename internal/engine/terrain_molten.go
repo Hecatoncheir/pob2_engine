@@ -92,7 +92,8 @@ func (q *terrainAttack) anvilSetup(m build.Model, g *damageGroup, a *attackSerie
 	child := clientmeta.Actions(g.id)[0].Linked[0]
 	q.anvil = child
 	q.delay = a.part.Value(a.level, "skill_unscalable_fall_time_ms") / 1000
-	q.limit = int(child.Parts[0].Value(a.level, "anvil_hit_limit"))
+	q.limit = int(child.Parts[0].Value(a.level, "anvil_hit_limit") + child.QualityBonus(g.gemQuality(m), "anvil_hit_limit"))
+	g.damage.Stats["AnvilHitLimit"] = float64(q.limit)
 	q.seconds = sequenceDuration(g, child.Parts[0], a.level)
 	q.ignite = m.Config["anvilIgnited"].Value == "true"
 	q.targetAnvil = m.Config["strikeAnvil"].Value == "true"

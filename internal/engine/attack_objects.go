@@ -5,11 +5,15 @@ type wallEvent struct {
 	at, factor float64
 }
 
+func wallSlamBonus(g *damageGroup) float64 {
+	return (g.series.part.Stats["shield_wall_damage_+%_final_when_slammed"] + g.damage.Stats["WallSlamMore"]) / 100
+}
+
 func (f *fight) placeWall(g *damageGroup, factor float64) {
 	a := g.series
 	rule := a.part.Stats
 	if a.slam {
-		f.wallHit(g, factor*(1+rule["shield_wall_damage_+%_final_when_slammed"]/100))
+		f.wallHit(g, factor*(1+wallSlamBonus(g)))
 		return
 	}
 	limit := int(rule["base_number_of_shield_walls_allowed"])
@@ -35,7 +39,7 @@ func (f *fight) breakFirst(slam bool) {
 	wall := f.walls[0]
 	f.walls = f.walls[1:]
 	if slam {
-		wall.factor *= 1 + wall.group.series.part.Stats["shield_wall_damage_+%_final_when_slammed"]/100
+		wall.factor *= 1 + wallSlamBonus(wall.group)
 	}
 	f.wallHit(wall.group, wall.factor)
 }

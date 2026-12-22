@@ -23,7 +23,7 @@ func gemDimensions(r *calculation.Result, g build.Gem) {
 		return
 	}
 	p := parts[index]
-	if distance := p.Value(g.Level, "melee_range_+"); distance != 0 {
+	if distance := p.Value(g.Level, "melee_range_+") + chains[0].Root.QualityBonus(g.Quality, "melee_range_+"); distance != 0 {
 		r.Stats["ActionMeleeRangeBonus"] = distance / 10
 	}
 	gemRadii(r, g, p)

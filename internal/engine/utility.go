@@ -67,6 +67,7 @@ func (c *Calculator) utilitySkills(m build.Model, r *calculation.Result) {
 		seen[key] = true
 		c.utilityGroup(m, r, group.Gems, i+1, chain, source)
 	}
+	checkQueenOverlap(r)
 }
 
 func (c *Calculator) utilityGroup(m build.Model, r *calculation.Result, gems []build.Gem, index int, chain clientmeta.Chain, source string) {
@@ -282,7 +283,7 @@ func (c *Calculator) utilitySupports(m build.Model, r *calculation.Result, gems 
 			continue
 		}
 		used[c.family(g.ID)] = true
-		if _, ok := curseFields[action]; ok {
+		if costsMana(action) {
 			mods.Add("ManaCost", modifier.More, float64(rule.Costs[g.Level])-100, source)
 		}
 		supportQuality(r, g, source)
@@ -306,8 +307,12 @@ func applyUtilitySupport(r *calculation.Result, local *modifier.List, id, action
 	if remnantFlags(r, p, action, source) {
 		return true
 	}
-	if _, ok := curseFields[action]; ok {
-		return curseSupport(local, p, source)
+	if field, ok := curseFields[action]; ok {
+		return curseSupport(local, field, chains[0].Root.ID, p, source)
+	}
+	if action == "FreezingMarkPlayer" && len(p.Stats) == 1 && p.Stats["support_inspiration_cost_+%_final"] != 0 {
+		local.Add("SkillCost", modifier.More, p.Stats["support_inspiration_cost_+%_final"], source)
+		return true
 	}
 	if action == "FreezingMarkPlayer" && len(p.Flags) > 0 {
 		return markTrigger(local, chains[0], source)
@@ -377,4 +382,9 @@ func addUtilityStats(r *calculation.Result, local *modifier.List, p clientmeta.P
 		out.Add(rule[0], rule[1], v, source)
 	}
 	return true
+}
+
+func costsMana(action string) bool {
+	_, curse := curseFields[action]
+	return curse || action == "FreezingMarkPlayer"
 }

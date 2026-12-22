@@ -21,12 +21,12 @@ type attackSeries struct {
 	volley                                            volleyState
 	form                                              *formSeries
 	spearfield                                        *spearfieldContact
-	siphonLanded                                      remainder
+	siphonLanded, extraObject                         remainder
 	sundering                                         sunderingBlast
 	bats                                              batStormSeries
 	follow                                            *followup
 	final                                             clientmeta.Part
-	finalHits                                         float64
+	finalHits, knives                                 float64
 	blood                                             *native.BleedSeries
 	charged                                           float64
 	id                                                string
@@ -83,6 +83,9 @@ func (g *damageGroup) prepareSeries(m build.Model, r *calculation.Result) {
 		stunned: enabled("enemyHeavyStunned"), unique: enabled("enemyUnique"),
 		nearby: int(configured(m, "nearbyEnemies", 0)), spikeEvery: int(configured(m, "spikeDetonateEvery", 0)),
 		segments: configured(m, "wallSegments", 1), slam: enabled("wallSlam")}
+	if a.id == "WhirlingBladesPlayer" || a.id == "EtherealKnivesPlayer" {
+		a.knives = clientmeta.Actions(g.id)[0].Root.QualityBonus(g.gemQuality(m), "base_number_of_projectiles")
+	}
 	a.selectPart(parts)
 	if a.part.Damage[gem.Level] <= 0 {
 		warn(r, "attack.parts", "Для выбранной части атаки нет параметров этого уровня.")

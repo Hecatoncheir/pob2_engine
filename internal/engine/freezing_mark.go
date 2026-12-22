@@ -45,6 +45,11 @@ func prepareFreezingMark(r *calculation.Result, g build.Gem, a clientmeta.Action
 	p := a.Parts[0]
 	duration := append(utilityModifiers(r), mods...).Resolve("SkillDuration", nil)
 	s := r.Stats
+	if base := clientmeta.Level(g.ID, g.Level).Mana; base >= 0 {
+		costs := append(utilityModifiers(r), mods...)
+		mana := costs.Resolve("ManaCost", nil).Apply(float64(base), modifier.Exact)
+		s["FreezingMarkManaCost"] = costs.Resolve("SkillCost", nil).Apply(mana, modifier.Floor)
+	}
 	s["FreezingMarkSeconds"] = duration.Apply(p.Value(g.Level, "base_skill_effect_duration")/1000, modifier.Exact)
 	s["FreezingMarkBuffSeconds"] = duration.Apply(p.Value(g.Level, "base_secondary_skill_effect_duration")/1000, modifier.Exact)
 	if bonus := mods.Resolve("MarkedArmourBreak", nil); bonus.Known {

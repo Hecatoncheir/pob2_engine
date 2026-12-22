@@ -10,6 +10,8 @@ import (
 // KeywordPopups, Glory, клиент 27398086. Слава расходуется отдельно
 // для каждого умения. Интервал в полсекунды относится к одной цели.
 type gloryMeter struct {
+	keepChance, kept                             float64
+	keepRoll                                     remainder
 	need, current, earned, spent, lost           float64
 	fromAttack, fromLife, attackReady, decayFrom float64
 }
@@ -17,7 +19,7 @@ type gloryMeter struct {
 func newGloryMeter(m build.Model, g *damageGroup) gloryMeter {
 	need := math.Ceil(g.damage.Mods.Resolve("ConditionalDifficulty", nil).Apply(g.bonus("SupportGlory"), modifier.Exact))
 	gain := g.damage.Mods.Resolve("GloryGeneration", nil).Apply(1, modifier.Exact) / 100
-	return gloryMeter{need: need, current: min(need, configured(m, "initialGlory", 0)), decayFrom: 15,
+	return gloryMeter{need: need, keepChance: g.damage.Stats["SolarisGloryKeepChance"], current: min(need, configured(m, "initialGlory", 0)), decayFrom: 15,
 		fromLife: g.bonus("GloryPerLife") * gain, fromAttack: g.bonus("GloryPerAttack") * gain}
 }
 
@@ -37,8 +39,9 @@ func (v *gloryMeter) ready(now float64) bool {
 }
 
 func (v *gloryMeter) spend() {
-	v.spent += v.need
-	v.current = 0
+	v.current = v.keepRoll.take(min(100, v.keepChance)/100) * v.need * 0.4
+	v.spent += v.need - v.current
+	v.kept += v.current
 }
 
 func (v *gloryMeter) earn(now, amount float64) {

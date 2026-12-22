@@ -199,7 +199,7 @@ func (f *fight) riteReady(id string) float64 {
 }
 
 func (f *fight) corpseReady() float64 {
-	next := f.seconds
+	next := f.nextQueenCorpse(f.seconds)
 	for _, v := range f.gems.offers.rituals {
 		if v.saved > 0 {
 			next = min(next, v.at)

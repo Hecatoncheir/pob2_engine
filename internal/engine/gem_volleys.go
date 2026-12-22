@@ -38,7 +38,8 @@ func (f *fight) launchRain(g *damageGroup, a *attackSeries, factor float64) {
 	charged := f.charges.pools[frenzy].current >= 1 && f.charges.consume(g, frenzy, 1) > 0
 	n := a.arrows(int(g.bonus("AdditionalProjectiles")), charged)
 	first := a.part.Value(a.level, "rain_hit_delay_ms")
-	step := a.part.Value(a.level, "rain_of_arrows_delay_per_arrow")
+	// Качество ускоряет падение стрел, число стрел и задержка до первого попадания независимы.
+	step := a.part.Value(a.level, "rain_of_arrows_delay_per_arrow") / (1 + g.damage.Stats["RainArrowSpeedPct"]/100)
 	f.attacks = slices.DeleteFunc(f.attacks, func(e scheduledAttack) bool { return e.rain && e.hit == g })
 	f.gems.add("RainArrowsLaunched", float64(n))
 	for i := range n {

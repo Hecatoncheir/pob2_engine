@@ -14,6 +14,18 @@ const (
 	bloodExplosionPct = "skill_herald_bleeding_enemies_explode_for_%_blood_loss_as_unscalable_physical_damage"
 )
 
+func (t *gemTimeline) reportCorpses(s map[string]float64) {
+	if t.stats["QueenHeraldLeavesCorpse"] > 0 {
+		s["CorpsesAfterRotation"] = float64(t.corpses)
+	}
+}
+
+func checkQueenOverlap(r *calculation.Result) {
+	if r.Stats["QueenHeraldExplosionPct"] > 0 && r.Stats["HeraldBloodExplosionPct"] > 0 {
+		warn(r, queenHeraldAction, "Порядок срабатывания двух Вестников от одной смерти требует сверки. В сумме урона по соседям учитывается только Вестник крови.")
+	}
+}
+
 // Взрыв центрирован на убитом враге. Его область не меняет основную атаку.
 func bloodExplosionArea(g build.Gem, r *calculation.Result, part clientmeta.Part, local modifier.List, prefix string) {
 	mods := append(utilityModifiers(r), local...)
@@ -35,7 +47,13 @@ func (c *Calculator) applyQueenHerald(m build.Model, r *calculation.Result, g bu
 	if configured(m, "baseKills", 0) > 0 && m.Config["bloodLossOnKill"].Value == "" {
 		missing(r, "bloodLossOnKill", "Укажите накопленную кровопотерю убитых врагов для взрыва «Глашатая царицы».")
 	}
-	warn(r, source, "Сырой урон взрыва рассчитан для заданной кровопотери убитого врага и окружающих целей в радиусе. Для всех жертв приняты одна редкость и одинаковая кровопотеря. Момент появления трупов для других умений и порядок срабатывания вместе с Вестником крови не моделируются.")
+	assumption(r, source, "Все жертвы имеют заданные редкость и кровопотерю. Убийства распределены равномерно, урон считается по соседям до защиты.")
+	if configured(m, "bloodLossOnKill", 0) > 0 && (m.Config["enemyRare"].Value == "true" || m.Config["enemyUnique"].Value == "true") {
+		r.Stats["QueenHeraldLeavesCorpse"] = 1
+		if configured(m, "baseKills", 0) > 1000 {
+			warn(r, source, "В ротации учтено появление не более 1000 трупов.")
+		}
+	}
 }
 
 func (c *Calculator) hasQueenHeraldSource(m build.Model) bool {
@@ -73,4 +91,18 @@ func (c clientScenario) queenHeraldExplosion() {
 	if s["HeraldBloodExplosionAverage"] <= 0 {
 		s["NearbyPhysicalExplosionDamage"] += average * kills
 	}
+}
+
+// Труп появляется один раз при смерти, даже если сработало повторение
+// эффектов убийства. Последняя смерть на границе ротации не даёт лишний ход.
+func (f *fight) nextQueenCorpse(end float64) float64 {
+	p := &f.passive
+	if f.gems.stats["QueenHeraldLeavesCorpse"] == 0 || p.killRate <= 0 {
+		return end
+	}
+	when := float64(p.kills+1) / p.killRate
+	if when <= f.now+timeEpsilon {
+		return end
+	}
+	return min(when, end)
 }

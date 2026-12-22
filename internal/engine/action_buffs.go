@@ -82,7 +82,13 @@ func applyCurse(m build.Model, r *calculation.Result, g build.Gem, a clientmeta.
 		diagnostic(r, "info", source, "Для применения проклятия включите условие «Цель проклята персонажем».")
 		return
 	}
-	if !activeCurse(m, r, p, g.Level, source) {
+	if local.Resolve("ReflectCurse", nil).Known {
+		if !curseLevelAllowed(m, r, p, g.Level, source) {
+			return
+		}
+		r.Stats[a.ID+"Reflected"] = amount
+		r.Stats["CursesIgnoringLimit"]++
+	} else if !activeCurse(m, r, p, g.Level, source) {
 		return
 	}
 	activateCurse(m, r, g, a, source, amount, effect)
@@ -127,15 +133,41 @@ func activateCurse(m build.Model, r *calculation.Result, g build.Gem, a clientme
 	assumption(r, source, "Проклятие уже наложено и действует всё время расчёта. Повторное сотворение и перемещение цели не моделируются.")
 }
 
+// Эффект на персонаже зависит в том числе от освящённой земли,
+// которая может быть задана группой после самого проклятия.
+func reflectedCurses(r *calculation.Result) {
+	if r.Stats["CursesIgnoringLimit"] == 0 {
+		return
+	}
+	for _, id := range []string{"ElementalWeaknessPlayer", "HypothermiaPlayer", "FlammabilityPlayer", "ConductivityPlayer", "DespairPlayer"} {
+		amount := r.Stats[id+"Reflected"]
+		if amount <= 0 {
+			continue
+		}
+		penalty := max(0, r.Modifiers.Resolve("CurseEffectOnSelf", nil).Apply(amount, modifier.Floor))
+		r.Stats[id+"SelfPenalty"] = penalty
+		for _, element := range curseFields[id].elements {
+			r.Modifiers.Add(element+"Resist", modifier.Base, -penalty, id+".reflection")
+		}
+	}
+}
+
 func activeCurse(m build.Model, r *calculation.Result, p clientmeta.Part, level int, source string) bool {
+	if !curseLevelAllowed(m, r, p, level, source) {
+		return false
+	}
+	if r.Stats["ActiveCurses"]-r.Stats["CursesIgnoringLimit"] >= 1+r.Modifiers.Resolve("ExtraCurse", nil).Base {
+		warn(r, source, "Превышен предел проклятий. Приоритет у первых включённых групп.")
+		return false
+	}
+	return true
+}
+
+func curseLevelAllowed(m build.Model, r *calculation.Result, p clientmeta.Part, level int, source string) bool {
 	limit := p.Value(level, "skill_curses_cannot_apply_to_targets_above_level")
 	target := configured(m, "enemyLevel", configured(m, "areaLevel", float64(profileLevel(m))))
 	if limit > 0 && target > limit {
 		diagnostic(r, "info", source, "Уровень цели выше предела действия проклятия.")
-		return false
-	}
-	if r.Stats["ActiveCurses"] >= 1+r.Modifiers.Resolve("ExtraCurse", nil).Base {
-		warn(r, source, "Превышен предел проклятий. Приоритет у первых включённых групп.")
 		return false
 	}
 	return true
@@ -159,7 +191,12 @@ var curseSupportStats = map[string][2]string{
 	"curse_area_of_effect_+%":                              {"CurseArea", modifier.Increase},
 }
 
-func curseSupport(mods *modifier.List, p clientmeta.Part, source string) bool {
+func curseSupport(mods *modifier.List, field curseField, support string, p clientmeta.Part, source string) bool {
+	if len(field.elements) > 0 && support == "SupportAtzirisAllurePlayer" && p.Has("curses_reflected_to_self") && p.Has("curse_ignores_curse_limit") {
+		mods.Add("ReflectCurse", modifier.Base, 1, source)
+		return true
+	}
+
 	if len(p.Stats) == 0 || len(p.Flags) != 0 || len(p.Values) != 0 || len(p.Base) != 0 {
 		return false
 	}

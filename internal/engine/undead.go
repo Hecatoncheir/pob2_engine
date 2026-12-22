@@ -39,6 +39,10 @@ func undeadBase(r *calculation.Result, g build.Gem, source string) bool {
 }
 
 func (g *damageGroup) undeadLife(m build.Model, level int) {
+	if g.id == "Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill" && m.Config["minionLifeBase"].Value != "" {
+		g.damage.Stats["MinionMaximumLife"] = g.damage.Mods.Resolve("MinionLife", nil).Apply(configured(m, "minionLifeBase", 0), modifier.Floor)
+		return
+	}
 	profile := clientmeta.UndeadFor(g.id)
 	if profile.LifePct == 0 {
 		return

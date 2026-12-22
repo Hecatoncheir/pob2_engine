@@ -73,7 +73,7 @@ func (f *fight) useRiteResource(g *damageGroup) {
 		if !f.spendSequenceWard(ward) {
 			return
 		}
-		guard := math.Floor(ward * a.value("skill_hollow_shell_spent_ward_%_to_grant_as_guard") / 100)
+		guard := math.Floor(ward * (a.value("skill_hollow_shell_spent_ward_%_to_grant_as_guard") + a.shellBonus) / 100)
 		f.gems.add("HollowShellGuardGranted", guard)
 		f.gems.add("HollowShellGuardSeconds", min(f.seconds-f.now, sequenceDuration(g, a.part, a.level)))
 		g.ready = max(g.ready, f.now+a.value("hollow_shell_per_target_cooldown_ms")/1000)
@@ -106,7 +106,7 @@ func (f *fight) sacramentBleed(g *damageGroup, factor, chance, more float64) flo
 	return chance
 }
 func (f *fight) eatCorpses(a *gemRite) {
-	n := min(f.gems.availableCorpses(), int(a.value("feast_of_flesh_number_of_corpses")))
+	n := min(f.gems.availableCorpses(), int(a.value("feast_of_flesh_number_of_corpses")+a.extraCorpses))
 	duration := a.value("feast_of_flesh_recovery_duration") / 1000
 	if n <= 0 || duration <= 0 {
 		return

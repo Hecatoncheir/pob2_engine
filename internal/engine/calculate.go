@@ -141,6 +141,7 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	reportFlasks(&r)
 	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)
 	clientRecovery(m, &r)
+	reflectedCurses(&r)
 	addResistances(m, &r)
 	if valid {
 		linkedPresence(m, &r, &encounter)
@@ -825,6 +826,7 @@ func (c *Calculator) supportedMain(m build.Model, r *calculation.Result, group b
 	c.addSupports(m, r, m.MainGroup, group.Gems)
 	applyProximity(m, r)
 	partDimensions(r, skill)
+	eventParameters(m, r, skill, source)
 	return c.mainDamage(m, r, skill, source, i)
 }
 

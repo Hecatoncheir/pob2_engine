@@ -229,11 +229,12 @@ func (f *fight) rapidAssault(g *damageGroup, a *attackSeries, factor float64) {
 		return
 	}
 	f.expireTips()
-	if len(f.gems.tips) >= limit {
-		f.gems.tips = f.gems.tips[1:]
+	n := 1 + int(a.extraObject.take(g.damage.Stats["ExtraSpearChance"]/100))
+	for range n {
+		f.gems.tips = append(f.gems.tips, spearTip{g, f.now + sequenceDuration(g, a.other, a.level), factor})
 	}
-	f.gems.tips = append(f.gems.tips, spearTip{g, f.now + sequenceDuration(g, a.other, a.level), factor})
-	f.gems.add("RapidAssaultTips", 1)
+	f.gems.tips = f.gems.tips[max(0, len(f.gems.tips)-limit):]
+	f.gems.add("RapidAssaultTips", float64(n))
 }
 
 func (f *fight) expireTips() {

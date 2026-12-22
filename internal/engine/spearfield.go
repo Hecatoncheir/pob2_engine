@@ -28,10 +28,7 @@ func (g *damageGroup) prepareSpearfield(m build.Model, r *calculation.Result, pl
 	a := clientmeta.Actions(g.id)[0].Root
 	level := g.series.level
 	limit := max(place.Value(level, "spear_wall_maximum_active_spears"), place.Value(level, "bonespear_field_maximum_active_spears"))
-	quality := int(g.damage.Stats["EffectiveGemQuality"])
-	if _, ok := g.damage.Stats["EffectiveGemQuality"]; !ok {
-		quality = m.Groups[g.index-1].Gems[0].Quality
-	}
+	quality := g.gemQuality(m)
 	chance := g.bonus("Rearm") + a.QualityBonus(quality, "hazard_rearm_surpassing_%_chance")
 	v := &spearfieldContact{
 		contacts: int(configured(m, "hazardsCrossed", 0)), limit: int(limit),

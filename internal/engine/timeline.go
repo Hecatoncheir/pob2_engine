@@ -86,7 +86,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 }
 
 func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float64) {
-	factor = f.startStrike(g, factor, bleedChance, bleedMore)
+	factor = f.startStrike(g, factor*g.torrent.strike(f, g.damage.Stats), bleedChance, bleedMore)
 	original := g.damage
 	f.afterFlash(g)
 	g.applyConduit(f.mana.current, factor)
@@ -97,7 +97,7 @@ func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float
 	g.damage = f.charges.criticalHit(g, g.damage)
 	g.damage = f.grantHit(g, g.lightningShot(g.damage))
 	f.applyChainBuffs(g, factor)
-	f.standardLightning(g)
+	f.standardDamage(g)
 	g.squireBonus()
 	f.rewards.fireAttack(g, f.now, factor)
 	f.strikeImpale(g)
@@ -163,6 +163,7 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.bellContact(g)
 	f.barbedHit(g)
 	f.directControl(g)
+	f.skillAfterHit(g)
 	f.triggerSequences(g, prior)
 	f.voltaicHit(g)
 	f.hitWindows(g, prior, frozen)

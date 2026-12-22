@@ -36,12 +36,12 @@ func (f *fight) createWind(g *damageGroup, a *attackSeries, factor float64) {
 	}
 	f.gems.whirlwind = nil
 	f.gems.add("WhirlwindCollapses", 1)
-	bonus := a.other.Stats["sandstorm_swipe_storm_damage_+%_final_per_stage"]
+	bonus := a.other.Stats["sandstorm_swipe_storm_damage_+%_final_per_stage"] + g.damage.Stats["WindMorePerStage"]
 	f.followupHit(g, a.follow.normal, factor*(1+float64(stages)*bonus/100))
 }
 
 func (f *fight) twister(g *damageGroup, a *attackSeries, factor float64) {
-	count := 1
+	count := 1 + int(a.extraObject.take(g.damage.Stats["ExtraTwisterChance"]/100))
 	if w := f.gems.whirlwind; w != nil && w.until > f.now {
 		f.gems.whirlwind = nil
 		count += w.stages
@@ -66,11 +66,12 @@ func (q *weaponSequence) prepareKnives(g *damageGroup, a *attackSeries, r *calcu
 	if g.blades == nil {
 		return
 	}
-	n := a.part.Value(a.level, "base_number_of_projectiles") + g.bonus("ExtraProjectiles")
+	n := a.part.Value(a.level, "base_number_of_projectiles") + g.bonus("ExtraProjectiles") + a.knives
 	if len(g.blades.hands) > 1 {
 		n *= 1 + a.part.Value(a.level, "active_skill_projectile_count_+%_final_while_dual_wielding")/100
 	}
 	q.hits = int(math.Floor(n))
+	g.damage.Stats["KnivesPerUse"] = float64(q.hits)
 	g.damage.Target.HitsPerUse = min(g.damage.Target.HitsPerUse, float64(q.hits))
 	for _, hands := range [][]native.SkillDamage{g.blades.hands, g.blades.ambush} {
 		for i := range hands {

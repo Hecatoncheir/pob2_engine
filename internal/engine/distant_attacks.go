@@ -49,7 +49,7 @@ func distantStats(m build.Model, r *calculation.Result, gem build.Gem, source st
 	}
 	if a.ID == "ElectrocutingArrowPlayer" {
 		s["ElectrocutingRodMS"] = val("base_skill_effect_duration")
-		s["RodExtraLightningPct"] = val("electrocuting_arrow_%_damage_gained_as_extra_lightning_on_debuffed_target")
+		s["RodExtraLightningPct"] = val("electrocuting_arrow_%_damage_gained_as_extra_lightning_on_debuffed_target") + a.QualityBonus(gem.Quality, "electrocuting_arrow_%_damage_gained_as_extra_lightning_on_debuffed_target")
 	}
 	if need := val("active_skill_requires_X_glory"); need > 0 {
 		r.Modifiers.Add("SupportGlory", modifier.Base, need, source)

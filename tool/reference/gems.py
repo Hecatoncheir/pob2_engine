@@ -209,8 +209,10 @@ SKILL_CONDITIONS = {
 }
 
 
-def conditions(key, tags):
-    c = {"enemyLevel": 70, "campaignSpirit": 100, "rotationSeconds": 10}
+def conditions(key, tags, support=None):
+    # Отражение возможно только на цели в пределах уровня проклятия.
+    level = 20 if support and support["id"].endswith("/SupportGemAtzirisAllure") else 70
+    c = {"enemyLevel": level, "campaignSpirit": 100, "rotationSeconds": 10}
     c.update(SKILL_CONDITIONS.get(key, {}))
     if key in {"Snipe", "GatheringStorm", "TempestBell", "PerfectStrike",
                "GasArrow", "PoisonBurstArrow", "DetonatingArrow"}:
@@ -420,8 +422,10 @@ def combat_conditions(doc, support):
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(value))
 
 
-def support_conditions(doc, key):
+def support_spell_conditions(doc, key):
     params = {}
+    if key == "AtzirisAllure":
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="enemyCursedByYou", boolean="true")
     if key == "EchoingCry":
         params = {"warcryStartDistance": 0, "warcryMovementRate": 5, "warcryPower": 40}
     if key == "VruunsAftermath":
@@ -436,6 +440,17 @@ def support_conditions(doc, key):
         extra_skill(doc, "Metadata/Items/Gems/SkillGemFrostWall")
     if key == "CreepingChill":
         params["powerCharges"] = 3
+    if key == "Quench":
+        params["frenzyCharges"] = 3
+    if key == "CrazedMinionsTwo":
+        params["freezeThreshold"] = 40
+        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="minionsRevivedRecently", boolean="true")
+    if key == "TulsAvalanche":
+        params["blockRate"] = 2
+    return params
+
+
+def support_combat_conditions(doc, key, params):
     if key == "Syzygy":
         for field in ("enemyBrokenArmour", "enemyIgnited", "enemyPrimedForStun"):
             ET.SubElement(doc.find(".//ConfigSet"), "Input", name=field, boolean="true")
@@ -455,6 +470,12 @@ def support_conditions(doc, key):
     if key == "InnerRage":
         params["currentRage"] = 0
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="inStealth", boolean="true")
+    return params
+
+
+def support_conditions(doc, key):
+    params = support_spell_conditions(doc, key)
+    params = support_combat_conditions(doc, key, params)
     if key in ARMOUR_CASES:
         params = {"hitChance": 100, **ARMOUR_CASES[key][1]}
     if key in GROUND_CASES:
@@ -468,13 +489,6 @@ def support_conditions(doc, key):
     if key in THORNS_CASES:
         params = {"baseThorns": 20, "hitChance": 100, "enemyArmour": 0, "incomingHits": 1}
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="incomingMelee", boolean="true")
-    if key == "Quench":
-        params["frenzyCharges"] = 3
-    if key == "CrazedMinionsTwo":
-        params["freezeThreshold"] = 40
-        ET.SubElement(doc.find(".//ConfigSet"), "Input", name="minionsRevivedRecently", boolean="true")
-    if key == "TulsAvalanche":
-        params["blockRate"] = 2
     for name, val in params.items():
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(val))
 
@@ -553,7 +567,7 @@ def build(main, profile, support=None, level=10):
     combat_conditions(doc, support)
     if key == "StaffConsecrate":
         ET.SubElement(doc.find(".//ConfigSet"), "Input", name="onConsecratedGround", boolean="true")
-    params = conditions(key, tags)
+    params = conditions(key, tags, support)
     if key == "SkeletalBrute":
         params["campaignSpirit"] = 108
     if key == "SummonSpectre":

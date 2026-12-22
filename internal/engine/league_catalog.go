@@ -20,7 +20,7 @@ import (
 )
 
 // Меняется при изменении формул Go независимо от версии таблиц клиента.
-const formulaVersion = "111"
+const formulaVersion = "112"
 
 // До редакции 107 в дерево не входили условия открытия из QuestFlags.
 const treeBeforeQuests = "60008adfb24da1fbf931c0a4867f7e6aa1055ddafa6dbbdab0f31ddb7a82d365"

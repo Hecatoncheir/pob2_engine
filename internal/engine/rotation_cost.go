@@ -253,6 +253,7 @@ func (f *fight) warcryRecovery(g *damageGroup, s map[string]float64) {
 
 func (f *fight) report(s map[string]float64) {
 	f.gems.finish(f.seconds)
+	f.gems.reportCorpses(s)
 	s["RotationSeconds"] = f.seconds
 	f.pulse.report(s)
 	f.bloodstone.report(s)

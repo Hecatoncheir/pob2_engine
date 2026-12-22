@@ -13,6 +13,7 @@ import (
 // Временные усиления задаются для выбранного момента боя. Наличие узла
 // не доказывает, что персонаж собрал огни или уже сменил форму.
 func skillBuffs(m build.Model, r *calculation.Result, kind string) {
+	bloodRageBuff(m, r)
 	if bonus := r.Modifiers.Resolve("LeechAttackSpeed", nil).Increased; bonus != 0 {
 		if m.Config["leeching"].Value == "true" || m.Config["leechingLife"].Value == "true" {
 			r.Modifiers.Add("Speed.attack", modifier.Increase, bonus, "item.leeching")

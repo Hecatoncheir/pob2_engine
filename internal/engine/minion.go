@@ -47,6 +47,9 @@ func addMinionBase(r *calculation.Result, g build.Gem, v clientmeta.Minion, sour
 	if spectreBase(r, g, source) || undeadBase(r, g, source) || g.Quality == 0 {
 		return
 	}
+	if summonQuality(r, g, source) {
+		return
+	}
 	for key, value := range v.Quality {
 		stat, kind := "MinionDamage", modifier.More
 		if key == "empowerment" {
@@ -182,6 +185,7 @@ func (g *damageGroup) summon(m build.Model, r *calculation.Result, v clientmeta.
 	}
 	n := summonCount(m, g.index, g.id)
 	g.undeadLife(m, level)
+
 	if g.id == clientmeta.ClericGem {
 		g.minion = true
 		s["MinionLevel"], s["MinionCount"] = float64(level), n

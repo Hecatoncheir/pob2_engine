@@ -27,6 +27,7 @@ type triggerBank struct {
 }
 
 func (b *triggerBank) setup(m build.Model, gem build.Gem, mods modifier.List, r *calculation.Result) {
+	blockQuality := b.blockQuality(gem, r)
 	t := b.profile
 	quality := float64(gem.Quality) / 1000
 	b.power = configured(m, "enemyPower", 1)
@@ -43,7 +44,7 @@ func (b *triggerBank) setup(m build.Model, gem build.Gem, mods modifier.List, r 
 	if t.Cap > 0 {
 		b.invocation(m, gem, mods, r, source)
 	}
-	if len(t.Quality) == 0 {
+	if len(t.Quality) == 0 && !blockQuality {
 		warnQuality(r, gem, source)
 	}
 	if b.override {

@@ -88,6 +88,8 @@ func hasPartValue(a clientmeta.Action, level int, key string) bool {
 func rootEffect(r *calculation.Result, g build.Gem, a clientmeta.Action, source, key string) bool {
 	amount := a.QualityBonus(g.Quality, key)
 	switch key {
+	case "active_skill_chill_effect_+%_final", "active_skill_hit_damage_freeze_multiplier_+%_final":
+		return a.ID == "GeyserPlayer"
 	case "skill_wolf_pack_size", "skill_werewolf_pack_size", packLife:
 		return packQuality(a.ID, key)
 	case "companion_all_attributes_+%":
@@ -161,7 +163,18 @@ func partRadiusQuality(r *calculation.Result, g build.Gem, a clientmeta.Action, 
 }
 
 func linkedEffect(a clientmeta.Action, key string, level int) bool {
+	if standardGainKeys[a.ID] == key {
+		return true
+	}
 	switch key {
+	case "active_skill_impale_magnitude_+%_final":
+		return a.ID == "GravenStakesPlayer"
+	case "active_skill_pins_as_though_dealt_damage_+%_final":
+		return a.ID == "ArtilleryBallistaProjectilePlayer"
+	case "chance_%_to_create_additional_remnant":
+		return a.ID == "LingeringIllusionSpawnPlayer"
+	case "anvil_hit_limit":
+		return a.ID == "MoltenForgeAnvilPlayer"
 	case handCurseTime, handMarkEffect:
 		return a.ID == "SupportHandOfChayulaPlayer"
 	case effectTime, secondTime, areaRadius:

@@ -6,6 +6,16 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 )
 
+func (g *damageGroup) gemQuality(m build.Model) int {
+	if q, ok := g.damage.Stats["EffectiveGemQuality"]; ok {
+		return int(q)
+	}
+	if g.index <= 0 || g.index > len(m.Groups) || len(m.Groups[g.index-1].Gems) == 0 {
+		return 0
+	}
+	return m.Groups[g.index-1].Gems[0].Quality
+}
+
 // Для отдельных мастерств совместимость с действием проверяет фильтр GGG.
 // Число соседей Утреда считаем после исключения повторов и выключенных камней.
 var levelKeys = map[string]int{

@@ -22,6 +22,9 @@ func (f *fight) cullingHit(g *damageGroup) {
 	f.culled = true
 	f.thrill(g)
 	f.cullDashes(g)
+	if chance, ok := s["SiphonExtraChargeChance"]; ok {
+		f.charges.grant(f.now, g, power, 1+g.skillProcs.take(chance/100))
+	}
 	u := &g.support
 	u.culled = true
 	mana, life := f.mana.current, f.life.current

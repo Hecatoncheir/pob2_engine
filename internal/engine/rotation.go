@@ -17,6 +17,8 @@ import (
 )
 
 type damageGroup struct {
+	skillProcs                      remainder
+	torrent                         channelHeat
 	casterSlot                      int
 	blast                           *actorHit
 	swarm                           *beetleSwarm
@@ -529,6 +531,10 @@ func (c *Calculator) evaluateGroup(ctx context.Context, m build.Model, r *calcul
 		g.strikes, g.weight, g.uses = hits, hits, hits
 		g.damage.Target.HitsPerUse = 1
 		return g, spiritAvailable(r, index), nil
+	}
+	if limit := skill.Stats["ShardProjectiles"]; limit > 0 {
+		target.HitsPerUse = min(limit, target.HitsPerUse)
+		g.damage.Target = target
 	}
 	return c.prepareDamageGroup(m, r, target, index, skill, g)
 }

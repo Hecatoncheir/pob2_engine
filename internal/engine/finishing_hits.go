@@ -97,6 +97,10 @@ func (v *finishingState) repeatKill(now float64) bool {
 }
 func (f *fight) playerKill(to float64) {
 	p, v := &f.passive, &f.gems.finishing
+	if f.gems.stats["QueenHeraldLeavesCorpse"] > 0 {
+		f.gems.corpses++
+		f.gems.add("QueenHeraldCorpsesCreated", 1)
+	}
 	f.awardKill(p.bounty, true)
 	f.rage.restore(p.killRage)
 	f.life.restore(p.perKill)

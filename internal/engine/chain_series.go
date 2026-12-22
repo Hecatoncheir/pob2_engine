@@ -10,6 +10,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
 type sequenceState struct {
@@ -183,24 +184,32 @@ func (a *actionSeries) addHits(effect clientmeta.Action) {
 			continue
 		}
 		effect.Parts = []clientmeta.Part{part}
-		base := a.owner.damage
-		if a.kind == "fortify" {
-			base = a.shieldBase(base)
-		}
-		d := partDamage(base, effect, a.level)
-		d.Stats["AttackDamagePct"] = part.Damage[a.level] / 100
-		d.Stats["SequencePart"] = 1
-		a.impactRadius(d.Stats, effect, part)
-		if a.kind == "prey" && effect.ID != a.Root.ID {
-			d.Stats["HitChance"] = 100
-			d.Target.Armour = 0
-			d.Target.Resist = maps.Clone(d.Target.Resist)
-			delete(d.Target.Resist, "Physical")
-		}
+		d := a.attackPart(effect, part)
 		hit := &damageGroup{id: part.ID, index: a.owner.index, damage: d, automatic: true, grantedAttack: true,
 			wolfMelee: wolfMelee}
 		a.hits = append(a.hits, hit)
 	}
+}
+
+func (a *actionSeries) attackPart(effect clientmeta.Action, part clientmeta.Part) native.SkillDamage {
+	base := a.owner.damage
+	if a.kind == "fortify" {
+		base = a.shieldBase(base)
+	}
+	d := partDamage(base, effect, a.level)
+	d.Stats["AttackDamagePct"] = part.Damage[a.level] / 100
+	d.Stats["SequencePart"] = 1
+	if effect.ID == "ArtilleryBallistaProjectilePlayer" && !d.Mods.Resolve("CannotPin", nil).Known {
+		d.Stats["CanPin"] = 1
+	}
+	a.impactRadius(d.Stats, effect, part)
+	if a.kind == "prey" && effect.ID != a.Root.ID {
+		d.Stats["HitChance"] = 100
+		d.Target.Armour = 0
+		d.Target.Resist = maps.Clone(d.Target.Resist)
+		delete(d.Target.Resist, "Physical")
+	}
+	return d
 }
 
 func (f *fight) spendSequenceWard(amount float64) bool {

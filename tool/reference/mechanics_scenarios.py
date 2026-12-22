@@ -765,10 +765,10 @@ def blood_herald(cases):
 
 def queen_herald(cases):
     doc = cases.build("SkillGemUniqueAtziriHerald")
-    active = audit(cases, doc, {"enemyRare": False}, ["unsupported"])
+    active = audit(cases, doc, {"enemyRare": False}, [])
     expect("Глашатай царицы в перчатках", active, QueenHeraldExplosionPct=15,
            QueenHeraldExplosionAverage=30, QueenHeraldDestroyedCorpses=2, NearbyRawExplosionDPS=12)
-    rare = audit(cases, doc, {"enemyRare": True}, ["unsupported"])
+    rare = audit(cases, doc, {"enemyRare": True}, [])
     expect("Взрыв редкого врага", rare, QueenHeraldRemainingCorpses=2)
     no_event(rare, "QueenHeraldDestroyedCorpses")
     items = doc.find(".//ItemSet")
@@ -837,6 +837,63 @@ def spell_casters(cases):
     expect("Повторный призыв копии", duplicate, SpiritReserved=100, FullDPS=33.712)
 
 
+def conditional_quality(cases):
+    def run(name, quality, extra=None, **inputs):
+        doc = cases.build("SkillGem" + name, extra)
+        doc.find(".//Gem").set("quality", str(quality))
+        return cases.evaluate(doc, **inputs)
+
+    expect("Добивание", run("PowerSiphon", 20, enemyLifePct=5), Group1Culls=1, PowerChargesGained=1)
+    expect("Дальность", run("ShadowExtraction", 20), ActionMeleeRangeBonus=.4)
+    for pct, radius in [(49.99, 20), (50, 20*2**.5), (100, 20)]:
+        expect("Время проклятия", run("Hexblast", 20, hexElapsedPct=pct), SkillRadius=radius)
+    increases("Зрелое проклятие", "FullDPS", run("Hexblast", 0, hexElapsedPct=50), run("Hexblast", 20, hexElapsedPct=50))
+    for name, total, repeats in [("Spearfield", 36, 12), ("BonespearField", 31, 10)]:
+        inputs = dict(hazardDelay=1, hazardsCrossed=12, trapRearms=1, fieldSpearsPlaced=total, fieldSpearsBeforePath=8)
+        no_event(run(name, 0, **inputs), "FieldRearms")
+        expect(name, run(name, 20, **inputs), FieldRearms=repeats)
+    for quality, stun in [(0, 2400), (20, 2800)]:
+        loss = run("BloodhoundsMark", quality, markedPhysicalDot=100, markedMissingLife=200)
+        expect("Кровопотеря", loss, MarkedBloodLoss=800, StunFromBloodLoss=stun)
+    for name, condition in [("SkeletalReaver", "minionSpecial"), ("SolarOrb", "enemyIgnited")]:
+        increases(name, "FullDPS", run(name, 0, **{condition: True}), run(name, 20, **{condition: True}))
+        idle = run(name, 0, **{condition: False})
+        expect(name + " без условия", run(name, 20, **{condition: False}), FullDPS=idle["FullDPS"])
+    for culture in ("Maraketh", "Karui", "Vaal", "Kalguur"):
+        name = "CulturalBanner" + culture
+        inputs = {"runeContact" if culture == "Kalguur" else "bannerCrossed": True}
+        increases(name, "FullDPS", run(name, 0, "IceNova", **inputs), run(name, 20, "IceNova", **inputs))
+    expect("После траты заряда", run("BloodRage", 20, "IceNova", frenzySpent=True), BloodRageDamageIncreasedPct=20)
+    no_event(run("BloodRage", 20, "IceNova", frenzySpent=False), "BloodRageDamageIncreasedPct")
+
+
+def reflected_curse_and_mark(cases):
+    doc = cases.build("SupportGemAtzirisAllure", "Despair")
+    inactive = cases.evaluate(doc, enemyCursedByYou=False)
+    no_event(inactive, "ElementalWeaknessPlayerReflected", "CursesIgnoringLimit")
+    for order in ("первым", "вторым"):
+        active = cases.evaluate(doc, enemyCursedByYou=True, enemyLevel=20)
+        expect("Отражение " + order, active, ActiveCurses=2, CursesIgnoringLimit=1,
+               FireResist=-49, ColdResist=-49, LightningResist=-49, ChaosResist=0,
+               EnemyFireResist=-49, EnemyColdResist=-49, EnemyLightningResist=-49, EnemyChaosResist=-41)
+        groups = doc.find(".//SkillSet")
+        groups[:] = reversed(list(groups))
+    doc = cases.build("SkillGemFreezingMark")
+    expect("Стоимость метки", cases.evaluate(doc), FreezingMarkManaCost=42)
+    doc.find(".//Skill").append(cases.build("SupportGemInspirationTwo").findall(".//Gem")[1])
+    expect("Эффективность II", cases.evaluate(doc), FreezingMarkManaCost=25)
+
+
+def queen_corpses(cases):
+    doc = cases.build("SkillGemUniqueAtziriHerald", "FeastOfFlesh")
+    inputs = dict(baseKills=5, nearbyCorpses=0, bloodLossOnKill=200, rotationSeconds=10)
+    rare = cases.evaluate(doc, enemyRare=True, **inputs)
+    expect("Редкие жертвы", rare, QueenHeraldCorpsesCreated=5, FeastCorpses=4, Group2Uses=4, CorpsesAfterRotation=1)
+    normal = cases.evaluate(doc, enemyRare=False, **inputs)
+    expect("Обычные жертвы", normal, QueenHeraldDestroyedCorpses=5, Group2Uses=0)
+    no_event(normal, "FeastCorpses", "QueenHeraldCorpsesCreated")
+
+
 def main(engine, folder):
     client = Client(str(engine.resolve()))
     try:
@@ -845,6 +902,9 @@ def main(engine, folder):
         plague_herald(cases)
         blood_herald(cases)
         queen_herald(cases)
+        queen_corpses(cases)
+        conditional_quality(cases)
+        reflected_curse_and_mark(cases)
         spell_casters(cases)
         runes(cases, "SkillGem", 38)
         runes(cases, "SkillGemAscendancy", 19)

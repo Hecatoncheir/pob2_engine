@@ -195,11 +195,13 @@ func (a *specialAttack) reaver(s map[string]float64, seconds float64) {
 	rule := clientmeta.Recovery()
 
 	initial := a.group.damage.Mods.Resolve("MinionAttackSpeed", nil).Increased
+	effect := 1 + a.group.bonus("MinionRageEffect")/100
+	rule.RageDamage *= effect
 	rage, ready := 0.0, 0.0
 	// Считаем интервалы атак до предела, затем скорость постоянна.
 	until := a.group.aliveUntil(seconds)
 	for t := a.start; t < until; {
-		rate := speed * (100 + initial + a.rule.SpeedPerRage*rage) / (100 + initial)
+		rate := speed * (100 + initial + a.rule.SpeedPerRage*rage*effect) / (100 + initial)
 		if start := stats["MinionUndyingStart"]; start > 0 && t >= start {
 			rate *= 1 + a.group.bonus("LastGaspSpeed")/100
 		}

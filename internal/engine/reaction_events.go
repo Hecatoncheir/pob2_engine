@@ -49,7 +49,7 @@ func (a *actionSeries) periodicReaction(f *fight) {
 			a.expires = min(f.seconds, f.now+v.deadline)
 		}
 	case "apocalypse":
-		v.interval = a.root("unleash_the_elements_base_trigger_frequency_ms") / 1000
+		v.interval = a.root("unleash_the_elements_base_trigger_frequency_ms") / (1000 * (1 + a.root("unleash_the_elements_trigger_frequency_+%")/100))
 	case "nightmare":
 		a.transformShades(f)
 	}
