@@ -17,6 +17,10 @@ import (
 )
 
 type damageGroup struct {
+	mushrooms                       *mushroomBed
+	gale                            *stormGale
+	pactWeights                     map[string]float64
+	pactHit                         string
 	skillProcs                      remainder
 	torrent                         channelHeat
 	casterSlot                      int
@@ -724,6 +728,7 @@ func (g *damageGroup) meanDamage() native.SkillDamage {
 	if g.vampiricWeight > 0 && g.weight > 0 {
 		d = vampiricDamage(d, g.vampiricWeight/g.weight)
 	}
+	d = g.meanPact(d)
 	d = g.support.procs.mean(d, g.strikes)
 	d = withChaos(d, g.conduitWeight/g.strikes)
 	d = withMark(d, g.markWeight/g.strikes)
@@ -930,6 +935,7 @@ func (p *rotationPlan) scheduleDamage(ctx context.Context, c *Calculator, m buil
 	part.support.dazzle = part.bonus("ConsumeDaze") > 0
 	part.prepareUses()
 	part.prepareSeals()
+	p.prepareTerrain(m, &part)
 	p.planFate(m, r, &part)
 	p.setIndependent(&part)
 	if part.rite != nil || part.damage.Stats["CoreSeconds"] > 0 {
@@ -1027,5 +1033,14 @@ func (g *damageGroup) applyExplosion(p *native.Contribution, s map[string]float6
 		p.Hits += v
 		p.Parts.Add("Fire", v)
 		s["IgnitedExplosionDPS"] += v
+	}
+}
+
+func (p *rotationPlan) prepareTerrain(m build.Model, g *damageGroup) {
+	switch g.id {
+	case galvanicFieldGem:
+		p.fight.prepareGalvanic(g)
+	case fungalTerrainGem:
+		g.prepareMushrooms(m)
 	}
 }

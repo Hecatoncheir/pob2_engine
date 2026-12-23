@@ -29,6 +29,8 @@ func (p *poolBudget) spend(n float64) {
 }
 
 type fight struct {
+	fieldOrb                               galvanicState
+	victims                                pactVictims
 	casters                                []*spellCaster
 	swarms                                 []*beetleSwarm
 	handHexes                              []*blockHex
@@ -203,7 +205,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	mana, life := f.manaPrice(g), s["LifeCost"]+g.support.cry.surcharge(f.now, f.gems.stats["Life"])
 	required := g.requiredCharges()
 	flaskShort := f.chargeFlask+timeEpsilon < required
-	if !f.canPay(mana, life+s["LifeSacrifice"], flaskShort) || !f.canSpendShield(g) {
+	if !f.canPay(mana, life+s["LifeSacrifice"]+f.victims.heroCost(s), flaskShort) || !f.canSpendShield(g) {
 		f.record(g, "skip", 0, 0)
 		f.missed++
 		if g.automatic {
@@ -227,6 +229,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	g.support.cry.pay(f.now, life)
 	f.fromLifeCost(g, life)
 	f.paidSupport(g)
+	f.sacrificePact(g)
 	g.support.slam.pay(f, mana+life)
 	f.spendFlasks(g, required)
 	f.spendForBreak(g)

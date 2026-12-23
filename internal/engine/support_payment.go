@@ -20,6 +20,7 @@ func (f *fight) cullingHit(g *damageGroup) {
 		return
 	}
 	f.culled = true
+	f.abyssalReward(g)
 	f.thrill(g)
 	f.cullDashes(g)
 	if chance, ok := s["SiphonExtraChargeChance"]; ok {

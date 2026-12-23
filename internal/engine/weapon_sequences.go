@@ -12,6 +12,7 @@ import (
 // Отдельное попадание не является повторным применением. Оно не расходует
 // ресурсы и не увеличивает счётчик применений основного умения.
 type weaponSequence struct {
+	noDetonation        bool
 	landed              remainder
 	hits, collapse      int
 	contact             float64
@@ -44,6 +45,8 @@ func sequenceStats(r *calculation.Result, skill build.Gem, source, id string) {
 		r.Modifiers.Add("FreezeBuildup", modifier.More, val("active_skill_hit_damage_freeze_multiplier_+%_final"), source)
 	case "ThunderousLeapPlayer":
 		r.Modifiers.Add("ShockChance", modifier.More, val("active_skill_shock_chance_+%_final"), source)
+		root := clientmeta.Actions(skill.ID)[0].Root
+		r.Stats["ThunderousLeapGroundChance"] = min(100, root.QualityBonus(skill.Quality, leapGround))
 	case "SiphoningStrikePlayer":
 		r.Modifiers.Add("CannotShock", modifier.Base, 1, source)
 		r.Modifiers.Add("StunBuildup", modifier.More, val("active_skill_hit_damage_stun_multiplier_+%_final"), source)
@@ -113,7 +116,8 @@ func (q *weaponSequence) setup(m build.Model, g *damageGroup, a *attackSeries, r
 		assumption(r, source, "Проверяется запас до пронзания. Взрыв расходует этот запас и снимает прежнее кровотечение. Дополнительная потеря здоровья показана отдельно от урона попадания.")
 	case "ThunderousLeapPlayer":
 		jumpSpeed(g.damage.Stats, a.part.Stats["skill_minimum_use_time_ms"])
-		assumption(r, source, "Ударная волна задевает цель один раз при приземлении.")
+		assumption(r, source, "Ударная волна задевает цель один раз при приземлении. Если детонация включена, цель остаётся на возникшей заряженной земле. Шанс накапливается до целого срабатывания.")
+		q.noDetonation = m.Config["skipLeapDetonation"].Value == "true"
 	case "BladeConduitPlayer":
 		assumption(r, source, "Цель остаётся на шокированной земле после взрыва. Перекрывающиеся участки продлевают действие без сложения эффекта.")
 	case "TwisterPlayer":
@@ -158,9 +162,9 @@ func (f *fight) weaponSequence(g *damageGroup, a *attackSeries, factor float64) 
 		if q.landed.take(g.damage.ExpectedHits()) >= 1 {
 			f.siphonStrike(g, a, factor)
 		}
-	case "BladeConduitPlayer":
+	case "BladeConduitPlayer", "ThunderousLeapPlayer":
 		f.strikeOnce(g, factor)
-		f.gains.shocked.start(f.now, f.seconds, sequenceDuration(g, a.part, a.level)*1000, 1)
+		f.placeShockedGround(g, a)
 	case "TwisterPlayer":
 		f.twister(g, a, factor)
 	case "WhirlingSlashPlayer", "WhirlwindLancePlayer":
@@ -255,4 +259,24 @@ func (f *fight) detonateTips(trigger *damageGroup) {
 		f.gems.add("RapidAssaultDetonations", 1)
 		f.followupHit(tip.owner, tip.owner.series.follow.charged, tip.factor)
 	}
+}
+
+const leapGround = "thunderous_leap_%_chance_for_shocked_ground_when_detonating"
+
+func (f *fight) placeShockedGround(g *damageGroup, a *attackSeries) {
+	duration := sequenceDuration(g, a.part, a.level)
+	if a.id == "ThunderousLeapPlayer" {
+		if a.sequence.noDetonation {
+			return
+		}
+		chance := g.damage.Stats["ThunderousLeapGroundChance"] / 100
+		f.gems.add("ThunderousLeapExpectedGrounds", chance)
+		if a.sequence.landed.take(chance) < 1 {
+			return
+		}
+		f.gems.add("ThunderousLeapGrounds", 1)
+		// KeywordPopups, Shocked Ground. Базовое время поверхности — 6 секунд.
+		duration = effectSeconds(g.damage.Mods, 6000)
+	}
+	f.gains.shocked.start(f.now, f.seconds, duration*1000, 1)
 }

@@ -16,6 +16,7 @@ func TestGalvanicFieldSeparatesBuffFromOrbHit(t *testing.T) {
 	w.Gems = []gem{{ID: id}}
 	m.Groups[0].Gems = []build.Gem{{ID: id, Level: 10, Enabled: true}}
 	m.Items[0].Raw = "Galvanic Wand"
+	m.Config["rotationSeconds"] = build.ConfigValue{Value: "10"}
 	m.Config["critChance"] = build.ConfigValue{Value: "0"}
 	if _, err := chooseVariant(m, 2); err != nil {
 		t.Fatal("Сфера недоступна при выборе части умения:", err)
@@ -23,7 +24,7 @@ func TestGalvanicFieldSeparatesBuffFromOrbHit(t *testing.T) {
 
 	r := modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{"GalvanicBuffShockMorePct": 30, "GalvanicOrbLimit": 1})
-	if r.Stats["AverageDamage"] > 0 {
+	if r.Stats["Group1Strikes"] > 0 || r.Stats["FullDPS"] > 0 {
 		t.Fatal("Положительный эффект ошибочно нанёс урон")
 	}
 
@@ -34,8 +35,9 @@ func TestGalvanicFieldSeparatesBuffFromOrbHit(t *testing.T) {
 		"base.lightning.min": 2, "base.lightning.max": 31, "AverageDamage": 16.5,
 		"GalvanicBoltSeconds": .6, "SkillEffectSeconds": 8, "SkillRadius": 19, "SecondaryRadius": 35, "GalvanicOrbChains": 3,
 	})
-	if r.Stats["FullDPS"] > 0 || !r.Modifiers.Resolve("CannotShock", nil).Known {
-		t.Fatal("Сфера ошибочно накладывает шок или рассчитывается в постоянной ротации")
+	checkValues(t, r, map[string]float64{"GalvanicBolts": 13, "Group1Uses": 0, "Group1Strikes": 13})
+	if r.Stats["FullDPS"] <= 0 || !r.Modifiers.Resolve("CannotShock", nil).Known {
+		t.Fatal("Сфера должна наносить урон без самостоятельного наложения шока")
 	}
 	m.Groups[0].Gems[0].Level, m.Groups[0].Gems[0].Quality = 20, 20
 	checkValues(t, modelResult(t, w, m), map[string]float64{

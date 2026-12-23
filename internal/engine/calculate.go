@@ -149,6 +149,7 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 		encounter.Apply(m.Level, r.Stats, r.Modifiers)
 		assumption(&r, "defence.estimate", native.EstimateWarning)
 	}
+	preparePact(m, &r)
 	applyCombatTiming(m, &r)
 	if r.Stats["GrantedEventLevel"] > 0 {
 		prepareHit(&r, kind, encounter, valid)

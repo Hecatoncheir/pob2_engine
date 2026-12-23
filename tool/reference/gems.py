@@ -122,6 +122,10 @@ def equip(doc, weapon, key=""):
         gear.update({"Weapon 1": "Shortsword", "Weapon 2": "Hardwood Targe"})
     if weapon == "shield":
         gear.update({"Weapon 1": "Wooden Club", "Weapon 2": "Splintered Tower Shield"})
+    gear.update({
+        "GalvanicField": {"Weapon 1": "Galvanic Wand"},
+        "PoweredByVerisium": {"Boots": "Runemastered Studded Boots\nWard: 200"},
+    }.get(key, {}))
     patch_equipment(gear, key)
     flask_gear(gear, key)
     for i, (slot, raw) in enumerate(gear.items(), 1):
@@ -197,6 +201,10 @@ BLUE_FLAMES = {"BlueflameBracersFrostflame", "BlueflameBracersChargedflame"}
 
 
 SKILL_CONDITIONS = {
+    "FungalTerrain": dict(hazardsCrossed=1, hazardDelay=1),
+    "SuperchargedSlam": dict(superchargedSlamStages=3),
+    "GalvanicField": dict(enemyAilmentThreshold=1, nearbyEnemies=5),
+    "DarkPact": dict(minionLifeBase=1000),
     "HeraldOfChayula": dict(initialDecay=100, dreamersWrathAtDecay=100, nearbyEnemies=2),
     "HeraldOfPlague": dict(baseKills=2, plaguePoisonedKills=2, nearbyEnemies=3,
                            plaguePoisonDPS=50, plaguePoisonRemaining=1.5),
@@ -310,6 +318,7 @@ def weapon_for(key, profile):
 
 
 COMPANION_SKILLS = {
+    "GalvanicField": "Gems/SkillGemArc",
     "WolfLunarBlessing": "Gem/SkillGemLunarAssault",
     "RagingSpirits": "Gem/SkillGemFireball",
     "TempestOfTheMutewind": "Gem/SkillGemFireball",
@@ -318,6 +327,12 @@ COMPANION_SKILLS = {
     "TempestBell": "Gems/SkillGemIceStrike",
     "AscendancyHollowResonance": "Gems/SkillGemIceStrike",
 }
+
+
+def prepare_hazards(doc, key):
+    if key == "FungalTerrain":
+        for key_name in ("fungalMushroomContact", "fungalSporeContact"):
+            ET.SubElement(doc.find(".//ConfigSet"), "Input", name=key_name, boolean="true")
 
 
 def prepare_equipment(doc, key, tags, weapon):
@@ -329,6 +344,7 @@ def prepare_equipment(doc, key, tags, weapon):
             ET.SubElement(doc.find(".//ConfigSet"), "Input", name=name, number=str(count))
     if key == "PlayerDefault2HMace":
         weapon = "two_hand_mace"
+    prepare_hazards(doc, key)
     if key=="FlameEffigy":
         ET.SubElement(doc.find(".//ConfigSet"),"Input",name="enemyIgnited",boolean="true")
     if key == "AscendancyDartTraps":
@@ -476,6 +492,7 @@ def support_combat_conditions(doc, key, params):
 def support_conditions(doc, key):
     params = support_spell_conditions(doc, key)
     params = support_combat_conditions(doc, key, params)
+    params.update({"AmanamusTithe": {"enemyLifePct": 2}, "Gambleshot": {"nearbyEnemies": 2}}.get(key, {}))
     if key in ARMOUR_CASES:
         params = {"hitChance": 100, **ARMOUR_CASES[key][1]}
     if key in GROUND_CASES:
@@ -652,6 +669,8 @@ def baseline_pairs():
 
 PAIRS = {
     **baseline_pairs(),
+    "AmanamusTithe": "PowerSiphon",
+    "Gambleshot": "Fireball",
 
     **dict.fromkeys(("KhatalsRejuvenation", "Figurehead"), "SanguineRevelry"),
     "EmpoweredSparks": "KillingPalm",

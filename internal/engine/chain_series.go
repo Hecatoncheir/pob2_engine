@@ -22,6 +22,7 @@ type sequenceState struct {
 }
 
 type actionSeries struct {
+	field        caltropField
 	plunge       *bladeChannel
 	predator     *wolfHunt
 	reaction     *reactionState
@@ -125,6 +126,7 @@ func (a *actionSeries) configure(m build.Model) {
 		a.cooldown = map[string]float64{"StoredUses": float64(cd[0]), "Cooldown": float64(cd[1]) / 1000 / max(.01, rate)}
 	}
 	a.timing()
+	a.prepareCaltrops()
 }
 
 func (a *actionSeries) timing() {

@@ -30,6 +30,8 @@ func eventParameters(m build.Model, r *calculation.Result, g build.Gem, source s
 	a := actions[0].Root
 	e := skillEvent{a, g, a.Parts[0], source}
 	switch a.ID {
+	case "DarkPactPlayer":
+		e.darkPact(m, r)
 	case "HexblastPlayer":
 		e.hex(m, r)
 	case "CrushingEarthPlayer":

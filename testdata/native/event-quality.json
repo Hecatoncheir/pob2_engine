@@ -1,8 +1,17 @@
 {
   "client": "27491293",
   "tree": "1.0.0",
-  "formula": "112",
+  "formula": "113",
   "cases": [
+    {"gem":"SkillGemDarkPact","quality":0,"expected":{"DarkPactSacrificePct":13,"DarkPactMinionCost":130,"DarkPactDeaths":1,"FullDPS":218.173}},
+    {"gem":"SkillGemDarkPact","quality":20,"expected":{"DarkPactSacrificePct":15.5,"DarkPactMinionCost":155,"DarkPactDeaths":2,"FullDPS":241.713}},
+    {"gem":"SkillGemTrailOfCaltrops","quality":0,"inputs":{"dodgeRollsPerSecond":2,"caltropContactSeconds":3.6},"expected":{"CaltropLimit":20,"CaltropsPlaced":57,"CaltropsReplaced":37,"FullDPS":0}},
+    {"gem":"SkillGemTrailOfCaltrops","quality":20,"inputs":{"dodgeRollsPerSecond":2,"caltropContactSeconds":3.6},"expected":{"CaltropLimit":25,"CaltropsPlaced":57,"CaltropsPeak":22,"CaltropsActivated":36}},
+    {"gem":"SkillGemTrailOfCaltrops","quality":20,"inputs":{"dodgeRollsPerSecond":1,"caltropContactSeconds":8},"expected":{"CaltropsExpired":3,"FullDPS":0}},
+    {"gem":"SkillGemSpearfield","quality":0,"expected":{"FieldSpearsPerUse":27,"FieldSpearsPlaced":297}},
+    {"gem":"SkillGemBonespearField","quality":0,"expected":{"FieldSpearsPerUse":28,"FieldSpearsPlaced":280}},
+    {"gem":"SkillGemSuperchargedSlam","quality":0,"expected":{"ChannelHeldSeconds":2.55,"SuperchargedSlamWaves":6,"Group1Strikes":8,"Group1Uses":2}},
+    {"gem":"SkillGemSuperchargedSlam","quality":20,"inputs":{"superchargedSlamStages":4,"rotationSeconds":4.65},"expected":{"ChannelHeldSeconds":3.4,"SuperchargedSlamWaves":1,"Group1Strikes":2}},
     {"gem":"SupportGemCloudOfVipers","quality":0,"expected":{"ViperPeak":2,"ViperMovementSpeedPct":-30,"Group1CloudOfVipersAttackPlayerTriggers":14}},
     {"gem":"SupportGemVolatileShades","quality":0,"expected":{"Group1TriggeredVolatileShadesExplosionPlayerTriggers":6},"inputs":{"shadeLifetime":0.3}},
     {"gem":"SupportGemSoleraisSpite","quality":0,"expected":{"SoleraiIgniteConsumed":480,"SoleraiNearbyIgnites":3,"SoleraiSuns":1},"inputs":{"enemyIgnited":true,"igniteRemainingSeconds":6,"enemyIgniteDPS":100,"nearbyEnemies":3}},

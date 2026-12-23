@@ -40,9 +40,7 @@ func TestSuperchargedSlamBaseImpact(t *testing.T) {
 	checkValues(t, r, map[string]float64{
 		"AttackDamagePct": 254, "AverageDamage": 38, "AttackSeconds": .85, "SuperchargedSlamStageLimit": 4,
 	})
-	if _, ok := r.Stats["FullDPS"]; ok {
-		t.Fatal("Период полной ротации пока неизвестен")
-	}
+	checkValues(t, r, map[string]float64{"ChannelHeldSeconds": 1, "Speed": .5, "ChannelManaPerSecond": r.Stats["ChannelBaseManaPerMinute"] / 60})
 }
 
 func TestSuperchargedSlamRequiresTwoHandMace(t *testing.T) {

@@ -62,9 +62,12 @@ def wave(client, doc):
 
 def with_ward(path, ward):
     doc = ET.parse(path).getroot()
-    boots = ET.SubElement(doc.find("Items"), "Item", id="9")
+    slot = doc.find(".//Slot[@name='Boots']")
+    if slot is None:
+        slot = ET.SubElement(doc.find(".//ItemSet"), "Slot", name="Boots", itemId="9")
+        ET.SubElement(doc.find("Items"), "Item", id="9")
+    boots = doc.find("Items/Item[@id='%s']" % slot.get("itemId"))
     boots.text = f"Runemastered Studded Boots\nWard: {ward}"
-    ET.SubElement(doc.find(".//ItemSet"), "Slot", name="Boots", itemId="9")
     return doc
 
 

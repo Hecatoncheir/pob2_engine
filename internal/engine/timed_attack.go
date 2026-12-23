@@ -104,12 +104,8 @@ func finishChannelCost(r *calculation.Result, rate float64) float64 {
 	}
 	held = max(held, s["ChannelMinSeconds"])
 	s["ChannelHeldSeconds"] = held
-	scaled := s["ChannelBaseManaPerMinute"] / 60 * rate * s["AttackSeconds"] / s["ChannelSpeedFactor"]
+	scaled := channelManaRate(s, rate)
 	s["ChannelManaPerSecond"] = scaled
-	if s["ShieldCharge"] > 0 {
-		scaled = s["ChannelBaseManaPerMinute"] / 60
-		s["ChannelManaPerSecond"] = scaled
-	}
 	base := scaled * held
 	s["BaseManaCost"] = base
 	s["ManaCost"] = math.Floor(base)
@@ -140,4 +136,12 @@ func canPairStrike(main, off equipment, skill string) bool {
 		return swordStrike(root.ID) && len(root.Parts) > 0 && root.Parts[0].Has("display_skill_hits_with_both_weapons_when_dual_wielding")
 	}
 	return pairedHammer(skill) && main.matchesWeapon("mace") && off.matchesWeapon("mace") && strings.Contains(main.definition.ID, "/OneHandMaces/") && strings.Contains(off.definition.ID, "/OneHandMaces/")
+}
+
+func channelManaRate(s map[string]float64, rate float64) float64 {
+	base := s["ChannelBaseManaPerMinute"] / 60
+	if s["ShieldCharge"] > 0 || s["SuperchargedSlamStageLimit"] > 0 {
+		return base
+	}
+	return base * rate * s["AttackSeconds"] / s["ChannelSpeedFactor"]
 }

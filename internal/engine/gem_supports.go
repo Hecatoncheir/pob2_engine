@@ -460,10 +460,11 @@ func (f *fight) observeGemStates(g *damageGroup, prior float64, electrocuted boo
 		return
 	}
 	f.igniteEvent(g, prior)
-	chance, duration := g.damage.ShockWindow()
+	chance, duration := f.galvanicChance(g)
 	shocked := t.shocks.take(chance) > 0
 	if shocked {
 		f.actionGlory(g, "Shock")
+		f.consumeGalvanic(g)
 		t.shockUntil = f.now + duration
 	}
 	f.fireElectricEvents(g, shocked, electrocuted, duration)

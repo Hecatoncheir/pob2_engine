@@ -173,6 +173,8 @@ func linkedEffect(a clientmeta.Action, key string, level int) bool {
 		return a.ID == "ArtilleryBallistaProjectilePlayer"
 	case "chance_%_to_create_additional_remnant":
 		return a.ID == "LingeringIllusionSpawnPlayer"
+	case "maximum_caltrops_allowed":
+		return a.ID == "TriggeredTrailOfCaltropsPlayer"
 	case "anvil_hit_limit":
 		return a.ID == "MoltenForgeAnvilPlayer"
 	case handCurseTime, handMarkEffect:

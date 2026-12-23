@@ -37,6 +37,7 @@ const (
 	onRunicStun
 	onRunicBreak
 	onRunicSlam
+	onGale
 )
 
 type childRule struct {

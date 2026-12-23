@@ -18,6 +18,7 @@ type burstRule struct {
 }
 
 var bursts = map[string]burstRule{
+	"SupportLundarasGalePlayer":   {"TriggeredLundarasGalePlayer", "Physical", "spell_minimum_base_physical_damage", onGale},
 	"SupportFrozenVortexPlayer":   {"TriggeredFrozenVortexPlayer", "Cold", "frozen_overkill_damage_%_dealt_per_second_as_icy_vortex", onShatter},
 	"SupportBurstingPlaguePlayer": {"PlagueBurstPlayer", "Physical", "plague_burst_%_stored_value_to_deal_as_physical_damage", onPlague},
 	"SupportManaFlarePlayer":      {"TriggeredManaFlarePlayer", "Fire", "support_mana_flare_%_of_current_mana_consumed", onManaCrit},
@@ -73,6 +74,10 @@ func (p *rotationPlan) prepareBurst(m build.Model, r *calculation.Result, g *dam
 		return
 	}
 	level := g.triggerLevel(gems[0].Level)
+	if rule.event == onGale {
+		g.prepareGale(m, r, mod.Source, c.Root, a, level)
+		return
+	}
 	part := a.Parts[0]
 	if len(part.Base) == 0 {
 		level = 1

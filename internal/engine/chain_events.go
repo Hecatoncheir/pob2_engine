@@ -161,6 +161,7 @@ func (a *actionSeries) dash(f *fight) {
 
 func (f *fight) chainBoundary(at float64) float64 {
 	for _, a := range f.chainState.active {
+		at = a.field.boundary(at)
 		if len(a.pickups) > 0 {
 			at = min(at, a.pickups[0])
 		}
@@ -176,6 +177,7 @@ func (f *fight) chainEvents() {
 		return
 	}
 	for _, a := range f.chainState.active {
+		a.advanceCaltrops(f)
 		a.pickup(f)
 		if a.next <= 0 || a.next > f.now+timeEpsilon {
 			continue
@@ -224,20 +226,6 @@ func (a *actionSeries) shade(f *fight) {
 	if a.death > 0 && a.death < a.duration {
 		a.attack(f, 0, f.now+a.death, 1)
 		a.owner.explodeShade(f, a.death)
-	}
-}
-
-func (a *actionSeries) scatter(f *fight, travel bool) {
-	count := a.root("skill_buff_grants_caltrops_on_dodge_X_triggers")
-	start := a.root("skill_buff_grants_caltrops_on_dodge_first_trigger_at_%_dodge") / 100
-	interval := a.root("skill_buff_grants_caltrops_on_dodge_trigger_interval_%_dodge") / 100
-	if travel {
-		count = a.root("skill_buff_grants_caltrops_on_travel_skill_X_triggers")
-		start, interval = 0, 0
-	}
-	a.owner.uses++
-	for i := range int(count) {
-		a.attack(f, 0, f.now+(start+interval*float64(i))*a.rollTime+a.contact, 1)
 	}
 }
 

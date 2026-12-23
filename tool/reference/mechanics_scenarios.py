@@ -894,10 +894,104 @@ def queen_corpses(cases):
     no_event(normal, "FeastCorpses", "QueenHeraldCorpsesCreated")
 
 
+def pact_cases(cases):
+    doc = cases.build("SkillGemDarkPact")
+    doc.find(".//Gem").set("quality", "20")
+    # Шесть полных жертв по 155 и последняя в 70, затем шесть за счёт героя.
+    mixed = audit(cases, doc, {"pactMinions": 1}, ["resource"])
+    total = (6 * (18.5 + 155) + (18.5 + 70) + 6 * (18.5 + 218) * 2) * 1.07
+    expect("Смена жертвы", mixed, DarkPactMinionLifeSpent=1000, DarkPactSelfLifeSpent=1308,
+           DarkPactMinionUses=7, DarkPactSelfUses=6, DarkPactDeaths=1, FullDPS=total/10)
+    hero = audit(cases, doc, {"pactMinions": 0}, ["resource"])
+    expect("Здоровье героя", hero, DarkPactSelfUses=6, FullDPS=6*(18.5+218)*2*1.07/10)
+    no_event(hero, "DarkPactMinionUses")
+    config = doc.find(".//ConfigSet")
+    config.remove(config.find("Input[@name='minionLifeBase']"))
+    unknown = audit(cases, doc, {"pactMinions": 1}, ["missing"])
+    no_event(unknown, "DarkPactSelfLifeSpent", "DarkPactMinionLifeSpent")
+
+
+def terrain_cases(cases):
+    doc = cases.build("SkillGemGalvanicField")
+    charged = cases.evaluate(doc, critChance=0)
+    expect("Поле и Цепь молний", charged, GalvanicSpheres=5, GalvanicReplaced=4,
+           GalvanicBolts=10, GalvanicSecondaryHits=30, Group1Strikes=10)
+    no_event(cases.evaluate(doc, enemyAilmentThreshold=10000), "GalvanicBolts", "GalvanicSpheres")
+    skills = doc.find(".//SkillSet")
+    skills.remove(skills.findall("Skill")[1])
+    expect("Одно усиление", cases.evaluate(doc), FullDPS=0, Group1Strikes=0)
+    doc.find(".//Gem").set("statSetIndex", "2")
+    attached = cases.evaluate(doc, galvanicFieldAttached=True)
+    expect("Прикреплённая сфера", attached, GalvanicBolts=13, Group1Uses=0, FullDPS=13*16.5/10)
+
+    fungi = cases.build("SkillGemFungalTerrain")
+    one = cases.evaluate(fungi)
+    expect("Облака спор", one, FungalPlanted=60, FungalExplosions=9,
+           DotActiveSeconds=8, FullDotDPS=3947/60*8/10)
+    three = cases.evaluate(fungi, hazardsCrossed=3)
+    expect("Пересечение облаков", three, FungalExplosions=27, FullDotDPS=one["FullDotDPS"])
+    increases("Три взрыва", "FullDPS", one, three)
+    no_event(cases.evaluate(fungi, hazardDelay=8), "FungalExplosions", "FullDPS")
+    no_event(cases.evaluate(fungi, hazardDelay=4, hazardsCrossed=1), "FungalExplosions", "FullDPS")
+
+
+def gale_cases(cases):
+    doc = cases.build("SupportGemLundarasGale")
+    key = "Group1TriggeredLundarasGalePlayer"
+    no_event(cases.evaluate(doc, rotationSeconds=3), key+"Triggers")
+    miss = cases.evaluate(doc, rotationSeconds=10, twisterContact=0)
+    expect("Смерчи мимо цели", miss, LundaraTwisters=30, **{key+"Triggers": 6, key+"Strikes": 0})
+    hit = cases.evaluate(doc, twisterContact=2)
+    expect("Смерчи по цели", hit, **{key+"Strikes": 16, key+"FirstHitSeconds": 4.8, key+"Average": 61*1.07})
+    increases("Урон смерчей", "FullDPS", miss, hit)
+    for ground in (1, 2, 3):
+        extra = cases.evaluate(doc, galeGround=ground)
+        expect("Стихийная поверхность", extra, **{key+"Average": 61*1.5*1.07})
+        increases("Стихийная поверхность", "FullDPS", hit, extra)
+    expect("Один контакт", cases.evaluate(doc, twisterContact=.66), **{key+"Strikes": 5})
+
+
+def support_choices(cases):
+    doc = cases.build("SupportGemAmanamusTithe")
+    low = cases.evaluate(doc, enemyLifePct=2)
+    expect("Добивание", low, AmanamuModifiers=1, AmanamuActiveSeconds=9.3)
+    no_event(cases.evaluate(doc, enemyLifePct=99), "AmanamuModifiers")
+    expect("Срок свойства", cases.evaluate(doc, enemyLifePct=2, rotationSeconds=25), AmanamuActiveSeconds=20)
+
+    doc = cases.build("SupportGemGambleshot")
+    normal = cases.evaluate(doc, nearbyEnemies=0)
+    for mode, targets in enumerate((32/3, 16, 8, 8)):
+        stats = cases.evaluate(doc, nearbyEnemies=2, gambleshotResult=mode)
+        expect("Выстрел наудачу", stats, GambleSecondaryTargets=targets, FullDPS=normal["FullDPS"])
+        total = sum(stats[key] for key in ("GambleChains", "GamblePierces", "GambleForks"))
+        expect("Один исход на снаряд", stats, Group1Strikes=total)
+
+
+def revision_113(cases):
+    pact_cases(cases)
+    terrain_cases(cases)
+    support_choices(cases)
+    gale_cases(cases)
+    leap = cases.build("SkillGemThunderousLeap")
+    plain = cases.evaluate(leap)
+    leap.find(".//Gem").set("quality", "20")
+    ground = cases.evaluate(leap)
+    expect("Грозовой скачок", ground, ThunderousLeapGrounds=1, ShockedGroundActiveSeconds=3.1)
+    increases("Разряд земли", "FullDPS", plain, ground)
+    off = cases.evaluate(leap, skipLeapDetonation=True)
+    expect("Без детонации", off, FullDPS=plain["FullDPS"])
+    no_event(off, "ThunderousLeapGrounds", "ShockedGroundActiveSeconds")
+    slam = cases.build("SkillGemSuperchargedSlam")
+    waves = cases.evaluate(slam, chainImpactOffset=3)
+    expect("Вне начальной области", waves, Group1Uses=2, Group1Strikes=4, SuperchargedSlamWaves=4)
+    no_event(cases.evaluate(slam, chainImpactOffset=4), "Group1Strikes", "FullDPS")
+
+
 def main(engine, folder):
     client = Client(str(engine.resolve()))
     try:
         cases = Checks(client, folder)
+        revision_113(cases)
         decay_herald(cases)
         plague_herald(cases)
         blood_herald(cases)

@@ -12,6 +12,7 @@ func TestFungalTerrainExplosionAndCloudAreDistinct(t *testing.T) {
 	w.Gems = []gem{{ID: id}}
 	m.Groups[0].Gems = []build.Gem{{ID: id, Level: 10, Enabled: true}}
 	delete(m.Config, "castSeconds")
+	m.Config["rotationSeconds"] = build.ConfigValue{Value: "10"}
 	m.Config["critChance"] = build.ConfigValue{Value: "0"}
 
 	r := modelResult(t, w, m)
@@ -31,7 +32,7 @@ func TestFungalTerrainExplosionAndCloudAreDistinct(t *testing.T) {
 		"FungalSporeBaseDPS": 3947.0 / 60, "FungalSporeSeconds": 4,
 		"SecondaryRadius": 10, "TertiaryRadius": 15,
 	})
-	if r.Stats["FullDPS"] > 0 || r.Stats["FungalSporeContactDPS"] > 0 {
+	if r.Stats["FullDPS"] <= 0 || r.Stats["FullDotDPS"] > 0 || r.Stats["FungalSporeContactDPS"] > 0 {
 		t.Fatal("Облако без условия контакта включено в DPS")
 	}
 
@@ -44,9 +45,7 @@ func TestFungalTerrainExplosionAndCloudAreDistinct(t *testing.T) {
 	m.Config["fungalMushroomEarlyOther"] = build.ConfigValue{Value: "true"}
 	r = modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{"FungalMushroomEarlyLessPct": 80, "AverageDamage": 56.5})
-	if r.Stats["FungalSporeContactDPS"] > 0 {
-		t.Fatal("Периодический урон при раннем взрыве требует проверки")
-	}
+	checkValues(t, r, map[string]float64{"FungalSporeContactDPS": 18783.0 / 60 * .2})
 	m.Config["fungalMushroomContact"] = build.ConfigValue{Value: "false"}
 	if modelResult(t, w, m).Stats["AverageDamage"] > 0 {
 		t.Fatal("Получен урон без взрыва")

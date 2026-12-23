@@ -90,6 +90,8 @@ func qualityFromAction(r *calculation.Result, g build.Gem, source string) bool {
 
 // Эти прибавки читаются при подготовке действия или события ротации.
 var rotationQuality = map[string]string{
+	"ThunderousLeapPlayer":         leapGround,
+	"DarkPactPlayer":               pactSacrifice,
 	"BoneCagePlayer":               "active_skill_pins_as_though_dealt_damage_+%_final",
 	"ApocalypsePlayer":             "unleash_the_elements_trigger_frequency_+%",
 	"MoltenBlastPlayer":            "inflict_exposure_on_hit_%_chance",

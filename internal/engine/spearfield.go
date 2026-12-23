@@ -4,6 +4,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/build"
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"math"
 	"slices"
 )
 
@@ -37,7 +38,7 @@ func (g *damageGroup) prepareSpearfield(m build.Model, r *calculation.Result, pl
 		slow:    clientmeta.Hazards().Maim[0] + place.Value(level, "spearfield_maim_slows_an_additional_%"),
 		chance:  min(1, max(0, chance/100)), extra: int(configured(m, "trapRearms", 0)),
 	}
-	v.placement(m, r)
+	v.placement(m, r, g.damage.Stats["SkillRadius"], place.Value(level, "spear_wall_cm_per_spear"))
 	v.interval = max(v.delay, g.bonus("HazardArmSeconds"))
 	if v.delay < g.bonus("HazardArmSeconds") || v.delay >= v.lifetime {
 		v.contacts = 0
@@ -46,10 +47,16 @@ func (g *damageGroup) prepareSpearfield(m build.Model, r *calculation.Result, pl
 	assumption(r, "attack.spearfield", "Учитываются копья на пути цели. Задержка до контакта задаёт и промежуток между повторными касаниями. Вероятность взведения накапливается по событиям.")
 }
 
-func (v *spearfieldContact) placement(m build.Model, r *calculation.Result) {
+func (v *spearfieldContact) placement(m build.Model, r *calculation.Result, radius, spacing float64) {
 	placed := int(configured(m, "fieldSpearsPlaced", 0))
 	before := int(configured(m, "fieldSpearsBeforePath", 0))
 	v.placed = v.contacts
+	if placed == 0 && radius > 0 && spacing > 0 {
+		// Радиус в дециметрах, шаг создания копий в сантиметрах.
+		placed = min(v.limit, int(math.Floor(radius*10/spacing+timeEpsilon)))
+		r.Stats["FieldSpearsPerUse"] = float64(placed)
+		assumption(r, "attack.spearfield.geometry", "Число копий рассчитано по радиусу и шагу из таблицы умения. Порядок задаётся положением пути цели, по умолчанию пересекаются первые копья.")
+	}
 	if placed == 0 {
 		warn(r, "attack.spearfield.geometry", "Укажите число копий за применение и их положение относительно пути цели. Пока учтены только пересекаемые копья.")
 		return

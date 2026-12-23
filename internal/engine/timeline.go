@@ -88,6 +88,7 @@ func (f *fight) resolveStrike(g *damageGroup, factor, bleedChance, bleedMore flo
 func (f *fight) applyStrike(g *damageGroup, factor, bleedChance, bleedMore float64) {
 	factor = f.startStrike(g, factor*g.torrent.strike(f, g.damage.Stats), bleedChance, bleedMore)
 	original := g.damage
+	g.applyPact(factor)
 	f.afterFlash(g)
 	g.applyConduit(f.mana.current, factor)
 	f.empowerWhispers(g, factor)
@@ -412,6 +413,16 @@ func (f *fight) repeatStrikes(g *damageGroup, plan strikePlan, cast float64, sur
 }
 
 func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surges surgeCast, apparition bool) {
+	if g.id == galvanicFieldGem {
+		f.fieldOrb.group = g
+		f.fieldOrb.armed = true
+		g.ready = f.seconds + 1
+		return
+	}
+	if g.mushrooms != nil {
+		g.mushrooms.plant(f, g, plan.factor)
+		return
+	}
 	if g.kinetic != nil {
 		factor, ok := f.kineticFactor(g)
 		if !ok {
@@ -419,22 +430,7 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surges surgeCast, 
 		}
 		plan.factor *= factor
 	}
-	f.activateDetonators(g)
-	f.breakObjects(g)
-	f.terrainContact(g)
-	f.strike(g, plan.factor)
-	f.finishGift(g, plan.factor)
-	f.placeChargedGround(g)
-	f.worldcutterImpact(g)
-	f.aftershocks(g, plan.factor)
-	f.cascadeSupport(g, plan.factor)
-	f.seismicWaves(g, plan.factor)
-	if g.kinetic == nil && g.effects.echo.take(min(100, g.bonus("ReadyEcho"))/100) > 0 {
-		f.strike(g, plan.factor)
-	}
-	if g.bonus("EchoForged") > 0 && clientmeta.HasTag(g.id, "Strike") {
-		f.strike(g, plan.factor)
-	}
+	f.completeImpact(g, plan)
 	if surges.elemental {
 		f.charges.surge.blast(g)
 	}
@@ -448,6 +444,28 @@ func (f *fight) finishStrike(g *damageGroup, plan strikePlan, surges surgeCast, 
 		f.strike(&copy, 1)
 		g.strikes, g.weight, g.lastHit = copy.strikes, copy.weight, copy.lastHit
 		g.groundBonus = copy.groundBonus
+	}
+}
+
+func (f *fight) completeImpact(g *damageGroup, plan strikePlan) {
+	f.activateDetonators(g)
+	f.breakObjects(g)
+	f.terrainContact(g)
+	if g.slamImpact() {
+		f.strike(g, plan.factor)
+	}
+	f.finishGift(g, plan.factor)
+	f.placeChargedGround(g)
+	f.worldcutterImpact(g)
+	f.slamWaves(g, plan.factor)
+	f.aftershocks(g, plan.factor)
+	f.cascadeSupport(g, plan.factor)
+	f.seismicWaves(g, plan.factor)
+	if g.kinetic == nil && g.effects.echo.take(min(100, g.bonus("ReadyEcho"))/100) > 0 {
+		f.strike(g, plan.factor)
+	}
+	if g.bonus("EchoForged") > 0 && clientmeta.HasTag(g.id, "Strike") {
+		f.strike(g, plan.factor)
 	}
 }
 

@@ -148,6 +148,9 @@ func (v *gemTrigger) setupHazard(m build.Model, r *calculation.Result, source st
 }
 
 func (f *fight) completedSupports(g *damageGroup) {
+	if g.gale != nil {
+		g.gale.start(f)
+	}
 	for _, v := range g.events {
 		if v.linked == nil {
 			continue

@@ -155,6 +155,7 @@ func (f *fight) retort(g *damageGroup, hits float64) {
 }
 
 func (f *fight) supportHit(g *damageGroup) {
+	f.gambleshot(g)
 	hits := g.damage.ExpectedHits()
 	f.combatHit(g, hits)
 	f.powerHit(g, hits)
