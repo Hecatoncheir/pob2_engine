@@ -53,7 +53,7 @@ func parsePercentage(line, source string, custom bool) modifier.List {
 	return modifier.List{{Stat: stat, Kind: kind, Value: value, Source: source}}
 }
 
-// Формулировки stat_descriptions.csd (27491293). В названии UniquePoisonOnCrit1
+// Формулировки stat_descriptions.csd (27615557). В названии UniquePoisonOnCrit1
 // сохранилось старое условие. Фактический параметр — poison_on_ambushing_hit.
 var fixedEquipment = map[string]string{
 	"damage taken recouped as life is also recouped as energy shield": "LifeRecoupAlsoEnergyShield",

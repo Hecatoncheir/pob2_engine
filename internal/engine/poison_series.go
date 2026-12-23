@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/native"
 )
 
@@ -16,6 +18,8 @@ type poisonDose struct {
 }
 
 type poisonSeries struct {
+	throughGas           bool
+	coatedHits           float64
 	doses                []poisonDose
 	now, converted, peak float64
 	clouds               []gasCloud
@@ -100,6 +104,8 @@ func (f *fight) poisonHit(g *damageGroup) {
 		return
 	}
 	p.advance(f.now)
+	// Сам снаряд, создавший облако, не мог пролететь через него.
+	hit := p.projectilePoison(g)
 	if g.gas != nil {
 		p.throw(g)
 		f.startVipers(g)
@@ -107,11 +113,39 @@ func (f *fight) poisonHit(g *damageGroup) {
 	if g.burst != nil {
 		p.add(g, *g.burst, min(1, g.damage.ExpectedHits()))
 	}
-	hit := g.damage.PoisonHit()
+
 	if hit.Chance > 0 {
 		g.timedPoison = true
 		p.add(g, hit, hit.Chance*max(1, g.damage.Target.HitsPerUse))
 	}
+}
+
+// Несколько перекрывающихся облаков не умножают бонус. Для
+// вероятностного облака нельзя гарантировать отравление на каждом ударе.
+func (p *poisonSeries) projectilePoison(g *damageGroup) native.PoisonHit {
+	d := g.damage
+	if !p.throughGas || !clientmeta.HasTag(g.id, "Projectile") {
+		return d.PoisonHit()
+	}
+	bonus := 0.
+	for _, cloud := range p.clouds {
+		if cloud.owner == nil || cloud.weight < 1 || p.now < cloud.contact || p.now < cloud.start || p.now >= cloud.end {
+			continue
+		}
+		s := cloud.owner.damage.Stats
+		if s["ToxicResidue"] > 0 {
+			bonus = max(bonus, s["ToxicResiduePoisonMorePct"])
+		}
+	}
+	if bonus == 0 {
+		return d.PoisonHit()
+	}
+	d.Mods = slices.Clone(d.Mods)
+	d.Mods.Add("PoisonChance", modifier.Base, 100, "support.toxicResidue")
+	d.Mods.Add("PoisonMagnitude", modifier.More, bonus, "support.toxicResidue")
+	hit := d.PoisonHit()
+	p.coatedHits += hit.Chance * max(1, d.Target.HitsPerUse)
+	return hit
 }
 
 func (f *fight) finishPoison(stats map[string]float64) {
@@ -119,6 +153,9 @@ func (f *fight) finishPoison(stats map[string]float64) {
 		return
 	}
 	f.poison.advance(f.seconds)
+	if f.poison.coatedHits > 0 {
+		stats["ToxicResiduePoisonHits"] = f.poison.coatedHits
+	}
 	stats["PoisonsConverted"] = f.poison.converted
 	stats["PeakNecroticPoisons"] = f.poison.peak
 }

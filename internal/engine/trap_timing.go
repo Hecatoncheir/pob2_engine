@@ -1,27 +1,33 @@
 package engine
 
-import "math"
+import (
+	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
+	"math"
+)
 
 // Разные группы могут иметь разное время взведения и разные условия
 // подрыва. Ожидание одной ловушки не блокирует соседние.
 type placedTrap struct {
-	group          *damageGroup
-	armed, expires float64
-	manual         bool
+	group             *damageGroup
+	armed, expires    float64
+	manual, offTarget bool
 }
 
-func (f *fight) place(g *damageGroup) {
+func (f *fight) place(g *damageGroup) { f.placeTrap(g, false) }
+
+func (f *fight) placeTrap(g *damageGroup, offTarget bool) {
 	h := &f.hazards
-	delay := max(h.delay, g.bonus("HazardArmSeconds"))
+	duration := g.damage.Mods.Resolve("TrapDetonationTime", nil)
+	delay := max(duration.Apply(h.delay, modifier.Exact), g.bonus("HazardArmSeconds"))
 	manual := h.manualDetonate || h.waitForFire || g.bonus("DetonatorOnly") > 0 && !h.detonated
 	lifetime := h.lifetime
 	if g.bonus("ExpiryTrap") > 0 {
-		delay = max(g.bonus("HazardArmSeconds"), g.bonus("DelayTrapMS")/1000)
+		delay = max(g.bonus("HazardArmSeconds"), duration.Apply(g.bonus("DelayTrapMS")/1000, modifier.Exact))
 		lifetime = 0
 		manual = false
 	}
-	if !manual && delay == 0 {
-		f.activate(g)
+	if !manual && delay <= 0 {
+		f.triggerPlaced(g, offTarget)
 		return
 	}
 	expires := math.Inf(1)
@@ -29,8 +35,17 @@ func (f *fight) place(g *damageGroup) {
 		expires = f.now + lifetime
 	}
 	f.makeTrapRoom(g)
-	h.pending = append(h.pending, placedTrap{g, f.now + delay, expires, manual})
+	h.pending = append(h.pending, placedTrap{g, f.now + delay, expires, manual, offTarget})
 }
+
+func (f *fight) triggerPlaced(g *damageGroup, offTarget bool) {
+	if offTarget {
+		f.gems.add("TrapsOutsideTarget", 1)
+		return
+	}
+	f.activate(g)
+}
+
 func (h *hazardState) trapBoundary(end float64) float64 {
 	for _, trap := range h.pending {
 		if !trap.manual {
@@ -51,7 +66,7 @@ func (f *fight) checkTraps(fire bool) {
 			waiting = append(waiting, trap)
 			continue
 		default:
-			f.activate(trap.group)
+			f.triggerPlaced(trap.group, trap.offTarget)
 			if fire && !h.manualDetonate {
 				h.fireDetonations++
 			}

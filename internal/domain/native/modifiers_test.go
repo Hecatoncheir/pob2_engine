@@ -13,7 +13,7 @@ func TestTreeEffectCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tree.Version != "1.0.0" {
+	if tree.Version != "1.0.1" {
 		t.Fatalf("требуется проверка свойств дерева %s", tree.Version)
 	}
 	for _, n := range tree.Nodes {

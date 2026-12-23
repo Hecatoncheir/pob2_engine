@@ -49,7 +49,8 @@ func TestSpellPartAndRotation(t *testing.T) {
 }
 
 func TestPreviousClientRevision(t *testing.T) {
-	if !sameSource(revisionForMeta("29", previousMeta)) || sameSource(revisionForMeta("29", "altered")) || sameSource(revisionForMeta("30", previousMeta)) {
+	const published = "159612de0efd139292300cf374677375f319462cabf85bf39d3db1781b4791f5"
+	if !previousSnapshot(published) || previousSnapshot("0"+published[1:]) || formulaRevision("29") != published {
 		t.Fatal("Допустим только опубликованный снимок предыдущей редакции")
 	}
 }

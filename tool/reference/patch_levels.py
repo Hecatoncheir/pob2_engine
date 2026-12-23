@@ -1,4 +1,4 @@
-"""Проверка 22 изменённых камней патча 1.0.0c на уровнях 1–40 через MCP."""
+"""Регрессионная проверка 22 камней, изменённых в патче 1.0.0c, на уровнях 1–40 через MCP."""
 
 import argparse
 import csv
@@ -11,7 +11,7 @@ from patch_scenarios import PAIRS, prepare
 from persistent_scenarios import Checks
 from support_scenarios import report, with_conditions
 
-# Изменения каталога GGG в сборке Steam 27491293.
+# Изменения каталога GGG в сборке Steam 27615557.
 CHANGED = sorted(set(PAIRS) | {
     "AbyssalLivingBomb", "AscendancyBloodstalker", "AscendancySandOfTheSlums",
     "BlazingGlare", "Contagion", "ExplosiveShot", "LivingBombPlayer",

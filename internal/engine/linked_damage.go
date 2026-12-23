@@ -86,31 +86,7 @@ func (h linkedHit) attackRanges(d native.SkillDamage, p clientmeta.Part, coeffic
 
 func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.Part) native.SkillDamage {
 	orig := d.Stats
-	d.Stats = map[string]float64{}
-	for _, key := range []string{"HitChance", "CritChance", "CritBonus", "ElementalFocus", "CannotFreeze", "FreezeMultiplier"} {
-		d.Stats[key] = orig[key]
-	}
-	if h.buildup > 0 {
-		v := d.Mods.Resolve("FreezeBuildup", nil)
-		v.Increased += h.buildup
-		d.Stats["FreezeMultiplier"] = v.Apply(1, modifier.Exact)
-	}
-	if h.magnitude > 0 {
-		d.Mods = slices.Clone(d.Mods)
-		d.Mods.Add("ShockMagnitude", modifier.Increase, h.magnitude, "trap.order")
-		d.Mods.Add("ChillMagnitude", modifier.Increase, h.magnitude, "trap.order")
-	}
-	if h.maimed && orig["MaimScale"] > 0 {
-		d.Stats["HitChance"] = orig["MaimedHitChance"]
-	}
-	if h.opening && orig["OpeningHitChance"] > 0 {
-		d.Stats["HitChance"] = orig["OpeningHitChance"]
-		d.Stats["CritChance"] = orig["OpeningCritChance"]
-	}
-	d.Target.HitsPerUse = 1
-	if h.frozen {
-		d.Stats["FrozenTarget"] = 1
-	}
+	h.prepareHit(&d, p, orig)
 	level := int(orig["LinkedLevel"])
 	mult := rules.Number("linked_factor", p.Damage[level], d.Stats["CritChance"], d.Stats["CritBonus"])
 	// Для малых взрывов клиента шкала своя, преобразование общее.
@@ -126,7 +102,7 @@ func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.P
 		scope := native.HitScope("attack", strings.ToLower(element))
 		scope["attack"], scope["elementalAttack"] = true, scope["elemental"]
 		scope["trap"], scope["hazard"] = orig["TrapThrow"] > 0, orig["TrapThrow"] > 0
-		scope["attackArea"], scope["projectile"] = a.Has("Area"), a.Has("Projectile")
+		scope["attackArea"], scope["projectile"] = a.Has("Area"), a.Has("Projectile") || p.Has("base_is_projectile")
 		scope["fireOrLightning"] = element == "Fire" || element == "Lightning"
 		scope["coldOrLightning"] = element == "Cold" || element == "Lightning"
 		scope["ambush"], scope["frozen"], scope["detonated"] = h.ambush, h.frozen, h.detonated
@@ -139,4 +115,37 @@ func (h linkedHit) hit(d native.SkillDamage, a clientmeta.Action, p clientmeta.P
 		d.Stats["AverageDamage"] += damage
 	}
 	return d
+}
+
+func (h linkedHit) prepareHit(d *native.SkillDamage, p clientmeta.Part, orig map[string]float64) {
+	d.Stats = map[string]float64{}
+	for _, key := range []string{"HitChance", "CritChance", "CritBonus", "ElementalFocus", "CannotFreeze", "FreezeMultiplier"} {
+		d.Stats[key] = orig[key]
+	}
+	if h.buildup > 0 {
+		v := d.Mods.Resolve("FreezeBuildup", nil)
+		v.Increased += h.buildup
+		d.Stats["FreezeMultiplier"] = v.Apply(1, modifier.Exact)
+	}
+	if h.magnitude > 0 {
+		d.Mods = slices.Clone(d.Mods)
+		d.Mods.Add("ShockMagnitude", modifier.Increase, h.magnitude, "trap.order")
+		d.Mods.Add("ChillMagnitude", modifier.Increase, h.magnitude, "trap.order")
+	}
+	if pct := p.Stats["active_skill_ignite_chance_+%_final"]; pct != 0 {
+		d.Mods = slices.Clone(d.Mods)
+		d.Mods.Add("IgniteChance", modifier.More, pct, p.ID)
+	}
+	if h.maimed && orig["MaimScale"] > 0 {
+		d.Stats["HitChance"] = orig["MaimedHitChance"]
+	}
+	if h.opening && orig["OpeningHitChance"] > 0 {
+		d.Stats["HitChance"] = orig["OpeningHitChance"]
+		d.Stats["CritChance"] = orig["OpeningCritChance"]
+	}
+	d.Target.HitsPerUse = 1
+	if h.frozen {
+		d.Stats["FrozenTarget"] = 1
+	}
+
 }

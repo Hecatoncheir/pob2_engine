@@ -55,7 +55,7 @@ var packSize = map[string]string{
 	wolfPack: "skill_wolf_pack_size", hyenaPack: "skill_hyena_cackle_size", werewolfPack: "skill_werewolf_pack_size",
 }
 
-// MonsterTypes 27491293, строки 256, 258, 259 и 1765. Разброс 20%.
+// MonsterTypes 27615557, строки 256, 258, 259 и 1765. Разброс 20%.
 // Округление границ диапазона предшествует усреднению и криту.
 func packBase(ally, pct float64) float64 {
 	v := rules.Number("minion_base", ally, pct)

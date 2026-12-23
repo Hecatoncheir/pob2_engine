@@ -66,18 +66,61 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 	}
 	source := gemSource(m.MainGroup, 1, gem)
 	w := c.held(m, "Weapon 1")
-	if root.ID == releaseToxinsAction && !toxinTrapBase(w.definition.ID) {
-		warn(r, source, "«Высвобождение токсинов» дарует ловушка в кувшине или амфоре в активном наборе.")
+	if !validTrapWeapon(w, root.ID, r, source) {
 		return
 	}
-	if root.ID == trapConduitAction && !conduitTrapBase(w.definition.ID) {
-		warn(r, source, "«Проводник» дарует проводящая или электрическая ловушка в активном наборе.")
+	gem = c.linkedLevel(gem, root, m.Groups[m.MainGroup-1].Gems, r)
+	s := r.Stats
+	cooldown := root.Cooldown[gem.Level]
+	if hit.Parts[0].Damage[gem.Level] <= 0 || cooldown[0] <= 0 || cooldown[1] <= 0 {
+		warn(r, source, "Для этого уровня нет полной шкалы срабатывания или перезарядки.")
 		return
+	}
+	s["LinkedLevel"] = float64(gem.Level)
+	s["WeaponPhysicalMin"], s["WeaponPhysicalMax"], s["WeaponSpeed"] = w.weapon.Min, w.weapon.Max, w.weapon.Speed
+	addCritical(r, w.weapon.Crit, source)
+	addSkillCosts(r, gem, source)
+	c.addSupports(m, r, m.MainGroup, m.Groups[m.MainGroup-1].Gems)
+	s["StoredUses"] = float64(cooldown[0]) + s["TrapThrow"]*(r.Modifiers.Resolve("TrapUses", nil).Base+r.Modifiers.Resolve("ExtraCooldownUses", nil).Base)
+	if s["StoredUses"] <= 0 {
+		s["StoredUses"], s["LinkedLevel"] = 0, 0
+		warn(r, source, "После поддержки у ловушки нет доступных применений. Увеличьте число применений или уберите поддержку.")
+		return
+	}
+
+	s["AttackDamagePct"] = hit.Parts[0].Damage[gem.Level] / 100
+	linkedAilments(r, source)
+	addLinkedProperties(r, hit, gem, source)
+	if root.ID == trapConduitAction {
+		s["ConduitTargetDistance"] = max(0, configured(m, "enemyDistance", 0))
+		s["ConduitSecondaryTargetCap"] = min(s["ConduitChains"], max(0, configured(m, "nearbyEnemies", 0)))
+	}
+	if s["TrapThrow"] > 0 {
+		trapThrowStats(r, m, hit, source)
+	}
+	if s["GasSeconds"] > 0 {
+		return
+	}
+	diagnostic(r, "calculated", source, fmt.Sprintf("Действие %s → %s, уровень %d. Коэффициент первого попадания %.2f%%.", root.ID, hit.ID, gem.Level, s["AttackDamagePct"]))
+}
+
+func validTrapWeapon(w equipment, action string, r *calculation.Result, source string) bool {
+	if action == releaseToxinsAction && !toxinTrapBase(w.definition.ID) {
+		warn(r, source, "«Высвобождение токсинов» дарует ловушка в кувшине или амфоре в активном наборе.")
+		return false
+	}
+	if action == trapConduitAction && !conduitTrapBase(w.definition.ID) {
+		warn(r, source, "«Проводник» дарует проводящая или электрическая ловушка в активном наборе.")
+		return false
 	}
 	if w.unverified || w.weapon == nil || w.weapon.Speed <= 0 || !strings.Contains(w.definition.ID, "/Traps/") {
 		warn(r, source, "В активном наборе требуется оружие типа «Ловушка».")
-		return
+		return false
 	}
+	return true
+}
+
+func (c *Calculator) linkedLevel(gem build.Gem, root clientmeta.Action, gems []build.Gem, r *calculation.Result) build.Gem {
 	s := r.Stats
 	if root.Has("ThrowsTrap") {
 		gem.Level += int(r.Modifiers.Resolve("TrapLevel", nil).Base)
@@ -86,26 +129,20 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 		s["HazardTrigger"] = 1
 	}
 	if root.Has("Fire") {
-		s["LinkedFireBonus"] = c.fireBonus(m.Groups[m.MainGroup-1].Gems)
+		s["LinkedFireBonus"] = c.fireBonus(gems)
 		gem.Level += int(s["LinkedFireBonus"])
 	}
-	cooldown := root.Cooldown[gem.Level]
-	if hit.Parts[0].Damage[gem.Level] <= 0 || cooldown[0] <= 0 || cooldown[1] <= 0 {
-		warn(r, source, "Для этого уровня нет полной шкалы срабатывания или перезарядки.")
-		return
-	}
-	s["LinkedLevel"] = float64(gem.Level)
-	s["StoredUses"] = float64(cooldown[0]) + s["TrapThrow"]*(r.Modifiers.Resolve("TrapUses", nil).Base+r.Modifiers.Resolve("ExtraCooldownUses", nil).Base)
-	s["WeaponPhysicalMin"], s["WeaponPhysicalMax"], s["WeaponSpeed"] = w.weapon.Min, w.weapon.Max, w.weapon.Speed
-	addCritical(r, w.weapon.Crit, source)
-	addSkillCosts(r, gem, source)
-	c.addSupports(m, r, m.MainGroup, m.Groups[m.MainGroup-1].Gems)
+	return gem
+}
+
+func linkedAilments(r *calculation.Result, source string) {
+	s := r.Stats
 	if s["ElementalFocus"] > 0 {
 		for _, key := range []string{"CannotIgnite", "CannotShock"} {
 			r.Modifiers.Add(key, modifier.Base, 1, source)
 		}
 	}
-	s["AttackDamagePct"] = hit.Parts[0].Damage[gem.Level] / 100
+
 	for _, key := range []string{"BlindEffect", "ChillDuration", "ChillMagnitude", "AilmentChance"} {
 		if mod := r.Modifiers.Resolve(key, nil); mod.Known {
 			s[key+"Pct"] = mod.Increased
@@ -114,37 +151,36 @@ func (c *Calculator) linkedSkill(m build.Model, r *calculation.Result) {
 	if s["ChillDurationPct"] > 0 || s["ChillMagnitudePct"] > 0 {
 		assumption(r, source, "Показаны прибавки к охлаждению. Фактическое замедление и его длительность зависят от цели.")
 	}
-	if s["TrapThrow"] > 0 && !usesDetonate(m) && m.Config["trapStealth"].Value == "true" {
-		assumption(r, source, "Первые три ловушки срабатывают при выходе из скрытности. Порядок определяется ротацией. Затраты на вход в скрытность и урон тьмы не рассчитаны.")
-	}
-	if s["TrapThrow"] > 0 && !usesDetonate(m) && m.Config["trapDetonate"].Value == "true" {
-		assumption(r, source, "Ловушки активирует детонатор извне. Учитывается усиление от пассивных умений, без отдельной оплаты и времени применения детонатора.")
-	}
-	addLinkedProperties(r, hit, gem, source)
-	if root.ID == trapConduitAction {
-		s["ConduitTargetDistance"] = max(0, configured(m, "enemyDistance", 0))
-		s["ConduitSecondaryTargetCap"] = min(s["ConduitChains"], max(0, configured(m, "nearbyEnemies", 0)))
-	}
-	if s["TrapThrow"] > 0 {
-		s["TrapLimitBonus"] = r.Modifiers.Resolve("TrapLimitBonus", nil).Base
-		s["RearmChance"] = r.Modifiers.Resolve("Rearm", nil).Base
-		area := r.Modifiers.Resolve("TrapArea", nil)
-		if hit.Has("Area") {
-			area.Increased += r.Modifiers.Resolve("AttackArea", nil).Increased
-		}
-		s["TrapAreaPct"] = 100 * (area.Apply(1, modifier.Exact) - 1)
-	}
-	if s["GasSeconds"] > 0 {
-		return
-	}
-	diagnostic(r, "calculated", source, fmt.Sprintf("Действие %s → %s, уровень %d. Коэффициент первого попадания %.2f%%.", root.ID, hit.ID, gem.Level, s["AttackDamagePct"]))
+
 }
 
+func trapThrowStats(r *calculation.Result, m build.Model, hit clientmeta.Action, source string) {
+	s := r.Stats
+	if !usesDetonate(m) && m.Config["trapStealth"].Value == "true" {
+		assumption(r, source, "Первые три ловушки срабатывают при выходе из скрытности. Порядок определяется ротацией. Затраты на вход в скрытность и урон тьмы не рассчитаны.")
+	}
+	if !usesDetonate(m) && m.Config["trapDetonate"].Value == "true" {
+		assumption(r, source, "Ловушки активирует детонатор извне. Учитывается усиление от пассивных умений, без отдельной оплаты и времени применения детонатора.")
+	}
+	s["TrapsPerThrow"] = 1 + r.Modifiers.Resolve("ExtraTraps", nil).Base
+	if s["TrapsPerThrow"] > 1 && m.Config["trapsOnTarget"].Value == "" {
+		assumption(r, source, "Из-за разброса по одной цели засчитана одна ловушка за бросок. Число попаданий можно уточнить в условиях боя.")
+	}
+	s["TrapDetonationTimePct"] = r.Modifiers.Resolve("TrapDetonationTime", nil).Increased
+	s["TrapLimitBonus"] = r.Modifiers.Resolve("TrapLimitBonus", nil).Base
+	s["TrapLimit"] = baseTrapLimit + s["TrapLimitBonus"]
+	s["RearmChance"] = r.Modifiers.Resolve("Rearm", nil).Base
+	area := r.Modifiers.Resolve("TrapArea", nil)
+	if hit.Has("Area") {
+		area.Increased += r.Modifiers.Resolve("AttackArea", nil).Increased
+	}
+	s["TrapAreaPct"] = 100 * (area.Apply(1, modifier.Exact) - 1)
+}
 func linkedPartName(id string) string {
 	switch id {
 	case "ConcussiveTrapFrozenExplosionPlayer":
 		return "Взрыв по замороженной цели"
-	case "ConcussiveTrapFireExplosionPlayer":
+	case "ConcussiveTrapFireProjectilesPlayer":
 		return "Взрыв по подожжённой цели"
 	case "FreezingTrapSecondaryPlayer":
 		return "Малый взрыв"
@@ -205,7 +241,7 @@ func linkedEffects(r *calculation.Result, a clientmeta.Action, g build.Gem, sour
 	r.Modifiers.Add("FreezeBuildup", modifier.More, part.Stats["active_skill_hit_damage_freeze_multiplier_+%_final"], source)
 	switch a.ID {
 	case "ConcussiveTrapPlayer":
-		assumption(r, source, "Ледяной взрыв требует заморозки, огненный — поджога. Считаются попадания по одной цели без урона земли.")
+		assumption(r, source, "Ледяной взрыв требует заморозки. По подожжённой цели учитывается один взрыв огненного снаряда. Попадания по соседним врагам не суммируются.")
 	case "FreezingTrapPlayer":
 		assumption(r, source, "Число малых взрывов по одной цели задаётся в условиях. На каждый извлечённый основным взрывом прокол принят один ледяной осколок с задержкой из данных клиента.")
 	case "ElectrocutionTrapPlayer":
@@ -227,7 +263,7 @@ func finishLinked(r *calculation.Result, e native.Encounter, m build.Model) {
 	if s["LinkedLevel"] == 0 || s["Cooldown"] <= 0 {
 		return
 	}
-	scope := modifier.Scope{"attack": true, "hit": true}
+	scope := modifier.Scope{"attack": true, "hit": true, "trap": s["TrapThrow"] > 0}
 	s["CritChance"], s["CritBonus"] = native.CriticalStats(r.Modifiers, scope)
 	s["HitChance"] = e.AttackChance(s, r.Modifiers)
 	prepareMaim(r, e, m)

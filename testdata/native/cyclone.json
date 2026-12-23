@@ -1,6 +1,6 @@
 {
-  "client": "27491293",
-  "formula": "113",
+  "client": "27615557",
+  "formula": "114",
   "gem": "SkillGemCyclone",
   "level": 10,
   "cases": [
@@ -12,7 +12,7 @@
         "Group1Uses": 1,
         "Group1MainHandHits": 41,
         "Group1OffHandHits": 0,
-        "FullDPS": 28.7,
+        "FullDPS": 36.9,
         "RotationManaSpent": 210.33333333333334,
         "MovementDuringActionPct": 60
       }
@@ -20,47 +20,47 @@
     {
       "name": "Качество 20",
       "quality": 20,
-      "expected": {"FullDPS": 28.7, "MovementDuringActionPct": 68}
+      "expected": {"FullDPS": 36.9, "MovementDuringActionPct": 68}
     },
     {
       "name": "Два меча",
       "weapon": "dual_sword",
-      "expected": {"Group1CycloneSpins": 32, "Group1Strikes": 64, "Group1MainHandHits": 32, "Group1OffHandHits": 32, "FullDPS": 19.2, "CycloneDualSpeedPct": -35}
+      "expected": {"Group1CycloneSpins": 32, "Group1Strikes": 64, "Group1MainHandHits": 32, "Group1OffHandHits": 32, "FullDPS": 25.6, "CycloneDualSpeedPct": -35}
     },
     {
       "name": "Кровавая стойка",
       "inputs": {"onBloodStance": true},
-      "expected": {"CycloneBloodWaveInterval": 0.62, "Group1ReadiedWaves": 9, "FullHitDPS": 53, "FullAilmentDPS": 7.5978}
+      "expected": {"CycloneBloodWaveInterval": 0.62, "Group1ReadiedWaves": 9, "FullHitDPS": 61.2, "FullAilmentDPS": 7.5978}
     },
     {
       "name": "Песчаная стойка",
       "inputs": {"onSandStance": true},
-      "expected": {"CycloneSandDiskDuration": 1.2, "Group1ReadiedDiskHits": 144, "Group1ReadiedWaves": 0, "FullHitDPS": 86.3}
+      "expected": {"CycloneSandDiskDuration": 1.2, "Group1ReadiedDiskHits": 144, "Group1ReadiedWaves": 0, "FullHitDPS": 94.5}
     },
     {
       "name": "Обе стойки",
       "inputs": {"onSandStance": true, "onBloodStance": true},
-      "expected": {"Group1ReadiedDiskHits": 144, "Group1ReadiedWaves": 9, "FullHitDPS": 110.6, "FullAilmentDPS": 7.5978}
+      "expected": {"Group1ReadiedDiskHits": 144, "Group1ReadiedWaves": 9, "FullHitDPS": 118.8, "FullAilmentDPS": 7.5978}
     },
     {
       "name": "Цель сразу покидает диски",
       "inputs": {"onSandStance": true, "sandDiskContactSeconds": 0},
-      "expected": {"Group1ReadiedDiskHits": 0, "FullDPS": 28.7}
+      "expected": {"Group1ReadiedDiskHits": 0, "FullDPS": 36.9}
     },
     {
       "name": "Кровавая земля",
       "inputs": {"onCycloneBloodGround": true},
-      "expected": {"Group1ReadiedWaves": 16, "FullHitDPS": 71.9}
+      "expected": {"Group1ReadiedWaves": 16, "FullHitDPS": 80.1}
     },
     {
       "name": "Огненная земля",
       "inputs": {"cycloneGroundElement": 1},
-      "expected": {"CycloneGroundGainPct": 50, "FullHitDPS": 43.05}
+      "expected": {"CycloneGroundGainPct": 50, "FullHitDPS": 55.35}
     },
     {
       "name": "Остановка канала и повторное начало",
       "inputs": {"rotationSeconds": 3, "supportChannelSeconds": 1, "onBloodStance": true},
-      "expected": {"CycloneEndSeconds": 0.43636363636363634, "Group1Uses": 3, "Group1CycloneSpins": 8, "Group1ReadiedWaves": 1, "RotationManaSpent": 44.74363636363637}
+      "expected": {"CycloneEndSeconds": 0, "Group1Uses": 3, "Group1CycloneSpins": 10, "Group1ReadiedWaves": 1, "RotationManaSpent": 54.17676767676766}
     },
     {
       "name": "Ожидание маны",

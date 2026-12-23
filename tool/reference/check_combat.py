@@ -1,4 +1,4 @@
-"""Парная проверка условий дерева 1.0.0 на копиях XML через MCP."""
+"""Парная проверка условий дерева 1.0.1 на копиях XML через MCP."""
 
 import argparse
 import concurrent.futures
@@ -458,7 +458,7 @@ def make_xml(case, catalog, active, more, variant_name):
         classInternalId=str(cid),
         ascendClassId=str(asc),
         nodes=keep(ids),
-        treeVersion="1.0.0",
+        treeVersion="1.0.1",
     )
     if keep(attrs):
         ET.SubElement(
@@ -846,7 +846,7 @@ def report(folder, tree, results, data):
             f"| {key} | {title} | {', '.join(gems)} | {details} | {delta(a, b, 'FullDPS')} | {'Ошибка' if errors else 'Да'} |"
         )
     text = [
-        "# Парные проверки дерева GGG 1.0.0 через MCP",
+        "# Парные проверки дерева GGG 1.0.1 через MCP",
         "",
         f"Проверено позиций — {len({r[0] for r in results})}. Пар — {len(results)}. Дополнительных проверок с изменением условия — {controls}. FullDPS основной цели изменился у {len(changed)} позиций. Ошибок — {len(failures)}.",
         "",
@@ -876,8 +876,8 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     data = json.loads(args.data.read_text(encoding="utf-8"))
-    if str(data["build"]) != "27491293":
-        raise ValueError("Нужен снимок клиента 27491293")
+    if str(data["build"]) != "27615557":
+        raise ValueError("Нужен снимок клиента 27615557")
     catalog = {
         g["id"].split("SkillGem")[-1]: g["id"] for g in data["gems"] if not g["support"]
     }

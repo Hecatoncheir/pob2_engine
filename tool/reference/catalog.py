@@ -98,8 +98,8 @@ def prepare(src, folder, out):
         case.update(expected(tree, key), index=count)
         (out / f"case{count}.xml").write_bytes(ET.tostring(tree, encoding="utf-8"))
         count += 1
-    if len(cases) != 1492 or len(rows) != len(cases) or not count:
-        raise ValueError("Ожидалось 1 492 уникальных камня и непустая выборка")
+    if len(cases) != 1494 or len(rows) != len(cases) or not count:
+        raise ValueError("Ожидалось 1 494 уникальных камня и непустая выборка")
     (out / "cases.json").write_text(json.dumps(cases, ensure_ascii=False))
     (out / "count").write_text(str(count))
     return count
@@ -241,7 +241,7 @@ def counts(rows):
 def report(gems, folder):
     cases = json.loads((folder / "cases.json").read_bytes())
     ours = json.loads((gems / "details.json").read_bytes())
-    if len(cases) != 1492 or cases.keys() != ours.keys():
+    if len(cases) != 1494 or cases.keys() != ours.keys():
         raise ValueError("Состав каталога изменился")
     results = load_results(folder)
     rows = []

@@ -5,7 +5,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/calculation"
 )
 
-// GameConstants и KeywordPopups клиента 27491293. Ширина измеряется
+// GameConstants и KeywordPopups клиента 27615557. Ширина измеряется
 // в процентах максимума здоровья. Пересечение не усиливает бонус.
 const (
 	weaknessLimit     = 6

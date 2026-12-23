@@ -211,8 +211,8 @@ func (h *hazardState) report(s map[string]float64) {
 	if h.manualDetonate || h.delay > 0 || h.lifetime > 0 || h.waitForFire || len(h.pending) > 0 || h.expired > 0 {
 		s["TrapsExpired"] = float64(h.expired)
 		s["TrapsWaiting"] = float64(len(h.pending))
-		s["TrapsTriggered"] = float64(h.triggered)
 	}
+	s["TrapsTriggered"] = float64(h.triggered)
 	h.darts.report(s, s["RotationSeconds"])
 
 	if h.waitForFire {

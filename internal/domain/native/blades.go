@@ -37,7 +37,7 @@ func bladeLine(line string) (string, string, float64) {
 
 func sharedBladeLine(line string) (string, string, float64) {
 	switch line {
-	case "• Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation":
+	case "• Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation":
 		return "KalguurEfficiency", modifier.Increase, 100
 	case "• Grants Skill: <underline>{Leylines}", "• Grants Skill: <underline>{Remnants of Kalguur}", "• Grants Skill: <underline>{Conductive Runes}", "• Grants Skill: <underline>{Fragments Of The Past}":
 		return "KalguurGrant", modifier.Base, 1

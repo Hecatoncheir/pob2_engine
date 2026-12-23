@@ -5,6 +5,14 @@ import "github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 // Ключи и знаки величин берутся из Stats и PassiveSkills. Множитель
 // переводит единицы клиента в единицы модели до суммирования.
 var clientRules = map[string]clientRule{
+	"base_chance_to_pierce_%":                                     effect("PierceChance", modifier.Base, "projectileSkill", 1),
+	"additional_maximum_all_elemental_resistances_%":              effect("FireResistMax ColdResistMax LightningResistMax", modifier.Base, "", 1),
+	"movement_speed_penalty_+%_while_performing_lightning_skills": effect("MovingSkillPenalty", modifier.Increase, "lightningSkill", 1),
+	"cast_speed_+%_per_spell_echoed_recently_up_to_30%":           effect("CastPerEcho", modifier.Base, "", 1),
+	"trap_arming_duration_+%":                                     effect("TrapDetonationTime", modifier.Increase, "", 1),
+	"trap_critical_strike_multiplier_+":                           effect("CritBonus.trap", modifier.Increase, "", 1),
+	"fire_skill_gem_level_+":                                      effect("FireSkillLevel", modifier.Base, "", 1),
+
 	"hazard_damage_+%_per_second_while_armed_up_to_100%":                                               effect("HazardDamagePerSecond", modifier.Base, "hazardSkill", 1),
 	"life_regeneration_rate_+%_while_stationary":                                                       effect("LifeRegenRate", modifier.Increase, "!moving", 1),
 	"corrupted_blood_%_max_life_removal_per_minute":                                                    scenarioEffect("CorruptedBloodRemovalPct", modifier.Base, "", 1.0/60),

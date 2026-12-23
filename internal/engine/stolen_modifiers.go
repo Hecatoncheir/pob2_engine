@@ -24,7 +24,7 @@ func (a supportAction) restrictEinhar() {
 }
 
 // Число и время берём из параметра действия. У Ритуала Эйнара в
-// 27491293 текст говорит об одном свойстве, числовое правило задаёт два.
+// 27615557 текст говорит об одном свойстве, числовое правило задаёт два.
 func (v *gemTrigger) stolenLimits() (int, float64) {
 	if v.id == beheadOne {
 		return 1, v.value("support_executioner_gain_one_rare_monster_mod_on_kill_ms") / 1000
@@ -62,7 +62,7 @@ func (v *gemTrigger) prepareTheft(m build.Model, r *calculation.Result, source s
 }
 
 // Mods.datc64, PlayerMonsterDamageGainedAs{Cold,Fire,Lightning,Chaos}1.
-// В сборке 27491293 минимум и максимум всех четырёх модификаторов равны 40.
+// В сборке 27615557 минимум и максимум всех четырёх модификаторов равны 40.
 // Прибавки считаются от общей базы, без повторного усиления друг друга.
 func (f *fight) applyStolen(gain *[5]float64) {
 	var active [5]bool

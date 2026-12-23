@@ -36,7 +36,7 @@ func leagueTool(name string) bool {
 }
 
 type leagueReviewInput struct {
-	From string `json:"from" jsonschema:"Имя снимка лиги из pob_league_list либо 0.5.5"`
+	From string `json:"from" jsonschema:"Имя снимка лиги из pob_league_list либо 1.0.0"`
 	XML  string `json:"xml" jsonschema:"XML сборки с необязательным встроенным планом прокачки"`
 }
 
@@ -64,8 +64,8 @@ type leagueSaveInput struct {
 }
 
 type leagueCompareInput struct {
-	From string `json:"from,omitempty" jsonschema:"Исходный снимок из pob_league_list либо current или 0.5.5"`
-	To   string `json:"to,omitempty" jsonschema:"Целевой снимок из pob_league_list либо current или 0.5.5"`
+	From string `json:"from,omitempty" jsonschema:"Исходный снимок из pob_league_list либо current или 1.0.0"`
+	To   string `json:"to,omitempty" jsonschema:"Целевой снимок из pob_league_list либо current или 1.0.0"`
 	league.Query
 }
 

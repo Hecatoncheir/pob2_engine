@@ -470,7 +470,7 @@ func (d *Document) editPassives(edit PassivesEdit, data *gamedata.Dataset) error
 	if err != nil {
 		return err
 	}
-	if data.IsRuntime() && model.TreeVersion != data.TreeVersion() {
+	if data.IsRuntime() && !CompatibleTree(model.TreeVersion, data.TreeVersion()) {
 		return fmt.Errorf("версия дерева сборки %s не соответствует каталогу %s", model.TreeVersion, data.TreeVersion())
 	}
 	class, ok := data.Class(model.ClassID)

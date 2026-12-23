@@ -22,7 +22,7 @@ func TestBladeVortexExtractionNeedsImpaledTarget(t *testing.T) {
 	m.Config["enemyImpales"] = build.ConfigValue{Value: "1"}
 	r := modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{
-		"AttackDamagePct": 15, "AverageDamage": 15, "BladeVortexDurability": 6,
+		"AttackDamagePct": 15, "AverageDamage": 15, "BladeVortexDurability": 7,
 		"ChannelBaseManaPerMinute": 697, "BladeVortexOrbitRadius": 15, "BladeVortexExtractionRadius": 60,
 	})
 	if !r.Modifiers.Resolve("CannotImpale", nil).Known || r.Stats["FullDPS"] > 0 {
@@ -30,7 +30,7 @@ func TestBladeVortexExtractionNeedsImpaledTarget(t *testing.T) {
 	}
 	m.Groups[0].Gems[0].Level, m.Groups[0].Gems[0].Quality = 20, 20
 	checkValues(t, modelResult(t, w, m), map[string]float64{
-		"AttackDamagePct": 21, "AverageDamage": 21, "BladeVortexDurability": 10, "ChannelBaseManaPerMinute": 1634,
+		"AttackDamagePct": 21, "AverageDamage": 21, "BladeVortexDurability": 11, "ChannelBaseManaPerMinute": 1634,
 	})
 	m.Config["enemyDistance"] = build.ConfigValue{Value: "6.01"}
 	if modelResult(t, w, m).Stats["AttackDamagePct"] > 0 {
@@ -44,7 +44,7 @@ func TestBladeVortexExtractionNeedsImpaledTarget(t *testing.T) {
 	m.Config["enemyImpales"] = build.ConfigValue{Value: "1"}
 	m.Groups[0].Gems[0].StatSet = 2
 	display := modelResult(t, w, m)
-	checkValues(t, display, map[string]float64{"BladeVortexDurability": 10})
+	checkValues(t, display, map[string]float64{"BladeVortexDurability": 11})
 	if display.Stats["AttackDamagePct"] > 0 {
 		t.Fatal("Картинка клинка ошибочно рассчитана как удар оружием")
 	}

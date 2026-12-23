@@ -9,10 +9,15 @@ import (
 )
 
 func TestHuskDecay(t *testing.T) {
-	// 6, 9, 13.5, 20.25 и 30.375 процента за первые пять секунд.
-	got := huskDeath(20, .06, 1.5, 0)
-	if math.Abs(got-(5+.20875/.455625)) > 1e-8 {
-		t.Fatal(got)
+	// В 1.0.1 потеря 6% растёт на четверть каждую секунду. За 7 с
+	// теряется 0.06 × (1.25⁷ − 1) / 0.25, остаток уходит на восьмой.
+	rate := clientmeta.Actions(clientmeta.HuskGem)[0].Root.Parts[0].Stats
+	growth := 1 + rate["husk_decay_rate_increase_+%_final"]/100
+	got := huskDeath(20, rate["zombie_base_decay_rate_permyriad"]/10000, growth, 0)
+	seventh := math.Pow(1.25, 7)
+	want := 7 + (1-.06*(seventh-1)/.25)/(.06*seventh)
+	if math.Abs(got-want) > 1e-8 {
+		t.Fatal(got, want)
 	}
 	if huskDeath(3, .06, 1.5, 0) != 3 || huskDeath(10, .06, 1.5, .94) != 1 {
 		t.Fatal("Нарушена граница существования оболочки")

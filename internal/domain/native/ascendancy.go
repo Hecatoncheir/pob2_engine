@@ -83,6 +83,13 @@ func (t *tree) position(c character, id int) Position {
 		p.Name = c.selected.Name
 		p.Lines = []string{c.selected.Intro}
 	}
+	if id == 16433 && len(p.Lines) == 0 {
+		for _, child := range v.Edges {
+			if t.Nodes[child].Parent == id {
+				p.Lines = append(p.Lines, t.skill(c, child).Name)
+			}
+		}
+	}
 	parentName := ""
 	if v.Parent != 0 {
 		parentName = t.skill(c, v.Parent).Name

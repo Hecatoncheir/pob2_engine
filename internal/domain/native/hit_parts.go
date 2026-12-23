@@ -43,7 +43,7 @@ func (d SkillDamage) hitParts() HitParts {
 		}
 	}
 	if d.Target.OpenWeakness {
-		// GameConstants.OpenWeaknessInherentDamageBonus (Steam 27491293).
+		// GameConstants.OpenWeaknessInherentDamageBonus (Steam 27615557).
 		for i := range parts {
 			parts[i] *= 1.2
 		}

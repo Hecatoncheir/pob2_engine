@@ -72,7 +72,7 @@ func TestFullBuildThroughCLIAndMCPRecoversAfterRestart(t *testing.T) {
 	}
 	calculate := []string{"calculate", "--session", "main", "--revision", "3", "--request-id", "calculate"}
 	saved := buildView(t, cli(t, ctx, 4, append(calculate, connection...)...))
-	if saved.Build.Calculation.Status != "partial" || saved.Build.Calculation.Stats["Int"] <= 0 || saved.Build.Calculation.DataID != "ggg-1.0.0" {
+	if saved.Build.Calculation.Status != "partial" || saved.Build.Calculation.Stats["Int"] <= 0 || saved.Build.Calculation.DataID != "ggg-1.0.1" {
 		t.Fatalf("неверный расчёт: %+v", saved.Build.Calculation)
 	}
 	third, err := stream.Recv()
@@ -167,7 +167,7 @@ func TestCleanStandaloneCalculationAndStatusExitCodes(t *testing.T) {
 	} {
 		t.Run(sample.status, func(t *testing.T) {
 			result := calculateInCleanEnvironment(t, ctx, sample.name, sample.code)
-			if result.Status != sample.status || result.DataID != "ggg-1.0.0" || len(result.InputSHA256) != 64 {
+			if result.Status != sample.status || result.DataID != "ggg-1.0.1" || len(result.InputSHA256) != 64 {
 				t.Fatalf("неверный результат: статус %s, данные %s, контрольная сумма XML %s", result.Status, result.DataID, result.InputSHA256)
 			}
 			if sample.status == "partial" && (result.Stats == nil || len(result.Issues) == 0) {

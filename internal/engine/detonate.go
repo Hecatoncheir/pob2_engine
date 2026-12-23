@@ -30,6 +30,7 @@ func detonateStats(r *calculation.Result, g build.Gem, source string) {
 	}
 	s := r.Stats
 	s["DetonateSeconds"] = cast
+	s["DetonateBaseRadius"] = p.Value(g.Level, "active_skill_base_area_of_effect_radius") / 10
 	s["DetonateAreaMorePct"] = p.Value(g.Level, "machinations_area_of_effect_+%_final") + a.QualityBonus(g.Quality, "machinations_area_of_effect_+%_final")
 	s["DetonateDamageMorePct"] = p.Value(g.Level, "machinations_damage_+%_final")
 	s["Speed"] = 1 / cast
@@ -47,7 +48,14 @@ func (p *rotationPlan) prepareDetonate(r *calculation.Result) {
 			missing(r, "detonateTraps", "Для подрыва нужна включённая в ротацию группа броска ловушек.")
 			continue
 		}
+		radius := g.damage.Stats["DetonateBaseRadius"] * areaScale(g.damage.Mods, 0, 0)
+		r.Stats["DetonateRadiusMetres"] = radius
 		h.manualDetonate = true
+		if h.detonateDistance > radius+timeEpsilon {
+			h.outOfRange = true
+			assumption(r, "rotation.detonate", "Ловушки вне радиуса детонации. Ротация не расходует ману на подрыв.")
+			continue
+		}
 		h.detonated = false
 		assumption(r, "rotation.detonate", "Подрыв занимает время и расходует ману. Все взведённые ловушки находятся в зоне цели. Параметр скрытности ловушек действует на первый подрыв.")
 	}
@@ -68,6 +76,9 @@ func (p *rotationPlan) detonateArea(r *calculation.Result, more float64) bool {
 }
 
 func (f *fight) detonateReady() float64 {
+	if f.hazards.outOfRange {
+		return f.seconds
+	}
 	next := f.seconds
 	for _, t := range f.hazards.pending {
 		if t.armed < t.expires && t.group.bonus("ExpiryTrap") == 0 {

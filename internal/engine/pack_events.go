@@ -146,7 +146,7 @@ func (b *packFight) report(v packEvents, s map[string]float64, k string, end, re
 }
 
 func (b *packFight) hyena(v packEvents, s map[string]float64, k string, end float64) {
-	// KeywordPopups 27491293 — стандартное сковывание на 4 с.
+	// KeywordPopups 27615557 — стандартное сковывание на 4 с.
 	if b.near && v.spawns > 0 {
 		s[k+"HinderShouts"] = float64(v.spawns)
 		s[k+"HinderSeconds"] = min(end, v.last+4)

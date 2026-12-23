@@ -13,7 +13,7 @@ func chosenPassives(m build.Model, r *calculation.Result) {
 	s := r.Stats
 	if radius := r.Modifiers.Resolve("EntwinedRadius", nil).Base; radius > 0 {
 		s["EntwinedRadius"] = radius
-		assumption(r, "tree.32905", "Для среднего радиуса принято значение 1150 из PassiveJewelRadii. Границу области нужно проверить в игре.")
+		assumption(r, "tree.32905", "Для очень большого радиуса принято значение 1500 из PassiveJewelRadii. Границу области нужно проверить в игре.")
 	}
 	if s["AggravateOnAttack"] > 0 {
 		assumption(r, "tree.1718", "Усугубление кровотечения оценено по средней частоте последующих попаданий той же атаки.")

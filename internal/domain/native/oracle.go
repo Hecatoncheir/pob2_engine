@@ -53,7 +53,7 @@ func allocatedTree(name string, asc int, nodes []int) (*tree, error) {
 
 // PassiveJewelRadii, Medium, поле 16 в снимке 27353744.
 // Привязка этого столбца к дереву PoE 2 пока оценочная.
-const EntwinedRadius = 1150
+const EntwinedRadius = 1500
 const EntwinedRealities = 32905
 
 // Обход начинается только от уже выделенного ключевого узла.

@@ -321,7 +321,7 @@ func (c *Calculator) reachableSet(m build.Model, start int, allowed map[int]bool
 		c.followPaths(m, []int{asc}, allowed, seen, false)
 	}
 	starts := []int{start}
-	if seen[16433] {
+	if seen[57253] || seen[12795] {
 		if extra := pathSeekerStart(m); extra != 0 {
 			starts = append(starts, extra)
 		}

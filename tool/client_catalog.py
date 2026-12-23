@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
-# Размеры строк и расположение полей проверялись только для сборки 27491293.
+# Размеры строк и расположение полей проверялись только для сборки 27615557.
 WIDTH = {
     "passiveskills": 500, "ru-passiveskills": 500, "stats": 106,
     "baseitemtypes": 365, "ru-baseitemtypes": 365,

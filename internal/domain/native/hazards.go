@@ -46,9 +46,9 @@ func hazardLine(line string) (string, string, float64) {
 		return "SelfWitherEffect", modifier.Increase, -50
 	case "Electrocute you inflict with Hazards can be Consumed an additional time":
 		return "ExtraElectrocuteUses", modifier.Base, 1
-	case "Non-Instant Skills with Cooldowns have +1 Cooldown Use":
+	case "Non-Instant Skills with Cooldowns have +1 Cooldown use":
 		return "ExtraCooldownUses", modifier.Base, 1
-	case "Skills which Throw Traps have +1 Cooldown Use":
+	case "Skills which Throw Traps have +1 Cooldown use":
 		return "TrapUses", modifier.Base, 1
 	case "+1 to Level of all Trap Skills":
 		return "TrapLevel", modifier.Base, 1

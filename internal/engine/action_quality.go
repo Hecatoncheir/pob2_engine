@@ -27,6 +27,7 @@ var qualityByAction = map[string]struct{ stat, kind, metric string }{
 	"attack_speed_+%":                                           {"Speed.attack", modifier.Increase, "QualityAttackSpeed"},
 	"spell_skills_fire_2_additional_projectiles_final_chance_%": {"SpellProjectilePairChance", modifier.Base, "QualityExtraPairChance"},
 	"active_skill_ignite_chance_+%_final":                       {"IgniteChance", modifier.More, "QualityIgniteChanceMore"},
+	"active_skill_ignite_effect_+%_final":                       {"IgniteMagnitude", modifier.More, "QualityIgniteMagnitudeMore"},
 	"shade_duration_+%":                                         {"ShadeDuration", modifier.Increase, "QualityShadeDuration"},
 	"active_skill_cast_speed_+%_final":                          {"Speed.spell", modifier.More, "QualityCastSpeedMore"},
 	"base_cast_speed_+%":                                        {"Speed.spell", modifier.Increase, "QualityCastSpeed"},

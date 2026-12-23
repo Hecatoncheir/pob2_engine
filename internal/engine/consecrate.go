@@ -12,7 +12,7 @@ import (
 const (
 	consecrateAction    = "StaffConsecratePlayer"
 	sanctifiedStaffBase = "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff12"
-	// Базовые свойства освящённой земли из KeywordPopups клиента 27491293.
+	// Базовые свойства освящённой земли из KeywordPopups клиента 27615557.
 	consecrateLifeRegen   = 5
 	consecrateReduceCurse = 50
 )

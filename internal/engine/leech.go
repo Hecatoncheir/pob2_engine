@@ -111,7 +111,7 @@ func (p *poolBudget) recoverOverflow(seconds, leech float64) {
 // Обе кривые DefaultMonsterStats сверены по всем 100 уровням
 // с monsterLeechResistanceTable из PoB 0.26.0. Сами значения берём из GGG.
 func checkedLeechCurve(values []float64, build string) bool {
-	if build != "27491293" || len(values) != 100 {
+	if build != "27615557" || len(values) != 100 {
 		return false
 	}
 	raw, err := json.Marshal(values)

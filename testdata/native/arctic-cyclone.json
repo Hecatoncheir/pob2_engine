@@ -1,6 +1,6 @@
 {
-  "client": "27491293",
-  "formula": "113",
+  "client": "27615557",
+  "formula": "114",
   "gem": "SkillGemArcticCyclone",
   "level": 10,
   "inputs": {
@@ -119,7 +119,7 @@
     {
       "name": "Северный вихрь после остановки поддержания",
       "inputs": {"onBloodStance": true, "supportChannelSeconds": 1, "rotationSeconds": 3},
-      "expected": {"Group1CycloneSpins": 8, "Group1Uses": 3, "Group1ReadiedWaves": 1, "RotationManaSpent": 0, "FullDPS": 51.996}
+      "expected": {"Group1CycloneSpins": 10, "Group1Uses": 3, "Group1ReadiedWaves": 1, "RotationManaSpent": 0, "FullDPS": 58.996}
     },
     {
       "name": "Северный вихрь при всех промахах",

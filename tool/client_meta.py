@@ -1,4 +1,4 @@
-"""Данные персонажа, предметов и базового времени применения из клиента 27491293."""
+"""Данные персонажа, предметов и базового времени применения из клиента 27615557."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ from client_resources import gem_links, read
 from client_combat import rotation_data, ailment_rules, offence_data, attack_levels, support_rules, ongoing_effects
 
 OUTPUT = ROOT.parent / "internal/domain/clientmeta/client.json"
-CATALOG = "e9e67d58104c08530f6c5e7fb737e8a1ebbe40d6f17bff48d1ff5d451ebde1a2"
+CATALOG = "6dda602fd6ac3293f29f2d7784ceadd31a641d2ec893911fdf1377d0b7b5076e"
 
 
 def shield_chances(table, base):
@@ -203,7 +203,7 @@ def build(root, catalog):
     timed = {**links, **{key: all_links[key] for key, v in ongoing.items() if v["kind"] != "zombie"}}
     casts = {key: effects.get(row, 76, "i") for key, row in timed.items()
              if effects.get(row, 76, "i") > 0}
-    return dict(build="27491293", league="Conquerors of Wraeclast", catalog=CATALOG, crit=crit, attacks=attacks,
+    return dict(build="27615557", league="Conquerors of Wraeclast", catalog=CATALOG, crit=crit, attacks=attacks,
                 hitDefence=hit_defence(template, keywords),
                 combatRatings=combat_ratings(table, template, keywords),
                 characterRates=character_rates(template, keywords),

@@ -34,6 +34,8 @@ func TestPlagueHeraldPoisonedKills(t *testing.T) {
 	m.Groups[1].Gems[0].Quality = 20
 	checkValues(t, modelResult(t, w, m), map[string]float64{"PlagueHinderChance": 39, "PlagueSpreads": 2, "PlagueTransfers": 6,
 		"PlagueExpectedHinders": 2.34, "PlagueSpreadDamage": 450, "FullDPS": idle.Stats["FullDPS"]})
+	m.Config["nearbyEnemies"] = build.ConfigValue{Value: "20"}
+	checkValues(t, modelResult(t, w, m), map[string]float64{"PlagueSpreadLimit": 4, "PlagueTransfers": 8, "PlagueSpreadDamage": 600})
 	m.Config["nearbyEnemies"] = build.ConfigValue{Value: "0"}
 	checkValues(t, modelResult(t, w, m), map[string]float64{"PlagueTransfers": 0, "PlagueExpectedHinders": 0})
 	m.Config["campaignSpirit"] = build.ConfigValue{Value: "0"}

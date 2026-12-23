@@ -20,6 +20,18 @@ func TestDetonateQueue(t *testing.T) {
 	checkValues(t, modelResult(t, w, m), map[string]float64{"Group1Uses": 3, "FullHitDPS": 105})
 }
 
+func TestDetonateRange(t *testing.T) {
+	w, m := trapModel(t, "ConcussiveTrap", "Detonate")
+	m.Config["detonateDistance"] = build.ConfigValue{Value: "5.5"}
+	r := modelResult(t, w, m)
+	checkValues(t, r, map[string]float64{"DetonateRadiusMetres": 5.5, "DetonatedTraps": 2})
+	m.Config["detonateDistance"] = build.ConfigValue{Value: "5.51"}
+	r = modelResult(t, w, m)
+	if r.Stats["DetonatedTraps"] != 0 || r.Stats["DetonateUses"] != 0 || r.Stats["TrapsWaiting"] <= 0 {
+		t.Fatal("Подрыв за пределами радиуса")
+	}
+}
+
 func TestDetonateAlone(t *testing.T) {
 	w, m := trapModel(t, "Detonate")
 	m.Groups[0].Gems[0].Level = 20

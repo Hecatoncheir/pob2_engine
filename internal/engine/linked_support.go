@@ -26,6 +26,8 @@ var linkedStats = map[string][2]string{
 	"freeze_duration_+%":                                     {"FreezeDuration", modifier.Increase},
 	"base_skill_area_of_effect_+%":                           {"TrapArea", modifier.Increase},
 	"hazard_rearm_surpassing_%_chance":                       {"Rearm", modifier.Base},
+	"support_multithrow_damage_+%_final":                     {"Damage.trap", modifier.More},
+	"base_added_cooldown_count":                              {"TrapUses", modifier.Base},
 	"base_number_of_additional_traps_to_attempt_to_throw":    {"ExtraTraps", modifier.Base},
 	"support_clustertrap_damage_+%_final":                    {"Damage.trap", modifier.More},
 	"support_ice_bite_buff_grant_%_added_cold_attack_damage": {"BiteCold", modifier.Base},

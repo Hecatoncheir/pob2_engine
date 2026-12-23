@@ -40,6 +40,9 @@ func (g *damageGroup) prepareDot(m build.Model, r *calculation.Result) {
 		vals := p.Values[level]
 		v.decay += g.damage.Mods.Resolve("DecayInflicted", nil).Apply(p.Value(level, "base_decay_to_inflict_per_minute")/60, modifier.Exact)
 		if p.ID == "ContagionPlayer" {
+			limit := p.Value(level, poisonSpreadLimit)
+			r.Stats["ContagionPoisonSpreadLimit"] = limit
+			r.Stats["ContagionTargetsPerPoison"] = poisonTargets(m, limit)
 			n := configured(m, "contagionSpreads", 0)
 			gain := min(n*p.Stats["contagion_spread_magnitude_+%_final"], p.Stats["contagion_maximum_spread_magnitude_+%_final"])
 			g.damage.Stats["DotDPS"] *= 1 + gain/100

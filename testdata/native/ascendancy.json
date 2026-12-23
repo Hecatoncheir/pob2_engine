@@ -1,10 +1,10 @@
 {
-  "client": "27491293", "tree": "1.0.0", "tolerance": 1e-9,
+  "client": "27615557", "tree": "1.0.1", "tolerance": 1e-9,
   "cases": [
     {"build":"Witch-2-00", "skill":"Life Remnants", "conditions":{"trapKillsPerSecond":1,"collectLifeRemnants":false},
-     "expected":{"LifeRemnantsFromHits":3,"LifeRemnantsFromKills":2,"LifeRemnantsRestored":0,"RotationLifeRemaining":527}},
+     "expected":{"LifeRemnantsFromHits":3,"LifeRemnantsFromKills":2,"LifeRemnantsRestored":0,"RotationLifeRemaining":587}},
     {"build":"Witch-2-00", "skill":"Life Remnants", "conditions":{"trapKillsPerSecond":1,"collectLifeRemnants":true},
-     "expected":{"LifeRemnantsRestored":1020,"LifeOverflowPeak":530,"RotationLifeRemaining":1547}},
+     "expected":{"LifeRemnantsRestored":984,"LifeOverflowPeak":538,"RotationLifeRemaining":1571}},
     {"build":"Duelist-1-02", "invalid":["tree.49122"], "expected":{"WeaponSetLimit":3}},
     {"build":"Duelist-1-02", "masteries":{"1":32805,"3":49122}, "weaponSet":3,
      "expected":{"WeaponSetLimit":3,"Weapon1Mastery":32805,"Weapon3Mastery":49122,"Weapon1Points":0,"Weapon3Points":0}},

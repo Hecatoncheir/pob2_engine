@@ -250,9 +250,7 @@ func (f *fight) throwTrap(g *damageGroup, cast float64) {
 	if paid && !f.dead {
 		g.uses++
 		f.completedSupports(g)
-		for range extra + 1 {
-			f.place(g)
-		}
+		f.placeThrow(g, extra)
 	}
 }
 

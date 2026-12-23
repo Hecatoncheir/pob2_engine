@@ -6,7 +6,7 @@ import (
 )
 
 func TestPatchedGemDescriptionsDoNotReplaceClientData(t *testing.T) {
-	for id := range translations27491293 {
+	for id := range translations27615557 {
 		g := gem{ID: id, Description: "Original", DescriptionRu: "Исходное описание", Levels: []int{1}}
 		w, _ := supportModel(t)
 		w.Gems = []gem{g}

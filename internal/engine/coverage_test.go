@@ -9,7 +9,7 @@ import (
 
 func TestCatalogReport(t *testing.T) {
 	r, err := CatalogReport()
-	if err != nil || r.VerifiedInGame || r.Tree.Main.Total != 4392 || r.Tree.Ascendancies.Total != 480 ||
+	if err != nil || r.VerifiedInGame || r.Tree.Main.Total != 4407 || r.Tree.Ascendancies.Total != 480 ||
 		r.Tree.Main.Recognized < 2182 || r.Traps.Main.Recognized < 2286 {
 		t.Fatal(r, err)
 	}

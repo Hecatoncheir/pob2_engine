@@ -114,7 +114,7 @@ func decodeLeaguePlan(comment string, parent Model) (leaguePlan, error) {
 	if dec.Decode(&p) != nil || dec.Decode(new(any)) != io.EOF || p.Schema != 1 || p.Steps == nil {
 		return p, fmt.Errorf("неизвестный формат плана прокачки")
 	}
-	if p.Class != parent.Class || p.Tree != parent.TreeVersion {
+	if p.Class != parent.Class || !CompatibleTree(p.Tree, parent.TreeVersion) && !CompatibleTree(parent.TreeVersion, p.Tree) {
 		return p, fmt.Errorf("класс или дерево плана не совпадает со сборкой")
 	}
 	return p, nil

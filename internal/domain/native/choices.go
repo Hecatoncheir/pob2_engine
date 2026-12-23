@@ -19,8 +19,6 @@ var passiveChoices = []struct {
 		"• Deflected Hits do not break Stealth / Grants Skill: <underline>{Into The Shadows}",
 		"• Deflect all Hits while in Stealth / Grants Skill: <underline>{Into The Shadows}",
 		"Your supernaturally enhanced reflexes allow you to turn the tables on enemies. This Skill is automatically Triggered when you are Hit, causing you to enter Stealth, create a Shade, and dull the senses of enemies around you, reducing their ability to detect you as if they were Blinded."}, "deflectInStealth", "StealthDeflect", "KeepStealth"},
-	{[]string{"• Can Allocate Passive Skills from the Sorceress's starting point",
-		"• Can Allocate Passive Skills from the Warrior's starting point"}, "warriorStart", "WarriorStart", "SorceressStart"},
 }
 
 func (n *Node) choiceEffects(flags Conditions) modifier.List {
@@ -37,9 +35,18 @@ func (n *Node) choiceEffects(flags Conditions) modifier.List {
 		result.Add("ImplantedSkillLevels", modifier.Base, 2, "tree.60287")
 		return result
 	}
+	if n.Position == 16433 && len(n.Lines) == 0 {
+		// У родителя нет своего бонуса. Выбранный бесплатный дочерний узел задаёт и старт, и очки.
+		n.Unknown--
+		return nil
+	}
 	if options, ok := numberedChoices[n.Position]; ok && slices.Equal(n.Lines, options.lines) {
 		return n.numberedChoice(flags, options)
 	}
+	return n.toggleChoice(flags)
+}
+
+func (n *Node) toggleChoice(flags Conditions) modifier.List {
 	for _, v := range passiveChoices {
 		if !slices.Equal(n.Lines, v.lines) {
 			continue

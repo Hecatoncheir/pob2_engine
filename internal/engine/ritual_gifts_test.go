@@ -30,7 +30,7 @@ func TestGiftExtraTrap(t *testing.T) {
 	m.Config["trapDelay"] = build.ConfigValue{Value: "0.5"}
 	r := modelResult(t, w, m)
 	requireNoGemLimit(t, r)
-	checkValues(t, r, map[string]float64{"Group1Uses": 1, "Group2Uses": 1, "TrapsTriggered": 2, "ContingencyExtra": 1, "RotationManaSpent": 65})
+	checkValues(t, r, map[string]float64{"Group1Uses": 1, "Group2Uses": 2, "TrapsTriggered": 2, "ContingencyExtra": 4, "TrapsOutsideTarget": 4, "RotationManaSpent": 87})
 }
 func TestGiftTrapCapacity(t *testing.T) {
 	var f fight
@@ -40,16 +40,16 @@ func TestGiftTrapCapacity(t *testing.T) {
 	f.gems.gifts.trapLimit = 4
 	g := &damageGroup{}
 	g.damage.Stats = map[string]float64{"TrapThrow": 1}
-	for i := range 10 {
+	for i := range 12 {
 		f.now = .05 * float64(i)
 		f.place(g)
 	}
-	if len(f.hazards.pending) != 9 || f.hazards.pending[0].armed != 5.05 {
+	if len(f.hazards.pending) != 11 || f.hazards.pending[0].armed != 5.05 {
 		t.Fatal(f.hazards.pending)
 	}
 	f.now = 2
 	f.place(g)
-	if len(f.hazards.pending) != 9 || f.gems.stats["TrapsReplaced"] != 2 {
+	if len(f.hazards.pending) != 11 || f.gems.stats["TrapsReplaced"] != 2 {
 		t.Fatal("При броске заменяется только самая старая ловушка")
 	}
 }

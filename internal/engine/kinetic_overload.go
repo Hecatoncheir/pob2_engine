@@ -12,7 +12,7 @@ import (
 const kineticOverloadAction = "KineticOverloadPlayer"
 
 // Стоимости Mana и ManaPerMinute равны нулю в строках всех 40 уровней
-// GrantedEffectsPerLevel снимка 27491293; Timing опускает нулевые строки.
+// GrantedEffectsPerLevel снимка 27615557; Timing опускает нулевые строки.
 func prepareKineticOverload(m build.Model, r *calculation.Result, g build.Gem, source string) {
 	a := clientmeta.Actions(g.ID)[0].Root
 	p := a.Parts[0]

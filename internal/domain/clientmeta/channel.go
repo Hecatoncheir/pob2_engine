@@ -27,7 +27,7 @@ func init() {
 	if err := json.Unmarshal(channelData, &channels); err != nil {
 		panic(err)
 	}
-	if channels.Client != "27491293" || channels.Perfection.Limit <= 0 || channels.Perfection.Seconds <= 0 || channels.PlayerStunDurationMS <= 0 {
+	if channels.Client != "27615557" || channels.Perfection.Limit <= 0 || channels.Perfection.Seconds <= 0 || channels.PlayerStunDurationMS <= 0 {
 		panic("Неизвестный снимок затрат поддерживаемых умений")
 	}
 }

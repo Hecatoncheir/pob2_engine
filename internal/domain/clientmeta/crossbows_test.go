@@ -64,3 +64,16 @@ func TestGrenadeLevels(t *testing.T) {
 		}
 	}
 }
+
+func TestBoltManaPatch101(t *testing.T) {
+	// У GGG камень GalvanicShards выпускает ShockburstShardsPlayer, а ShockburstRounds — GalvanicRoundsPlayer.
+	for name, want := range map[string]int{
+		"ArmourPiercingRounds": 7, "FragmentationRounds": 42, "GalvanicShards": 35,
+		"IceShards": 6, "RapidShot": 5, "ShockburstRounds": 7,
+	} {
+		id := "Metadata/Items/Gem/SkillGem" + name
+		if got := Level(id, 20).Mana; got != want {
+			t.Errorf("%s, уровень 20: расход маны %v, ожидалось %d", name, got, want)
+		}
+	}
+}

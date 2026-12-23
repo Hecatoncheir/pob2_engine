@@ -10,6 +10,14 @@ func metres(key string) supportOp {
 }
 
 var projectileOps = map[string]supportOp{
+	"skill_fragment_max_firing_distance_override":                     metres("FragmentMaxDistanceMetres"),
+	"skill_fragment_min_firing_distance_override":                     metres("FragmentMinDistanceMetres"),
+	"skill_fragments_use_normal_distribution":                         metric("FragmentNormalDistribution"),
+	"support_scattered_fragments_projectile_speed_+%_final":           together(more("ProjectileSpeed"), metric("FragmentSpeedMorePct")),
+	"support_scattered_fragments_projectile_speed_+%_variation_final": metric("FragmentSpeedVariationPct"),
+	"support_poison_gas_clouds_applies_residue_to_projectile":         metric("ToxicResidue"),
+	"support_toxic_residue_poison_effect_+%_final":                    metric("ToxicResiduePoisonMorePct"),
+
 	"modifiers_to_number_of_projectiles_instead_apply_to_terrain_only_chains": flat("TerrainInstead"),
 	"skill_has_spectral_arrows":                                             flat("SpectralShot"),
 	"support_spectral_arrows_base_duration_ms":                              flat("SpectralWaitMS"),

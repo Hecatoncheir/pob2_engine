@@ -63,6 +63,7 @@ func (f *fight) preparePoison(m build.Model, groups []*damageGroup) {
 	if f.poison == nil {
 		return
 	}
+	f.poison.throughGas = m.Config["projectilesThroughGas"].Value == "true"
 	initial := configured(m, "targetPoisonStacks", 0)
 	if m.Config["enemyPoisoned"].Value == "true" {
 		initial = max(1, initial)

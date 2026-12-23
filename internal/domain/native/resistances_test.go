@@ -14,7 +14,7 @@ func checkResistances(t *testing.T, plan Plan, want map[string]float64) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Tree != "1.0.0" {
+	if result.Tree != "1.0.1" {
 		t.Fatal(result.Tree)
 	}
 	for key, expected := range want {

@@ -1,4 +1,4 @@
-"""Дополнительные свойства качества и рун по таблицам клиента 27491293."""
+"""Дополнительные свойства качества и рун по таблицам клиента 27615557."""
 import argparse
 import hashlib
 import json
@@ -9,14 +9,14 @@ from client_combat import pairs
 
 
 SHA256 = {
-    "mods": "f46a2eeaa13b4d2faedbf2fec1f61fd052c1081d86d7cf69cb446b1801b3129a",
-    "grantedeffectqualitystats.datc64": "c5c583223ace5a3768e163edf5d85d051e7fca11ddaeb888f123f9814992a287",
-    "grantedeffects.datc64": "52e21159f520c95c43254bb711b2c531daebd048b6b388120517ff6c8640ad3f",
-    "stats.datc64": "2b4fa19b6a51eb1f2d4611fb33e295c07810be9a64fe1a1edd211cd0b5705091",
-    "baseitemtypes": "337b191557a8be6e67de7689d766a6f716d82329bf0657d50fda2b6e37c299e2",
+    "mods": "c031f394e49a1e281abd2831849228072335429770810e49347b93aaacb15cc0",
+    "grantedeffectqualitystats.datc64": "f2df6b33b8c53f89d265a60eb33c6aeb02198b6b82f0a228a5071d02c74b3524",
+    "grantedeffects.datc64": "eb078ded4bfed94af16b5a96295c339d4902035070cfdd06790e5cc60a4abddd",
+    "stats.datc64": "48b9ee99391cdd7572432875b410b14527d0d039ccea7ade4d1ea79794b5f3a3",
+    "baseitemtypes": "1810d55442d882e134b47ca432d91ee6198d5906216d2b9decf53af956d887fa",
     "soulcores": "1c30e3ba9657809efe0b311230e346aa691dc319b2e8b208b80e0f1ac5e1ea6b",
     "soulcorestats": "1e0fe9b04c33032f14ff60fd2f28b6d5a779232475e5b90bfae9c181cfed5e43",
-    "stats": "2b4fa19b6a51eb1f2d4611fb33e295c07810be9a64fe1a1edd211cd0b5705091",
+    "stats": "48b9ee99391cdd7572432875b410b14527d0d039ccea7ade4d1ea79794b5f3a3",
 }
 
 

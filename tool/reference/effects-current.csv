@@ -1,5 +1,7 @@
 ﻿Номер,ID,Критерий,Показатель,Выключен,Включён
+10,Metadata/Items/Gems/SupportGemMartialTempoThree,Нельзя получить,Изменённых показателей,0,0
 14,Metadata/Items/Gems/SupportGemSpiralProjectiles,Служебная запись,Изменённых показателей,0,0
+17,Metadata/Items/Gems/SupportGemAccelerationThree,Нельзя получить,Изменённых показателей,0,0
 34,Metadata/Items/Gems/SupportGemOisinsOath,+,RotationManaLeechGenerated,0.074088,1.2841920000000002
 47,Metadata/Items/Gems/SupportGemArcaneTempoThree,-,CycleSeconds,1.1,0.8461538461538463
 48,Metadata/Items/Gems/SkillGemTemporalChains,8.4,TemporalChainsPlayerDuration,0,8.4
@@ -8,6 +10,10 @@
 51,Metadata/Items/Gems/SkillGemDespair,8.4,DespairPlayerDuration,0,8.4
 62,Metadata/Items/Gems/SkillGemDiscipline,104,DisciplinePlayerEnergyShield,0,104
 68,Metadata/Items/Gems/SkillGemArcticArmour,3,ArcticStageLimit,0,3
+69,Metadata/Items/Gems/SupportGemFirePenetration,Нельзя получить,Изменённых показателей,0,0
+70,Metadata/Items/Gems/SupportGemFirePenetrationTwo,Нельзя получить,Изменённых показателей,0,0
+71,Metadata/Items/Gems/SupportGemColdPenetration,Нельзя получить,Изменённых показателей,0,0
+72,Metadata/Items/Gems/SupportGemLightningPenetration,Нельзя получить,Изменённых показателей,0,0
 77,Metadata/Items/Gems/SkillGemFlammability,6.6,FlammabilityPlayerDuration,0,6.6
 78,Metadata/Items/Gems/SkillGemHypothermia,6.6,HypothermiaPlayerDuration,0,6.6
 79,Metadata/Items/Gems/SkillGemConductivity,6.6,ConductivityPlayerDuration,0,6.6
@@ -25,8 +31,13 @@
 104,Metadata/Items/Gems/SupportGemIceBite,+,IceBiteMagnitude,0,25
 105,Metadata/Items/Gems/SupportGemIceBiteTwo,+,IceBiteMagnitude,0,30
 116,Metadata/Items/Gems/SkillGemWither,10,WitherFinalStacks,0,10
-137,Metadata/Items/Gems/SupportGemLacerateTwo,+,BleedChancePerAttempt,0,74.99999999999999
-138,Metadata/Items/Gems/SupportGemLacerateThree,+,BleedChancePerAttempt,0,100
+136,Metadata/Items/Gems/SupportGemLacerate,Нельзя получить,Изменённых показателей,0,0
+137,Metadata/Items/Gems/SupportGemLacerateTwo,Нельзя получить,Изменённых показателей,0,0
+138,Metadata/Items/Gems/SupportGemLacerateThree,Нельзя получить,Изменённых показателей,0,0
+139,Metadata/Items/Gems/SupportGemLacerateFour,Нельзя получить,Изменённых показателей,0,0
+140,Metadata/Items/Gems/SupportGemEnvenom,Нельзя получить,Изменённых показателей,0,0
+141,Metadata/Items/Gems/SupportGemEnvenomTwo,Нельзя получить,Изменённых показателей,0,0
+142,Metadata/Items/Gems/SupportGemEnvenomThree,Нельзя получить,Изменённых показателей,0,0
 144,Metadata/Items/Gems/SupportGemImmolate,-,IgniteDPS,1.8692836117929321,0
 145,Metadata/Items/Gems/SupportGemLastingShock,+,ShockDuration,8,16
 150,Metadata/Items/Gems/SupportGemArcaneSurge,+,ArcaneSurgeExpectedSeconds,0,128
@@ -36,6 +47,7 @@
 166,Metadata/Items/Gems/SupportGemFeedingFrenzyTwo,+,MinionAverageDamage,24.150000000000002,32.6025
 167,Metadata/Items/Gems/SupportGemMeatShield,-,MinionAverageDamage,24.150000000000002,15.697500000000002
 168,Metadata/Items/Gems/SupportGemMeatShieldTwo,-,MinionAverageDamage,24.150000000000002,14.49
+169,Metadata/Items/Gems/SupportGemBrutusBrain,Нельзя получить,Изменённых показателей,0,0
 179,Metadata/Items/Gems/SkillGemSigilOfPower,12,SigilSpellMorePct,0,12
 180,Metadata/Items/Gems/SkillGemSigilOfLife,12,SigilDefenceMorePct,0,12
 197,Metadata/Items/Gems/SupportGemOvercharge,+,ShockTakenPct,0.2496428345565022,0.33285711274200297
@@ -53,6 +65,8 @@
 226,Metadata/Items/Gems/SkillGemKnifeFlip,Служебная запись,Изменённых показателей,0,0
 228,Metadata/Items/Gems/SkillGemSwordLunge,Служебная запись,Изменённых показателей,0,0
 229,Metadata/Items/Gems/SkillGemSwordLeapSlash,Служебная запись,Изменённых показателей,0,0
+233,Metadata/Items/Gems/SupportGemInevitableCritical,Нельзя получить,Изменённых показателей,0,0
+234,Metadata/Items/Gems/SupportGemInevitableCriticalTwo,Нельзя получить,Изменённых показателей,0,0
 236,Metadata/Items/Gems/SupportGemFastForward,-,BombExposureSeconds,8,5.6
 237,Metadata/Items/Gems/SupportGemFastForwardTwo,-,BombExposureSeconds,8,5.2
 244,Metadata/Items/Gems/SupportGemPersistenceThree,+,SkillEffectSeconds,8,12.8
@@ -124,13 +138,17 @@
 375,Metadata/Items/Gems/SkillGemDominatingAura,Служебная запись,Изменённых показателей,0,0
 379,Metadata/Items/Gems/SkillGemMetaBowTotem,Служебная запись,Изменённых показателей,0,0
 394,Metadata/Items/Gems/SkillGemDeathBlast,Служебная запись,Изменённых показателей,0,0
+401,Metadata/Items/Gems/SupportGemPinpointCritical,Нельзя получить,Изменённых показателей,0,0
 402,Metadata/Items/Gems/SupportGemPerpetualCharge,+,PowerChargesSaved,0,6
 423,Metadata/Items/Gem/SkillGemManaRemnants,120,ManaPerRemnant,0,120
 438,Metadata/Items/Gems/SupportGemStormfire,+,StormfireDPS,0,0.8369149985973282
 456,Metadata/Items/Gem/SkillGemSpearWindVortex,Служебная запись,Изменённых показателей,0,0
 459,Metadata/Items/Gem/SkillGemWindDancer,41,WindDamagePct,0,41
 461,Metadata/Items/Gems/SupportGemInfusion,+,HeraldBloodMagnitude,16,20
+470,Metadata/Items/Gems/SupportGemPinTwo,Нельзя получить,Изменённых показателей,0,0
+471,Metadata/Items/Gems/SupportGemPinThree,Нельзя получить,Изменённых показателей,0,0
 477,Metadata/Items/Gems/SupportGemBounty,+,CharmBonusChargesOnKill,0,55
+478,Metadata/Items/Gems/SupportGemBountyTwo,Нельзя получить,Изменённых показателей,0,0
 483,Metadata/Items/Gem/SupportGemBreakEndurance,+,EnduranceChargesGained,0,1
 494,Metadata/Items/Gems/SupportGemLifeDrain,+,RotationLifeRestored,0,169.2
 495,Metadata/Items/Gems/SupportGemSoulDrain,+,RotationManaRestored,347.99999999999994,452.3999999999999
@@ -163,7 +181,9 @@
 684,Metadata/Items/Gem/SupportGemRupture,+,AggravatedBleedPct,0,100
 685,Metadata/Items/Gem/SupportGemCullingStrike,+,CullThresholdPct,0,10
 686,Metadata/Items/Gem/SupportGemCullingStrikeTwo,+,CullThresholdPct,0,12
-688,Metadata/Items/Gems/SupportGemSplinter,+,EnduranceChargesGained,0,1
+688,Metadata/Items/Gems/SupportGemSplinter,Нельзя получить,Изменённых показателей,0,0
+689,Metadata/Items/Gems/SupportGemSplinterTwo,Нельзя получить,Изменённых показателей,0,0
+690,Metadata/Items/Gems/SupportGemSplinterThree,Нельзя получить,Изменённых показателей,0,0
 694,Metadata/Items/Gems/SupportGemBreakPosture,+,DazeApplications,0,1
 712,Metadata/Items/Gem/SkillGemFreezingMark,30,FreezingMarkBuildupPct,0,30
 715,Metadata/Items/Gem/SkillGemTimeOfNeed,166,TimeOfNeedHeal,0,166
@@ -183,13 +203,23 @@
 766,Metadata/Items/Gem/SkillGemCombatFrenzy,7.1,CombatFrenzyCooldown,0,7.1
 770,Metadata/Items/Gem/SupportGemIronWill,Служебная запись,Изменённых показателей,0,0
 771,Metadata/Items/Gem/SupportGemIronGrip,Служебная запись,Изменённых показателей,0,0
+772,Metadata/Items/Gem/SupportGemBranchingFissures,Нельзя получить,Изменённых показателей,0,0
+773,Metadata/Items/Gem/SupportGemBranchingFissuresTwo,Нельзя получить,Изменённых показателей,0,0
+783,Metadata/Items/Gem/SupportGemAncestralUrgencyThree,Нельзя получить,Изменённых показателей,0,0
 787,Metadata/Items/Gem/SupportGemStripAway,+,BombExposurePct,30,39
+788,Metadata/Items/Gem/SupportGemIronwood,Нельзя получить,Изменённых показателей,0,0
+789,Metadata/Items/Gem/SupportGemIronwoodTwo,Нельзя получить,Изменённых показателей,0,0
 801,Metadata/Items/Gem/SupportGemLeverage,+,CritChance,12,18
 804,Metadata/Items/Gem/SupportGemPotential,+,PowerChargesSpent,0,3
+806,Metadata/Items/Gem/SupportGemExcise,Нельзя получить,Изменённых показателей,0,0
+807,Metadata/Items/Gem/SupportGemExecrate,Нельзя получить,Изменённых показателей,0,0
 809,Metadata/Items/Gem/SupportGemFerocity,+,FrenzyChargesSpent,0,3
 822,Metadata/Items/Gem/SupportGemBidding,+,MinionSpecialDPS,25.662414647577094,30.83464622641509
 823,Metadata/Items/Gem/SupportGemBiddingTwo,+,MinionSpecialDPS,25.662414647577094,35.02747127686796
 824,Metadata/Items/Gem/SupportGemBiddingThree,+,MinionCommands,2,3
+837,Metadata/Items/Gem/SupportGemAlignment,Нельзя получить,Изменённых показателей,0,0
+838,Metadata/Items/Gem/SupportGemAlignmentTwo,Нельзя получить,Изменённых показателей,0,0
+839,Metadata/Items/Gem/SupportGemAlignmentThree,Нельзя получить,Изменённых показателей,0,0
 847,Metadata/Items/Gem/SupportGemSteadfast,+,StunThresholdDuringAction,0,2115
 848,Metadata/Items/Gem/SupportGemSteadfastTwo,+,AilmentThresholdDuringAction,0,1410
 851,Metadata/Items/Gem/SupportGemStormchain,-,ShockDuration,8,0
@@ -199,22 +229,35 @@
 858,Metadata/Items/Gem/SupportGemCrazedMinions,+,MinionAverageDamage,24.150000000000002,33.809999999999995
 861,Metadata/Items/Gem/SupportGemRally,+,EnduranceChargesSpent,0,3
 864,Metadata/Items/Gem/SupportGemAcrimony,+,DotDPS,19.733333333333334,23.68
+871,Metadata/Items/Gem/SupportGemDomainThree,Нельзя получить,Изменённых показателей,0,0
+875,Metadata/Items/Gem/SupportGemInterludeThree,Нельзя получить,Изменённых показателей,0,0
 878,Metadata/Items/Gem/SupportGemMalady,+,PoisonChancePerAttempt,0,100
 879,Metadata/Items/Gem/SupportGemDazzle,+,ExpectedAttackHits,13.65,14
+880,Metadata/Items/Gem/SupportGemSyzygy,Нельзя получить,Изменённых показателей,0,0
 882,Metadata/Items/Gem/SupportGemDesperation,-,ManaCost,12,0
+892,Metadata/Items/Gem/SupportGemReach,Нельзя получить,Изменённых показателей,0,0
+893,Metadata/Items/Gem/SupportGemCommiserate,Нельзя получить,Изменённых показателей,0,0
+894,Metadata/Items/Gem/SupportGemBlindside,Нельзя получить,Изменённых показателей,0,0
+896,Metadata/Items/Gem/SupportGemCracklingBarrier,Нельзя получить,Изменённых показателей,0,0
 897,Metadata/Items/Gem/SupportGemDefy,+,PhysicalAverage,18.375,19.95
 898,Metadata/Items/Gem/SupportGemDefyTwo,+,PhysicalAverage,18.375,19.95
+899,Metadata/Items/Gem/SupportGemVolatility,Нельзя получить,Изменённых показателей,0,0
 900,Metadata/Items/Gem/SupportGemMuster,+,MinionAverageDamage,24.150000000000002,29.2215
 913,Metadata/Items/Gem/SupportGemTitanicArrows,Служебная запись,Изменённых показателей,0,0
+917,Metadata/Items/Gem/SupportGemBarbsThree,Нельзя получить,Изменённых показателей,0,0
 918,Metadata/Items/Gem/SupportGemRime,+,FreezeMultiplier,2.27,2.8375
+927,Metadata/Items/Gem/SupportGemUpwelling,Нельзя получить,Изменённых показателей,0,0
+928,Metadata/Items/Gem/SupportGemUpwellingTwo,Нельзя получить,Изменённых показателей,0,0
 941,Metadata/Items/Gem/SupportGemTimerot,Служебная запись,Изменённых показателей,0,0
 950,Metadata/Items/Gem/SupportGemRetort,+,FrenzyChargesGained,0,1
 952,Metadata/Items/Gem/SupportGemTwofold,+,FullDPS,27.0057697439266,33.54583029109215
-954,Metadata/Items/Gem/SupportGemCatharsis,Служебная запись,Изменённых показателей,0,0
+953,Metadata/Items/Gem/SupportGemIncision,Нельзя получить,Изменённых показателей,0,0
+954,Metadata/Items/Gem/SupportGemCatharsis,Нельзя получить,Изменённых показателей,0,0
 961,Metadata/Items/Gem/SupportGemSpectralPalm,Служебная запись,Изменённых показателей,0,0
 964,Metadata/Items/Gem/SupportGemUnerringPower,+,Accuracy,1476,1918
 971,Metadata/Items/Gem/SupportGemUndermine,+,MaimArmourBreak,0,350
 975,Metadata/Items/Gem/SupportGemTekarusSnare,Служебная запись,Изменённых показателей,0,0
+977,Metadata/Items/Gem/SupportGemAdmixture,Нельзя получить,Изменённых показателей,0,0
 982,Metadata/Items/Gem/SupportGemInhibitor,+,FullDPS,75.72369530973081,87.1143223318896
 987,Metadata/Items/Gem/SupportGemStaticShocks,+,StaticShocksDPS,0,0.016874999999999998
 995,Metadata/Items/Gem/SkillGemUniqueBreachLightningBolt,79.2,LightningAverage,0,79.2
@@ -252,8 +295,9 @@
 1144,Metadata/Items/Gems/SupportGemDeadlyCurrent,+,DeadlyCurrentNearbyHits,0,27
 1146,Metadata/Items/Gem/SkillGemBarkskin,6,BarkskinWindow,0,6
 1156,Metadata/Items/Gems/SupportGemControlledHazard,+,TrapsWaiting,0,2
+1158,Metadata/Items/Gems/SupportGemRendingApex,Нельзя получить,Изменённых показателей,0,0
 1159,Metadata/Items/Gems/SupportGemPracticalMagic,+,PracticalMagicMagnitude,0,15
-1160,Metadata/Items/Gems/SupportGemPracticalMagicTwo,+,PracticalMagicMagnitude,0,40
+1160,Metadata/Items/Gems/SupportGemPracticalMagicTwo,Нельзя получить,Изменённых показателей,0,0
 1161,Metadata/Items/Gems/SupportGemBlazingCritical,+,BlazingCriticalMagnitude,0,15
 1162,Metadata/Items/Gems/SupportGemConcussiveSpells,+,DazeApplications,0,12
 1167,Metadata/Items/Gems/SupportGemMinionMeleeSplash,+,MinionSplashRadiusMetres,0,1.5
@@ -264,11 +308,13 @@
 1190,Metadata/Items/Gem/SupportGemArbitersCalling,Служебная запись,Изменённых показателей,0,0
 1192,Metadata/Items/Gem/SupportGemWendigosAuthority,Служебная запись,Изменённых показателей,0,0
 1213,Metadata/Items/Gem/SupportGemVoranasTouch,Служебная запись,Изменённых показателей,0,0
+1217,Metadata/Items/Gem/SupportGemCathasBrilliance,Нельзя получить,Изменённых показателей,0,0
 1219,Metadata/Items/Gem/SupportGemMhachasGuidance,Служебная запись,Изменённых показателей,0,0
 1220,Metadata/Items/Gem/SupportGemGreybeardsFuse,Служебная запись,Изменённых показателей,0,0
 1222,Metadata/Items/Gems/SkillGemAscendancyVirtuousBarrier,1.775,MoteGainInterval,0,1.775
 1227,Metadata/Items/Gems/SkillGemOakswornFlame,40,OakswornGainFirePct,0,40
 1230,Metadata/Items/Gems/SkillGemHollowShell,8.8,HollowShellGuardSeconds,0,8.8
+1235,Metadata/Items/Gems/SkillGemRefutation,Нельзя получить,Изменённых показателей,0,0
 1239,Metadata/Items/Gem/SkillGemInternecineDraw,Служебная запись,Изменённых показателей,0,0
 1242,Metadata/Items/Gems/SkillGemAnimusExchange,1176,AnimusLifeSpent,0,1176
 1267,Metadata/Items/Gems/SupportGemMaelstromOfBlades,Служебная запись,Изменённых показателей,0,0

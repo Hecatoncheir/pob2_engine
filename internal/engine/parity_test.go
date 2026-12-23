@@ -102,10 +102,10 @@ func TestBombWindowAndDirectDamage(t *testing.T) {
 	}
 }
 
-func TestPreviousRevisionUsesSameGGGSource(t *testing.T) {
+func TestPublishedRevisionRecognizedAfterPatch(t *testing.T) {
 	for _, number := range []string{"33", "37", "38"} {
 		previous := formulaRevision(number)
-		if !sameSource(previous) || previous == revision() {
+		if !previousSnapshot(previous) || previous == revision() {
 			t.Fatalf("Не различаются редакции формул %s и %s при одинаковом клиенте", number, formulaVersion)
 		}
 	}

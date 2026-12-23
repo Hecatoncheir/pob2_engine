@@ -45,10 +45,13 @@ func addResources(m build.Model, r *calculation.Result) {
 func reserveResources(m build.Model, r *calculation.Result, effective func([]build.Gem) []build.Gem) {
 	free := chosenKalguur(m, r)
 	for i, g := range m.Groups {
-		if i == free || !included(g, true) {
+		if !included(g, true) {
 			continue
 		}
 		switch {
+		case i == free:
+			// Кузница Кадигана отменяет только собственный резерв умения.
+			reserveCount(r, i+1, effective(g.Gems), 1)
 		case g.Gems[0].ID == clientmeta.SpectreGem:
 			reserveSpectres(m, r, i+1, effective(g.Gems))
 		case resource.Skill(g.Gems[0].ID).Has("CreatesSkeletonMinion"):
@@ -133,16 +136,7 @@ func reserveWithBase(r *calculation.Result, index int, gems []build.Gem, count i
 	}
 	rule := resource.Skill(gems[0].ID)
 	source := gemSource(index, 1, gems[0])
-	var costs modifier.List
-	if base > 0 {
-		costs.Add("SpiritCost", modifier.Base, base, source)
-	}
-	for i, g := range gems {
-		if !g.Enabled || (i == 0 && g.ID == clientmeta.SpectreGem && base > 0) {
-			continue
-		}
-		addGemCost(r, rule, &costs, g, gemSource(index, i+1, g))
-	}
+	costs := reservationCosts(r, rule, index, gems, base, source)
 	local := reservationModifiers(r, index, gems[0], costs, source)
 	for range count {
 		start := len(local)
@@ -152,6 +146,22 @@ func reserveWithBase(r *calculation.Result, index int, gems []build.Gem, count i
 		}
 		r.Modifiers = append(r.Modifiers, local[start:]...)
 	}
+}
+
+func reservationCosts(r *calculation.Result, rule resource.Rule, index int, gems []build.Gem, base float64, source string) modifier.List {
+	var costs modifier.List
+	if base > 0 {
+		costs.Add("SpiritCost", modifier.Base, base, source)
+	}
+	skipBase := r.Stats["KalguurFreeGroup"] == float64(index) || gems[0].ID == clientmeta.SpectreGem && base > 0
+	for i, g := range gems {
+		freeBase := i == 0 && skipBase
+		if !g.Enabled || freeBase {
+			continue
+		}
+		addGemCost(r, rule, &costs, g, gemSource(index, i+1, g))
+	}
+	return costs
 }
 
 func reservationModifiers(r *calculation.Result, index int, gem build.Gem, costs modifier.List, source string) modifier.List {

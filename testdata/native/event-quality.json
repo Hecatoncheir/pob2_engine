@@ -1,7 +1,7 @@
 {
-  "client": "27491293",
-  "tree": "1.0.0",
-  "formula": "113",
+  "client": "27615557",
+  "tree": "1.0.1",
+  "formula": "114",
   "cases": [
     {"gem":"SkillGemDarkPact","quality":0,"expected":{"DarkPactSacrificePct":13,"DarkPactMinionCost":130,"DarkPactDeaths":1,"FullDPS":218.173}},
     {"gem":"SkillGemDarkPact","quality":20,"expected":{"DarkPactSacrificePct":15.5,"DarkPactMinionCost":155,"DarkPactDeaths":2,"FullDPS":241.713}},
@@ -90,7 +90,9 @@
     {"gem":"SkillGemTriggeredSandDiskBloodGround","quality":0,"inputs":{"rotationSeconds":13},"expected":{"DiskBloodGroundSeconds":7,"SkillEffectSeconds":4}},
     {"gem":"SkillGemTriggeredSandDiskBloodGround","quality":20,"inputs":{"rotationSeconds":13},"expected":{"DiskBloodGroundSeconds":8,"SkillEffectSeconds":6}},
     {"gem":"SkillGemUnearth","quality":20,"expected":{"SkillEffectSeconds":20,"MinionMovementSpeedPct":50}},
-    {"gem":"SkillGemCobraLash","quality":20,"issues":["unsupported"],"expected":{"PoisonDuration":4.8}},
+    {"gem":"SkillGemCobraLash","quality":0,"issues":["unsupported"],"expected":{"PoisonDuration":4}},
+    {"gem":"SkillGemCobraLash","quality":10,"issues":["unsupported"],"expected":{"PoisonDuration":4,"QualityGainChaos":10,"ChaosAverage":2.28}},
+    {"gem":"SkillGemCobraLash","quality":20,"issues":["unsupported"],"expected":{"PoisonDuration":4,"QualityGainChaos":20,"ChaosAverage":3.99}},
     {"gem":"SkillGemBlackPowderBlitz","quality":0,"inputs":{"dodgeRollsPerSecond":4,"rotationSeconds":13},"expected":{"Group1ChainCooldown":4}},
     {"gem":"SkillGemBlackPowderBlitz","quality":20,"inputs":{"dodgeRollsPerSecond":4,"rotationSeconds":13},"expected":{"Group1ChainCooldown":3.6363636363636362}},
     {"gem":"SkillGemWolfPack","quality":0,"inputs":{},"expected":{"MinionHitAfterDefence":9.1875,"MinionUnitDPS":11.484375,"PackSteadyHitDPS":45.9375,"FullDPS":44.1}},

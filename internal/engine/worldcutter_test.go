@@ -27,7 +27,7 @@ func TestWorldcutterAdditionalStages(t *testing.T) {
 	w, m := worldcutterBuild(t)
 	r := modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{
-		"AttackDamagePct": 158, "AverageDamage": 32, "AttackSeconds": 2.666, "BaseManaCost": 59,
+		"AttackDamagePct": 182, "AverageDamage": 36.5, "AttackSeconds": 2.666, "BaseManaCost": 59,
 		"WorldcutterStages": 1, "WorldcutterStageLimit": 3, "WorldcutterMorePerAdditionalStage": 150,
 	})
 	m.Groups[0].Gems[0].Level = 20
@@ -35,9 +35,9 @@ func TestWorldcutterAdditionalStages(t *testing.T) {
 	m.Config["worldcutterStages"] = build.ConfigValue{Value: "4"}
 	r = modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{
-		"AttackDamagePct": 290, "AverageDamage": 232, "WorldcutterStages": 3,
+		"AttackDamagePct": 333, "AverageDamage": 266.5, "WorldcutterStages": 3,
 		"ActionStunThresholdPct": 100, "BaseManaCost": 140,
-		"WorldcutterBloodBaseDamagePerSecond": 7580.0 / 60, "WorldcutterSandAttackPct": 37,
+		"WorldcutterBloodBaseDamagePerSecond": 10612.0 / 60, "WorldcutterSandAttackPct": 37,
 	})
 	if r.Stats["FullDPS"] <= 0 || r.Stats["Group1Uses"] == 0 {
 		t.Fatal("Пропущен выпуск удара")

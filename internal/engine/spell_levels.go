@@ -10,7 +10,7 @@ import (
 	"github.com/Hecatoncheir/pob2_engine/internal/domain/modifier"
 )
 
-// Формулировки stat_descriptions.csd из клиента 27491293 и краткая запись редактора.
+// Формулировки stat_descriptions.csd из клиента 27615557 и краткая запись редактора.
 var spellLevels = map[string]string{
 	"to level of all spell skills":               "SpellLevel",
 	"to level of all fire spell skills":          "FireSpellLevel",
@@ -56,22 +56,34 @@ func spellLevelBonus(g build.Gem, mods modifier.List) int {
 // Для вложенного проклятия нет отдельного прохода расчёта основной группы.
 // Вызывается один раз для исходного уровня камня из документа.
 func equippedSpellLevel(g build.Gem, mods modifier.List) int {
-	return max(1, g.Level+spellLevelBonus(g, mods))
+	level := g.Level + spellLevelBonus(g, mods)
+	if clientmeta.HasTag(g.ID, "Fire") {
+		level += int(mods.Resolve("FireSkillLevel", nil).Base)
+	}
+	return max(1, level)
 }
 
 // Уровни нужны до выбора части умения, цены, резерва и действий других групп.
 // Каждая группа рассчитывается по собственной копии исходного документа.
 func withSpellLevels(m build.Model, r *calculation.Result) build.Model {
-	if !slices.ContainsFunc(r.Modifiers, func(v modifier.Modifier) bool { return strings.HasSuffix(v.Stat, "SpellLevel") }) {
+	// Пассивы попадания добавятся позже. Уровень выбирает строку данных до расчёта самого умения.
+	mods := r.Modifiers
+	if fire := earlyPassives(m).Resolve("FireSkillLevel", nil).Base; fire > 0 {
+		mods = slices.Clone(mods)
+		mods.Add("FireSkillLevel", modifier.Base, fire, "tree.fireLevel")
+	}
+	if !slices.ContainsFunc(mods, func(v modifier.Modifier) bool {
+		return v.Stat == "FireSkillLevel" || strings.HasSuffix(v.Stat, "SpellLevel")
+	}) {
 		return m
 	}
 	m.Groups = slices.Clone(m.Groups)
 	for i, group := range m.Groups {
-		if !group.Enabled || len(group.Gems) == 0 || !group.Gems[0].Enabled {
+		if !included(group, true) {
 			continue
 		}
 		g := group.Gems[0]
-		level := equippedSpellLevel(g, r.Modifiers)
+		level := equippedSpellLevel(g, mods)
 		bonus := level - g.Level
 		if bonus == 0 {
 			continue
@@ -80,12 +92,19 @@ func withSpellLevels(m build.Model, r *calculation.Result) build.Model {
 		m.Groups[i].Gems = slices.Clone(group.Gems)
 		m.Groups[i].Gems[0] = g
 		if i+1 == m.MainGroup {
-			r.Stats["SpellLevelBonus"] = float64(bonus)
-			r.Stats["EffectiveGemLevel"] = float64(g.Level)
-			if g.Level > 40 {
-				warn(r, gemSource(i+1, 1, g), "Итоговый уровень чар выше 40. В таблицах клиента нет такого уровня.")
-			}
+			reportSkillLevel(r, g, bonus, i+1)
 		}
 	}
 	return m
+}
+
+func reportSkillLevel(r *calculation.Result, g build.Gem, bonus, index int) {
+	r.Stats["SkillLevelBonus"] = float64(bonus)
+	if clientmeta.HasTag(g.ID, "Spell") {
+		r.Stats["SpellLevelBonus"] = float64(bonus)
+	}
+	r.Stats["EffectiveGemLevel"] = float64(g.Level)
+	if g.Level > 40 {
+		warn(r, gemSource(index, 1, g), "Итоговый уровень умения выше 40. В таблицах клиента нет такого уровня.")
+	}
 }

@@ -86,6 +86,10 @@ func (c *Calculator) calculateModel(ctx context.Context, m build.Model, r calcul
 	m = validateWeaponSets(m, &r)
 	m = c.validHands(m, &r)
 	for _, id := range detached {
+		if id == 18849 {
+			warn(&r, "tree.18849", "В 1.0.1 узел «Несущая зиму» объединён с узлом «Несущая бурю». Перераспределите очки восхождения Ткача бурь.")
+			continue
+		}
 		warn(&r, fmt.Sprintf("tree.%d", id), fmt.Sprintf("Узел %d отсоединён или недоступен. Его свойства и самоцвет исключены.", id))
 	}
 	r, err := c.evaluate(ctx, m, r)

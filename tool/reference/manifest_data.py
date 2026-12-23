@@ -1,4 +1,4 @@
-"""Действия Призыва оружия и множители резерва поддержек, клиент 27491293."""
+"""Действия Призыва оружия и множители резерва поддержек, клиент 27615557."""
 import argparse
 import json
 import sys
@@ -28,7 +28,7 @@ def generate(table, pairs):
         impact = data[hit or source]
         variants[kind] = dict(source=source, hit=impact["id"], cooldownMS=skill["cooldownMS"],
                               attack=impact["attack"], stats=skill["stats"] | impact["stats"])
-    return dict(build="27491293", variants=variants, reservation=reservation(table))
+    return dict(build="27615557", variants=variants, reservation=reservation(table))
 
 
 def reservation(table):

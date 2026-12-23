@@ -11,7 +11,7 @@ import (
 
 const (
 	Current  = "current"
-	Previous = "0.5.5"
+	Previous = "1.0.0"
 )
 
 type Reader func(string) (engine.Baseline, error)

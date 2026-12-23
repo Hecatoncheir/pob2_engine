@@ -71,7 +71,7 @@ func checkDoctor(t *testing.T, report maintenance.Report) {
 		report.Executable == "" || report.DataID == "" || len(report.DataSHA256) != 64 || len(report.Issues) != 0 {
 		t.Fatalf("неполная диагностика: %+v", report)
 	}
-	if report.EngineUpdate != nil || report.PoB != nil || report.DataID != "ggg-1.0.0" {
+	if report.EngineUpdate != nil || report.PoB != nil || report.DataID != "ggg-1.0.1" {
 		t.Fatal("диагностика должна выполняться локально по GGG")
 	}
 }

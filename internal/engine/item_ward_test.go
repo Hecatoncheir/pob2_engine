@@ -7,7 +7,7 @@ import (
 )
 
 func TestRunicWardBase(t *testing.T) {
-	items, err := clientmeta.Items(clientHash, 1940)
+	items, err := clientmeta.Items(clientHash, 1969)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +22,7 @@ func TestRunicWardBase(t *testing.T) {
 			boots = item
 		}
 	}
-	if count != 707 || boots.RunicWard != 33 {
+	if count != 726 || boots.RunicWard != 33 {
 		t.Fatal(count, boots)
 	}
 	w := newSession(t)

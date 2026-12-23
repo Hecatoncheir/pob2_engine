@@ -2,9 +2,9 @@ package engine
 
 import "github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
 
-// В 27491293 часть описаний осталась на английском или соответствует прошлому
+// В 27615557 часть описаний осталась на английском или соответствует прошлому
 // патчу. Меняем только представление, сохраняя исходные строки для сравнения лиг.
-var translations27491293 = map[string]string{
+var translations27615557 = map[string]string{
 	"Metadata/Items/Gem/SkillGemRagingSpirits":          "Пока умение активно, огненные чары героя или его мета-приспешников призывают Неистовых духов. Эти пылающие черепа живут недолго, устремляются к ближайшим врагам и быстро атакуют их, игнорируя приказы. Враги не атакуют духов напрямую и могут проходить сквозь них.",
 	"Metadata/Items/Gems/SkillGemSummonSpiritOfNgamahu": "Пока умение активно, удары героя или его мета-приспешников подпитанными предками чарами огня призывают Духа Нгамаху. Духи разыскивают врагов и сотворяют Пламя предков.",
 	"Metadata/Items/Gems/SkillGemSpiritsOfSolerai":      "Пока умение активно, огненные чары героя или его мета-приспешников ненадолго призывают Духа Солераи. Эти неуязвимые духи разыскивают врагов и сотворяют ваши чары духовного огня.",
@@ -18,8 +18,8 @@ var translations27491293 = map[string]string{
 }
 
 func (g gem) russianDescription() string {
-	if clientmeta.ClientBuild() == "27491293" && g.Description != "" {
-		if text := translations27491293[g.ID]; text != "" {
+	if clientmeta.ClientBuild() == "27615557" && g.Description != "" {
+		if text := translations27615557[g.ID]; text != "" {
 			return text + "\n\nПеревод PoB II по описанию GGG."
 		}
 	}

@@ -339,6 +339,12 @@ func (a supportAction) apply(id string, rank int) bool {
 		p.Values = nil
 	}
 	a.applyStats(p)
+	switch p.ID {
+	case "SupportScatteredFragmentsPlayer":
+		assumption(a.r, a.source, "Разброс фрагментов меняет дальность и скорость. Число попаданий по цели зависит от траектории.")
+	case "SupportToxicResiduePlayer":
+		assumption(a.r, a.source, "Для отравления снарядом включите прохождение через активное облако в условиях боя. Учитываются прямые попадания героя во время действия облака.")
+	}
 	return true
 }
 

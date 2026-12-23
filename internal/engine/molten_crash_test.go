@@ -17,7 +17,7 @@ func TestMoltenCrashImpact(t *testing.T) {
 	m.Config["critChance"] = build.ConfigValue{Value: "0"}
 	m.Config["useEnemyArmour"] = build.ConfigValue{Value: "false"}
 	m.Config["rotationSeconds"] = build.ConfigValue{Value: "2"}
-	// GrantedEffectsPerLevel 27491293: 246% и 490%, добавлено 650 мс.
+	// GrantedEffectsPerLevel 27615557: 246% и 490%, добавлено 650 мс.
 	for _, sample := range []struct {
 		level int
 		ratio float64

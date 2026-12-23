@@ -14,7 +14,7 @@ import (
 const (
 	infernalStepAction = "InfernalStepPlayer"
 	oroBase            = "Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/FourTwoHandSword12"
-	// Предел и время сброса эффекта из KeywordPopups клиента 27491293.
+	// Предел и время сброса эффекта из KeywordPopups клиента 27615557.
 	sacrificialFlameLimit  = 3
 	sacrificialFlameLinger = 12
 )

@@ -42,11 +42,11 @@ def read_catalog(path):
     gems = json.loads(path.read_bytes())["gems"]
     rows = {g["id"]: g for g in gems}
     if (
-        len(rows) != 1492
+        len(rows) != 1494
         or len(gems) != len(rows)
-        or sum(g["support"] for g in gems) != 737
+        or sum(g["support"] for g in gems) != 739
     ):
-        raise ValueError("Нужен снимок клиента 27491293 без повторов")
+        raise ValueError("Нужен снимок клиента 27615557 без повторов")
     with path.open("rb") as f:
         profiles = json.loads(
             subprocess.check_output(
@@ -736,6 +736,9 @@ PAIRS = {
     "LivingLightning": "Arc",
     "LivingLightningTwo": "Arc",
     "StaticShock": "Arc",
+    "ToxicResidue": "PoisonTrap",
+    "ScatteredFragments": "FreezingTrap",
+    "Multitrap": "ConcussiveTrap",
     "Glaciation": "FreezingTrap",
     "FrostNexus": "FreezingTrap",
 }

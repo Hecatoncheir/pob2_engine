@@ -116,7 +116,7 @@ func checkHiddenEdges(t *testing.T, edges []build.TreeGeometryEdge, hidden []int
 
 func TestOracleRefundClosedPosition(t *testing.T) {
 	w := newSession(t)
-	xml := `<PathOfBuilding2><Build className="Druid" ascendClassName="Oracle" level="90"/><Tree><Spec classId="11" ascendClassId="1" nodes="21218" treeVersion="1.0.0"/></Tree></PathOfBuilding2>`
+	xml := `<PathOfBuilding2><Build className="Druid" ascendClassName="Oracle" level="90"/><Tree><Spec classId="11" ascendClassId="1" nodes="21218" treeVersion="1.0.1"/></Tree></PathOfBuilding2>`
 	call(t, w, "loadBuild", row{"xml": xml})
 	closed := readGeometry(t, w)
 	if !slices.ContainsFunc(closed.Nodes, func(n build.TreeGeometryNode) bool { return n.ID == 21218 && n.Disconnected }) {

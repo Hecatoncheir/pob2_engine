@@ -92,6 +92,7 @@ func TestLeagueArchivesAndRechecksPaths(t *testing.T) {
 	if _, err = c.Calculate(t.Context(), doc); err == nil {
 		t.Fatal("старые номера нельзя рассчитывать на новом дереве")
 	}
+	xml = strings.Replace(xml, "0.5.5", "1.0.0", 1)
 	r, err := c.CompareLeague(t.Context(), b, []byte(xml))
 	if err != nil || len(r.Copy) == 0 || r.Changes["nodes"].Added == 0 || len(r.Warnings) == 0 {
 		t.Fatal(err, r.Conflicts)

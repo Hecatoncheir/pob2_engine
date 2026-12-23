@@ -1,4 +1,4 @@
-"""Извлечь параметры атаки неистового духа из снимка клиента 27491293."""
+"""Извлечь параметры атаки неистового духа из снимка клиента 27615557."""
 import json
 import sys
 from pathlib import Path
@@ -26,7 +26,7 @@ def extract(tools, folder):
     low, high = (mods.get(mod, offset, "i") for offset in (126, 130))
     if low != high:
         raise ValueError("Скорость атаки духа больше не фиксирована")
-    return {"build": "27491293", "variety": monsters.text(monster),
+    return {"build": "27615557", "variety": monsters.text(monster),
             "moveSpeed": monsters.get(monster, 24), "attackReach": monsters.get(monster, 36),
             "damagePct": monsters.get(monster, 280), "attackMS": monsters.get(monster, 288),
             "attackSpeedMore": low, "basic": actions(table, pairs, {"MinionMeleeStep"})["MinionMeleeStep"]}

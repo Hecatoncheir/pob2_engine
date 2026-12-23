@@ -37,7 +37,7 @@ func (d *Document) ConfirmProgression(candidate, normalized *Document, edit Prog
 	if err != nil {
 		return nil, err
 	}
-	if before.Class != after.Class || before.Ascendancy != after.Ascendancy || before.TreeVersion != after.TreeVersion {
+	if before.Class != after.Class || before.Ascendancy != after.Ascendancy || !CompatibleTree(before.TreeVersion, after.TreeVersion) && !CompatibleTree(after.TreeVersion, before.TreeVersion) {
 		return nil, fmt.Errorf("этап рассчитан для другого класса или дерева")
 	}
 	if edit.VerifyTree {

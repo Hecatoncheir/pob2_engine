@@ -14,7 +14,7 @@ func TestBearFuryOfTheMountainOneImpact(t *testing.T) {
 	checkValues(t, r, map[string]float64{
 		"AttackDamagePct": 101, "AverageDamage": 11, "ConversionPct": 80, "FireAverage": 8.5,
 		"ChannelBaseManaPerMinute": 1279, "ChannelMinSeconds": .2,
-		"FuryOfTheMountainFissureLimit": 12, "FuryOfTheMountainAftershockMultiplier": .3,
+		"FuryOfTheMountainFissureLimit": 12, "FuryOfTheMountainAftershockMultiplier": .6,
 		"FuryOfTheMountainRageOnHit": 3,
 	})
 	m.Groups[0].Gems[0].Level = 20

@@ -179,7 +179,7 @@ func checkRecoveredCalculation(t *testing.T, snapshot domain.Snapshot, spell rec
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Skill != spell.name || result.Status != "partial" || result.Stats["Str"] <= 0 || result.DataID != "ggg-1.0.0" || len(result.Issues) == 0 {
+	if result.Skill != spell.name || result.Status != "partial" || result.Stats["Str"] <= 0 || result.DataID != "ggg-1.0.1" || len(result.Issues) == 0 {
 		t.Fatalf("неверный расчёт %s: %+v", spell.name, result)
 	}
 	if result.InputSHA256 != snapshot.InputSHA256 || snapshot.CalculatedFromRevision != snapshot.BuildRevision {

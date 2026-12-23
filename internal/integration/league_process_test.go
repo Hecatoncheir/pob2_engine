@@ -61,13 +61,13 @@ func TestCompareTwoLeagueFiles(t *testing.T) {
 
 func TestLeagueTreeSummary(t *testing.T) {
 	ctx := t.Context()
-	raw := cli(t, ctx, 0, "league", "compare", "--from", "0.5.5", "--category", "nodes", "--summary")
+	raw := cli(t, ctx, 0, "league", "compare", "--from", "1.0.0", "--category", "nodes", "--summary")
 	var report engine.LeagueReport
 	if err := json.Unmarshal(raw, &report); err != nil {
 		t.Fatal(err)
 	}
 	nodes := report.Changes["nodes"]
-	if len(nodes.Entries) != 0 || nodes.Added != 555 || nodes.Removed != 111 || nodes.Changed != 1252 {
+	if len(nodes.Entries) != 0 || nodes.Added != 17 || nodes.Removed != 1 || nodes.Changed != 58 {
 		t.Fatal(string(raw))
 	}
 }

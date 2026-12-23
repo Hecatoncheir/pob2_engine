@@ -171,7 +171,7 @@ func TestStormEquipmentAndThresholds(t *testing.T) {
 }
 
 func TestStormSkillVersions(t *testing.T) {
-	if sameInputsV8() == revision() {
+	if formulaRevision("8") == revision() {
 		t.Fatal("Новая версия должна отличаться")
 	}
 	w, m := stormModel(t)

@@ -37,7 +37,7 @@ func (s Support) MatchesRoot(skill string) bool {
 	return matchTags(s.Required, tags, true) && !matchTags(s.Excluded, tags, false)
 }
 
-// MonsterVarieties → GrantedEffects → ActiveSkills, клиент 27491293.
+// MonsterVarieties → GrantedEffects → ActiveSkills, клиент 27615557.
 // У MinionMeleeBow общий набор типов с MinionMeleeStep, но скелет-стрелок
 // использует лук. Не приписываем его снаряду удар ближнего боя.
 func minionStrikes(id string) bool {

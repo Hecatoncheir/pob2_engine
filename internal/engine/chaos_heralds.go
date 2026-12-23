@@ -10,8 +10,9 @@ import (
 )
 
 const (
-	plagueHerald = "HeraldOfPlaguePlayer"
-	decayHerald  = "HeraldOfChayulaPlayer"
+	poisonSpreadLimit = "skill_spreads_each_poison_X_times_across_available_targets_when_spreading_poisons"
+	plagueHerald      = "HeraldOfPlaguePlayer"
+	decayHerald       = "HeraldOfChayulaPlayer"
 	// В таблице GGG ключ написан именно так.
 	plagueHinder = "hinder_chance_%_on_spreading_poioson"
 )
@@ -37,7 +38,8 @@ func plagueEffect(m build.Model, r *calculation.Result, g build.Gem, a clientmet
 		kills = min(kills, configured(m, "baseKills", 0))
 	}
 	s["PlagueSpreads"] = max(0, math.Floor(kills))
-	targets := s["PlagueSpreads"] * math.Floor(max(0, configured(m, "nearbyEnemies", 0)))
+	s["PlagueSpreadLimit"] = p.Value(g.Level, poisonSpreadLimit)
+	targets := s["PlagueSpreads"] * poisonTargets(m, s["PlagueSpreadLimit"])
 	s["PlagueTransfers"] = targets
 	s["PlagueExpectedHinders"] = targets * s["PlagueHinderChance"] / 100
 	if targets > 0 {
@@ -47,6 +49,10 @@ func plagueEffect(m build.Model, r *calculation.Result, g build.Gem, a clientmet
 
 // Для явного сценария задаётся действующий яд в момент смерти. Если его
 // параметры не заданы, берём один сильнейший яд от попадания героя за этот бой.
+func poisonTargets(m build.Model, limit float64) float64 {
+	return min(limit, math.Floor(max(0, configured(m, "nearbyEnemies", 0))))
+}
+
 func plagueDamage(m build.Model, r *calculation.Result, groups []*damageGroup) {
 	s := r.Stats
 	if s["PlagueTransfers"] <= 0 {

@@ -221,10 +221,13 @@ func (m *Model) readTree(tree *element) error {
 		return err
 	}
 	m.ActiveSets.Tree, m.TreeVersion = id, node.attr("treeVersion", "")
-	// В экспорте poe.ninja дерево GGG 1.0.0 обозначено как 1_0.
+	// Экспорт poe.ninja сокращает минорную версию дерева до 1_0.
 	// Не меняем исходный документ и не расширяем соответствие на другие лиги.
-	if m.TreeVersion == "1_0" {
+	switch m.TreeVersion {
+	case "1_0":
 		m.TreeVersion = "1.0.0"
+	case "1_0_1":
+		m.TreeVersion = "1.0.1"
 	}
 	m.ClassID, err = integer(node.attr("classId", ""), "Spec/classId", 1, 100)
 	if err != nil {
@@ -567,4 +570,11 @@ func (m *Model) readConfig(config *element) error {
 		m.Config[name] = value
 	}
 	return nil
+}
+
+// CompatibleTree разрешает переход внутри проверенного патча. Номера
+// сохранившихся позиций 1.0.0 не изменились. Удалённые узлы проверяются
+// при расчёте связности и не дают бонусов.
+func CompatibleTree(from, to string) bool {
+	return from == to || from == "1.0.0" && to == "1.0.1"
 }

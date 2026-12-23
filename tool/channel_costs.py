@@ -1,4 +1,4 @@
-"""Получить стоимость поддержания атак из таблиц GGG 27491293."""
+"""Получить стоимость поддержания атак из таблиц GGG 27615557."""
 import hashlib
 import json
 import re
@@ -8,15 +8,15 @@ from pathlib import Path
 from client_catalog import Table
 from lightning_tables import table
 
-COSTS = "a69ce9b7de98a20024093834222ee11d4587c99bb205eae4078f0ebdd9bad044"
-KEYWORDS = "37a4916835214a09dbbec4568c62bdbfc367a571ce0520b9461a1e126ea29f2c"
-CHARACTER = "00b034ffba1097335eaa0ee370c0aeec4b2f7acea91f8c55ab313788dc30a40b"
+COSTS = "cd5aa7324e6a1419e2199d9b30d33272a698b4df485c8d8db7e6fa169e617f3f"
+KEYWORDS = "376c0b9d12d2e8d7a74ab50f4f86c2d4348d58b21be4294ab5f0e765f69864d0"
+CHARACTER = "22d71cbc829ae27ae11676116b26cb380a63b600e542dfb83df27ded3aa7f2cc"
 
 
 def checked(path, name, digest):
     data = (path / (name + ".datc64")).read_bytes()
     if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError(f"{name} не соответствует снимку 27491293")
+        raise ValueError(f"{name} не соответствует снимку 27615557")
     return data
 
 
@@ -32,7 +32,7 @@ def perfection(path):
 def player_stun_duration(path):
     raw = (path / "character.ot").read_bytes()
     if hashlib.sha256(raw).hexdigest() != CHARACTER:
-        raise ValueError("character.ot не соответствует снимку 27491293")
+        raise ValueError("character.ot не соответствует снимку 27615557")
     values = re.findall(r"(?m)^\s*base_heavy_stun_duration_ms = (\d+)\s*$", raw.decode("utf-16"))
     if len(values) != 1 or int(values[0]) <= 0:
         raise ValueError("Не определена длительность тяжёлого оглушения персонажа")
@@ -62,6 +62,6 @@ def scales(path):
 
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
-    print(json.dumps({"client": "27491293", "perfection": perfection(folder),
+    print(json.dumps({"client": "27615557", "perfection": perfection(folder),
                       "playerStunDurationMS": player_stun_duration(folder),
                       "costs": scales(folder)}, sort_keys=True, separators=(",", ":")))

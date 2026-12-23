@@ -19,7 +19,7 @@ league snapshot --out СНИМОК.json [--file СБОРКА.xml]
 league compare [--from ИСТОЧНИК] [--to ЦЕЛЬ] [--summary] [--category РАЗДЕЛ] [--kind added|removed|changed] [--query ТЕКСТ] [--offset N --limit N]
 league compare --from ИСТОЧНИК [--file СБОРКА.xml] [--out КОПИЯ.xml --expect ХЕШ]
 
-Источники и цели — current, 0.5.5, путь к JSON или @имя.json в папке снимков.
+Источники и цели — current, 1.0.0, путь к JSON или @имя.json в папке снимков.
 Если указан один снимок, другая сторона — current. При явном --to сравниваются только данные.
 Для сохранения в папке снимков используйте league snapshot --out @имя.json.`
 

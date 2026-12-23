@@ -11,7 +11,7 @@ import (
 
 const (
 	flaskBloodNova = "TriggeredBloodNovaFromLifeFlaskPlayer"
-	// GrantedEffectStatSetsPerLevel, наборы 1020 и 1070, AttackCrit клиента 27491293.
+	// GrantedEffectStatSetsPerLevel, наборы 1020 и 1070, AttackCrit клиента 27615557.
 	bloodNovaCrit = 8
 )
 

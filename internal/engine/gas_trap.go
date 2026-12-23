@@ -33,6 +33,7 @@ func elementalTrap(r *calculation.Result, a clientmeta.Action, g build.Gem, sour
 	}
 	r.Modifiers.Add("PoisonMagnitude", modifier.More, float64(g.Quality)*a.Quality["active_skill_poison_effect_+%_final"]/1000, source)
 	r.Stats["GasSeconds"] = r.Modifiers.Resolve("SkillDuration", nil).Apply(p.Stats["base_skill_effect_duration"]/1000, modifier.Exact)
+	r.Stats["GasExplosionFlammabilityMorePct"] = a.Parts[1].Stats["active_skill_ignite_chance_+%_final"]
 	r.Stats["GasExplosionAttackPct"] = a.Parts[1].Damage[g.Level] / 100
 	assumption(r, source, "Цель находится в облаке до взрыва или рассеивания. Время перекрывающихся облаков для одного яда не суммируется. Взрыв требует отдельного детонатора.")
 }

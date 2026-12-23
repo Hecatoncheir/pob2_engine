@@ -112,7 +112,7 @@ func resolveDamage(m build.Model, base native.SkillDamage, a clientmeta.Action, 
 	d.Mods = slices.DeleteFunc(d.Mods, func(x modifier.Modifier) bool {
 		return strings.HasSuffix(x.Source, ".weaponLocal") || x.Stat == "CritChance" && x.Kind == modifier.Base && strings.HasSuffix(x.Source, ".critical")
 	})
-	// GrantedEffectStatSetsPerLevel, поле 24, сборка 27491293.
+	// GrantedEffectStatSetsPerLevel, поле 24, сборка 27615557.
 	// У безоружного удара 500 сотых процента на всех 40 уровнях.
 	d.Mods.Add("CritChance", modifier.Base, 5, p.ID)
 	d.Stats["WeaponPhysicalMin"] = p.Value(level, "main_hand_weapon_minimum_physical_damage")

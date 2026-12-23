@@ -24,6 +24,8 @@ func applyQueenProcession(m build.Model, r *calculation.Result, g build.Gem, a c
 	s["QueenProcessionSelfHitMin"] = p.Value(g.Level, "active_skill_minimum_physical_self_damage_to_take")
 	s["QueenProcessionSelfHitMax"] = p.Value(g.Level, "active_skill_maximum_physical_self_damage_to_take")
 	s["QueenProcessionSelfStunMorePct"] = p.Stats["locust_dash_self_hit_stun_multiplier_+%_final"]
+	s["QueenProcessionImpalesPerHit"] = p.Stats["inflict_impale_X_times_on_hit"]
+	s["QueenProcessionImpaleMorePct"] = p.Stats["active_skill_impale_magnitude_+%_final"]
 	s["QueenProcessionStackLimit"] = p.Stats["maximum_locust_stacks"]
 	s["QueenProcessionStackDamageMorePct"] = p.Stats["locust_dash_damage_+%_final_per_stack"]
 	s["QueenProcessionStackLingerSeconds"] = p.Stats["active_skill_heavy_stun_decay_after_action_delay_ms"] / 1000

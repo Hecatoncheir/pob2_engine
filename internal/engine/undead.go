@@ -26,7 +26,7 @@ func undeadBase(r *calculation.Result, g build.Gem, source string) bool {
 		limit := "base_number_of_husks_allowed"
 		s["HuskLimit"] = math.Floor(v[limit] + a.QualityBonus(g.Quality, limit) + r.Modifiers.Resolve("TemporaryMinionLimit", nil).Base)
 		s["HuskDecay"] = v["zombie_base_decay_rate_permyriad"] / 10000
-		s["HuskDecayFactor"] = 1 + v["zombie_decay_rate_increase_+%_final"]/100
+		s["HuskDecayFactor"] = 1 + v["husk_decay_rate_increase_+%_final"]/100
 		s["SummonSeconds"] /= max(.01, r.Modifiers.Resolve("CastSpeed", nil).Apply(1, modifier.Exact))
 	case clientmeta.ClericGem:
 		s["ClericImmunitySeconds"] = a.QualityBonus(g.Quality, "skeletal_cleric_revived_skeletons_immune_for_X_ms") / 1000

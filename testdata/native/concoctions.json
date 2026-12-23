@@ -1,6 +1,6 @@
 {
-  "client": "27491293",
-  "tree": "1.0.0",
+  "client": "27615557",
+  "tree": "1.0.1",
   "level": 10,
   "quality": 20,
   "conditions": {"rotationSeconds":"4", "enemyArmour":"0", "useEnemyArmour":"false", "hitChance":"100", "targetPoisonStacks":"2", "nearbyIgnitedEnemies":"6"},

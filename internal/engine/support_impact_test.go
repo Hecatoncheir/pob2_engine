@@ -109,7 +109,7 @@ func TestEquipmentMetadataAndRuneValues(t *testing.T) {
 	if x.level != 8 || x.mods.Resolve("TrapLevel", nil).Base != 1 || x.mods.Resolve("Evasion", nil).Base != 34 || x.mods.Resolve("LifeRegenRate", nil).Base != 4.7 {
 		t.Fatal(x)
 	}
-	if clientmeta.ClientBuild() != "27491293" {
+	if clientmeta.ClientBuild() != "27615557" {
 		t.Fatal("Сверьте примеры со снимком клиента")
 	}
 }

@@ -29,7 +29,7 @@ func TestSpearfieldHazardDamage(t *testing.T) {
 	w, m := spearfieldBuild(t)
 	m.Config["hazardsCrossed"] = build.ConfigValue{Value: "1"}
 	m.Config["hazardDelay"] = build.ConfigValue{Value: "0.5"}
-	// GrantedEffectStatSetsPerLevel 27491293: 103% и 204%.
+	// GrantedEffectStatSetsPerLevel 27615557: 103% и 204%.
 	// Диапазон 5–9 после округления даёт 5–9 и 10–18 соответственно.
 	r := modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{"AttackDamagePct": 103, "Group1Strikes": 1, "FullDPS": 7 / 1.5})

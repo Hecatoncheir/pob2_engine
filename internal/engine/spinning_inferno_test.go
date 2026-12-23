@@ -17,7 +17,7 @@ func TestSpinningInfernoMaces(t *testing.T) {
 		"critChance": {Value: "0"}, "hitChance": {Value: "100"}, "igniteChance": {Value: "0"},
 		"useEnemyArmour": {Value: "false"}, "rotationSeconds": {Value: "3"},
 	}
-	// Снимок 27491293: 191/312% урона, 70% конверсии и 2100 мс
+	// Снимок 27615557: 191/312% урона, 70% конверсии и 2100 мс
 	// добавочного времени. Для булавы с уроном 6–10 получается 15/25 за удар.
 	r := modelResult(t, w, m)
 	checkValues(t, r, map[string]float64{

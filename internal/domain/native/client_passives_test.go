@@ -36,7 +36,7 @@ func TestClientScan(t *testing.T) {
 			}
 		}
 	})
-	if nodes != 758 || lines != 872 {
+	if nodes != 771 || lines != 889 {
 		t.Fatal(nodes, lines)
 	}
 	for id := range clientRules {

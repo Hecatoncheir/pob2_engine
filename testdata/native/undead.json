@@ -1,9 +1,9 @@
 {
-  "client": "27491293",
-  "tree": "1.0.0",
-  "formula": "113",
+  "client": "27615557",
+  "tree": "1.0.1",
+  "formula": "114",
   "cases": [
-    {"gem":"RaiseHusk","quality":20,"expected":{"Group1HuskLimit":12,"Group1HuskDeaths":2,"Group1MinionMaximumLife":620,"Group1SummonedAttacks":12}},
+    {"gem":"RaiseHusk","quality":20,"expected":{"Group1HuskLimit":12,"Group1HuskDeaths":2,"Group1MinionMaximumLife":620,"Group1SummonedAttacks":11,"Group1MinionLifetime":7.334114133333333,"HuskDecayFactor":1.25}},
     {"gem":"RaiseHusk","inputs":{"rotationSeconds":4},"expected":{"Group1HuskDeaths":0,"Group1HuskPoisonDPS":0}},
     {"gem":"SkeletalBrute","inputs":{"campaignSpirit":108,"bruteWarcry":true,"enemyFrozen":true},"expected":{"BruteRoars":3,"BruteFreezesConsumed":3,"BruteCommandMana":84,"BruteIntimidateSeconds":9}},
     {"gem":"SkeletalBrute","inputs":{"campaignSpirit":107},"issues":["unsupported","unsupported"],"expected":{"SpiritReserved":108,"FullDPS":0}},

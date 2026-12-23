@@ -110,7 +110,7 @@ func (scenario *groupScenario) calculate(id, skill string, main, set int, dps fl
 	if value.Revision != scenario.revision || model.ClassID != 11 || model.MainGroup != main || model.ActiveSets.Skills != set || result == nil {
 		scenario.t.Fatal("не сохранён выбранный класс или группа")
 	}
-	if result.Status != "partial" || result.Skill != skill || result.Stats["Str"] <= 0 || result.DataID != "ggg-1.0.0" || len(result.Issues) == 0 {
+	if result.Status != "partial" || result.Skill != skill || result.Stats["Str"] <= 0 || result.DataID != "ggg-1.0.1" || len(result.Issues) == 0 {
 		scenario.t.Fatalf("рассчитано другое умение: %+v", result)
 	}
 	return value

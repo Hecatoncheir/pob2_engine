@@ -171,7 +171,7 @@ func (c *chargeSet) advancePools(now float64) {
 
 func (c *chargeSet) gainSurges(at, n float64) {
 	c.surge.gain(at, n)
-	// Mods.UniqueChaosInfusionFromCharge1 клиента 27491293.
+	// Mods.UniqueChaosInfusionFromCharge1 клиента 27615557.
 	c.chaosSurge.gain(at, n*2)
 }
 

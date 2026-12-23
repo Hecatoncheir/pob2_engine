@@ -44,10 +44,10 @@ func routeMode(p native.Position, mode build.TreeAllocationMode) build.TreeAlloc
 
 func pathSeekerStart(m build.Model) int {
 	name := ""
-	switch m.Config["warriorStart"].Value {
-	case "true":
+	switch {
+	case slices.Contains(m.Nodes, 57253):
 		name = "Warrior"
-	case "false":
+	case slices.Contains(m.Nodes, 12795):
 		name = "Sorceress"
 	default:
 		return 0

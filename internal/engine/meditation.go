@@ -5,7 +5,7 @@ import "math"
 const meditateAction = "MeditatePlayer"
 const meditationSpeed = "meditate_energy_shield_recharge_rate_+%_final"
 
-// KeywordPopups.Overflow, клиент 27491293. Обычная перезарядка не
+// KeywordPopups.Overflow, клиент 27615557. Обычная перезарядка не
 // увеличивает избыток, но и не уничтожает уже накопленный щит.
 func rechargeShield(current, limit, amount float64) float64 {
 	return current + min(max(0, limit-current), amount)

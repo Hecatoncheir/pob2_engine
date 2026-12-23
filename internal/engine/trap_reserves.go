@@ -1,18 +1,26 @@
 package engine
 
+const baseTrapLimit = 7
+
 func (f *fight) extraTraps(g *damageGroup, paid bool) int {
-	v := &f.gems.gifts
-	if !paid || f.now >= v.trapEnd || g.damage.Stats["TrapThrow"] == 0 {
+	if !paid || g.damage.Stats["TrapThrow"] == 0 {
 		return 0
 	}
-	stock := &g.link.useStock
-	count := 0
-	for count < v.trapExtra && f.stockReady(stock, g.damage.Stats) {
-		f.useOrdnance(stock, g.damage.Stats)
-		count++
+	extra := int(g.bonus("ExtraTraps"))
+	v := &f.gems.gifts
+	if f.now < v.trapEnd {
+		extra += v.trapExtra
+		f.gems.add("ContingencyExtra", float64(v.trapExtra))
 	}
-	f.gems.add("ContingencyExtra", float64(count))
-	return count
+	return extra
+}
+
+// На весь бросок расходуется одно применение. Разброс не позволяет
+// считать все дополнительные ловушки гарантированными попаданиями.
+func (f *fight) placeThrow(g *damageGroup, extra int) {
+	for i := range 1 + extra {
+		f.placeTrap(g, i >= max(1, f.hazards.trapsOnTarget))
+	}
 }
 
 // Лимит общий для одновременно лежащих ловушек. Взведённые и ожидающие
@@ -21,7 +29,7 @@ func (f *fight) makeTrapRoom(g *damageGroup) {
 	if g.damage.Stats["TrapThrow"] == 0 {
 		return
 	}
-	limit := 5 + int(g.damage.Stats["TrapLimitBonus"])
+	limit := baseTrapLimit + int(g.damage.Stats["TrapLimitBonus"])
 	if f.now < f.gems.gifts.trapEnd {
 		limit += f.gems.gifts.trapLimit
 	}

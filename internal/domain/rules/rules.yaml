@@ -1,6 +1,6 @@
 schema: 1
-version: 7.19.5
-client: "27491293"
+version: 7.20.0-dev.1
+client: "27615557"
 rules:
   - id: archmage_gain
     name: Дополнительный урон за каждую полную сотню маны

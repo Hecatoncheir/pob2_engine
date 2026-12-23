@@ -68,6 +68,8 @@ func (f *fight) externalFreeze() {
 }
 
 type hazardState struct {
+	detonateDistance            float64
+	outOfRange, izaro           bool
 	manualDetonate, batchAmbush bool
 	batchMore                   float64
 	trackIgnition               bool
@@ -88,6 +90,7 @@ type hazardState struct {
 	linkedHit
 	ignited, stealth, unique     bool
 	secondaryHits, extraAttempts float64
+	trapsOnTarget                int
 	history                      []float64
 	triggered, freezeUses        int
 	darts                        dartEvents
@@ -99,9 +102,22 @@ type hazardState struct {
 	buff, expires                float64
 }
 
+func (p *rotationPlan) hasRearm() bool {
+	for _, g := range p.groups {
+		if g.link != nil && (g.damage.Stats["RearmChance"] > 0 || g.bonus("StealthRearm") > 0) {
+			return true
+		}
+	}
+	return false
+}
+
 func newHazards(m build.Model) hazardState {
 	enabled := func(key string) bool { return m.Config[key].Value == "true" }
 	return hazardState{
+		izaro: slices.ContainsFunc(m.Groups, func(g build.Group) bool {
+			return included(g, true) && g.Gems[0].ID == "Metadata/Items/Gems/SkillGemIzarosPrototype"
+		}),
+		detonateDistance: configured(m, "detonateDistance", 0),
 		linkedHit: linkedHit{
 			frozen:    enabled("enemyFrozen"),
 			chilled:   enabled("trapChilled"),
@@ -114,6 +130,7 @@ func newHazards(m build.Model) hazardState {
 		stealth:               enabled("trapStealth"),
 		unique:                enabled("enemyUnique"),
 		secondaryHits:         configured(m, "trapSecondaryHits", 0),
+		trapsOnTarget:         int(configured(m, "trapsOnTarget", 1)),
 		extraAttempts:         configured(m, "trapRearms", 0),
 	}
 }
@@ -229,15 +246,17 @@ func (f *fight) hitState(g *damageGroup) linkedHit {
 func (f *fight) activate(g *damageGroup) {
 	h := &f.hazards
 	hit := f.hitState(g)
-	n := 1 + int(g.damage.Mods.Resolve("ExtraTraps", nil).Base)
-	for range n {
-		chance := g.damage.Stats["RearmChance"]
-		if hit.ambush && h.triggered < 3 && g.damage.Mods.Resolve("StealthRearm", nil).Known {
-			chance += []float64{10, 20, 40}[h.triggered]
-		}
-		f.triggerTrap(g, hit, 1+chance*h.extraAttempts/100)
-		hit = f.hitState(g)
+	chance := g.damage.Stats["RearmChance"]
+	if hit.ambush && h.triggered < 3 && g.damage.Mods.Resolve("StealthRearm", nil).Known {
+		chance += []float64{10, 20, 40}[h.triggered]
 	}
+	// В 1.0.1 повторно взведённая ловушка срабатывает сразу.
+	// Для прототипа Изаро необходим отдельный импульс.
+	repeats := h.extraAttempts
+	if g.damage.Stats["TrapThrow"] > 0 && !h.izaro {
+		repeats = max(1, repeats)
+	}
+	f.triggerTrap(g, hit, 1+chance*repeats/100)
 }
 
 func (f *fight) triggerTrap(g *damageGroup, h linkedHit, weight float64) {
@@ -269,7 +288,7 @@ func (f *fight) secondaryTraps(g *damageGroup, h linkedHit, weight float64) {
 			f.scheduleCluster(g, h, weight)
 		case "FreezingTrapSecondaryPlayer":
 			f.scheduleSecondary(g, h, weight)
-		case "ConcussiveTrapFrozenExplosionPlayer", "ConcussiveTrapFireExplosionPlayer":
+		case "ConcussiveTrapFrozenExplosionPlayer", "ConcussiveTrapFireProjectilesPlayer":
 			f.concussivePart(g, h, i+1, weight)
 		}
 	}
@@ -474,8 +493,8 @@ func (p *rotationPlan) prepareLinked(m build.Model, r *calculation.Result, targe
 	h.life = regenFor(r.Stats, r.Modifiers, "Life")
 	h.mana = regenFor(r.Stats, r.Modifiers, "Mana")
 	h.externalRate = configured(m, "freezeRate", 0)
-	if h.extraAttempts > 0 {
-		assumption(r, "rotation.rearm", "Для повторного взведения рассчитывается средний прямой урон по числу возможностей. Дополнительные состояния и запуски дротиков от повторов не моделируются.")
+	if h.extraAttempts > 0 || p.hasRearm() {
+		assumption(r, "rotation.rearm", "При повторном взведении учтён средний урон немедленного срабатывания. Для прототипа Изаро число возможностей задаётся в условиях. Дополнительные состояния и запуски дротиков от повторов не моделируются.")
 	}
 	if target.HitsPerUse != 1 {
 		assumption(r, "config.hitsPerUse", "У ловушек число попаданий определяется отдельными срабатываниями. Общий множитель попаданий не применяется.")

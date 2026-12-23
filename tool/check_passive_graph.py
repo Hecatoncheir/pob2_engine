@@ -47,10 +47,10 @@ def check_export(export, positions, edges):
         if abs(x-group["x"]) > .06 or abs(y-group["y"]) > .06:
             raise ValueError(f"Смещение группы {key}")
     links = {(k, v) for k, n in nodes.items() if k != "root" for v in n["out"]}
-    if links - edges != {("37084", "58815")}:
+    if links - edges:
         raise ValueError(f"Изменились связи экспорта {links - edges}")
     extra = edges - links
-    if len(extra) != 8 or len(positions.keys() - nodes.keys()) != 23:
+    if len(extra) != 2 or len(positions.keys() - nodes.keys()) != 2:
         raise ValueError("Изменились служебные позиции клиента")
     if any(a in nodes and b in nodes for a, b in extra):
         raise ValueError("В экспорте пропущена связь между доступными позициями")
@@ -88,10 +88,10 @@ def main():
     check_export(export, positions, edges)
     with gzip.open(NATIVE / "tree.json.gz") as source:
         tree = json.load(source)["nodes"]
-    check_tree(export["nodes"], tree, edges, 4788)
+    check_tree(export["nodes"], tree, edges, 4804)
     with gzip.open(NATIVE / "oracle.json.gz") as source:
         tree.update(json.load(source))
-    check_tree(export["nodes"], tree, edges, 4964)
+    check_tree(export["nodes"], tree, edges, 4980)
 
 
 if __name__ == "__main__":
