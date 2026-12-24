@@ -88,7 +88,17 @@ func (d *SkillDamage) AddFixedPhysical(amount float64) {
 }
 
 func (d SkillDamage) physicalHit() float64 {
-	return d.Target.averagePhysical(d.Stats["PhysicalAverage"], d.Stats["CritChance"], d.Stats["CritBonus"], d.fixedPhysical)
+	hit := d.Stats["PhysicalAverage"]
+	if hit <= 0 {
+		return 0
+	}
+	target := d.Target
+	if d.Mods.Resolve("OpeningCrush", nil).Known {
+		target.BreakEffects.Crushed = true
+	}
+	reduced := target.averagePhysical(hit, d.Stats["CritChance"], d.Stats["CritBonus"], d.fixedPhysical)
+	chance := percent(d.Mods.Resolve("IgnorePhysicalChance", nil).Base) / 100
+	return reduced + (hit-reduced)*chance
 }
 
 // Потери вычисляются до умножения на частоту попаданий.

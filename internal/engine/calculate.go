@@ -112,12 +112,12 @@ func (c *Calculator) evaluateSkill(ctx context.Context, m build.Model, r calcula
 // Для основной группы оставляем условия до завершения ротации.
 // Вторичные группы передают свои попадания через damageGroup.
 func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calculation.Result) (calculation.Result, native.Conditions, error) {
-	c.addGear(m, &r)
+	affinities := c.addGear(m, &r)
 	kind := hitConditions(m, &r)
 	m = withSpellLevels(m, &r)
 	encounter, valid := c.encounter(m, &r)
 	element := c.addMainSkill(m, &r)
-	tree, err := treeAtStart(m, &r, encounter)
+	tree, err := treeAtStart(m, &r, encounter, affinities)
 	if err != nil {
 		return r, nil, err
 	}
@@ -143,10 +143,12 @@ func (c *Calculator) skillWithEvents(ctx context.Context, m build.Model, r calcu
 	passiveStats(&r)
 	chosenPassives(m, &r)
 	reportFlasks(&r)
+	affinityRates(m, &r)
 	native.Rates(max(1, m.Level), r.Stats, &r.Modifiers)
 	clientRecovery(m, &r)
 	reflectedCurses(&r)
 	addResistances(m, &r)
+	affinityDerived(m, &r)
 	if valid {
 		linkedPresence(m, &r, &encounter)
 		reportIncoming(m, &r)
@@ -229,7 +231,7 @@ func applyCombatTiming(m build.Model, r *calculation.Result) {
 }
 
 func needsCombatEvents(m build.Model, r *calculation.Result, tree *native.Result) bool {
-	if combatInputs(m) || hasThornRange(r.Modifiers) {
+	if r.Stats["AffinitySteps"] > 0 || combatInputs(m) || hasThornRange(r.Modifiers) {
 		return true
 	}
 	for _, node := range tree.Nodes {
@@ -306,7 +308,7 @@ func activeNodes(m build.Model) ([]int, map[int]string) {
 	return nodes, choices
 }
 
-func (c *Calculator) addGear(m build.Model, r *calculation.Result) {
+func (c *Calculator) addGear(m build.Model, r *calculation.Result) affinityPlan {
 	equipped := c.equipped(m)
 	early := earlyPassives(m)
 	seen := map[int]string{}
@@ -325,6 +327,7 @@ func (c *Calculator) addGear(m build.Model, r *calculation.Result) {
 			seen[id] = slot
 		}
 	}
+	return c.addAffinities(m, r, seen)
 }
 
 func slotVisible(slot string, weaponSet int) bool {

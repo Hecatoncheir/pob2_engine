@@ -62,7 +62,7 @@ func (e Encounter) damage(s map[string]float64, mods modifier.List) {
 // урон не участвует в следующей замене типа.
 func (h incoming) convert(mods modifier.List) incoming {
 	out := h
-	for _, i := range []int{physical, cold, lightning} {
+	for _, i := range []int{physical, fire, cold, lightning, chaos} {
 		var shares incoming
 		for _, j := range []int{fire, cold, lightning, chaos} {
 			shares[j] = mods.Resolve(hitTypes[i]+"As"+hitTypes[j], nil).Base
@@ -243,10 +243,11 @@ func (p protectionPools) capacity() float64 {
 }
 
 func recordPrevention(i int, raw, loss float64, s map[string]float64, mods modifier.List) {
-	if i == physical {
+	if i == physical || i == fire {
+		name := hitTypes[i]
 		prevented := max(0, raw-loss)
-		if pct := mods.Resolve("RecoupPreventedPhysical", nil).Base; pct > 0 {
-			s["LifeRecoupPerPhysicalHit"] = prevented * pct / 100
+		if pct := mods.Resolve("RecoupPrevented"+name, nil).Base; pct > 0 {
+			s["LifeRecoupPer"+name+"Hit"] = prevented * pct / 100
 		}
 	}
 }

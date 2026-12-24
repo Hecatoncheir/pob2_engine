@@ -228,7 +228,7 @@ func (c clientScenario) minionWindow(kind string, hit float64) {
 		shield -= absorbed
 		life -= hit - absorbed
 		if life <= 0 {
-			duration = at
+			duration = min(c.seconds, at+c.base("MinionDeathDelay"))
 			break
 		}
 		dt := min(interval, c.seconds-at)

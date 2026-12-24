@@ -1,8 +1,13 @@
 package engine
 
+import "github.com/Hecatoncheir/pob2_engine/internal/domain/clientmeta"
+
 // Для одиночного ручного умения можно вычислить момент готовности
 // без холостых попыток на каждом такте применения.
 func (f *fight) waitMana(g *damageGroup) bool {
+	if f.freeAffinitySpell(g) {
+		return true
+	}
 	if g.blades != nil && f.waitForMana {
 		return f.waitBladeMana(g)
 	}
@@ -13,6 +18,9 @@ func (f *fight) waitMana(g *damageGroup) bool {
 	}
 	start := f.now
 	until := min(start+(cost-p.current)/(p.regen-p.loss), f.seconds)
+	if ready := f.passive.affinity.nextSpell; ready > start && clientmeta.IsSpell(g.id) {
+		until = min(until, ready)
+	}
 	f.until(until)
 	f.manaWait += f.now - start
 	return !f.dead && f.now+1e-9 < f.seconds

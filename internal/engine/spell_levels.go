@@ -57,8 +57,10 @@ func spellLevelBonus(g build.Gem, mods modifier.List) int {
 // Вызывается один раз для исходного уровня камня из документа.
 func equippedSpellLevel(g build.Gem, mods modifier.List) int {
 	level := g.Level + spellLevelBonus(g, mods)
-	if clientmeta.HasTag(g.ID, "Fire") {
-		level += int(mods.Resolve("FireSkillLevel", nil).Base)
+	for _, tag := range []string{"Fire", "Cold", "Lightning", "Chaos", "Physical", "Attack", "Aura", "Curse"} {
+		if clientmeta.HasTag(g.ID, tag) {
+			level += int(mods.Resolve(tag+"SkillLevel", nil).Base)
+		}
 	}
 	return max(1, level)
 }
@@ -73,7 +75,7 @@ func withSpellLevels(m build.Model, r *calculation.Result) build.Model {
 		mods.Add("FireSkillLevel", modifier.Base, fire, "tree.fireLevel")
 	}
 	if !slices.ContainsFunc(mods, func(v modifier.Modifier) bool {
-		return v.Stat == "FireSkillLevel" || strings.HasSuffix(v.Stat, "SpellLevel")
+		return strings.HasSuffix(v.Stat, "SkillLevel") || strings.HasSuffix(v.Stat, "SpellLevel")
 	}) {
 		return m
 	}

@@ -51,7 +51,7 @@ func (h linkedHit) attackRanges(d native.SkillDamage, p clientmeta.Part, coeffic
 		if coefficient > 0 {
 			lo, hi = attackBounds(lo, hi, coefficient)
 		}
-		v[element] = rules.Number("linked_range", lo, hi, min(1, h.lucky+native.LuckyChance(d.Mods, strings.ToLower(element))))
+		v[element] = rules.Number("linked_range", lo, hi, min(1, h.lucky+native.WeightedLuck(d.Mods, strings.ToLower(element), d.Stats["CritChance"], d.Stats["CritBonus"])))
 	}
 	base := v["Physical"]
 	for _, element := range damageElements[1:] {

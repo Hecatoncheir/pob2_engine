@@ -51,6 +51,7 @@ func clientScenarios(m build.Model, r *calculation.Result, flags native.Conditio
 	c.kills()
 	c.charges()
 	c.consequences()
+	c.affinityEvents()
 }
 
 func (c clientScenario) base(key string) float64 { return c.mods.Resolve(key, nil).Base }
@@ -572,10 +573,13 @@ func (c clientScenario) sustain() {
 			s["ExpectedCharmActivations"] = 0
 		}
 	}
-	if c.input("baseDefiler") > 0 || c.has("CorpseDefiler") || c.has("LoseDefiler") || c.has("ConsumeDefiler") {
+	if c.input("baseDefiler") > 0 || c.has("CorpseDefiler") || c.has("LoseDefiler") || c.has("ConsumeDefiler") || c.has("MaxBones") || c.has("BoneGainChance") {
 		gained := min(c.input("baseCorpseCount"), math.Floor(c.seconds/3)*c.base("CorpseDefiler"))
 		lost := c.base("ConsumeDefiler") + c.base("LoseDefiler")*c.input("physicalHitsTaken")
-		s["DefilerRemaining"] = min(10, max(0, c.input("baseDefiler")+gained-lost))
+		if c.flags["rareOrUnique"] {
+			gained += c.input("baseHits") * c.chance("BoneGainChance")
+		}
+		s["DefilerRemaining"] = min(10+c.base("MaxBones"), max(0, c.input("baseDefiler")+gained-lost))
 	}
 	if c.has("CollectOnBreak") && c.flags["stealthBrokenRecently"] {
 		s["RemnantsCollected"] = c.input("remnantsNearby")
@@ -669,8 +673,8 @@ func (c clientScenario) charges() {
 	}
 	c.glory()
 	c.scale("AllyGloryGeneration", "baseGlory", "AllyGloryGenerated")
-	if c.input("baseCombo") > 0 || c.has("ComboOnAttack") || c.has("CrossSetCombo") {
-		s["ComboAfterSeries"] = c.input("baseCombo") + c.strikes("attackHits")*c.base("ComboOnAttack") + c.input("comboOther")*c.base("CrossSetCombo")
+	if c.input("baseCombo") > 0 || c.has("ComboOnAttack") || c.has("CrossSetCombo") || c.has("ComboGainChance") {
+		s["ComboAfterSeries"] = c.input("baseCombo") + c.strikes("attackHits")*c.base("ComboOnAttack") + c.input("comboOther")*c.base("CrossSetCombo") + c.strikes("attackHits")*c.chance("ComboGainChance")
 	}
 	if c.input("conduitUses") > 0 || c.has("TwinConduit") || c.has("ConduitStrike") || c.has("BrinerotChain") {
 		s["ConduitsCreated"] = c.input("conduitUses") * (1 + c.base("TwinConduit"))

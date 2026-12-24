@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           repository: Hecatoncheir/pob2_data
-          ref: 0b0bd93cc7378191811a92f3a0ebe13acd6831ba
+          ref: 3a7aa66eef46cbc90774daf342288e76d7e8278a
           path: catalog
           sparse-checkout-cone-mode: false
           sparse-checkout: /data/ui/client-data.json

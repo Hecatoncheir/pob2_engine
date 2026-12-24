@@ -318,7 +318,7 @@ func rollHit(r *calculation.Result, kind, element string) (*native.Damage, error
 		return result, nil
 	}
 	mean := rules.Number("attack_mean", result.Min, result.Max)
-	lucky := native.LuckyChance(r.Modifiers, element)
+	lucky := native.WeightedLuck(r.Modifiers, element, result.CritChance, result.CritBonus)
 	if element == "lightning" && r.Modifiers.Resolve("ExtremeLightning", nil).Known {
 		// При равновероятных концах диапазона удачный бросок выбирает максимум в 3 случаях из 4.
 		lucky *= 1.5

@@ -54,6 +54,9 @@ func knownCurse(a clientmeta.Action) bool {
 // В Stats значение curse_delay_+% уже имеет знак. Отрицательное
 // значение сокращает задержку, отдельные множители применяются после.
 func curseDelay(mods modifier.List, seconds float64) float64 {
+	if mods.Resolve("NoCurseDelay", nil).Known {
+		return 0
+	}
 	if mods.Resolve("HexMaster", nil).Known {
 		seconds *= 2
 	}

@@ -103,7 +103,7 @@ func finalSkillCosts(r *calculation.Result) {
 		if continuous {
 			rounding = modifier.Exact
 		}
-		s["LifeCost"] = mods.Resolve("SkillLifeCost", nil).Apply(life/max(.01, 1+general/100), rounding)
+		s["LifeCost"] = mods.Resolve("SkillLifeCost", nil).Apply(life/max(.01, 1+(general+mods.Resolve("LifeCostEfficiency", nil).Increased)/100), rounding)
 	}
 	mana := max(0, amount*(1-convert)) / max(.01, 1+efficiency/100)
 	if continuous {
@@ -169,7 +169,7 @@ func applyNativeLifeCost(r *calculation.Result) {
 	mods := r.Modifiers
 	amount := mods.Resolve("LifeCostSupport", nil).Apply(base, modifier.Exact)
 	amount = mods.Resolve("SkillCost", nil).Apply(amount, modifier.Exact)
-	efficiency := mods.Resolve("CostEfficiency", nil).Increased
+	efficiency := mods.Resolve("CostEfficiency", nil).Increased + mods.Resolve("LifeCostEfficiency", nil).Increased
 	efficiency += r.Stats["NativeLifeCostAttack"] * mods.Resolve("AttackCostEfficiency", nil).Increased
 	amount /= max(.01, 1+efficiency/100)
 	r.Stats["LifeCost"] += mods.Resolve("SkillLifeCost", nil).Apply(amount, modifier.Floor)

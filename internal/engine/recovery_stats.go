@@ -172,7 +172,7 @@ func recoupStats(r *calculation.Result) {
 	active := false
 	for _, key := range []string{
 		"LifeRecoup", "ManaRecoup", "EnergyShieldRecoup", "PhysicalLifeRecoup", "ElementalLifeRecoup",
-		"ElementalEnergyShieldRecoup",
+		"ElementalEnergyShieldRecoup", "PhysicalEnergyShieldRecoup",
 	} {
 		if pct := r.Modifiers.Resolve(key, nil).Base; pct > 0 {
 			s[key+"Pct"] = pct
@@ -205,13 +205,13 @@ func shareLifeRecoup(r *calculation.Result) {
 // Урон щиту тоже входит в полученный удар. Переданная тени часть исключена.
 func (p *defenceSeries) recoupHit(s map[string]float64, hit float64) {
 	duration := s["RecoupSeconds"]
-	if duration <= 0 && s["ShieldRecoupPerHit"]+s["DeflectedLifeRecoup"]+s["LifeRecoupPerPhysicalHit"] > 0 {
+	if duration <= 0 && s["ShieldRecoupPerHit"]+s["DeflectedLifeRecoup"]+(s["LifeRecoupPerPhysicalHit"]+s["LifeRecoupPerFireHit"]) > 0 {
 		duration = rules.Number("recoup_duration", 0)
 	}
 	if duration <= 0 || s["EstimatedHitTaken"] <= 0 {
 		return
 	}
-	if v := s["DeflectedLifeRecoup"] + s["LifeRecoupPerPhysicalHit"]; v > 0 {
+	if v := s["DeflectedLifeRecoup"] + (s["LifeRecoupPerPhysicalHit"] + s["LifeRecoupPerFireHit"]); v > 0 {
 		p.conditionalRecoup(s, duration, v, "Life")
 	}
 	if v := s["ShieldRecoupPerHit"]; v > 0 {

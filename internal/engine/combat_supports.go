@@ -176,6 +176,9 @@ func (f *fight) medved(g *damageGroup) {
 
 func (f *fight) hitRage(g *damageGroup) float64 {
 	v := g.bonus("RageOnMeleeHit")
+	if !g.minion {
+		v += g.bonus("RageOnHit")
+	}
 	if g.support.combat.medved {
 		v += f.rage.cap * g.bonus("RageMaxOnHit") / 100
 	}

@@ -38,6 +38,7 @@ type unsupportedLine struct {
 }
 
 type equipment struct {
+	affinities         []selectedAffinity
 	runes              runeSockets
 	shieldValue        *modifier.Modifier
 	blockMods          modifier.List
@@ -147,6 +148,7 @@ func (c *Calculator) parseItem(raw string) equipment {
 		}
 	}
 	c.identify(&e)
+	e.readAffinities()
 	e.prepareRunes()
 	e.flaskProperties()
 	e.applyDefence()

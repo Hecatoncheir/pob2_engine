@@ -1,0 +1,27 @@
+<PathOfBuilding2>
+  <Build level="90" className="Sorceress" ascendClassName="None" mainSocketGroup="1" />
+  <Tree activeSpec="1">
+    <Spec classId="7" ascendClassId="0" nodes="54447,44871,56216,9485,60685,1826,39037,57710,40783,15358,10320,14548,3443,55180,28544" treeVersion="1.0.1">
+      <Overrides>
+        <AttributeOverride intNodes="1826,9485,39037,40783,56216,57710,60685" />
+      </Overrides>
+      <Sockets>
+        <Socket nodeId="28544" itemId="1" />
+      </Sockets>
+    </Spec>
+  </Tree>
+  <Skills activeSkillSet="1">
+    <SkillSet id="1">
+      <Skill enabled="true" mainActiveSkill="1">
+        <Gem nameSpec="Fireball" enabled="true" gemId="Metadata/Items/Gem/SkillGemFireball" skillId="Metadata/Items/Gem/SkillGemFireball" variantId="Metadata/Items/Gem/SkillGemFireball" level="1" quality="0" statSetIndex="1" />
+      </Skill>
+    </SkillSet>
+  </Skills>
+  <Items activeItemSet="1">
+    <ItemSet id="1" />
+  </Items>
+  <Config activeConfigSet="1">
+    <ConfigSet id="1" />
+  </Config>
+  <Notes />
+</PathOfBuilding2>

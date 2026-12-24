@@ -202,7 +202,12 @@ func (f *fight) pay(g *damageGroup) bool {
 		return false
 	}
 	s := g.damage.Stats
-	mana, life := f.manaPrice(g), s["LifeCost"]+g.support.cry.surcharge(f.now, f.gems.stats["Life"])
+	mana, life := f.manaPrice(g), s["LifeCost"]
+	free := f.freeAffinitySpell(g)
+	if free {
+		mana, life = 0, 0
+	}
+	life += g.support.cry.surcharge(f.now, f.gems.stats["Life"])
 	required := g.requiredCharges()
 	flaskShort := f.chargeFlask+timeEpsilon < required
 	if !f.canPay(mana, life+s["LifeSacrifice"]+f.victims.heroCost(s), flaskShort) || !f.canSpendShield(g) {
@@ -224,6 +229,7 @@ func (f *fight) pay(g *damageGroup) bool {
 	f.payMana(g, mana)
 	f.paidGemEvents(g, beforeMana, mana)
 	f.manaSurge(g, mana)
+	f.paidAffinity(g, mana, free)
 	f.passive.action(g, f.now, mana)
 	f.life.spend(life)
 	g.support.cry.pay(f.now, life)

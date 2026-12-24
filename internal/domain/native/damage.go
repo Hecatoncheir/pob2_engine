@@ -155,7 +155,7 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 	}
 	multiplier := damage.Apply(1, modifier.Exact)
 	avg := rules.Number("average_damage", h.Min, h.Max, multiplier, h.CritChance, h.CritBonus)
-	lucky := LuckyChance(mods, element)
+	lucky := WeightedLuck(mods, element, h.CritChance, h.CritBonus)
 	if lucky > 0 && h.Max > h.Min {
 		// Среднее большего из двух независимых равномерных бросков.
 		best := rules.Number("average_damage", h.Min+(h.Max-h.Min)/3, h.Max, multiplier, h.CritChance, h.CritBonus)
@@ -170,6 +170,17 @@ func Estimate(kind, element string, mods modifier.List) (*Damage, error) {
 		Min: h.Min * multiplier, Max: h.Max * multiplier,
 		Average: avg, Rate: rate, DPS: avg * rate,
 	}, nil
+}
+
+// Удача критических попаданий действует только на их долю в среднем уроне.
+// Второй источник удачи не даёт ещё одного переброса.
+func WeightedLuck(mods modifier.List, element string, crit, bonus float64) float64 {
+	luck := LuckyChance(mods, element)
+	if crit <= 0 || !mods.Resolve("LuckyCriticalDamage", nil).Known {
+		return luck
+	}
+	weight := crit * (100 + bonus) / max(1, 10000+crit*bonus)
+	return min(1, luck+(1-luck)*weight)
 }
 
 // LuckyChance возвращает долю удачных бросков для компонента урона.

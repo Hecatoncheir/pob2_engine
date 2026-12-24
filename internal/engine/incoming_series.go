@@ -11,6 +11,8 @@ import (
 // Контрольный сценарий защиты без расхода на умения и без похищения.
 // Потери от прошедшего попадания не уменьшаются на шанс блока повторно.
 type defenceSeries struct {
+	nextLowRecovery                                       float64
+	armourGuard, armourGuardUntil                         float64
 	meditating                                            bool
 	pet                                                   *fightingPet
 	loyalty, romira                                       float64
@@ -135,7 +137,11 @@ func (p *defenceSeries) spendHit(hit, chaos float64, s map[string]float64) {
 	mana := min(p.mana, hit*pct/100)
 	p.mana -= mana
 	if s["LockLife"] == 0 || p.shield <= 0 {
+		before := p.life
 		p.loseLife(p.deferLife(hit-mana, s))
+		if s["AffinitySteps"] > 0 {
+			p.affinityLowLife(before, s)
+		}
 	}
 	p.createDecoy(s)
 	p.recharge = p.at + s["EnergyShieldRechargeDelay"]
@@ -238,6 +244,7 @@ func (p *defenceSeries) reserveNightguard(hit float64, s map[string]float64) flo
 }
 
 func (p *defenceSeries) guardHit(hit float64, s map[string]float64) float64 {
+	hit = p.armourGuardHit(hit, s)
 	if p.hideGuard > 0 && p.at < p.hideUntil {
 		n := min(hit, p.hideGuard)
 		hit -= n

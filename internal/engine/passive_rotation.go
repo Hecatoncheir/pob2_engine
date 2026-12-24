@@ -31,6 +31,7 @@ func (w *procWindow) probability(at float64) float64 {
 }
 
 type passiveFight struct {
+	affinity                                                          affinityRotation
 	nextRegenPulse                                                    float64
 	killResources                                                     map[string]float64
 	bounty, bountyLate                                                float64
@@ -65,6 +66,9 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 		p.stunRegen = base("StunRegen") * p.stats["Life"] / 100
 	}
 	p.totemAt = math.Inf(1)
+	if base("SprintOnslaught") > 0 && !active("sprinting") && configured(m, "sprintBeforeCombat", 0) >= 4 {
+		p.stats["SprintOnslaughtSeconds"] = 4
+	}
 	if delay := base("TotemOnslaughtDelay"); delay > 0 && active("hasTotem") {
 		p.totemAt = max(0, delay-configured(m, "totemAge", 0))
 	}
@@ -89,7 +93,7 @@ func (f *fight) openPassives(m build.Model, r *calculation.Result, groups []*dam
 			p.perKill = p.stats["LifeRecoveryOnKill"]
 		}
 	}
-	p.rage = base("RageWhenHit")+base("RageOnTotem")+base("LifeFlaskRage")+base("HumanRageHeal")+p.killRage > 0
+	p.rage = base("RageOnHit")+base("RageWhenHit")+base("RageOnTotem")+base("LifeFlaskRage")+base("HumanRageHeal")+p.killRage > 0
 	for _, g := range groups {
 		if g.bonus("RageOnMeleeHit")+g.bonus("UsesRage")+g.bonus("FangDurationMS")+g.bonus("RageFromDamage") > 0 {
 			p.rage = true
@@ -185,7 +189,7 @@ func (f *fight) passivePeriod(g *damageGroup, cast float64) float64 {
 		return cast
 	}
 	spell := clientmeta.IsSpell(g.id)
-	bonus := 0.
+	bonus := p.affinitySpeed(g, f.now)
 	if f.rage.current < f.rage.cap {
 		bonus += g.damage.Mods.Resolve("SpeedBelowMaxRage", nil).Increased
 	}
@@ -206,7 +210,7 @@ func (f *fight) passivePeriod(g *damageGroup, cast float64) float64 {
 }
 
 func (p *passiveFight) onslaughtAt(at float64) float64 {
-	if at >= p.totemAt {
+	if at >= p.totemAt || at < p.stats["SprintOnslaughtSeconds"] {
 		return 1
 	}
 	if p.killRate == 0 || p.kills == 0 {
@@ -227,6 +231,10 @@ func (f *fight) passiveHit(g *damageGroup, scale float64) float64 {
 	hit := 1.
 	if v, ok := g.damage.Stats["HitChance"]; ok {
 		hit = v / 100
+	}
+	if pct := p.stats["AffinityBonus.DamagePerCooldown"]; pct > 0 {
+		inc := g.damage.Stats["IncreasedDamage"]
+		scale *= 1 + pct*affinityActiveAt(p.affinity.cooldowns, f.now)/max(1, 100+inc)
 	}
 	scale = f.attrition(g, scale)
 	if f.gains.projectileWeakness > 0 && clientmeta.HasTag(g.id, "Attack") && clientmeta.HasTag(g.id, "Projectile") {

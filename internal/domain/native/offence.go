@@ -34,6 +34,12 @@ func (d SkillDamage) scale(stat string, base float64) float64 {
 
 func (d SkillDamage) mitigation(element string, hit bool) float64 {
 	resist := d.Target.Resist[element]
+	if element != "Physical" {
+		resist += d.Mods.Resolve("EnemyAllResist", nil).Base + d.Mods.Resolve("Enemy"+element+"Resist", nil).Base
+	}
+	if element == "Chaos" && d.Mods.Resolve("IgnoreChaos", nil).Known {
+		resist = 0
+	}
 	if element == "Physical" && (!hit || d.Mods.Resolve("IgnorePhysicalReduction", nil).Known) {
 		return 1
 	}
@@ -43,11 +49,15 @@ func (d SkillDamage) mitigation(element string, hit bool) float64 {
 	if d.Stats["FrozenTarget"] > 0 && element != "Physical" && element != "Chaos" {
 		resist = d.frozenResistance(resist)
 	}
-	if element == "Fire" && d.Mods.Resolve("IgnoreFire", nil).Known {
+	if (element == "Fire" || element == "Lightning" || element == "Cold") && d.Mods.Resolve("Ignore"+element, nil).Known {
 		return 1
 	}
 	normal := d.afterPenetration(element, resist)
-	if element == "Physical" || element == "Chaos" {
+	if element == "Physical" {
+		chance := percent(d.Mods.Resolve("IgnorePhysicalChance", nil).Base) / 100
+		return normal + (1-normal)*chance
+	}
+	if element == "Chaos" {
 		return normal
 	}
 	p := percent(d.Mods.Resolve("InvertResistance", nil).Base) / 100

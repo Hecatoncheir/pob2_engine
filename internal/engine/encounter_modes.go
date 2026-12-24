@@ -142,7 +142,7 @@ func openingConditions(m build.Model, flags native.Conditions) {
 }
 
 // При нулевой ёмкости щита бонус за полный щит не действует.
-func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*native.Result, error) {
+func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter, affinities affinityPlan) (*native.Result, error) {
 	if e.Conditions == nil {
 		e.Conditions = native.Conditions{}
 	}
@@ -152,6 +152,7 @@ func treeAtStart(m build.Model, r *calculation.Result, e native.Encounter) (*nat
 		r.Modifiers.Add("CurrentRage", modifier.Base, configured(m, "currentRage", 0), "config.currentRage")
 	}
 	openingCritConditions(m, r, e)
+	affinities.apply(m, r, e.Conditions)
 	nodes, choices := activeNodes(m)
 	travelChoices(m, r, nodes, choices)
 	situationalBonuses(m, r, e.Conditions, earlyPassives(m))

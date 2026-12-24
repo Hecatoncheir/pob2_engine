@@ -171,7 +171,11 @@ func (f *fight) direct(g *damageGroup, prior float64) {
 	f.openExposure(g, prior, frozen)
 	if v := f.hitRage(g); v > 0 && f.now+timeEpsilon >= f.rageReady {
 		if chance := min(1, g.damage.ExpectedHits()); chance > 0 {
-			f.rage.restore(v * chance)
+			if g.bonus("RageOnHit") > 0 && g.effects.maxRage.take(chance*g.bonus("MaximumRageChance")/100) > 0 {
+				f.rage.restore(f.rage.cap)
+			} else {
+				f.rage.restore(v * chance)
+			}
 			f.rageReady = f.now + clientmeta.Recovery().RageInterval
 		}
 	}
@@ -345,7 +349,7 @@ func (f *fight) beginStrike(g *damageGroup, cast float64) bool {
 	f.shiftAction(g)
 	f.consumeAmmo(g)
 	if (f.hazards.active || f.independent) && g.charge.Kind != "warcry" {
-		g.ready = f.now + g.damage.Stats["Cooldown"]
+		g.ready = f.now + f.passive.affinity.cooldown(f.now, g.damage.Stats["Cooldown"], f.passive.stats)
 		g.spendReserve(f.now)
 		g.spendPassive(f.now, cast)
 	}
